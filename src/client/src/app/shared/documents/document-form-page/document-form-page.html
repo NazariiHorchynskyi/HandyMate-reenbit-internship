@@ -40,7 +40,7 @@
       </ng-template>
       <ng-template appScreenContent>
         @if (spec.choosesJob) {
-          <!-- The Job field (from the Estimates list): opens Choose job; it shows the chosen Job's title. -->
+          <!-- The Job field (from the Estimates or the Invoices list): opens Choose job; it shows the chosen Job's title. -->
           <div class="job-field">
             <span class="job-label" [id]="jobFieldLabelId"
               >Job <span aria-hidden="true">*</span>
@@ -143,7 +143,7 @@
   }
 </form>
 @if (choosingJob()) {
-  <app-choose-job (chosen)="onJobChosen($event)" (closed)="closeChooseJob()" />
+  <app-choose-job [kind]="kind" (chosen)="onJobChosen($event)" (closed)="closeChooseJob()" />
 }
 @if (pickerItems(); as list) {
   <app-item-picker

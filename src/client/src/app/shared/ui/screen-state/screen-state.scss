@@ -21,7 +21,7 @@
   text-align: center;
 }
 
-// With no icon (a search with no match) the same spacing as the other no-match lines.
+// With no icon ("No estimates yet.", "No invoices yet.") the same spacing as the no-match line (shared/ui/no-match).
 .empty-plain {
   padding-block: var(--spacing-6);
 }

@@ -72,6 +72,21 @@ public sealed class JobInvoiceStatusTests
         Assert.Equal((InvoiceStatus.Canceled, 1), (invoice.Status, invoice.Version));
     }
 
+    // An Active Job with a Paid Invoice does not happen before Epic 8, so the status is set by reflection.
+    [Fact]
+    public void Cancel_job_leaves_a_Paid_Invoice_as_it_is_with_its_link_and_version()
+    {
+        var (job, invoice) = JobWithLinkedInvoice(fromEstimate: false);
+        typeof(Invoice).GetProperty(nameof(Invoice.Status))!.SetValue(invoice, InvoiceStatus.Paid);
+        var link = (invoice.LinkToken, invoice.LinkExpiresAt);
+
+        job.Cancel(Today);
+
+        Assert.Equal((InvoiceStatus.Paid, 0), (invoice.Status, invoice.Version));
+        Assert.Equal(link, (invoice.LinkToken, invoice.LinkExpiresAt));
+        Assert.Equal((JobStatus.Canceled, 1), (job.Status, job.Version));
+    }
+
     // A Pending Invoice with a working link: made directly in the Job (Story 5.2) or from its approved Estimate (Story 5.1).
     private static (Job Job, Invoice Invoice) JobWithLinkedInvoice(bool fromEstimate)
     {

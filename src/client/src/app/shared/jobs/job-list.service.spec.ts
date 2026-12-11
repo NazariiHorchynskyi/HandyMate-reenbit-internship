@@ -33,7 +33,7 @@ describe('JobListService', () => {
     backend.verify();
   });
 
-  it('list sends GET /api/jobs and answers with the Jobs list and hasEstimate', async () => {
+  it('list sends GET /api/jobs and answers with the Jobs list, hasEstimate and hasInvoice', async () => {
     const list = {
       today: '2026-12-01',
       items: [
@@ -49,6 +49,7 @@ describe('JobListService', () => {
           paidOn: undefined,
           canceledOn: undefined,
           hasEstimate: true,
+          hasInvoice: false,
         },
       ],
     };
@@ -59,7 +60,11 @@ describe('JobListService', () => {
     request.flush(blob(list), { status: 200, statusText: 'OK' });
 
     expect(await answer).toMatchObject({ today: '2026-12-01' });
-    expect((await answer).items[0]).toMatchObject({ id: 'job-1', hasEstimate: true });
+    expect((await answer).items[0]).toMatchObject({
+      id: 'job-1',
+      hasEstimate: true,
+      hasInvoice: false,
+    });
   });
 
   it('list fails with status 0 offline', async () => {

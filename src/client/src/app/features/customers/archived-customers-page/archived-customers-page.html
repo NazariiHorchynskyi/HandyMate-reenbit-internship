@@ -80,9 +80,7 @@
         </ul>
         <p class="note"><app-icon name="archive" />{{ note }}</p>
       } @else {
-        <div class="no-match">
-          <h2 class="no-match-title">{{ noMatch() }}</h2>
-        </div>
+        <app-no-match [text]="noMatch()" />
       }
     </ng-template>
   </app-screen-state>

@@ -6,9 +6,9 @@
 ## 1. What this touches
 **Client only.** Edit in the Invoice screen's header (5.3-T2) opens the shared document form in a new mode, **Edit invoice**, in place of the 5.3-T2 stub at `/jobs/:jobId/invoices/:id/edit`: the title "Invoice I-0001", the saved items with − / + and ×, Choose items (items already on the Invoice grey in the Item picker), the totals, **Delete** under them, Cancel and Save. Delete asks "Delete this invoice?" and returns to where the Invoice was opened from. On a Job whose Estimate is Approved and whose Invoice was deleted, **Add invoice** makes the new Invoice at once from the Estimate.
 
-The card has three steps: **1)** the layouts in `layouts/invoice-edit/` (drawn, waiting for the BA); **2)** the failing tests; **3)** the build. This note covers all of it; no test or code is written before the layouts are approved.
+The card has three steps: **1)** the layouts in `layouts/invoice-edit/` (drawn); **2)** the failing tests; **3)** the build. This note covers all of it.
 
-**Built on:** 5.7/5.8-T1 (`PUT /api/invoices/{id}`, `DELETE /api/invoices/{id}?version=N`, `POST /api/jobs/{jobId}/invoices/from-estimate`, `canAddInvoice` on the Job read; on `task/invoice-edit-delete-#529`, the base of this branch), 5.3-T2 (the Invoice screen and the edit stub), 5.2-T2 (the Invoice mode of the shared form), 5.1-T2 (the Invoice part), 4.4-T2 (the edit mode and Delete of the shared form), 4.2-T2 and 4.2-T3 (the Item picker and the lines), 5.5-T2 (the Invoices list's return target).
+**Built on:** 5.7/5.8-T1 (`PUT /api/invoices/{id}`, `DELETE /api/invoices/{id}?version=N`, `POST /api/jobs/{jobId}/invoices/from-estimate`, `canAddInvoice` on the Job read; on `task/invoice-edit-delete-#529`, the base of this branch), 5.3-T2 (the Invoice screen and the edit stub), 5.2-T2 (the Invoice mode of the shared form), 5.1-T2 (the Invoice part), 4.4-T2 (the edit mode and Delete of the shared form), 4.2-T2 and 4.2-T3 (the Item picker and the lines), 5.5-T2 (the Invoices list's return target) and 5.6-T1 (Add invoice from the Invoices list), both via #558.
 
 **Not in scope:** the Invoice screen itself, Generate link and Copy link (5.3-T2); Paid in cash (8.9); the Customer's page and "This link has expired." (5.9); Revise a Rejected Invoice (5.11); Add invoice from the list (5.6-T1); Expenses and Profit on the Job screen (Epic 6).
 
@@ -89,11 +89,7 @@ The card has three steps: **1)** the layouts in `layouts/invoice-edit/` (drawn, 
 - No new packages.
 
 ## 7. Questions for the BA/QA intern
-- **Requirements:** the 5.7 and 5.8 mockups use different example Invoices (12/08/2026 with three items and $282.43; 12/01/2026 with two items, "Mulch, 3 cubic yards" and $162.43). The layouts follow each mockup. Is that fine, or should one data set be used?
-- **Acceptance criteria:** the 5.8 mockup's Job shows no Profit part with no Invoice and a Profit part with numbers after Add invoice; the 4.4 layout `job_after_delete` shows Profit with "Add an invoice and your expenses to see the profit of this job.". Which is right in Epic 6?
-- **Acceptance criteria:** the 5.8 mockup draws a compact company block, "No invoice yet." inside a card, the phone without its icon and no Add visit; the layouts keep the app's look (5.1-T2, 5.3-T2). Please confirm.
-- **Acceptance criteria:** `invoice_rejected_screen` has no mockup: the Rejected chip in amber, no Edit, no Paid in cash, no link footer. Please confirm.
-- **Future considerations:** none.
+Decided by Roman (11 Dec 2026): the screens follow the card and the Story 5.7 and 5.8 criteria. The parts the app already has (the Job's Customer, Visits with Add visit, the Invoice part with no card, the company block) are drawn as the app draws them, not as the mockups draw them; `invoice_rejected_screen` is at 200% text, as the card asks; each mockup keeps its own example data; the Profit part is Epic 6.
 
 ## 8. Estimate
 Suggestion only, for Roman's own estimate: **about 3.5 h** for steps 2 and 3 (the layouts are drawn).

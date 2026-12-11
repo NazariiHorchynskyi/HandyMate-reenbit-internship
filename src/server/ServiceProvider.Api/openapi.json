@@ -2362,6 +2362,58 @@
         }
       }
     },
+    "/api/invoices": {
+      "get": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Returns every Invoice of the signed-in Provider, of every status, for the Invoices tab (Story 5.5).",
+        "description": "No paging and no search: `items` holds every Invoice, by the day made, newest first; Invoices of the same day by number, highest first. Each row has the number, status (`Pending`, `Rejected`, `Paid` or `Canceled`), day made, stored total (tax included), the Job id and its current description, and the Customer name and address copied on the Invoice (`address` is null when none); no Line items. A Provider with no Invoices gets an empty `items`.",
+        "operationId": "ListInvoices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceListResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceListResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invoices/{id}": {
       "get": {
         "tags": [
@@ -6537,6 +6589,79 @@
         },
         "description": "One Line item of an Invoice, copied from the approved Estimate."
       },
+      "InvoiceListItemResponse": {
+        "required": [
+          "id",
+          "number",
+          "status",
+          "createdOn",
+          "total",
+          "jobId",
+          "jobTitle",
+          "customerName",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Invoice id.",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "The number in the Provider's sequence, e.g. `I-0001`."
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvoiceStatus"
+          },
+          "createdOn": {
+            "type": "string",
+            "description": "The day the Invoice was made in the Provider's time zone, e.g. `2026-11-29`.",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "description": "The stored total, tax included.",
+            "format": "double"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "The Job the Invoice belongs to.",
+            "format": "uuid"
+          },
+          "jobTitle": {
+            "type": "string",
+            "description": "The Job's current description, read live: it follows an edit of the Job."
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The Customer's name as copied on the Invoice when it was made."
+          },
+          "address": {
+            "type": "string",
+            "description": "The Job's address as copied on the Invoice; null when none.",
+            "nullable": true
+          }
+        },
+        "description": "One row of the Invoices list."
+      },
+      "InvoiceListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceListItemResponse"
+            },
+            "description": "The rows, by the day made, newest first; Invoices of the same day by number, highest first; empty when there are none."
+          }
+        },
+        "description": "Every Invoice of the signed-in Provider for the Invoices tab (Story 5.5), in an object so later fields do not break the contract."
+      },
       "InvoiceResponse": {
         "required": [
           "id",
@@ -6749,7 +6874,8 @@
           "lastVisit",
           "paidOn",
           "canceledOn",
-          "hasEstimate"
+          "hasEstimate",
+          "hasInvoice"
         ],
         "type": "object",
         "properties": {
@@ -6822,6 +6948,10 @@
           "hasEstimate": {
             "type": "boolean",
             "description": "True when the Job has an Estimate in any status."
+          },
+          "hasInvoice": {
+            "type": "boolean",
+            "description": "True when the Job has an Invoice in any status."
           }
         },
         "description": "One row of the Jobs list."

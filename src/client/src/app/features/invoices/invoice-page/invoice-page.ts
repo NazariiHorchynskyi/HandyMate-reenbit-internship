@@ -34,6 +34,7 @@ import {
   invoiceUrlOf,
 } from '../../../shared/documents/document-views';
 import { worksUntilOf } from '../../../shared/documents/link-time';
+import { documentBackOf } from '../../../shared/history/document-back';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { originOf, returnStateOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
@@ -61,7 +62,8 @@ const COMING_SOON_MESSAGE = 'Coming soon';
  * Invoice twin of the Estimate screen: read-only, the worded back of the return target ("‹ Job", or any other target
  * such as "‹ Invoices" on a row of its own) and "Invoice I-0001" centred, no bell. Under the header: the status chip,
  * the shared sheet as an Invoice ("Created MM/DD/YYYY · Due on receipt"), then the link footer in the sticky action
- * bar above the tab bar. Jobs stays the active tab (the URL's).
+ * bar above the tab bar. Jobs stays the active tab (the URL's), except from the Invoices tab of Estimates & Invoices,
+ * where the tab bar marks More (`documentBackOf`, Design Note 5.5-T2, decision 4).
  *
  * A Pending Invoice has **Edit** on the right of the header, which opens the Edit invoice form `…/edit` (5.7/5.8-T2) as a new
  * entry with the return target this screen was opened with; **Paid in cash** at the end of the sheet, under Total,
@@ -245,13 +247,13 @@ export class InvoicePage {
 
   constructor() {
     this.header.setBell(false);
-    const jobUrl = jobUrlOf(this.jobId);
-    this.header.setBack({
-      label: this.origin.label,
-      url: this.origin.url,
-      // Any return target but the Job puts the worded back on a row of its own (layout `invoice_from_list`).
-      ...(this.origin.url === jobUrl ? {} : { stacked: true }),
-    });
+    // Any return target but the Job puts the worded back on a row of its own (layout `invoice_from_list`); from
+    // Estimates & Invoices the tab bar marks More (Design Note 5.5-T2, decision 4).
+    const { back, activeTab } = documentBackOf(this.origin, jobUrlOf(this.jobId));
+    this.header.setBack(back);
+    if (activeTab) {
+      this.header.setActiveTab(activeTab);
+    }
     effect(() => {
       const invoice = this.invoice.hasValue() ? this.invoice.value() : undefined;
       this.header.set(

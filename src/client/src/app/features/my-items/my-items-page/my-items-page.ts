@@ -14,6 +14,7 @@ import { Subscription, firstValueFrom } from 'rxjs';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { compareItemNames, searchItems } from '../../../shared/items/item-search';
 import { ItemRow } from '../../../shared/items/item-row/item-row';
+import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -77,6 +78,7 @@ const OVERLAY_ENTRY_KEY = 'myItemsForm';
 @Component({
   selector: 'app-my-items-page',
   imports: [
+    NoMatch,
     Banner,
     ConfirmDialog,
     Icon,

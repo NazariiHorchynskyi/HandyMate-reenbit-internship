@@ -9,6 +9,7 @@ import {
   InvoiceStatus,
   SwaggerException,
 } from '../../../api/generated/api-client';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { headerBell } from '../../../layout/provider-shell/screen-header/screen-header.testing';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import {
@@ -299,5 +300,46 @@ describe('InvoicePage', () => {
     expect(headerBell(root())).not.toBeNull();
     expect(headerTitle(root())).toBe('Invoices');
     expect(headerBack(root(), 'Job')).toBeNull();
+  });
+
+  // Added in 5.5-T2 (Design Note 5.5-T2, decision 4): opened from the Invoices tab of Estimates & Invoices.
+  it('from the Invoices list shows "‹ Invoices" on a row of its own and asks the tab bar for More', async () => {
+    const header = TestBed.inject(ScreenHeaderService);
+    await open(
+      returnStateOf({
+        label: 'Invoices',
+        url: '/more/estimates-and-invoices?q=duct&tab=invoices',
+      }) as Record<string, unknown>,
+    );
+
+    expect(headerBack(root(), 'Invoices')).not.toBeNull();
+    expect(root().querySelector('app-screen-header .bar.stacked')).not.toBeNull();
+    expect(header.activeTab()).toBe('more');
+  });
+
+  // Added in the 5.5-T2 review (finding V1): the More override goes with the screen.
+  it('forgets the More override when the Provider leaves an Invoice opened from the list', async () => {
+    const header = TestBed.inject(ScreenHeaderService);
+    await open(
+      returnStateOf({
+        label: 'Invoices',
+        url: '/more/estimates-and-invoices?tab=invoices',
+      }) as Record<string, unknown>,
+    );
+    expect(header.activeTab()).toBe('more');
+
+    await harness.navigateByUrl('/invoices');
+    await settle();
+
+    expect(header.activeTab()).toBeNull();
+  });
+
+  it('from the Job shows "‹ Job" on the title\'s row and no tab override', async () => {
+    const header = TestBed.inject(ScreenHeaderService);
+    await open(returnStateOf({ label: 'Job', url: `/jobs/${JOB_ID}` }) as Record<string, unknown>);
+
+    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(root().querySelector('app-screen-header .bar.stacked')).toBeNull();
+    expect(header.activeTab()).toBeNull();
   });
 });

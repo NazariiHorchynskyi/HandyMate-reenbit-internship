@@ -1,6 +1,10 @@
 import { OutputRef, Type } from '@angular/core';
 import { Route } from '@angular/router';
-import { NEW_ESTIMATE_FROM_LIST_URL } from '../../shared/estimates/estimate-urls';
+import { DocumentKind, kindData } from '../../shared/documents/document-views';
+import {
+  NEW_ESTIMATE_FROM_LIST_URL,
+  NEW_INVOICE_FROM_LIST_URL,
+} from '../../shared/estimates/estimate-urls';
 import { IconName } from '../../shared/ui/icon/icon';
 
 export interface ProviderTab {
@@ -59,6 +63,8 @@ export interface ProviderRoute extends Route {
     readonly fullScreen?: boolean;
     /** The new Estimate form opened from the Estimates list, with no Job yet (Design Note 4.14-T1). */
     readonly fromList?: boolean;
+    /** The document of the form: 'invoice' for the new Invoice form (Design Note 5.2-T2); none is an Estimate. */
+    readonly kind?: DocumentKind;
   };
 }
 
@@ -108,6 +114,16 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     path: NEW_ESTIMATE_FROM_LIST_URL.slice(1),
     title: 'New estimate',
     data: { fullScreen: true, fromList: true },
+    loadComponent: () =>
+      import('../../shared/documents/document-form-page/document-form-page').then(
+        (m) => m.DocumentFormPage,
+      ),
+  },
+  // The new Invoice form opened from the Invoices list (Design Note 5.6-T1, decision D1): the same form with `kind` 'invoice'.
+  {
+    path: NEW_INVOICE_FROM_LIST_URL.slice(1),
+    title: 'New invoice',
+    data: { fullScreen: true, fromList: true, ...kindData('invoice') },
     loadComponent: () =>
       import('../../shared/documents/document-form-page/document-form-page').then(
         (m) => m.DocumentFormPage,

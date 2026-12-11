@@ -63,6 +63,21 @@ public sealed partial class InvoiceTests
         Assert.Equal(token, canceled.LinkToken);
     }
 
+    // The status before the cancel is not kept: a Rejected Invoice comes back Pending, so the rejection is lost.
+    [Fact]
+    public void Cancel_then_Reactivate_brings_a_Rejected_Invoice_back_to_Pending_not_Rejected()
+    {
+        var invoice = LinkedInvoice(InvoiceStatus.Rejected);
+        var token = invoice.LinkToken;
+
+        invoice.Cancel();
+        invoice.Reactivate();
+
+        Assert.Equal(
+            (InvoiceStatus.Pending, (DateTimeOffset?)null, token, 2),
+            (invoice.Status, invoice.LinkExpiresAt, invoice.LinkToken, invoice.Version));
+    }
+
     [Fact]
     public void GenerateLink_after_Cancel_and_Reactivate_gives_the_same_token_for_7_days_from_now()
     {

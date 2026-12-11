@@ -15,6 +15,7 @@ import { CustomerForm } from '../../../shared/customers/customer-form/customer-f
 import { CustomerResponse, CustomersClient } from '../../../api/generated/api-client';
 import { ALL_ARCHIVED_MESSAGE } from '../../../shared/customers/customer-messages';
 import { counterText, searchCustomers } from '../../../shared/customers/customer-search';
+import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
@@ -52,6 +53,7 @@ export { SEARCH_URL_DELAY_MS };
 @Component({
   selector: 'app-customers-page',
   imports: [
+    NoMatch,
     CustomerForm,
     Icon,
     RouterLink,
