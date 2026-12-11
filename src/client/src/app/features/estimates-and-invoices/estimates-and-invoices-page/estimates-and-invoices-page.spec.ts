@@ -799,6 +799,33 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(cards()).toHaveLength(6);
     });
 
+    // The boundary of `LIST_FRESH_MS`: rows 1 ms younger are still fresh, and rows exactly that old are read again.
+    it('a switch back 1 ms before 60 s shows the kept rows with no read', async () => {
+      await open();
+      tab('Invoices')!.click();
+      await wait(0);
+
+      await wait(LIST_FRESH_MS - 1);
+      tab('Estimates')!.click();
+      await wait(0);
+
+      expect(list).toHaveBeenCalledOnce();
+      expect(cards()).toHaveLength(6);
+    });
+
+    it('a switch back at exactly 60 s reads again', async () => {
+      await open();
+      tab('Invoices')!.click();
+      await wait(0);
+
+      await wait(LIST_FRESH_MS);
+      tab('Estimates')!.click();
+      await wait(0);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(cards()).toHaveLength(6);
+    });
+
     // Added in the 5.5-T2 light review: a clock set back never makes kept rows fresh.
     it('reads again on a switch back when the clock was set back', async () => {
       await open();
