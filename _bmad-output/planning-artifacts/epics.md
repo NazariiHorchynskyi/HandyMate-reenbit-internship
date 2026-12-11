@@ -2199,6 +2199,7 @@ As a Customer, I want to open the Invoice from the link and pay it, so that I do
 
 - Given a working link, when the Customer opens it, then the Invoice page opens with no sign-in and no account (D4 slide 6).
 - Given the Invoice page, then it shows, top to bottom: the company block: logo or initials, business name, the phone as a link that starts a call, and the address; "Invoice I-0001", the Job title in bold and "Created MM/DD/YYYY · Due on receipt"; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line and Total (D4 slides 6, 7).
+- Given the items, then the S badge is amber and the M badge is blue, as in My Items and on the Invoice form; Taxable is green text on a light green fill and Not taxable is grey text on a light grey fill, with no outline (BA decision, 9 Dec 2026).
 - Given a Pending Invoice, then **Reject** (outlined) and **Pay $187.43** (filled blue, with the total) are at the bottom (D4 slides 6, 7).
 - Given the Customer taps **Pay $187.43**, then the simulated Payment page opens (Story 8.2); after **Pay** there, the Invoice becomes **Paid** and the page shows "✓ Paid MM/DD/YYYY." with no buttons (D4 slide 7; D4 19:25–19:49; BA decision, 7 Dec 2026).
 - Given the Invoice is Paid, then the Provider's Invoice screen shows the Paid label and a "Paid MM/DD/YYYY" row under Total, with no buttons; the Job becomes **Completed**; the Provider gets an email (Story 8.3) (D4 slide 7).
