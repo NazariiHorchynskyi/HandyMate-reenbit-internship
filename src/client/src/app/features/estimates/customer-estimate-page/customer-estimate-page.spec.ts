@@ -242,6 +242,17 @@ describe('CustomerEstimatePage', () => {
       expect(text(root())).not.toMatch(/Pending|Draft/);
     });
 
+    it('shows S (Service) amber and M (Material) blue, as on the Estimate screen', async () => {
+      await open();
+
+      const badges = [...root().querySelectorAll('app-document-line .badge')];
+      expect(badges.map((badge) => badge.classList.contains('service'))).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    });
+
     it('shows the logo, and the initials when its link no longer opens', async () => {
       getPublicEstimate.mockReturnValue(
         of(

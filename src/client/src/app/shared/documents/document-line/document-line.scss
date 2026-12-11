@@ -55,7 +55,8 @@
   color: var(--color-primary);
   background-color: var(--color-primary-tint);
 
-  // On the form S (Service) is amber, M (Material) blue, the colors of the Item picker; a saved row has both blue.
+  // S (Service) is amber, M (Material) blue on every screen: the form, the saved Estimate and Invoice, and the
+  // Customer's page, the colors of the Item picker (DESIGN.md › Type badge).
   &.service {
     color: var(--color-warning);
     background-color: var(--color-warning-tint);

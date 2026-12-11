@@ -177,6 +177,17 @@ describe('DocumentSheet', () => {
       fixture.detectChanges();
     }
 
+    it('shows S (Service) amber and M (Material) blue on the form rows, as on a saved row', async () => {
+      await edit();
+
+      const badges = [...root().querySelectorAll('.badge')];
+      expect(badges.map((badge) => badge.classList.contains('service'))).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    });
+
     it('+ and − change the quantity of that row by 1 and Subtotal follows at once', async () => {
       await edit();
 
@@ -274,8 +285,13 @@ describe('DocumentSheet', () => {
 
       const rows = [...root().querySelectorAll('app-document-line')].map((row) => text(row));
       expect(rows[0]).toMatch(/× \d+/);
-      // A saved row has blue badges; amber S is for the editable row of the form only.
-      expect(root().querySelector('.badge.service')).toBeNull();
+      // BUG-017: on a saved row S (Service) is amber and M (Material) blue, as on the form.
+      const badges = [...root().querySelectorAll('.badge')];
+      expect(badges.map((badge) => badge.classList.contains('service'))).toEqual([
+        true,
+        true,
+        false,
+      ]);
       expect(controlsNamed(root(), 'Choose items')).toHaveLength(0);
       expect(controlsNamed(root(), 'Remove Hedge trimming')).toHaveLength(0);
       expect(controlsNamed(root(), 'Increase quantity of Hedge trimming')).toHaveLength(0);
