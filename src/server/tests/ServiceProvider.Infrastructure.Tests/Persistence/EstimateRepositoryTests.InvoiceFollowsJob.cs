@@ -1,4 +1,6 @@
-﻿using ServiceProvider.Application.Invoices;
+﻿using Microsoft.EntityFrameworkCore;
+
+using ServiceProvider.Application.Invoices;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence;
@@ -49,5 +51,44 @@ public sealed partial class EstimateRepositoryTests
         var job = (await ReadJobAsync(seed.Provider.Id, seed.JobId))!;
         Assert.Equal((Domain.Jobs.JobStatus.Active, EstimateStatus.Approved), (job.Status, job.Estimate!.Status));
         Assert.Equal(0, (await LoadJobAsync(seed.Provider.Id, seed.JobId)).Version);
+    }
+
+    // Edit and the status changes of an Invoice come later (5.7, 5.5), so the other save raises the Invoice's version with SQL.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_save_that_raised_the_Invoice_version_between_the_load_and_the_save_of_a_Job_status_change_makes_it_lose(bool moveToActive)
+    {
+        var (seed, invoiceId) = await ApprovedInvoiceAsync();
+        if (moveToActive)
+        {
+            await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+        }
+
+        var before = await LoadJobAsync(seed.Provider.Id, seed.JobId);
+        var invoiceBefore = (await ReadInvoiceAsync(seed.Provider.Id, invoiceId))!;
+        await using var dbContext = await CreateContextAsync(seed.Provider.Id);
+        var jobRepository = new JobRepository(dbContext);
+        var stale = (await jobRepository.FindAsync(seed.JobId, CancellationToken.None))!;
+        await using (var other = await CreateContextAsync(currentProviderId: null))
+        {
+            await other.Database.ExecuteSqlAsync($"UPDATE Invoices SET Version = Version + 1 WHERE Id = {invoiceId}");
+        }
+
+        if (moveToActive)
+        {
+            stale.MoveToActive();
+        }
+        else
+        {
+            stale.Cancel(new DateOnly(2026, 12, 1));
+        }
+
+        Assert.False(await jobRepository.SaveChangesAsync(CancellationToken.None));
+
+        var job = await LoadJobAsync(seed.Provider.Id, seed.JobId);
+        Assert.Equal((before.Status, before.Version), (job.Status, job.Version));
+        var read = (await ReadInvoiceAsync(seed.Provider.Id, invoiceId))!;
+        Assert.Equal((invoiceBefore.Status, invoiceBefore.Version + 1), (read.Status, read.Version));
     }
 }

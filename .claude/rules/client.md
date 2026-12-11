@@ -125,8 +125,8 @@ src/client/
         │   │                         #   (shared/documents/document-form-page/) as the new Estimate form at `new`, the edit form at `:id/edit` and the revise form
         │   │                         #   at `:id/revise` (route `data` key `REVISE_DATA_KEY`); estimate-form-page/ holds only the five Estimate form specs, which mount ESTIMATES_ROUTES;
         │   │                         #   estimate-page/ (the Estimate screen, `:id`: the status chip, the comment, the sheet, the footer;
-        │   │                         #   Generate link, Copy link), estimate-footer/ (EstimateFooter, by status: the shared link footer for Pending,
-        │   │                         #   Revise for Rejected, which opens `:id/revise`, nothing else), estimate.service.ts (get, delete, generateLink), estimate-views.ts (estimateEditUrlOf, estimateReviseUrlOf),
+        │   │                         #   Generate link, Copy link; while the Job has an Invoice (`hasInvoice`) a Pending or Rejected Estimate shows a lock and the grey line under the chip, with no Edit and no Revise, Story 5.4), estimate-footer/ (EstimateFooter, by status: the shared link footer for Pending,
+        │   │                         #   Revise for Rejected unless `canRevise` is false, which opens `:id/revise`, nothing else), estimate.service.ts (get, delete, generateLink), estimate-views.ts (estimateEditUrlOf, estimateReviseUrlOf),
         │   │                         #   estimates.testing.ts (spec helpers: re-exports shared/documents/documents.testing.ts, EstimatesHost, and the Customer's page data);
         │   │                         #   the Customer's page of an Estimate link (4.7-T2): customer-estimate.routes.ts (`/e/:token`, public; tab title "Estimate E-0001 from {business}"),
         │   │                         #   customer-estimate-page/ (the sheet with call links, "You approved this estimate on …", "You rejected this estimate on …" or Reject and Approve (Approve: the confirm dialog

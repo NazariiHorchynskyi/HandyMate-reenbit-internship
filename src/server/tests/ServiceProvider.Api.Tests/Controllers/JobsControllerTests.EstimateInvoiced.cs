@@ -99,6 +99,7 @@ public sealed partial class JobsControllerTests
         var provider = await SignUpWithTaxAsync(client);
         var (jobId, estimateId, token) = await LinkedEstimateAsync(client, provider, ValidEstimateBody());
         Assert.False((await GetOkAsync(client, provider, EstimateUrl(estimateId))).GetProperty("hasInvoice").GetBoolean());
+        Assert.False((await GenerateLinkAsync(client, provider, estimateId)).GetProperty("hasInvoice").GetBoolean());
         using (var approved = await AnswerFromLinkAsync(client, token, ApproveRoute, version: 0))
         {
             Assert.Equal(HttpStatusCode.OK, approved.StatusCode);

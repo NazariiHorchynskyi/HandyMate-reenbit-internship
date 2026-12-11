@@ -99,7 +99,8 @@ public sealed partial class InvoiceTests
         job.Cancel(new DateOnly(2026, 12, 6));
         job.MoveToActive();
 
-        Assert.Equal((EstimateStatus.Draft, InvoiceStatus.Pending, 0), (estimate.Status, invoice.Status, invoice.Version));
+        // Story 5.4: the Invoice is canceled with the Job and comes back Pending, its version raised by each step.
+        Assert.Equal((EstimateStatus.Draft, InvoiceStatus.Pending, 2), (estimate.Status, invoice.Status, invoice.Version));
         Assert.Same(invoice, job.Invoice);
         Assert.True(job.CanBeDeleted);
         job.GuardDelete();

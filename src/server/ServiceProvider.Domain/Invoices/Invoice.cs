@@ -243,19 +243,36 @@ public sealed class Invoice : IProviderOwned
     /// </summary>
     public void Cancel()
     {
-        // Stub until the build of 5.4-T1: the failing tests pin the behaviour above.
-        _ = Status;
+        // A Paid Invoice stays as it was paid (Story 5.4). Paying completes its Job (Epic 8), which can't be canceled, so a Paid
+        // Invoice should never get here; if Epic 8 ever pays without completing the Job, it is still left as it was.
+        if (Status is InvoiceStatus.Paid or InvoiceStatus.Canceled)
+        {
+            return;
+        }
+
+        Status = InvoiceStatus.Canceled;
+        LinkExpiresAt = null;
+        Version++;
     }
 
     /// <summary>
     /// Brings a Canceled Invoice back to Pending when its Job moves back to Active (Story 5.4, Design Note 5.4-T1); called only by
     /// the Job's status cascade. The link stays stopped (<see cref="LinkExpiresAt"/> null) until <see cref="GenerateLink"/>, which
-    /// keeps the token; <see cref="Version"/> rises by 1. Any other status is left as it is.
+    /// keeps the token; <see cref="Version"/> rises by 1. Any other status is left as it is. Every Canceled Invoice comes back, as
+    /// only the Job cancels one today: a later story that lets the Provider cancel an Invoice on its own must tell the two apart
+    /// here, and the one that stores the Customer's rejection (date, comment) must clear it here, as Estimate.Reactivate does.
     /// </summary>
     public void Reactivate()
     {
-        // Stub until the build of 5.4-T1: the failing tests pin the behaviour above.
-        _ = Status;
+        if (Status != InvoiceStatus.Canceled)
+        {
+            return;
+        }
+
+        // A Rejected Invoice comes back Pending too: the status before the cancel is not kept, as for the Estimate's answer.
+        Status = InvoiceStatus.Pending;
+        LinkExpiresAt = null;
+        Version++;
     }
 
     /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>

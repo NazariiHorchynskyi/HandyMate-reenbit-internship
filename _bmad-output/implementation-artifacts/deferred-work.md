@@ -593,3 +593,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t2-invoice-screen.md`
   summary: The Generate link and Copy link logic (`generate()`, `copyLink()`, the `generating`, `failed` and `copyFailed` states, and the focus moves after them) is repeated in `features/estimates/estimate-page/estimate-page.ts` and `features/invoices/invoice-page/invoice-page.ts`; move it into one shared helper in `shared/documents/` when Story 5.7 (Edit invoice) or 8.9 (Paid in cash) next changes this logic.
   evidence: 5.3-T2 review (triage row 14): the Invoice screen was built as the Estimate screen's twin per Design Note 5.3-T2, and only `readsAgainAfterGenerate` and `worksUntilOf` were shared, so a change to the link flow must be made in both pages or they drift apart.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-t1-invoice-follows-its-job.md`
+  summary: A Job canceled while an Invoice is being made directly for it can keep a Pending Invoice: Cancel job reads the Job with no Invoice, the direct create saves its Invoice (it checks the Job's Version but does not raise it), then the cancel save passes its own Version check. Close it with the Estimate create's same window (5.2), e.g. by having the document creates raise the Job's Version or by a save-time check.
+  evidence: bmad-review of 5.4-T1 (edge-case lens). `IJobRepository.GuardVersion` checks the Job's Version without raising it, so the cancel save that read the Job before the create still succeeds; the window is the time between two taps on one phone, so it was not fixed in 5.4.
