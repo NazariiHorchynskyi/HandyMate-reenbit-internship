@@ -14,7 +14,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { returnStateOf } from '../../../shared/history/return-target';
-import { FROM_ARCHIVED } from '../customer-urls';
+import { FROM_ARCHIVED, customerUrlOf } from '../customer-urls';
 import { errorMessageFor } from '../../../api/error-messages';
 import { CustomersClient } from '../../../api/generated/api-client';
 import { Banner } from '../../../shared/ui/banner/banner';
@@ -99,6 +99,7 @@ export class ArchivedCustomersPage {
   protected readonly skeletonRows = [1, 2, 3];
   /** A card opened from this list says "‹ Archived" and goes back here (BUG-019, developer decision). */
   protected readonly cardState = returnStateOf(FROM_ARCHIVED);
+  protected readonly cardUrlOf = customerUrlOf;
 
   protected readonly customers = rxResource({
     stream: () => this.client.listCustomers(true),

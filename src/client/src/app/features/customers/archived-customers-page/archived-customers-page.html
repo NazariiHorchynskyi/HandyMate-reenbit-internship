@@ -52,7 +52,7 @@
         <ul class="rows">
           @for (row of rows(); track row.id) {
             <li class="row archived-row">
-              <a class="link" [routerLink]="['/customers', row.id]" [state]="cardState">
+              <a class="link" [routerLink]="cardUrlOf(row.id)" [state]="cardState">
                 <span class="text">
                   <span class="name">{{ row.name }}</span>
                   @if (row.meta) {

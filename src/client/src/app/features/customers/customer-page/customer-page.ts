@@ -17,7 +17,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { returnTargetOf } from '../../../shared/history/return-target';
-import { ARCHIVED_CUSTOMERS_URL, BACK_TO_CUSTOMERS } from '../customer-urls';
+import { ARCHIVED_CUSTOMERS_URL, CUSTOMERS_URL } from '../customer-urls';
 import { isNotFound } from '../../../api/api-errors';
 import {
   CustomerAddressResponse,
@@ -151,16 +151,32 @@ export class CustomerPage {
     return customer?.id === this.id() && !customer.archivedAt;
   });
 
+  /** Opened from the list of archived Customers (its path, whatever query it may carry). */
+  private readonly fromArchived = computed(() => {
+    const opener = this.opener();
+    return !!opener && this.pathOf(opener.url) === this.pathOf(ARCHIVED_CUSTOMERS_URL);
+  });
+
+  /**
+   * The back once a Customer opened from Archived customers is active again: that list no longer shows it, so
+   * "‹ Customers" opens the list of active Customers in place of the card (developer decision): browser Back then goes
+   * to where the card was opened from, not to the card again.
+   */
+  private readonly backToCustomers = {
+    label: 'Customers',
+    url: CUSTOMERS_URL,
+    run: () => void this.router.navigateByUrl(CUSTOMERS_URL, { replaceUrl: true }),
+  };
+
   constructor() {
-    // Opened from Archived customers: "‹ Archived", back to that list (BUG-019, developer decision); else the tab's
-    // "‹ Customers". Once the Customer is active again (Restore), the archived list no longer shows it: "‹ Customers",
-    // always to the list of active Customers.
+    // Opened from Archived customers: "‹ Archived", back to that list (BUG-019, developer decision), also while the
+    // Customer is read; once it is active (Restore here or before), "‹ Customers" (above). Any other way in: the tab's
+    // "‹ Customers".
     effect(() => {
       const opener = this.opener();
-      const fromArchived = opener?.url === ARCHIVED_CUSTOMERS_URL;
       this.header.setBack(
-        fromArchived && this.active()
-          ? BACK_TO_CUSTOMERS
+        this.fromArchived() && this.active()
+          ? this.backToCustomers
           : opener
             ? { label: opener.label, url: opener.url }
             : null,
@@ -211,7 +227,12 @@ export class CustomerPage {
   /** The form archived the Customer: the list opens in place of the card, which Back would only show archived. */
   protected onArchived(customer: CustomerResponse): void {
     this.toast.show(archivedMessage(customer.name));
-    void this.router.navigateByUrl('/customers', { replaceUrl: true });
+    void this.router.navigateByUrl(CUSTOMERS_URL, { replaceUrl: true });
+  }
+
+  /** The path of an app URL, without its query or fragment ("customers/archived"). */
+  private pathOf(url: string): string {
+    return this.router.parseUrl(url).root.children['primary']?.toString() ?? '';
   }
 
   /** **Restore** in the archived banner, and **Try again** after a failed restore. */

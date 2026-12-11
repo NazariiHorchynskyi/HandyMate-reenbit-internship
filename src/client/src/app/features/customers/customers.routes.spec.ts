@@ -9,6 +9,7 @@ import {
   CustomersClient,
 } from '../../api/generated/api-client';
 import { returnStateOf } from '../../shared/history/return-target';
+import { FROM_ARCHIVED } from './customer-urls';
 import { AppHistoryService } from '../../layout/provider-shell/app-history.service';
 import { ScreenHeader } from '../../layout/provider-shell/screen-header/screen-header';
 import { ToastService } from '../../shared/ui/toast/toast.service';
@@ -169,15 +170,19 @@ describe('CUSTOMERS_ROUTES', () => {
     )!;
     expect(back, 'restored').not.toBeNull();
 
+    // The list opens in place of the card (developer decision): no new history entry, so browser Back from the list
+    // never comes back to this card.
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
     back.click();
     await settle();
     expect(TestBed.inject(Router).url).toBe('/customers');
+    expect(navigate, 'the card replaced').toHaveBeenCalledWith('/customers', { replaceUrl: true });
   });
 
   it('a card opened from Archived customers whose Customer is already active says "‹ Customers"', async () => {
     getCustomer.mockReturnValue(of({ ...archivedCard(), archivedAt: undefined }));
     await TestBed.inject(Router).navigateByUrl('/customers/id-ana', {
-      state: returnStateOf({ label: 'Archived', url: '/customers/archived' }),
+      state: returnStateOf(FROM_ARCHIVED),
     });
     await settle();
 
@@ -185,9 +190,19 @@ describe('CUSTOMERS_ROUTES', () => {
     expect(header().querySelector('button[aria-label="Back to Archived"]')).toBeNull();
   });
 
+  it('knows the archived list also when its target carries a search', async () => {
+    getCustomer.mockReturnValue(of({ ...archivedCard(), archivedAt: undefined }));
+    await TestBed.inject(Router).navigateByUrl('/customers/id-ana', {
+      state: returnStateOf({ ...FROM_ARCHIVED, url: `${FROM_ARCHIVED.url}?q=ana` }),
+    });
+    await settle();
+
+    expect(header().querySelector('button[aria-label="Back to Customers"]')).not.toBeNull();
+  });
+
   it('a card opened with the Archived return target says "‹ Archived"; with none, "‹ Customers"', async () => {
     await TestBed.inject(Router).navigateByUrl('/customers/id-ana', {
-      state: returnStateOf({ label: 'Archived', url: '/customers/archived' }),
+      state: returnStateOf(FROM_ARCHIVED),
     });
     harness.detectChanges();
     expect(header().querySelector('button[aria-label="Back to Archived"]')).not.toBeNull();
