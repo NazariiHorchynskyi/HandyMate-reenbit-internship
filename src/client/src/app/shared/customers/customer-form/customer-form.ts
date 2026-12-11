@@ -66,6 +66,7 @@ import {
   phoneForForm,
 } from '../customer-validators';
 import { CustomerService, SaveResult } from '../customer.service';
+import { customerUrlOf } from '../customer-urls';
 import { ArchiveCustomerButton } from './archive-customer-button';
 import {
   CreateCustomerRequest,
@@ -344,7 +345,7 @@ export class CustomerForm {
     duplicatePhoneMessage(this.duplicate()?.name ?? ''),
   );
   protected readonly duplicateLink = computed(() =>
-    this.chooseDuplicate() ? undefined : `/customers/${this.duplicate()?.id ?? ''}`,
+    this.chooseDuplicate() ? undefined : customerUrlOf(this.duplicate()?.id ?? ''),
   );
   protected readonly duplicateActionLabel = computed(() =>
     this.chooseDuplicate() ? `Choose ${this.duplicate()?.name ?? ''}` : 'Open existing customer',

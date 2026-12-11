@@ -27,6 +27,11 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { SEARCH_URL_DELAY_MS, injectUrlSearch } from '../../../shared/url-search/url-search';
 import { SearchField } from '../../../shared/ui/search-field/search-field';
+import {
+  ARCHIVED_CUSTOMERS_URL,
+  CUSTOMERS_URL,
+  customerUrlOf,
+} from '../../../shared/customers/customer-urls';
 
 // The timing moved to the shared helper (3.7-T2); the Customers tests and callers still import it from here.
 export { SEARCH_URL_DELAY_MS };
@@ -67,6 +72,9 @@ export { SEARCH_URL_DELAY_MS };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomersPage {
+  protected readonly archivedUrl = ARCHIVED_CUSTOMERS_URL;
+  protected readonly cardUrlOf = customerUrlOf;
+
   private readonly client = inject(CustomersClient);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -153,6 +161,6 @@ export class CustomersPage {
 
   protected onSaved(customer: CustomerResponse): void {
     this.formOpen.set(false);
-    void this.router.navigate(['/customers', customer.id]);
+    void this.router.navigate([CUSTOMERS_URL, customer.id]);
   }
 }

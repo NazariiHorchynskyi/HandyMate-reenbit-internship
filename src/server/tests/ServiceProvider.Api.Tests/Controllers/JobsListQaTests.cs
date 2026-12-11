@@ -446,6 +446,25 @@ public sealed class JobsListQaTests(ITestOutputHelper output)
         Assert.Equal(ids, Ids(await GetListAsync(api, user)));
     }
 
+    // O2 (BUG-020): Jobs made one after another on the same day come newest first, as Choose job shows them. The clock
+    // moves 5 ms before each Job, so every id carries its own creation time; the zone SignUpAsync picks keeps one day.
+    [Fact]
+    public async Task O2_Jobs_of_the_same_day_come_newest_first()
+    {
+        var clock = new MutableTimeProvider(CurrentMinute());
+        using var api = await StartAsync(clock: clock);
+        var user = await SignUpAsync(api);
+        var customerId = await CreateCustomerAsync(api, user, "Same Day Customer", []);
+        var ids = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+        {
+            clock.Advance(TimeSpan.FromMilliseconds(5));
+            ids.Add((await CreateJobAsync(api, user, customerId, null, $"Same day job {i}", "Visit")).GetProperty("id").GetGuid());
+        }
+
+        Assert.Equal(ids.AsEnumerable().Reverse(), Ids(await GetListAsync(api, user)));
+    }
+
     // G1: no Customer name, phone, address or email in the logs when Jobs are made, listed and canceled.
     [Fact]
     public async Task G1_No_customer_data_in_the_logs()
@@ -527,22 +546,28 @@ public sealed class JobsListQaTests(ITestOutputHelper output)
         }
     }
 
-    private static async Task<TestApi> StartAsync(RecordingLoggerProvider? logs = null)
+    /// <summary>The API on a clock fixed to the current minute, or on <paramref name="clock"/> when a test must move it.</summary>
+    private static async Task<TestApi> StartAsync(RecordingLoggerProvider? logs = null, MutableTimeProvider? clock = null)
     {
         var connectionString = await SqlServerTestDatabase.GetConnectionStringAsync();
-        var now = DateTimeOffset.UtcNow;
-        var utcNow = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerMinute), TimeSpan.Zero);
+        var utcNow = clock?.GetUtcNow() ?? CurrentMinute();
         var factory = new ApiFactory(
             connectionString: connectionString,
             configureServices: services =>
             {
-                services.AddSingleton<TimeProvider>(new FixedTimeProvider(utcNow));
+                services.AddSingleton<TimeProvider>(clock ?? (TimeProvider)new FixedTimeProvider(utcNow));
                 if (logs is not null)
                 {
                     services.AddSingleton<ILoggerProvider>(logs);
                 }
             });
         return new TestApi(factory, connectionString, utcNow);
+    }
+
+    private static DateTimeOffset CurrentMinute()
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerMinute), TimeSpan.Zero);
     }
 
     private static async Task<TestUser> SignUpAsync(TestApi api, string? zone = null)

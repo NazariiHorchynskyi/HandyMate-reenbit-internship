@@ -1,6 +1,4 @@
-﻿using System.Data.SqlTypes;
-
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 using ServiceProvider.Application.Estimates;
@@ -191,20 +189,43 @@ public sealed class JobListReaderTests
         Assert.Empty(rows[empty.Id].CustomerPhones);
     }
 
+    // Changed in BUG-020: Jobs of one day used to follow SQL Server's order of their ids (scrambled); now the newest first.
     [Fact]
-    public async Task Rows_are_ordered_newest_Job_first_and_Jobs_of_the_same_day_by_id()
+    public async Task Rows_are_ordered_newest_Job_first_also_within_a_day()
     {
         var provider = await SeedProviderAsync();
         var oldest = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddDays(-2));
-        var firstOfDay = await SaveJobAsync(provider.Id, createdAt: CreatedAt);
-        var secondOfDay = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddMinutes(5));
+        var first = await SaveJobAsync(provider.Id, createdAt: CreatedAt);
+        var second = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddMilliseconds(4));
+        var third = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddMinutes(5));
         var middle = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddDays(-1));
 
         var rows = await ListAsync(provider.Id, At(10, 0));
 
-        // SQL Server orders uniqueidentifier values its own way; SqlGuid compares them the same way.
-        Guid[] sameDay = [.. new[] { firstOfDay.Id, secondOfDay.Id }.OrderBy(id => new SqlGuid(id))];
-        Assert.Equal([sameDay[0], sameDay[1], middle.Id, oldest.Id], rows.Select(row => row.Id));
+        Assert.Equal([third.Id, second.Id, first.Id, middle.Id, oldest.Id], rows.Select(row => row.Id));
+    }
+
+    [Fact]
+    public async Task A_Job_whose_id_is_not_version_7_goes_last_in_its_creation_day()
+    {
+        var provider = await SeedProviderAsync();
+        var oldest = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddDays(-2));
+        var middle = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddDays(-1));
+        var newest = await SaveJobAsync(provider.Id, createdAt: CreatedAt);
+        // Not made by Job.Create: a version-4 id with the creation day of `middle`, so it comes after `middle` and before
+        // `oldest` (the day before).
+        var v4Id = Guid.NewGuid();
+        await using (var dbContext = await CreateContextAsync(currentProviderId: null))
+        {
+            await dbContext.Database.ExecuteSqlAsync($"""
+                INSERT INTO Jobs (Id, ProviderId, CustomerId, Description, Status, CreatedOn, Version)
+                VALUES ({v4Id}, {provider.Id}, {newest.CustomerId}, 'Fix the gate', 'Active', {middle.CreatedOn}, 0);
+                """);
+        }
+
+        var rows = await ListAsync(provider.Id, At(10, 0));
+
+        Assert.Equal([newest.Id, middle.Id, v4Id, oldest.Id], rows.Select(row => row.Id));
     }
 
     [Fact]

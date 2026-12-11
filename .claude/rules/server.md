@@ -62,6 +62,7 @@ src/server/
 ├── README.md                         # Running, configuration, tests, migrations
 │
 ├── ServiceProvider.Domain/           # Entities and domain rules; no framework references
+│   ├── GuidV7.cs                     # TimeOf: the creation time a version-7 id carries (null for another version); the Jobs list orders by it
 │   ├── CatalogItems/
 │   │   ├── CatalogItem.cs            # An item of a Provider's My Items (IProviderOwned): name, unit price, type, tax status, Version
 │   │   ├── CatalogItemType.cs, TaxStatus.cs  # Service / Material; Taxable / NotTaxable
@@ -189,7 +190,7 @@ src/server/
 │   │   │                             # Global query filter and write guard for IProviderOwned entities
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
-│   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, HasEstimate, newest creation day first
+│   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, HasEstimate; then sorted once in memory: newest creation day first, then within a day by the creation time in each v7 id (GuidV7), newest first; an id of another version last in its day
 │   │   ├── HomeReader.cs             # Home: business name and hasJobs in one small query; the Visits of Active Jobs in the next 3 days that are not over, in one projection
 │   │   ├── VisitSql.cs               # The shared "Visit is not over" expression, used by JobListReader and HomeReader
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version

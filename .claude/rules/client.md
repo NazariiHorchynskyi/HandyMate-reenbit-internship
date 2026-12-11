@@ -145,10 +145,10 @@ src/client/
         │   │                         #   title "Invoice" and "‹ Job" until 5.3), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoices.testing.ts (InvoicesHost, header finders)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
-        │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
+        │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore; "‹ Archived" when opened from Archived customers, a return target, and "‹ Customers" once the Customer is active again: back to the Customers list two entries before, else the list in place of the card),
         │   │                         #   customers.routes.ts; the form, service and search are in shared/customers/
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
-        │   │                         #   service, draft service (kept on ← Back), validators, errors, logo-image.ts (shrinks the logo)
+        │   │                         #   service, draft service (kept on "‹ More"), validators, errors, logo-image.ts (shrinks the logo)
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
         │   │                         #   rate-input.ts, us-time-zones.ts (keep equal to the server's TimeZoneRules), errors, routes
         │   ├── my-items/             # My Items (/more/my-items): my-items-page/ (list, search, states, editing and deleting signals,
@@ -159,10 +159,10 @@ src/client/
         │                             #   more.routes.ts (lazy-loads company-profile/, estimates-and-invoices/, my-items/, tax-and-time-zone/ and account/)
         │
         ├── layout/provider-shell/    # Shell for the signed-in Provider: main-nav (tab bar, rail from 1024 px: link tabs and the Add job button),
-        │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…", turn the bell off with `bell`, and a worded `back` with a centred title, its own row at large text or always with `stacked`, and `run` to let the screen handle it; the Job screen uses the last three; `activeTab` makes main-nav mark another tab than the URL's: More for the Estimate opened from Estimates & Invoices), provider-routes.ts (tabs in the order Home 1, Jobs 2, Add job 3,
+        │                             #   screen-header (title, a worded back, Notifications bell; below a tab the back is the tab's own, "‹ More" or "‹ Customers" (BUG-019: no icon-only ←); ScreenHeaderService lets a screen give its title, one action, a `menu` "…", turn the bell off with `bell`, and its own worded `back` with a centred title (`wrapped`, measured: the back on its own row and the title centred under it whenever the whole back doesn't fit beside the centred title; always with `stacked`), and `run` to let the screen handle it; the Job screen uses the last three; `activeTab` makes main-nav mark another tab than the URL's: More for the Estimate opened from Estimates & Invoices), provider-routes.ts (tabs in the order Home 1, Jobs 2, Add job 3,
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
-        │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features and the shared document form; ProviderShell also provides ScreenHeaderService as SCREEN_HEADER), viewport.service.ts (1024 px signal); a route with
+        │                             #   app-history.service.ts (the back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features and the shared document form; ProviderShell also provides ScreenHeaderService as SCREEN_HEADER), viewport.service.ts (1024 px signal); a route with
         │                             #   `data.fullScreen` (the document form: the new, edit and revise Estimate form, from a Job or from the Estimates list, and the new Invoice form) shows no tab bar and no rail; screen-header.testing.ts (spec helpers: headerBack, headerTitle, headerBell)
         │
         └── shared/
@@ -181,7 +181,7 @@ src/client/
             │                         #   follows 300 ms later, `writePending`, `take`); used by the Customers, Jobs and Estimates tabs
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
-            │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
+            │                         #   customer-messages.ts, customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs of both lists, the card and the form's "Open existing customer"), customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── estimates/            # estimate-statuses.ts (ESTIMATE_STATUSES, estimateStatusLook: the four Estimate statuses with their word
             │                         #   and chip family, and "Status unavailable" for any other value, for the Job screen and the Estimate screens; no API), estimate-rules.ts

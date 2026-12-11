@@ -9,7 +9,7 @@ body.screen{height:800px;display:flex;flex-direction:column;overflow:hidden;posi
 body.screen main{flex:1;overflow:hidden}
 header{display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1.0rem;min-height:4.0rem;border-bottom:1px solid var(--border);background:#fff}
 header .back{color:var(--prim);font-weight:600;font-size:1.0rem;width:5.0rem}header .ttl{font-weight:700;font-size:1.25rem}header .act{color:var(--prim);font-weight:700;font-size:1.25rem;width:5.0rem;text-align:right;letter-spacing:1px}
-.big header{flex-direction:column;align-items:flex-start;gap:0;padding:0.5rem 1rem}.big header .back{width:auto}.big header .act{display:none}
+.big header{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-height:0;padding:0 1rem 0.125rem}.big header .back{width:auto;align-self:flex-start}.big header .ttl{text-align:center;margin-top:-0.375rem}.big header .act{display:none}
 main{background:var(--sub);padding:1rem;display:flex;flex-direction:column}
 main.form{padding:0.75rem}
 .card{background:#fff;border:1px solid var(--border);border-radius:1rem;padding:1rem}

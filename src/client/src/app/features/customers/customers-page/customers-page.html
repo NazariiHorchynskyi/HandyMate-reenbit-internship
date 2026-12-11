@@ -15,7 +15,7 @@
       } @else {
         <span class="counter" role="status">{{ counter() }}</span>
       }
-      <a class="action archived" routerLink="/customers/archived">
+      <a class="action archived" [routerLink]="archivedUrl">
         <app-icon name="archive" />{{ archivedLabel() }}
       </a>
     </div>
@@ -46,7 +46,7 @@
         <ul class="rows">
           @for (row of rows(); track row.id) {
             <li>
-              <a class="row" [routerLink]="['/customers', row.id]" (click)="writePendingSearch()">
+              <a class="row" [routerLink]="cardUrlOf(row.id)" (click)="writePendingSearch()">
                 <span class="text">
                   <span class="name">{{ row.name }}</span>
                   @if (row.meta) {

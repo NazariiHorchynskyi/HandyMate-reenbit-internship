@@ -1,7 +1,7 @@
 <div class="page">
   @if (notFound()) {
+    <!-- The header's back ("‹ Customers" or "‹ Archived") leads away; no second back here (BUG-019). -->
     <p class="message" role="alert">{{ notFoundText }}</p>
-    <a class="back" routerLink="/customers">Back to Customers</a>
   } @else {
     <app-screen-state [state]="state()" errorLook="centered" (retry)="customer.reload()">
       <ng-template appScreenSkeleton>
