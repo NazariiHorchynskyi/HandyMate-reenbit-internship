@@ -1,0 +1,47 @@
+@use 'fields' as *;
+@use 'tab-page' as *;
+
+// Layouts: layouts/invoice-screen/. A column that fills the screen: the page, then the footer's sticky action bar
+// (last), so the bar sits at the bottom edge, above the tab bar, as on My Items and Customers.
+
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  @include tab-page-column;
+
+  box-sizing: border-box;
+  width: 100%;
+  padding-block-start: var(--spacing-4);
+}
+
+// The failed Generate link: the danger banner at the top, above the chip.
+.banner {
+  display: flex;
+  margin-block-end: var(--spacing-4);
+}
+
+// The status chip above the sheet, at its own width.
+.status {
+  display: flex;
+  margin-block-end: var(--spacing-3);
+}
+
+// Paid in cash: in the sheet's end slot, under Total; outlined, full width (button-secondary; layout `invoice_no_link`).
+.paid-in-cash {
+  @include button-secondary;
+}
+
+// After a refused copy: the hint and the read-only link field, under the sheet.
+.link-field {
+  margin-block-start: var(--spacing-4);
+}
+
+// Loading: one block in the shape of the sheet.
+.sheet-skeleton {
+  display: block;
+  height: 24rem;
+  border-radius: var(--rounded-lg);
+}

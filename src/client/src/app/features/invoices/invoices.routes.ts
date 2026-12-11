@@ -18,6 +18,12 @@ export const INVOICES_ROUTES: Routes = [
       ),
   },
   {
+    path: ':id/edit',
+    title: 'Edit invoice',
+    loadComponent: () =>
+      import('./invoice-edit-page/invoice-edit-page').then((m) => m.InvoiceEditPage),
+  },
+  {
     path: ':id',
     title: 'Invoice',
     loadComponent: () => import('./invoice-page/invoice-page').then((m) => m.InvoicePage),

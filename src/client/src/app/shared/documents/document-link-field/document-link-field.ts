@@ -19,7 +19,7 @@ let nextId = 1;
  * than the screen at 200% text (a difference from the layout `estimate_copy_failed`, which draws both in the bar).
  */
 @Component({
-  selector: 'app-estimate-link-field',
+  selector: 'app-document-link-field',
   template: `
     <p class="hint" [id]="hintId">Press and hold the link to copy it.</p>
     <textarea
@@ -34,16 +34,16 @@ let nextId = 1;
       (click)="selectAll()"
     ></textarea>
   `,
-  styleUrl: './estimate-link-field.scss',
+  styleUrl: './document-link-field.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EstimateLinkField {
+export class DocumentLinkField {
   readonly link = input.required<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly field = viewChild.required<ElementRef<HTMLTextAreaElement>>('field');
 
-  protected readonly hintId = `app-estimate-link-field-hint-${nextId++}`;
+  protected readonly hintId = `app-document-link-field-hint-${nextId++}`;
 
   constructor() {
     // The field is as tall as the link: one row when it fits, more only when it wraps. CSS does it through
