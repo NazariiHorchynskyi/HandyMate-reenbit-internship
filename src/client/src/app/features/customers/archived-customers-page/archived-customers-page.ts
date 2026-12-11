@@ -14,7 +14,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { returnStateOf } from '../../../shared/history/return-target';
-import { FROM_ARCHIVED, customerUrlOf } from '../customer-urls';
+import { FROM_ARCHIVED, customerUrlOf } from '../../../shared/customers/customer-urls';
 import { errorMessageFor } from '../../../api/error-messages';
 import { CustomersClient } from '../../../api/generated/api-client';
 import { Banner } from '../../../shared/ui/banner/banner';

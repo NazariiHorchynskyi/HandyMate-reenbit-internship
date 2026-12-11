@@ -24,6 +24,7 @@ import {
   HEADER_ACTION_ID,
   ScreenHeaderService,
 } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
 import { CustomerPage } from './customer-page';
@@ -88,6 +89,10 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
           },
         },
         ToastService,
+        {
+          provide: APP_HISTORY,
+          useValue: { back: vi.fn(), backTo: vi.fn(() => Promise.resolve(true)) },
+        },
       ],
     });
     fixture = TestBed.createComponent(CustomerPage);
@@ -458,7 +463,11 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [
+    AppHistoryService,
+    ToastService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+  ],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

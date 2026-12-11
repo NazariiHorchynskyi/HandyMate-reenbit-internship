@@ -27,7 +27,11 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { SEARCH_URL_DELAY_MS, injectUrlSearch } from '../../../shared/url-search/url-search';
 import { SearchField } from '../../../shared/ui/search-field/search-field';
-import { ARCHIVED_CUSTOMERS_URL, CUSTOMERS_URL, customerUrlOf } from '../customer-urls';
+import {
+  ARCHIVED_CUSTOMERS_URL,
+  CUSTOMERS_URL,
+  customerUrlOf,
+} from '../../../shared/customers/customer-urls';
 
 // The timing moved to the shared helper (3.7-T2); the Customers tests and callers still import it from here.
 export { SEARCH_URL_DELAY_MS };

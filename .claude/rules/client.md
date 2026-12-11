@@ -145,7 +145,7 @@ src/client/
         │   │                         #   title "Invoice" and "‹ Job" until 5.3), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoices.testing.ts (InvoicesHost, header finders)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
-        │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore; "‹ Archived" when opened from Archived customers, a return target, and "‹ Customers", which opens the list in place of the card, once the Customer is active again), customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs both lists and the card use),
+        │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore; "‹ Archived" when opened from Archived customers, a return target, and "‹ Customers" once the Customer is active again: back to the Customers list two entries before, else the list in place of the card),
         │   │                         #   customers.routes.ts; the form, service and search are in shared/customers/
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
         │   │                         #   service, draft service (kept on "‹ More"), validators, errors, logo-image.ts (shrinks the logo)
@@ -181,7 +181,7 @@ src/client/
             │                         #   follows 300 ms later, `writePending`, `take`); used by the Customers, Jobs and Estimates tabs
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
-            │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
+            │                         #   customer-messages.ts, customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs of both lists, the card and the form's "Open existing customer"), customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── estimates/            # estimate-statuses.ts (ESTIMATE_STATUSES, estimateStatusLook: the four Estimate statuses with their word
             │                         #   and chip family, and "Status unavailable" for any other value, for the Job screen and the Estimate screens; no API), estimate-rules.ts

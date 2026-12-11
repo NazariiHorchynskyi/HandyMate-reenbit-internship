@@ -17,7 +17,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { returnTargetOf } from '../../../shared/history/return-target';
-import { ARCHIVED_CUSTOMERS_URL, CUSTOMERS_URL } from '../customer-urls';
+import { ARCHIVED_CUSTOMERS_URL, CUSTOMERS_URL } from '../../../shared/customers/customer-urls';
 import { isNotFound } from '../../../api/api-errors';
 import {
   CustomerAddressResponse,
@@ -26,8 +26,10 @@ import {
 } from '../../../api/generated/api-client';
 import {
   HEADER_ACTION_ID,
+  HeaderBack,
   ScreenHeaderService,
 } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { errorMessageFor } from '../../../api/error-messages';
 import { formatPhone } from '../../../shared/formatting/phone';
 import { Banner } from '../../../shared/ui/banner/banner';
@@ -82,6 +84,7 @@ export class CustomerPage {
   private readonly header = inject(ScreenHeaderService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  private readonly history = inject(APP_HISTORY);
   private readonly toast = inject(ToastService);
   private readonly service = inject(CustomerService);
   private readonly destroyRef = inject(DestroyRef);
@@ -145,10 +148,21 @@ export class CustomerPage {
     return untracked(() => returnTargetOf(openingStateOf(this.router, this.location)));
   });
 
-  /** The Customer on the card is active: loaded, this card's, and not archived (or restored here). */
-  private readonly active = computed(() => {
-    const customer = this.customer.hasValue() ? this.customer.value() : undefined;
-    return customer?.id === this.id() && !customer.archivedAt;
+  /**
+   * The Customer on the card is active: loaded, this card's, and not archived (or restored here). While it is read
+   * again or a read fails, the last answer for this card stands, so a restored card keeps "‹ Customers" (PR review).
+   */
+  private readonly active = linkedSignal<{ id: string; customer?: CustomerResponse }, boolean>({
+    source: () => ({
+      id: this.id(),
+      customer: this.customer.hasValue() ? this.customer.value() : undefined,
+    }),
+    computation: ({ id, customer }, previous) => {
+      if (customer?.id === id) {
+        return !customer.archivedAt;
+      }
+      return previous?.source.id === id ? previous.value : false;
+    },
   });
 
   /** Opened from the list of archived Customers (its path, whatever query it may carry). */
@@ -159,13 +173,14 @@ export class CustomerPage {
 
   /**
    * The back once a Customer opened from Archived customers is active again: that list no longer shows it, so
-   * "‹ Customers" opens the list of active Customers in place of the card (developer decision): browser Back then goes
-   * to where the card was opened from, not to the card again.
+   * "‹ Customers" opens the list of active Customers (developer decision): back to it when it is two entries before
+   * (Customers › Archived › this card), with its search; else in place of the card. Browser Back never comes back to
+   * the card.
    */
-  private readonly backToCustomers = {
+  private readonly backToCustomers: HeaderBack = {
     label: 'Customers',
     url: CUSTOMERS_URL,
-    run: () => void this.router.navigateByUrl(CUSTOMERS_URL, { replaceUrl: true }),
+    run: () => void this.history.backTo(CUSTOMERS_URL, 2),
   };
 
   constructor() {
