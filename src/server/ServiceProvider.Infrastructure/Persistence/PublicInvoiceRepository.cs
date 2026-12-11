@@ -1,13 +1,14 @@
-﻿
+﻿using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
-// A stub until the payment is implemented: the context is not read yet.
-#pragma warning disable CS9113
 /// <summary>
 /// The Invoice's writer without a signed-in Provider (Story 5.9, Design Note 5.9-T1, decision 12), the twin of
 /// <see cref="PublicEstimateRepository"/>: finds the Invoice by its exact link token, ignoring the isolation filter, then makes the
@@ -16,14 +17,64 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// </summary>
 internal sealed class PublicInvoiceRepository(AppDbContext dbContext) : IPublicInvoiceRepository
 {
-    public Task<PublicInvoiceTarget?> FindByTokenAsync(string token, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    private const int ForeignKeyViolation = 547;
 
-    public Task<Job?> FindJobAsync(Invoice invoice, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public async Task<PublicInvoiceTarget?> FindByTokenAsync(string token, CancellationToken cancellationToken)
+    {
+        // Tracked, by the exact token (a binary collation: case-sensitive), with the Provider's time zone in the same query. No
+        // AsNoTracking anywhere: in a join it would stop the tracking of the whole query; only the time zone is read from the Provider.
+        var found = await (
+            from invoice in dbContext.Invoices.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
+            join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
+                on invoice.ProviderId equals provider.Id
+            where invoice.LinkToken == token
+            select new { Invoice = invoice, provider.TimeZoneId })
+            .SingleOrDefaultAsync(cancellationToken);
 
-    public void AddEvent(InvoiceEvent invoiceEvent) => throw new NotImplementedException();
+        if (found is null)
+        {
+            return null;
+        }
 
-    public Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+        // From here on the filter and the save guard act as the Invoice's own Provider.
+        dbContext.ActAsProvider(found.Invoice.ProviderId);
+        return new PublicInvoiceTarget(found.Invoice, found.TimeZoneId);
+    }
+
+    // Tracked, through the isolation filter, which acts as the Invoice's Provider since FindByTokenAsync: no IgnoreQueryFilters here.
+    public Task<Job?> FindJobAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
+
+        return dbContext.Jobs.SingleOrDefaultAsync(each => each.Id == invoice.JobId, cancellationToken);
+    }
+
+    public void AddEvent(InvoiceEvent invoiceEvent) => dbContext.InvoiceEvents.Add(invoiceEvent);
+
+    public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return InvoiceSaveResult.Saved;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // An UPDATE matched no row: the Invoice's or the Job's Version changed after the load (another payment, an edit, a
+            // Cancel won), or one of them was deleted. Forget everything tracked, so the next find reads the rows as they are now.
+            dbContext.ChangeTracker.Clear();
+            return InvoiceSaveResult.ChangedElsewhere;
+        }
+        catch (DbUpdateException exception) when (IsInvoiceGone(exception) || SaveFailure.IsDeadlockVictim(exception))
+        {
+            // The Invoice was deleted after the lookup (SQL Server refuses the event's INSERT before EF sees the zero-row UPDATE), or
+            // this save was chosen as a deadlock victim. Nothing was saved (one transaction); the next find reads the rows as they are now.
+            dbContext.ChangeTracker.Clear();
+            return InvoiceSaveResult.ChangedElsewhere;
+        }
+    }
+
+    private static bool IsInvoiceGone(DbUpdateException exception) =>
+        exception.InnerException is SqlException { Number: ForeignKeyViolation } sqlException
+        && sqlException.Message.Contains(InvoiceEventConfiguration.InvoiceForeignKeyName, StringComparison.Ordinal);
 }

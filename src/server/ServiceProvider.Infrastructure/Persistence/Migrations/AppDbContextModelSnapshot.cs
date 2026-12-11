@@ -407,8 +407,15 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateOnly?>("PaidOn")
                         .HasColumnType("date");
+
+                    b.Property<string>("PaymentMethod")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<Guid>("ProviderId")
                         .IsConcurrencyToken()
@@ -464,7 +471,48 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Invoices", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Invoices_PaymentMethod", "[PaymentMethod] IN (N'Online', N'Cash')");
+
                             t.HasCheckConstraint("CK_Invoices_Status", "[Status] IN (N'Pending', N'Rejected', N'Paid', N'Canceled')");
+                        });
+                });
+
+            modelBuilder.Entity("ServiceProvider.Domain.Invoices.InvoiceEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly>("On")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ProviderId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("ProviderId");
+
+                    b.ToTable("InvoiceEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InvoiceEvents_Type", "[Type] IN (N'InvoicePaid')");
                         });
                 });
 
@@ -946,6 +994,22 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("ServiceProvider.Domain.Invoices.InvoiceEvent", b =>
+                {
+                    b.HasOne("ServiceProvider.Domain.Invoices.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_InvoiceEvents_Invoices_InvoiceId");
+
+                    b.HasOne("ServiceProvider.Domain.Providers.Provider", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ServiceProvider.Domain.Jobs.Job", b =>

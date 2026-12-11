@@ -76,10 +76,10 @@ public sealed class Invoice : IProviderOwned
     public DateOnly? PaidOn { get; private set; }
 
     /// <summary>The moment the Customer paid, with a zero offset (written by <see cref="Pay"/> and <see cref="PayInCash"/>); null until then.</summary>
-    public DateTimeOffset? PaidAt => throw new NotImplementedException();
+    public DateTimeOffset? PaidAt { get; private set; }
 
     /// <summary>How the Invoice was paid (written with <see cref="PaidOn"/> by <see cref="Pay"/> (Online) and <see cref="PayInCash"/> (Cash)); null until Paid.</summary>
-    public PaymentMethod? PaymentMethod => throw new NotImplementedException();
+    public PaymentMethod? PaymentMethod { get; private set; }
 
     /// <summary>The day the Customer rejected the Invoice, in the Provider's time zone (Story 5.10 writes it, Story 5.11 clears it on Revise); null otherwise. Nothing writes it yet.</summary>
     public DateOnly? RejectedOn { get; private set; }
@@ -261,7 +261,13 @@ public sealed class Invoice : IProviderOwned
     /// <exception cref="InvoiceRuleException">Paid or Rejected (<see cref="InvoiceRule.AlreadyAnswered"/>) or Canceled (<see cref="InvoiceRule.NotPending"/>); nothing changes.</exception>
     public InvoiceEvent Pay(DateTimeOffset utcNow, string timeZoneId)
     {
-        throw new NotImplementedException();
+        if (Status is InvoiceStatus.Paid or InvoiceStatus.Rejected)
+        {
+            throw new InvoiceRuleException(InvoiceRule.AlreadyAnswered);
+        }
+
+        var today = MarkPaid(Domain.Invoices.PaymentMethod.Online, utcNow, timeZoneId);
+        return InvoiceEvent.For(this, InvoiceEventType.InvoicePaid, utcNow, today);
     }
 
     /// <summary>
@@ -274,7 +280,7 @@ public sealed class Invoice : IProviderOwned
     /// <param name="timeZoneId">The Provider's time zone (the day of the payment).</param>
     /// <exception cref="InvoiceRuleException">Not Pending (<see cref="InvoiceRule.NotPending"/>: Rejected, Paid or Canceled); nothing changes.</exception>
     public void PayInCash(DateTimeOffset utcNow, string timeZoneId) =>
-        throw new NotImplementedException();
+        MarkPaid(Domain.Invoices.PaymentMethod.Cash, utcNow, timeZoneId);
 
     /// <summary>
     /// Cancels the Invoice with its Job (Story 5.4, Design Note 5.4-T1); called only by the Job's status cascade. A Pending or
@@ -313,6 +319,21 @@ public sealed class Invoice : IProviderOwned
         Status = InvoiceStatus.Pending;
         LinkExpiresAt = null;
         Version++;
+    }
+
+    // The one Paid step of Pay and PayInCash, so the two cannot drift: Pending only, Paid, the Provider's day, the moment, the method, Version.
+    private DateOnly MarkPaid(PaymentMethod method, DateTimeOffset utcNow, string timeZoneId)
+    {
+        GuardPending();
+
+        var today = JobRules.TodayIn(utcNow, timeZoneId);
+
+        Status = InvoiceStatus.Paid;
+        PaidOn = today;
+        PaidAt = utcNow;
+        PaymentMethod = method;
+        Version++;
+        return today;
     }
 
     /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>

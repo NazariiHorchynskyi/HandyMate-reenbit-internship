@@ -29,6 +29,8 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 
     private const string StatusCheckName = "CK_Invoices_Status";
 
+    private const string PaymentMethodCheckName = "CK_Invoices_PaymentMethod";
+
     private const string QuantityCheckName = "CK_InvoiceLineItems_Quantity";
 
     // Base64Url is case-sensitive: a binary collation keeps "abc" and "ABC" two tokens, as the Estimate's.
@@ -49,13 +51,20 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
     private static readonly string StatusCheckSql =
         $"[Status] IN ({string.Join(", ", Enum.GetNames<InvoiceStatus>().Select(name => $"N'{name}'"))})";
 
+    private static readonly string PaymentMethodCheckSql =
+        $"[PaymentMethod] IN ({string.Join(", ", Enum.GetNames<PaymentMethod>().Select(name => $"N'{name}'"))})";
+
     private static readonly string QuantityCheckSql =
         string.Create(CultureInfo.InvariantCulture, $"[Quantity] BETWEEN 1 AND {EstimateRules.QuantityMax}");
 
     public void Configure(EntityTypeBuilder<Invoice> builder)
     {
         // The database refuses any status but the InvoiceStatus names; built from the enum, as for the Estimate.
-        builder.ToTable("Invoices", table => table.HasCheckConstraint(StatusCheckName, StatusCheckSql));
+        builder.ToTable("Invoices", table =>
+        {
+            table.HasCheckConstraint(StatusCheckName, StatusCheckSql);
+            table.HasCheckConstraint(PaymentMethodCheckName, PaymentMethodCheckSql);
+        });
 
         builder.HasKey(invoice => invoice.Id);
         builder.Property(invoice => invoice.Id).ValueGeneratedNever();
@@ -127,8 +136,12 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasIndex(invoice => invoice.LinkToken).IsUnique().HasDatabaseName(LinkTokenIndexName);
         builder.Property(invoice => invoice.LinkExpiresAt);
 
-        // The Customer's answer (Design Note 5.9-T1, decision 2): days in the Provider's time zone, as the Estimate's answer days; nothing writes them yet.
+        // The Customer's answer (Design Note 5.9-T1, decision 2): days in the Provider's time zone, as the Estimate's answer days; the Paid step (Pay and Paid in cash) writes PaidOn, PaidAt and PaymentMethod, nothing writes the rest yet.
         builder.Property(invoice => invoice.PaidOn);
+        builder.Property(invoice => invoice.PaidAt);
+
+        // Stored by name ("Online", "Cash"), null until Paid; the CHECK is built from the enum.
+        builder.Property(invoice => invoice.PaymentMethod).HasConversion<string>().HasMaxLength(EnumMaxLength);
         builder.Property(invoice => invoice.RejectedOn);
         builder.Property(invoice => invoice.CustomerComment).HasMaxLength(DocumentRules.CommentMaxLength);
     }

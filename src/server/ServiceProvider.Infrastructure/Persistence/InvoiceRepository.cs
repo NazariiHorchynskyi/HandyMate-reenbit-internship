@@ -23,11 +23,25 @@ internal sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposi
     public Task<Invoice?> FindAsync(Guid invoiceId, CancellationToken cancellationToken) =>
         dbContext.Invoices.Include(invoice => invoice.Items).SingleOrDefaultAsync(invoice => invoice.Id == invoiceId, cancellationToken);
 
-    public Task<Job?> FindJobAsync(Invoice invoice, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    // Tracked, through the isolation filter, so Paid in cash saves the Invoice and the Job in one save; the Job's Version is a
+    // concurrency token, so an edit or a Cancel of the Job after this read refuses the save.
+    public Task<Job?> FindJobAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
 
-    public Task<string?> FindTimeZoneAsync(Invoice invoice, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+        return dbContext.Jobs.SingleOrDefaultAsync(job => job.Id == invoice.JobId, cancellationToken);
+    }
+
+    // Only the time zone is read, with no tracking; another Provider's row is hidden by the isolation filter.
+    public Task<string?> FindTimeZoneAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
+
+        return dbContext.Providers
+            .Where(provider => provider.Id == invoice.ProviderId)
+            .Select(provider => (string?)provider.TimeZoneId)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
 
     public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
     {

@@ -52,6 +52,8 @@ internal sealed class InvoiceReader(
                 invoice.Version,
                 invoice.LinkToken,
                 invoice.LinkExpiresAt,
+                invoice.PaidOn,
+                invoice.PaymentMethod,
                 Items = invoice.Items
                     .OrderBy(item => item.Position)
                     .Select(item => new InvoiceItemDetails(
@@ -100,6 +102,8 @@ internal sealed class InvoiceReader(
             row.Items,
             new DocumentCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
             link,
-            row.LinkExpiresAt);
+            row.LinkExpiresAt,
+            row.PaidOn,
+            row.PaymentMethod);
     }
 }
