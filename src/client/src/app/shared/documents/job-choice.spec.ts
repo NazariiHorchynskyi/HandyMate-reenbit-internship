@@ -86,6 +86,14 @@ describe('jobsToChoose', () => {
 
     expect(jobsToChoose(items, 'invoice').map((job) => job.id)).toEqual(['j-porch']);
   });
+
+  it('for an Invoice leaves out a Job whose Approved Estimate stays and whose Invoice was deleted: the Job screen makes that Invoice again (Design Notes 5.6-T1 and 5.7/5.8-T2)', () => {
+    // The Jobs list item has no Estimate status: after a Delete of its Invoice such a Job reads `hasEstimate` and no
+    // `hasInvoice`.
+    const items = [{ ...DUCTS, hasEstimate: true, hasInvoice: false }, DECK];
+
+    expect(jobsToChoose(items, 'invoice').map((job) => job.id)).toEqual(['j-deck']);
+  });
 });
 
 describe('searchJobs', () => {
