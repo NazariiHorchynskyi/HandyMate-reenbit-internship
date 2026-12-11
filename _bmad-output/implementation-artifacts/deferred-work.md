@@ -601,3 +601,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-7-5-8-t1-edit-delete-and-add-again-of-an-invoice-server.md`
   summary: Edit and Delete of an Invoice check only that the Invoice is Pending, not the Job's status, so if Epic 8 lets a Job be completed while its Invoice is still Pending, the Invoice could be edited, or deleted with no way back (Add again refuses a Completed Job).
   evidence: maybe-false, unverified medium (5.7/5.8-T1 review rows 1–2): `Job.Complete` has no caller outside tests today; settle it when Epic 8 decides whether Complete needs a Paid Invoice.
+  
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t2-invoice-screen.md`
+  summary: When the Job is deleted in another tab, its Pending Invoice (or Draft Estimate) goes with it: Generate link gets `404`, the read again gets `404` too, and the screen shows "Couldn't load. Check your signal and try again." with a Try again that can never work. Fix it in both screens (Invoice and Estimate) together with the shared link-flow helper above: check `isNotFound` and show a text of its own, or go to the Jobs list, since the Job is gone as well. The text and where to go are the BA's decision.
+  evidence: Mentor's review comment on PR #533. Both pages turn every failed read into the generic load error; `isNotFound` (`api/api-errors.ts`) is not checked there. Not a blocker; recorded rather than fixed in 5.3-T2.
