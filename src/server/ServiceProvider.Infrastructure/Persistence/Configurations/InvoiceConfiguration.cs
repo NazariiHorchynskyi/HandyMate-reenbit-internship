@@ -127,9 +127,9 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasIndex(invoice => invoice.LinkToken).IsUnique().HasDatabaseName(LinkTokenIndexName);
         builder.Property(invoice => invoice.LinkExpiresAt);
 
-        // The Customer's answer columns (PaidOn, RejectedOn, CustomerComment) are not stored yet: the next change adds their mapping and migration (Design Note 5.9-T1, decision 2).
-        builder.Ignore(invoice => invoice.PaidOn);
-        builder.Ignore(invoice => invoice.RejectedOn);
-        builder.Ignore(invoice => invoice.CustomerComment);
+        // The Customer's answer (Design Note 5.9-T1, decision 2): days in the Provider's time zone, as the Estimate's answer days; nothing writes them yet.
+        builder.Property(invoice => invoice.PaidOn);
+        builder.Property(invoice => invoice.RejectedOn);
+        builder.Property(invoice => invoice.CustomerComment).HasMaxLength(DocumentRules.CommentMaxLength);
     }
 }

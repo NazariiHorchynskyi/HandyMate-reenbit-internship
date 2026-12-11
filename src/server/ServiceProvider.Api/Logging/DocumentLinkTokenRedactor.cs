@@ -13,14 +13,15 @@ internal static partial class DocumentLinkTokenRedactor
     public const string Placeholder = "{redacted}";
 
     private const string EstimatesPrefix = "/api/public/estimates/";
+    private const string InvoicesPrefix = "/api/public/invoices/";
 
     // Whatever follows either prefix in the token alphabet (A-Z a-z 0-9 - _) is hidden, whatever its length, so a longer token or a
     // changed format still stays out of the log.
-    private const string Pattern = "(?<=/api/public/estimates/)[A-Za-z0-9_-]+";
+    private const string Pattern = "(?<=/api/public/(?:estimates|invoices)/)[A-Za-z0-9_-]+";
 
     public static string Redact(string? text) =>
         string.IsNullOrEmpty(text)
-        || !text.Contains(EstimatesPrefix, StringComparison.OrdinalIgnoreCase)
+        || !(text.Contains(EstimatesPrefix, StringComparison.OrdinalIgnoreCase) || text.Contains(InvoicesPrefix, StringComparison.OrdinalIgnoreCase))
             ? text ?? string.Empty
             : TokenInPath().Replace(text, Placeholder);
 

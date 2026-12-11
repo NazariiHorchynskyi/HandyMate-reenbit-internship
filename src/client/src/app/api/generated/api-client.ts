@@ -4416,6 +4416,176 @@ export class PublicEstimatesClient {
 @Injectable({
     providedIn: 'root'
 })
+export class PublicInvoicesClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Returns the Invoice for the Customer who opened its link (Story 5.9).
+     * @return OK
+     */
+    getPublicInvoice(token: string): Observable<PublicInvoiceResponse> {
+        let url_ = this.baseUrl + "/api/public/invoices/{token}";
+        if (token === undefined || token === null)
+            throw new globalThis.Error("The parameter 'token' must be defined.");
+        url_ = url_.replace("{token}", encodeURIComponent("" + token));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetPublicInvoice(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetPublicInvoice(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<PublicInvoiceResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<PublicInvoiceResponse>;
+        }));
+    }
+
+    protected processGetPublicInvoice(response: HttpResponseBase): Observable<PublicInvoiceResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as PublicInvoiceResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 410) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result410: any = null;
+            result410 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Gone", status, _responseText, _headers, result410);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Returns only the version of the Invoice, for the Customer's page to poll (Story 5.9).
+     * @return OK
+     */
+    getPublicInvoiceVersion(token: string): Observable<PublicInvoiceVersionResponse> {
+        let url_ = this.baseUrl + "/api/public/invoices/{token}/version";
+        if (token === undefined || token === null)
+            throw new globalThis.Error("The parameter 'token' must be defined.");
+        url_ = url_.replace("{token}", encodeURIComponent("" + token));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetPublicInvoiceVersion(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetPublicInvoiceVersion(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<PublicInvoiceVersionResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<PublicInvoiceVersionResponse>;
+        }));
+    }
+
+    protected processGetPublicInvoiceVersion(response: HttpResponseBase): Observable<PublicInvoiceVersionResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as PublicInvoiceVersionResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 410) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result410: any = null;
+            result410 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Gone", status, _responseText, _headers, result410);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class StatusClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -5402,6 +5572,75 @@ export interface PublicEstimateResponse {
 /** The number the Customer's page polls to see that the Estimate changed. */
 export interface PublicEstimateVersionResponse {
     /** The Estimate's edit version, as in int PublicEstimateResponse.Version. */
+    version: number;
+
+    [key: string]: any;
+}
+
+/** The "For" card of the Customer's page: copies kept on the Invoice. */
+export interface PublicInvoiceCustomerResponse {
+    /** The Customer's name. */
+    name: string;
+    /** The Job's address; null when none. */
+    address: string | undefined;
+    /** The Customer's first phone as 10 digits; null when none. The client formats it. */
+    phone: string | undefined;
+
+    [key: string]: any;
+}
+
+/** One Line item as the Customer sees it. */
+export interface PublicInvoiceItemResponse {
+    /** The item name. */
+    name: string;
+    /** The Unit price in USD with 2 decimal places. The client formats it. */
+    unitPrice: number;
+    type: CatalogItemType;
+    /** `true` for a taxable item. */
+    taxable: boolean;
+    /** A whole number above 0. */
+    quantity: number;
+
+    [key: string]: any;
+}
+
+/** The Invoice as the Customer sees it through the link: no status, Notes, Provider email, Expenses, Profit or ids. */
+export interface PublicInvoiceResponse {
+    /** The number in the Provider's sequence, e.g. `I-0001`. */
+    number: string;
+    /** The Job's description, read live. */
+    jobTitle: string;
+    /** The day the Invoice was made in the Provider's time zone, e.g. `2026-12-01`. */
+    createdOn: string;
+    company: DocumentCompanyResponse;
+    customer: PublicInvoiceCustomerResponse;
+    /** The Line items in the order they were entered in. */
+    items: PublicInvoiceItemResponse[];
+    /** The sum of unit price times quantity in USD, without tax. */
+    subtotal: number;
+    /** The tax name; null with no Taxable Line item or when the settings had no name. */
+    taxName: string | undefined;
+    /** The tax rate in percent, e.g. `8.875`; null with no Taxable Line item. */
+    taxRate: number | undefined;
+    /** The tax on the Taxable Line items, rounded half-up to the cent; null with no Taxable Line item. */
+    tax: number | undefined;
+    /** The subtotal plus the tax in USD. */
+    total: number;
+    /** The edit version; the page polls the version route and reloads when it changes. */
+    version: number;
+    /** The day the Customer paid; null until then. */
+    paidOn: string | undefined;
+    /** The day the Customer rejected the Invoice; null until then, and again after the Provider revised it. */
+    rejectedOn: string | undefined;
+    /** The Customer's comment with a rejection; only while `rejectedOn` is set, else null, so a revise hides it. */
+    customerComment: string | undefined;
+
+    [key: string]: any;
+}
+
+/** The number the Customer's page polls to see that the Invoice changed. */
+export interface PublicInvoiceVersionResponse {
+    /** The Invoice's edit version, as in int PublicInvoiceResponse.Version. */
     version: number;
 
     [key: string]: any;
