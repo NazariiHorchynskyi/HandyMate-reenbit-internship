@@ -159,9 +159,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_not_draft]: "This estimate can't be changed any more.",
   // A revise of an Estimate that is not Not approved, on id (Story 4.11, Design Note 4.11-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_not_revisable]: "This estimate can't be revised any more.",
-  // Generate link of an Invoice that is not Pending (Rejected, Paid or Canceled), on id (Design Note 5.3-T1); the screen
-  // (5.3-T2) reads the Invoice again.
-  [ApiProblemDetailsCode.Invoice_not_pending]: 'Only a pending invoice can get a link.',
+  // Generate link, Edit or Delete of an Invoice that is not Pending (Rejected, Paid or Canceled), on id (Design Notes 5.3-T1
+  // and 5.7/5.8-T1): one text for the code; the screen reads the Invoice again.
+  [ApiProblemDetailsCode.Invoice_not_pending]: "This invoice can't be changed any more.",
   // An edit, a delete or a revise of an Estimate whose Job has an Invoice, on id (Design Note 5.1-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_invoiced]:
     "This job has an invoice, so the estimate can't be changed.",
@@ -183,6 +183,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // Invoice (a second tap or a second device). The form (5.2-T2) shows them as a toast and goes back to the Job.
   [ApiProblemDetailsCode.Invoice_estimate_exists]: 'This job already has an estimate.',
   [ApiProblemDetailsCode.Invoice_already_exists]: 'This job already has an invoice.',
+  // Add again of a Job's Invoice when it has no Estimate or the Estimate is not Approved, on jobId (Design Note 5.7/5.8-T1);
+  // the client reads the Job again (5.7/5.8-T2). The BA may change the text.
+  [ApiProblemDetailsCode.Invoice_estimate_not_approved]: "This job's estimate isn't approved yet.",
   // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): a Job with an Estimate the Customer has answered
   // is refused too (Story 4.1); the client reloads on it (3.6-T2).
   [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",
