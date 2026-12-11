@@ -68,7 +68,7 @@ internal static class DependencyInjection
         services.AddForwardedHeaders(configuration);
         services.AddJwtAuthentication();
         services.AddRateLimiting(configuration);
-        services.AddEstimateLinkTokenRedaction();
+        services.AddDocumentLinkTokenRedaction();
         return services;
     }
 

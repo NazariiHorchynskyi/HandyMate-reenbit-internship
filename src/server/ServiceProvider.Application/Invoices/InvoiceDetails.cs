@@ -22,7 +22,7 @@ public sealed record InvoiceDetails(
     decimal Total,
     int Version,
     IReadOnlyList<InvoiceItemDetails> Items,
-    EstimateCompany Company,
+    DocumentCompany Company,
     string? Link = null,
     DateTimeOffset? LinkExpiresAt = null);
 

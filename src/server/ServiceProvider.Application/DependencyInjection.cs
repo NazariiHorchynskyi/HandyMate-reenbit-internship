@@ -37,6 +37,7 @@ using ServiceProvider.Application.Home.GetHome;
 using ServiceProvider.Application.Invoices.CreateInvoice;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Application.Invoices.GetInvoice;
+using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Application.Jobs.AddVisit;
 using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Jobs.CreateJob;
@@ -114,6 +115,7 @@ public static class DependencyInjection
         services.AddScoped<ReviseEstimateCommandHandler>();
         services.AddScoped<GenerateEstimateLinkCommandHandler>();
         services.AddScoped<PublicEstimateQueryHandler>();
+        services.AddScoped<PublicInvoiceQueryHandler>();
         services.AddScoped<AnswerEstimateCommandHandler>();
         services.AddScoped<SendEstimateAnswerEmailsHandler>();
         services.AddScoped<GetInvoiceQueryHandler>();

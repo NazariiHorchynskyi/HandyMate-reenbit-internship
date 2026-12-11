@@ -4973,7 +4973,9 @@
               "estimate.item_quantity_required",
               "estimate.item_quantity_out_of_range",
               "invoice.estimate_exists",
-              "invoice.already_exists"
+              "invoice.already_exists",
+              "invoice.link_expired",
+              "invoice.canceled"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -5104,7 +5106,9 @@
               "estimate.item_quantity_required",
               "estimate.item_quantity_out_of_range",
               "invoice.estimate_exists",
-              "invoice.already_exists"
+              "invoice.already_exists",
+              "invoice.link_expired",
+              "invoice.canceled"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -5760,7 +5764,7 @@
         },
         "description": "One Visit of the signed-in Provider around the picked day, in the Provider's local time, without a time zone (Story 3.3, the overlap warning)."
       },
-      "EstimateCompanyResponse": {
+      "DocumentCompanyResponse": {
         "required": [
           "logoUrl",
           "businessName",
@@ -6015,7 +6019,7 @@
             "description": "The Line items in the order they were entered in; their ids are new after every edit."
           },
           "company": {
-            "$ref": "#/components/schemas/EstimateCompanyResponse"
+            "$ref": "#/components/schemas/DocumentCompanyResponse"
           },
           "link": {
             "type": "string",
@@ -6352,7 +6356,7 @@
             "description": "The Line items in the order they were entered in."
           },
           "company": {
-            "$ref": "#/components/schemas/EstimateCompanyResponse"
+            "$ref": "#/components/schemas/DocumentCompanyResponse"
           },
           "link": {
             "type": "string",
@@ -6995,7 +6999,7 @@
             "format": "date"
           },
           "company": {
-            "$ref": "#/components/schemas/EstimateCompanyResponse"
+            "$ref": "#/components/schemas/DocumentCompanyResponse"
           },
           "customer": {
             "$ref": "#/components/schemas/PublicEstimateCustomerResponse"

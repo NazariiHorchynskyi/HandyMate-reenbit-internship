@@ -166,7 +166,7 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
     private void StubReaderWithLinkWorkingUntil(DateTimeOffset expiresAt, Func<DateTimeOffset> readClock)
     {
         InvoiceDetails At(DateTimeOffset moment) =>
-            Details(InvoiceStatus.Pending, EstimateRules.IsLinkWorking(expiresAt, moment) ? ReadBackLink : null);
+            Details(InvoiceStatus.Pending, DocumentRules.IsLinkWorking(expiresAt, moment) ? ReadBackLink : null);
 
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => At(readClock()));
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
@@ -208,7 +208,7 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
         80m,
         0,
         [],
-        new EstimateCompany(null, null, [], null),
+        new DocumentCompany(null, null, [], null),
         link,
         link is null ? null : UtcNow.AddDays(7));
 

@@ -14,4 +14,10 @@ public static class InvoiceErrorCodes
 
     /// <summary>Generate link of an Invoice that is not Pending (Rejected, Paid or Canceled), on <c>id</c> (Design Note 5.3-T1).</summary>
     public const string NotPending = "invoice.not_pending";
+
+    /// <summary>The Customer's link does not work: unknown token, deleted Invoice or an expired or missing link time on a Pending one (404, Story 5.9).</summary>
+    public const string LinkExpired = "invoice.link_expired";
+
+    /// <summary>The Customer's link opens a Canceled Invoice (410, Story 5.9).</summary>
+    public const string Canceled = "invoice.canceled";
 }

@@ -4893,7 +4893,7 @@ export interface DayVisitResponse {
 }
 
 /** The company block of an Estimate or an Invoice, read live from the Provider's profile: a changed profile shows on an Estimate or an Invoice already made. */
-export interface EstimateCompanyResponse {
+export interface DocumentCompanyResponse {
     /** A link to the logo that works for 15 minutes; null when the Provider has no logo. */
     logoUrl: string | undefined;
     /** The business name; null when not set. */
@@ -4987,7 +4987,7 @@ export interface EstimateResponse {
     version: number;
     /** The Line items in the order they were entered in; their ids are new after every edit. */
     items: EstimateItemResponse[];
-    company: EstimateCompanyResponse;
+    company: DocumentCompanyResponse;
     /** The full link of the Customer's page, e.g. `https://app.example.com/e/{token}`, while it works, also on an Estimate that is no longer a Draft; null when never generated, expired, or after the Job was moved back to Active. */
     link: string | undefined;
     /** When the link stops working: 7 × 24 hours after the Generate link that made or renewed it, or after the revise of a Not approved Estimate (Story 4.11); still returned after it passed; null when there is no link time. */
@@ -5125,7 +5125,7 @@ export interface InvoiceResponse {
     version: number;
     /** The Line items in the order they were entered in. */
     items: InvoiceItemResponse[];
-    company: EstimateCompanyResponse;
+    company: DocumentCompanyResponse;
     /** The full link of the Customer's page, e.g. `https://app.example.com/i/{token}`, while it works; null when never generated or expired (Story 5.3). */
     link: string | undefined;
     /** When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time (Story 5.3). */
@@ -5373,7 +5373,7 @@ export interface PublicEstimateResponse {
     jobTitle: string;
     /** The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
-    company: EstimateCompanyResponse;
+    company: DocumentCompanyResponse;
     customer: PublicEstimateCustomerResponse;
     /** The Line items in the order they were entered in. */
     items: PublicEstimateItemResponse[];
@@ -5738,6 +5738,8 @@ export enum ApiFieldErrorCode {
     Estimate_item_quantity_out_of_range = "estimate.item_quantity_out_of_range",
     Invoice_estimate_exists = "invoice.estimate_exists",
     Invoice_already_exists = "invoice.already_exists",
+    Invoice_link_expired = "invoice.link_expired",
+    Invoice_canceled = "invoice.canceled",
 }
 
 export enum ApiProblemDetailsCode {
@@ -5841,6 +5843,8 @@ export enum ApiProblemDetailsCode {
     Estimate_item_quantity_out_of_range = "estimate.item_quantity_out_of_range",
     Invoice_estimate_exists = "invoice.estimate_exists",
     Invoice_already_exists = "invoice.already_exists",
+    Invoice_link_expired = "invoice.link_expired",
+    Invoice_canceled = "invoice.canceled",
 }
 
 export interface FileParameter {

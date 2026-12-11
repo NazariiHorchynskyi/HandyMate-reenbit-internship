@@ -42,7 +42,7 @@ public sealed record InvoiceResponse(
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Total,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
     IReadOnlyList<InvoiceItemResponse> Items,
-    EstimateCompanyResponse Company,
+    DocumentCompanyResponse Company,
     string? Link,
     DateTimeOffset? LinkExpiresAt)
 {
@@ -67,7 +67,7 @@ public sealed record InvoiceResponse(
             invoice.Total,
             invoice.Version,
             [.. invoice.Items.Select(InvoiceItemResponse.From)],
-            EstimateCompanyResponse.From(invoice.Company),
+            DocumentCompanyResponse.From(invoice.Company),
             invoice.Link,
             invoice.LinkExpiresAt);
     }

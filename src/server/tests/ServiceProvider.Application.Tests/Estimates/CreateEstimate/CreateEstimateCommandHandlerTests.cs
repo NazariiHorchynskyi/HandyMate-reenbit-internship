@@ -627,7 +627,7 @@ public sealed class CreateEstimateCommandHandlerTests
         97.99m,
         0,
         [],
-        new EstimateCompany(null, null, [], null),
+        new DocumentCompany(null, null, [], null),
         null,
         null,
         null,

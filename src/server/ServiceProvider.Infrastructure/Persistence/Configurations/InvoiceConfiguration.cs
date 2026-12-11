@@ -120,11 +120,16 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         // when set (EF Core filters the index on IS NOT NULL). A concurrency token, so the second of two first Generates
         // (WHERE LinkToken IS NULL) fails and one token is kept.
         builder.Property(invoice => invoice.LinkToken)
-            .HasMaxLength(EstimateLinkToken.Length)
+            .HasMaxLength(DocumentLinkToken.Length)
             .IsUnicode(false)
             .UseCollation(LinkTokenCollation)
             .IsConcurrencyToken();
         builder.HasIndex(invoice => invoice.LinkToken).IsUnique().HasDatabaseName(LinkTokenIndexName);
         builder.Property(invoice => invoice.LinkExpiresAt);
+
+        // The Customer's answer columns (PaidOn, RejectedOn, CustomerComment) are not stored yet: the next change adds their mapping and migration (Design Note 5.9-T1, decision 2).
+        builder.Ignore(invoice => invoice.PaidOn);
+        builder.Ignore(invoice => invoice.RejectedOn);
+        builder.Ignore(invoice => invoice.CustomerComment);
     }
 }

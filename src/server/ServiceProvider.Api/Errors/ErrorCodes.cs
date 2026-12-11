@@ -337,6 +337,12 @@ internal static class ErrorCodes
     /// <summary>A new Invoice on a Job that already has an Invoice, or a second tap on the same Job (field error on <c>jobId</c>, Story 5.2).</summary>
     public const string InvoiceAlreadyExists = InvoiceErrorCodes.AlreadyExists;
 
+    /// <summary>The Customer's link does not work: unknown token, deleted Invoice or an expired or missing link time on a Pending one (404, Story 5.9).</summary>
+    public const string InvoiceLinkExpired = InvoiceErrorCodes.LinkExpired;
+
+    /// <summary>The Customer's link opens a Canceled Invoice (410, Story 5.9).</summary>
+    public const string InvoiceCanceled = InvoiceErrorCodes.Canceled;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

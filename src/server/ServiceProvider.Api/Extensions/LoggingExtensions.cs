@@ -11,7 +11,7 @@ internal static class LoggingExtensions
     /// Wraps every log provider registered so far (the console one by default) in <see cref="RedactingLoggerProvider"/>, so the token
     /// of an Estimate's link is not written (Design Note 4.7-T1, decision 6). A provider added later is not wrapped.
     /// </summary>
-    public static IServiceCollection AddEstimateLinkTokenRedaction(this IServiceCollection services)
+    public static IServiceCollection AddDocumentLinkTokenRedaction(this IServiceCollection services)
     {
         var providers = services.Where(descriptor => descriptor.ServiceType == typeof(ILoggerProvider) && !descriptor.IsKeyedService).ToList();
         foreach (var descriptor in providers)

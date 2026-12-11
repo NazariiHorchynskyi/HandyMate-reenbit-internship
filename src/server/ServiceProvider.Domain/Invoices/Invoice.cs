@@ -66,11 +66,20 @@ public sealed class Invoice : IProviderOwned
     /// <summary>The edit-conflict version: 0 for a new Invoice.</summary>
     public int Version { get; private set; }
 
-    /// <summary>The secret part of the Invoice's link (<see cref="EstimateLinkToken"/>, shared with the Estimate); null until the first <see cref="GenerateLink"/>, then kept, so an Invoice has one link.</summary>
+    /// <summary>The secret part of the Invoice's link (<see cref="DocumentLinkToken"/>, shared with the Estimate); null until the first <see cref="GenerateLink"/>, then kept, so an Invoice has one link.</summary>
     public string? LinkToken { get; private set; }
 
-    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> (now + 7 days); null before the first one.</summary>
+    /// <summary>When the link stops working (<see cref="DocumentRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> (now + 7 days); null before the first one.</summary>
     public DateTimeOffset? LinkExpiresAt { get; private set; }
+
+    /// <summary>The day the Invoice was paid, in the Provider's time zone (Story 5.9); null until then. Nothing writes it yet.</summary>
+    public DateOnly? PaidOn { get; private set; }
+
+    /// <summary>The day the Customer rejected the Invoice, in the Provider's time zone (Story 5.10 writes it, Story 5.11 clears it on Revise); null otherwise. Nothing writes it yet.</summary>
+    public DateOnly? RejectedOn { get; private set; }
+
+    /// <summary>The Customer's comment with a rejection (Story 5.10 writes it); kept after a Revise and shown only while <see cref="RejectedOn"/> is set. Nothing writes it yet.</summary>
+    public string? CustomerComment { get; private set; }
 
     /// <summary>The Line items in the order they were entered in.</summary>
     public IReadOnlyList<InvoiceLineItem> Items => [.. _items.OrderBy(item => item.Position)];
@@ -215,7 +224,7 @@ public sealed class Invoice : IProviderOwned
     /// <summary>
     /// Gives a Pending Invoice its link (Story 5.3, Design Note 5.3-T1), as <see cref="Estimate.GenerateLink"/> does for a Draft:
     /// with no token, a new one; with a token whose link doesn't work (expired, or no time after Move to Active), the same token.
-    /// Either way <see cref="LinkExpiresAt"/> becomes <paramref name="utcNow"/> + <see cref="EstimateRules.LinkLifetime"/>. While the
+    /// Either way <see cref="LinkExpiresAt"/> becomes <paramref name="utcNow"/> + <see cref="DocumentRules.LinkLifetime"/>. While the
     /// link works nothing changes. The number, the status, the Line items and <see cref="Version"/> never change.
     /// </summary>
     /// <param name="utcNow">The time of Generate link, with a zero offset.</param>
@@ -225,14 +234,14 @@ public sealed class Invoice : IProviderOwned
     {
         GuardPending();
 
-        if (EstimateRules.IsLinkWorking(LinkExpiresAt, utcNow))
+        if (DocumentRules.IsLinkWorking(LinkExpiresAt, utcNow))
         {
             return false;
         }
 
         // One link per Invoice: a token is made once and kept, as the Estimate's.
-        LinkToken ??= EstimateLinkToken.New();
-        LinkExpiresAt = utcNow + EstimateRules.LinkLifetime;
+        LinkToken ??= DocumentLinkToken.New();
+        LinkExpiresAt = utcNow + DocumentRules.LinkLifetime;
         return true;
     }
 

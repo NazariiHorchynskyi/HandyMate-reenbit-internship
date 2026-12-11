@@ -81,6 +81,20 @@ internal static class ApiProblems
         Status: StatusCodes.Status410Gone,
         Code: ErrorCodes.EstimateCanceled);
 
+    /// <summary>404 <see cref="ErrorCodes.InvoiceLinkExpired"/>: the same body for an unknown token, a badly shaped one, a deleted Invoice and an expired or missing link on a Pending one.</summary>
+    public static ApiProblemDetails InvoiceLinkExpired() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.5",
+        Title: "This invoice link has expired or does not exist.",
+        Status: StatusCodes.Status404NotFound,
+        Code: ErrorCodes.InvoiceLinkExpired);
+
+    /// <summary>410 <see cref="ErrorCodes.InvoiceCanceled"/>: the Invoice was canceled; the answer holds no Invoice data.</summary>
+    public static ApiProblemDetails InvoiceCanceled() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.11",
+        Title: "This invoice was canceled.",
+        Status: StatusCodes.Status410Gone,
+        Code: ErrorCodes.InvoiceCanceled);
+
     /// <summary>409 <see cref="ErrorCodes.EstimateAlreadyAnswered"/>: the Customer already answered the Estimate; nothing changed. Only <c>answer</c> says more.</summary>
     public static ApiProblemDetails EstimateAlreadyAnswered(ApiEstimateAnswer answer) => new(
         Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
