@@ -33,7 +33,7 @@
   | Existing document on `estimate.already_exists` (`openExisting`) | opens the Estimate | does not apply to an Invoice |
   | Row limit text | estimate words | "An invoice can have up to 20 items." (already by `kind`) |
 
-- **New and changed shared code:** `NEW_INVOICE_FROM_LIST_URL` in `shared/invoices/` (next to `estimate-urls.ts`); the route entry in `provider-routes.ts` next to the new Estimate one; `jobsToChoose(items, kind)` in `job-choice.ts`; a `kind` input on Choose job; `JOB_TAKEN_MESSAGE` by kind; `keepChosen` and `takeChosen` with a `kind`; the `jobListItem` test helper with `hasInvoice: false`.
+- **New and changed shared code:** `NEW_INVOICE_FROM_LIST_URL` and `INVOICES_LIST_URL` (the default back target, `?tab=invoices`) in `shared/estimates/estimate-urls.ts`, next to their Estimate twins; the route entry in `provider-routes.ts` next to the new Estimate one; `jobsToChoose(items, kind)` in `job-choice.ts`; a `kind` input on Choose job; `JOB_TAKEN_MESSAGE` by kind; `keepChosen` and `takeChosen` with a `kind`; the `jobListItem` test helper with `hasInvoice: false`.
 - **The Estimate form from the list and the Job screen** stay as they are. All their specs must pass unchanged.
 
 **Not in scope:** the Invoice screen and link (5.3), Edit (5.7), Delete (5.8), the Invoices tab itself (5.5-T2). A Job with an Approved Estimate whose Invoice was deleted is not listed in Choose job (the BA agreed on 11 Dec).

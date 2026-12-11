@@ -114,7 +114,8 @@ export const CUSTOMER_AFTER_JOB_TEXT = "Customer's data appears after Job is cho
  * The toast when Save from the Estimates list is refused because the chosen Job was taken or changed meanwhile
  * (`estimate.already_exists`, `job.locked`, `job.completed_locked`, `job.invoiced`; Design Note 4.14-T1, data flow 7),
  * and from the Invoices list when it was taken, changed or deleted (`invoice.already_exists`, `invoice.estimate_exists`,
- * `job.locked`, `job.completed_locked`, `404 resource.not_found`; Design Note 5.6-T1, data flow 6), by the document.
+ * `job.locked`, `job.completed_locked`, `404 resource.not_found`; Design Note 5.6-T1, data flow 6; `job.invoiced` counts
+ * too, as one of the locked codes the Estimate form shares), by the document.
  */
 export const JOB_TAKEN_MESSAGE: Readonly<Record<DocumentKind, string>> = {
   estimate: "That job can't take an estimate any more. Choose another job.",
