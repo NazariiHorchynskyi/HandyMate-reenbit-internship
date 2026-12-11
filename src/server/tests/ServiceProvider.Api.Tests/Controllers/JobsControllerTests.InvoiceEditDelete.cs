@@ -228,6 +228,123 @@ public sealed partial class JobsControllerTests
         await AssertNotFoundProblemAsync(again);
     }
 
+    // A second device changes the Invoice between this DELETE's load and its save: another delete meets the goal, so this one is
+    // 204 too; an edit wins, so this one is 409 and the edited Invoice stays.
+    [Fact]
+    public async Task A_DeleteInvoice_that_loses_the_race_to_another_delete_is_204_and_one_that_loses_to_an_edit_is_409()
+    {
+        var races = new JobRaces();
+        using var factory = await RacingDocumentsFactoryAsync(races);
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (_, deletedId) = await DirectInvoiceOfJobAsync(client, provider);
+        var (_, editedId) = await DirectInvoiceOfJobAsync(client, provider);
+
+        races.BeforeSave = () => DeleteInvoiceOkAsync(client, provider, deletedId, version: 0);
+        using (var lost = await SendAsync(client, provider, HttpMethod.Delete, InvoiceDeleteUrl(deletedId, 0)))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, lost.StatusCode);
+        }
+
+        races.BeforeSave = async () =>
+        {
+            using var edited = await SendAsync(client, provider, HttpMethod.Put, InvoiceUrl(editedId), EditBody(version: 0));
+            Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
+        };
+        using (var conflict = await SendAsync(client, provider, HttpMethod.Delete, InvoiceDeleteUrl(editedId, 0)))
+        {
+            await AssertChangedElsewhereAsync(conflict);
+        }
+
+        Assert.Equal(1, await CountInvoicesAsync(factory, provider));
+        Assert.Equal(1, (await GetOkAsync(client, provider, InvoiceUrl(editedId))).GetProperty("version").GetInt32());
+    }
+
+    // A second device changes the Invoice or its Job between this PUT's load and its save: the PUT loses with 409 and the other
+    // change stays (an edit, Cancel job), or the Invoice is gone (a delete).
+    [Theory]
+    [InlineData("edit")]
+    [InlineData("cancel")]
+    [InlineData("delete")]
+    public async Task An_EditInvoice_that_loses_the_race_to_another_change_is_409_and_keeps_the_other_change(string change)
+    {
+        var races = new JobRaces();
+        using var factory = await RacingDocumentsFactoryAsync(races);
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (jobId, invoiceId) = await DirectInvoiceOfJobAsync(client, provider);
+        races.BeforeSave = change switch
+        {
+            "edit" => async () =>
+            {
+                using var edited = await SendAsync(client, provider, HttpMethod.Put, InvoiceUrl(invoiceId), EditBody(version: 0));
+                Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
+            }
+            ,
+            "cancel" => async () =>
+            {
+                using var canceled = await SendAsync(client, provider, HttpMethod.Post, CancelUrl(jobId), new { version = 0 });
+                Assert.Equal(HttpStatusCode.OK, canceled.StatusCode);
+            }
+            ,
+            _ => () => DeleteInvoiceOkAsync(client, provider, invoiceId, version: 0),
+        };
+
+        using var response = await SendAsync(client, provider, HttpMethod.Put, InvoiceUrl(invoiceId), ValidEstimateBodyWithVersion(0));
+
+        await AssertChangedElsewhereAsync(response);
+        using var read = await SendAsync(client, provider, HttpMethod.Get, InvoiceUrl(invoiceId));
+        if (change == "delete")
+        {
+            await AssertNotFoundProblemAsync(read);
+            Assert.Equal(0, await CountInvoiceLineItemsAsync(factory, provider));
+            return;
+        }
+
+        var invoice = await AssertOkNoStoreAsync(read);
+        Assert.Equal(
+            change == "edit" ? ("Pending", 1) : ("Canceled", 1),
+            (invoice.GetProperty("status").GetString(), invoice.GetProperty("version").GetInt32()));
+        Assert.Equal(change == "edit" ? EditedItems : ["Valve|2"], NamesAndQuantities(invoice));
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("text")]
+    public async Task EditInvoice_with_a_missing_or_text_version_is_unreadable_and_changes_nothing(string version)
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (_, invoiceId) = await DirectInvoiceOfJobAsync(client, provider);
+        var before = await GetOkAsync(client, provider, InvoiceUrl(invoiceId));
+        var items = new[] { EstimateItem("Labor", 80.5m, "Service", false, 2) };
+        object body = version == "missing" ? new { items } : new { items, version = "0" };
+
+        using var response = await SendAsync(client, provider, HttpMethod.Put, InvoiceUrl(invoiceId), body);
+
+        await AssertUnreadableBodyAsync(response);
+        Assert.Equal(before.ToString(), (await GetOkAsync(client, provider, InvoiceUrl(invoiceId))).ToString());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?version=abc")]
+    [InlineData("?version=")]
+    public async Task DeleteInvoice_with_a_missing_or_non_numeric_version_is_unreadable_and_deletes_nothing(string query)
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (_, invoiceId) = await DirectInvoiceOfJobAsync(client, provider);
+        var before = await GetOkAsync(client, provider, InvoiceUrl(invoiceId));
+
+        using var response = await SendAsync(client, provider, HttpMethod.Delete, InvoiceUrl(invoiceId) + query);
+
+        await AssertUnreadableBodyAsync(response);
+        Assert.Equal(before.ToString(), (await GetOkAsync(client, provider, InvoiceUrl(invoiceId))).ToString());
+    }
+
     // ---- The Estimate after a delete ---------------------------------------------------------------------------------------
 
     [Fact]
@@ -443,6 +560,52 @@ public sealed partial class JobsControllerTests
         await AssertInvoiceAlreadyExistsAsync(second);
         Assert.Equal(1, await CountInvoicesAsync(factory, provider));
         Assert.Equal(2, (await LastNumbersAsync(factory, provider)).LastInvoiceNumber);
+    }
+
+    // Another device cancels, completes or edits the Job between Add again's read and its save: the save checks the Job's version,
+    // so nothing is saved, no number is used and the answer is the Job's new state.
+    [Theory]
+    [InlineData("cancel", "job.locked")]
+    [InlineData("complete", "job.completed_locked")]
+    [InlineData("edit", null)]
+    public async Task An_AddAgain_that_loses_the_race_to_a_change_of_the_Job_saves_nothing_and_answers_the_Jobs_new_state(string change, string? code)
+    {
+        var races = new JobRaces();
+        using var factory = await RacingDocumentsFactoryAsync(races);
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (jobId, invoiceId) = await ApprovedInvoiceOfJobAsync(client, provider);
+        await DeleteInvoiceOkAsync(client, provider, invoiceId, version: 0);
+        races.BeforeSave = change switch
+        {
+            "cancel" => async () =>
+            {
+                using var canceled = await SendAsync(client, provider, HttpMethod.Post, CancelUrl(jobId), new { version = 0 });
+                Assert.Equal(HttpStatusCode.OK, canceled.StatusCode);
+            }
+            ,
+            "complete" => () => CompleteJobAsync(provider, jobId),
+            _ => async () =>
+            {
+                using var edited = await SendAsync(client, provider, HttpMethod.Put, JobUrl(jobId), new { description = "Replace the water heater", version = 0 });
+                Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
+            }
+            ,
+        };
+
+        using var response = await SendAsync(client, provider, HttpMethod.Post, FromEstimateUrl(jobId));
+
+        if (code is null)
+        {
+            await AssertChangedElsewhereAsync(response);
+        }
+        else
+        {
+            Assert.Equal([("jobId", code)], await AssertValidationFailedAsync(response));
+        }
+
+        Assert.Equal(0, await CountInvoicesAsync(factory, provider));
+        Assert.Equal(1, (await LastNumbersAsync(factory, provider)).LastInvoiceNumber);
     }
 
     // ---- Isolation and sign-in --------------------------------------------------------------------------------------------

@@ -503,6 +503,8 @@ public sealed partial class JobsControllerTests
     {
         public void Add(Invoice invoice) => inner.Add(invoice);
 
+        public void Remove(Invoice invoice) => inner.Remove(invoice);
+
         public Task<Invoice?> FindAsync(Guid invoiceId, CancellationToken cancellationToken) => inner.FindAsync(invoiceId, cancellationToken);
 
         public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)

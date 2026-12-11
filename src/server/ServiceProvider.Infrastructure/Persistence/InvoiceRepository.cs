@@ -18,6 +18,9 @@ internal sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposi
 
     public void Add(Invoice invoice) => dbContext.Invoices.Add(invoice);
 
+    // The owned Line items go with it (OwnsMany): one DELETE each, in the same save.
+    public void Remove(Invoice invoice) => dbContext.Invoices.Remove(invoice);
+
     // Tracked, with the Line items, through the isolation filter: another Provider's Invoice is null, as a missing one.
     public Task<Invoice?> FindAsync(Guid invoiceId, CancellationToken cancellationToken) =>
         dbContext.Invoices.Include(invoice => invoice.Items).SingleOrDefaultAsync(invoice => invoice.Id == invoiceId, cancellationToken);
