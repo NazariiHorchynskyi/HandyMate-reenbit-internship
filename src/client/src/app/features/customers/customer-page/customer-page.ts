@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,11 +9,14 @@ import {
   effect,
   inject,
   linkedSignal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
+import { openingStateOf } from '../../../shared/history/opening-state';
+import { returnTargetOf } from '../../../shared/history/return-target';
 import { isNotFound } from '../../../api/api-errors';
 import {
   CustomerAddressResponse,
@@ -64,16 +67,7 @@ import { CustomerService } from '../../../shared/customers/customer.service';
  */
 @Component({
   selector: 'app-customer-page',
-  imports: [
-    Banner,
-    CustomerForm,
-    Icon,
-    RouterLink,
-    ScreenContent,
-    ScreenSkeleton,
-    ScreenState,
-    Skeleton,
-  ],
+  imports: [Banner, CustomerForm, Icon, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
   providers: [CustomerService],
   templateUrl: './customer-page.html',
   styleUrl: './customer-page.scss',
@@ -141,8 +135,17 @@ export class CustomerPage {
   });
 
   constructor() {
+    // Opened from Archived customers: "‹ Archived", back to that list (BUG-019, developer decision); else the tab's
+    // "‹ Customers". Read for every card shown: the router keeps this page when one card opens another.
+    const location = inject(Location);
+    effect(() => {
+      this.id();
+      const opener = untracked(() => returnTargetOf(openingStateOf(this.router, location)));
+      this.header.setBack(opener ? { label: opener.label, url: opener.url } : null);
+    });
     // The name and Edit go to the header once the Customer is there; until then (and on an error) it says "Customer".
-    // An archived Customer has no Edit, so the header shows the bell.
+    // An archived Customer has no Edit, so the header shows the bell. Only the title and the action change here, so
+    // the back stays.
     effect(() => {
       const customer =
         this.state() === 'content' && !this.notFound() ? this.customer.value() : undefined;
@@ -152,7 +155,7 @@ export class CustomerPage {
           customer.archivedAt ? null : { label: 'Edit', run: () => this.edit() },
         );
       } else {
-        this.header.clear();
+        this.header.set(null, null);
       }
     });
     inject(DestroyRef).onDestroy(() => this.header.clear());

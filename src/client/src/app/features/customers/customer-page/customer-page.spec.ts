@@ -158,9 +158,8 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
     await create();
 
     expect(text('.message')).toBe('This customer no longer exists.');
-    const back = root().querySelector<HTMLAnchorElement>('.back')!;
-    expect(back.textContent?.trim()).toBe('Back to Customers');
-    expect(back.getAttribute('href')).toBe('/customers');
+    // BUG-019: the header's back leads away; the page has no second "Back to Customers".
+    expect(root().querySelector('a, .back')).toBeNull();
     expect(header().action()).toBeNull();
   });
 

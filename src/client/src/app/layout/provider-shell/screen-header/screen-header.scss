@@ -3,8 +3,8 @@
 @use 'functions' as *;
 @use 'tab-page' as *;
 
-// A white bar with a bottom border on every screen (account_360, state_*_360): Back (below a tab), the title, then
-// the Notifications bell at the right end (or the screen's own action, see `ScreenHeaderService`).
+// A white bar with a bottom border on every screen (account_360, state_*_360): the worded back (below a tab), the
+// title, then the Notifications bell at the right end (or the screen's own action, see `ScreenHeaderService`).
 :host {
   display: block;
 }
@@ -28,8 +28,8 @@
   }
 }
 
-// A 24 px icon in a 48 × 48 px target, pulled 8 px into the page margin so the icon sits close to the page column.
-// The 8 px of margin left over still hold the two-tone focus ring (5 px), so the screen edge never cuts it.
+// A 24 px icon (the bell, …) in a 48 × 48 px target, pulled 8 px into the page margin so the icon sits close to the
+// page column. The 8 px of margin left over still hold the two-tone focus ring (5 px), so the screen edge never cuts it.
 .icon-button {
   box-sizing: border-box;
   display: grid;
@@ -49,10 +49,6 @@
   &:active {
     background-color: var(--color-surface-sunken);
   }
-}
-
-.back {
-  margin-inline-start: calc(var(--spacing-2) * -1);
 }
 
 .bell,
@@ -84,7 +80,8 @@
   max-width: 100%;
 }
 
-// A worded back ("‹ Home", "‹ Jobs"): a blue chevron and word in a 48 px target, pulled into the page margin like ←.
+// The worded back ("‹ More", "‹ Home", "‹ Jobs"), the only back in the header: a blue chevron and word in a 48 px
+// target, pulled 8 px into the page margin.
 .worded-back {
   @include text-action;
 

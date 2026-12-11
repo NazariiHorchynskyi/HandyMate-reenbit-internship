@@ -70,6 +70,12 @@ describe('ScreenHeader', () => {
                 ],
               },
               { path: 'plain', title: 'Plain', component: Screen },
+              // A tab whose `data.tab` has no label: a slip in the routes.
+              {
+                path: 'bare',
+                data: { tab: { icon: 'more', order: 9 } },
+                children: [{ path: 'inner', title: 'Bare inner', component: Screen }],
+              },
             ],
           },
         ]),
@@ -91,8 +97,9 @@ describe('ScreenHeader', () => {
     return header();
   }
 
+  /** The header's back: since BUG-019 always the worded one ("‹ Tab" below a tab, or the screen's own). */
   function back(element: HTMLElement): HTMLButtonElement | null {
-    return element.querySelector<HTMLButtonElement>('button.back');
+    return element.querySelector<HTMLButtonElement>('button.worded-back');
   }
 
   function bell(element: HTMLElement): HTMLButtonElement | null {
@@ -112,23 +119,37 @@ describe('ScreenHeader', () => {
     expect(back(element)).toBeNull();
   });
 
-  it('below a tab, shows the title of the deepest route and a Back button', async () => {
+  // Changed in BUG-019: below a tab the back is the worded one with the tab's label, as every other back.
+  it('below a tab, shows the title of the deepest route centred and the worded back "‹ Tab" named "Back to Tab"', async () => {
     const element = await open('/tab/inner');
 
     expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
     expect(TestBed.inject(Title).getTitle()).toBe('Inner');
     const button = back(element)!;
     expect(button.getAttribute('type')).toBe('button');
+    expect(button.getAttribute('aria-label')).toBe('Back to Tab');
+    expect(button.textContent?.trim()).toBe('Tab');
+    expect(button.querySelector('app-icon')).not.toBeNull();
+    expect(element.querySelector('.bar')?.classList).toContain('centred');
+    expect(element.querySelector('button.back')).toBeNull();
+  });
+
+  it('below a tab with no label, still gives a back: only "‹", named "Back"', async () => {
+    const element = await open('/bare/inner');
+
+    const button = back(element)!;
+    expect(button).not.toBeNull();
     expect(button.getAttribute('aria-label')).toBe('Back');
+    expect(button.textContent?.trim()).toBe('');
     expect(button.querySelector('app-icon')).not.toBeNull();
   });
 
-  it('puts Back, the title, then the bell in the bar', async () => {
+  it('puts the back, the title, then the bell in the bar', async () => {
     const element = await open('/tab/inner');
 
     const bar = element.querySelector('.bar')!;
     expect([...bar.children].map((child) => child.className.split(' ')[0])).toEqual([
-      'icon-button',
+      'worded-back',
       'title',
       'icon-button',
     ]);
@@ -184,7 +205,7 @@ describe('ScreenHeader', () => {
     expect(service.activeTab()).toBeNull();
   });
 
-  it('shows a worded back named "Back to Home" with a centred title when a screen gives one, and ← after clear', async () => {
+  it('shows the worded back a screen gives in place of the tab\'s ("Back to Home"), and the tab\'s again after clear', async () => {
     const element = await open('/tab/inner');
     const service = TestBed.inject(ScreenHeaderService);
 
@@ -195,7 +216,8 @@ describe('ScreenHeader', () => {
       (control) => control.textContent?.trim() === 'Home',
     );
     expect(worded?.getAttribute('aria-label')).toBe('Back to Home');
-    expect(back(element)).toBeNull();
+    expect(element.querySelectorAll('button.worded-back')).toHaveLength(1);
+    expect(back(element)).toBe(worded);
     expect(element.querySelector('.bar')?.classList).toContain('centred');
     expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
 
@@ -206,8 +228,8 @@ describe('ScreenHeader', () => {
     expect(
       [...element.querySelectorAll('a, button')].some((c) => c.textContent?.trim() === 'Home'),
     ).toBe(false);
-    expect(element.querySelector('.bar')?.classList).not.toContain('centred');
-    expect(back(element)?.getAttribute('aria-label')).toBe('Back');
+    expect(element.querySelector('.bar')?.classList).toContain('centred');
+    expect(back(element)?.getAttribute('aria-label')).toBe('Back to Tab');
     expect(bell(element)).not.toBeNull();
   });
 
@@ -360,7 +382,7 @@ describe('ScreenHeader', () => {
       expect(named(element, 'More actions')).toBeNull();
     });
 
-    it('without them is the header as before: ← Back below a tab, the bell and no "More actions"', async () => {
+    it('without them is the header as before: the back below a tab, the bell and no "More actions"', async () => {
       const element = await open('/tab/inner');
 
       expect(back(element)).not.toBeNull();
@@ -550,21 +572,27 @@ describe('ScreenHeader', () => {
       expect(bar(element).classList, 'wide').not.toContain('wrapped');
     });
 
-    it('drops `wrapped` with the worded back, and gives a `stacked` back its two rows without measuring', async () => {
+    it("gives a `stacked` back its two rows without measuring, measures the tab's back after clear, and drops `wrapped` on a tab screen", async () => {
       layout.back = 105;
       layout.word = 142;
       const element = await withBack('Estimates');
       const service = TestBed.inject(ScreenHeaderService);
 
-      service.clear();
-      harness.detectChanges();
-      expect(bar(element).classList, 'after clear').not.toContain('wrapped');
-
       // Widths that would not fit on one row: `stacked` alone gives the two rows.
       service.setBack({ label: 'Estimates', url: '/tab', stacked: true });
       harness.detectChanges();
       expect(bar(element).classList).toContain('stacked');
-      expect(bar(element).classList).not.toContain('wrapped');
+      expect(bar(element).classList, 'stacked').not.toContain('wrapped');
+
+      // The tab's own back ("‹ Tab", BUG-019) is measured as any worded back.
+      service.clear();
+      harness.detectChanges();
+      expect(back(element)?.getAttribute('aria-label')).toBe('Back to Tab');
+      expect(bar(element).classList, "the tab's back").toContain('wrapped');
+
+      const tabScreen = await open('/tab');
+      expect(back(tabScreen)).toBeNull();
+      expect(bar(tabScreen).classList, 'a tab screen').not.toContain('wrapped');
     });
 
     it('keeps one row when the bar has no width yet (not laid out)', async () => {

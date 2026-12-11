@@ -27,23 +27,31 @@ import { HEADER_ACTION_ID, HeaderBack, ScreenHeaderService } from './screen-head
 /** What the bell says until notifications ship (Epic 4). */
 export const NOTIFICATIONS_COMING_SOON = 'Coming soon';
 
+/** The tab a screen is below: its URL (`/more` for `/more/account`) and its label in the tab bar ("More"). */
+interface TabOfScreen {
+  readonly url: string;
+  readonly label: string;
+}
+
 interface HeaderState {
   /** The resolved `title` of the deepest active route: the same text as the browser tab. */
   readonly title: string;
-  /** The URL of the tab the screen is below (`/more` for `/more/account`); `null` on a tab screen. */
-  readonly tabUrl: string | null;
+  /** The tab the screen is below; `null` on a tab screen. */
+  readonly tab: TabOfScreen | null;
 }
 
 /**
- * The header of every signed-in screen (Story 1.6): the screen title as the only `<h1>`, ← Back on a screen below a
- * tab, and the Notifications bell at the right end. The title comes from the route `title`, so a new screen gets its
- * header by setting `title` on its route. The title has the same `title` size on every screen. A screen can put **…**
- * (`menu`) in the bell's place or turn the bell off (`ScreenHeaderService`), which leaves the right side empty.
+ * The header of every signed-in screen (Story 1.6): the screen title as the only `<h1>`, a worded back on a screen
+ * below a tab, and the Notifications bell at the right end. The title comes from the route `title`, so a new screen
+ * gets its header by setting `title` on its route. The title has the same `title` size on every screen. A screen can
+ * put **…** (`menu`) in the bell's place or turn the bell off (`ScreenHeaderService`), which leaves the right side
+ * empty.
  *
- * A screen can also give a worded back ("‹ Home", `ScreenHeaderService.setBack`): the title is then centred between
- * it and the right side. Until the navigation it starts has ended, the app is not stable (`PendingTasks`): a browser
- * Back arrives in a task of its own. With `alwaysUrl` it opens its URL in place of going back; with `run` it calls the
- * screen's `run` and does nothing else.
+ * Every back is worded: a blue chevron and a word ("‹ More", accessible name "Back to More"), with the title centred
+ * between it and the right side. A screen below a tab gets its tab's label ("‹ More", "‹ Customers", BUG-019); a screen
+ * can give its own instead ("‹ Home", `ScreenHeaderService.setBack`). Until the navigation it starts has ended, the
+ * app is not stable (`PendingTasks`): a browser Back arrives in a task of its own. With `alwaysUrl` it opens its URL in
+ * place of going back; with `run` it calls the screen's `run` and does nothing else.
  *
  * When the whole worded back doesn't fit beside the centred title, the bar is `wrapped`: the back on a row of its own
  * and the title centred under it, the same look as a `stacked` back (BUG-018).
@@ -59,23 +67,21 @@ interface HeaderState {
       <div
         #bar
         class="bar"
-        [class.centred]="override.back() !== null"
-        [class.stacked]="override.back()?.stacked === true"
+        [class.centred]="worded() !== null"
+        [class.stacked]="worded()?.stacked === true"
       >
-        @if (override.back(); as worded) {
+        @if (worded(); as back) {
           <button
             #wordedBack
             type="button"
             class="worded-back"
-            [attr.aria-label]="'Back to ' + worded.label"
-            (click)="backTo(worded)"
+            [attr.aria-label]="back.label ? 'Back to ' + back.label : 'Back'"
+            (click)="backTo(back)"
           >
             <app-icon name="chevron-left" />
-            <span>{{ worded.label }}</span>
-          </button>
-        } @else if (state().tabUrl; as tabUrl) {
-          <button type="button" class="icon-button back" aria-label="Back" (click)="back(tabUrl)">
-            <app-icon name="chevron-left" />
+            @if (back.label) {
+              <span>{{ back.label }}</span>
+            }
           </button>
         }
         <!-- Each word in a box of its own, so a word breaks only when it alone is wider than the line. -->
@@ -135,7 +141,7 @@ export class ScreenHeader {
     // reads first, then the one write, so the header forces no layout between other components' writes.
     afterRenderEffect({
       earlyRead: () => {
-        this.override.back();
+        this.worded();
         this.override.action();
         this.override.menu();
         this.override.bell();
@@ -187,13 +193,23 @@ export class ScreenHeader {
     (this.override.title() ?? this.state().title).split(' ').filter((word) => word !== ''),
   );
 
-  protected back(fallbackUrl: string): void {
-    this.history.back(fallbackUrl);
-  }
+  /**
+   * The back the header shows: the one the screen gives, else, below a tab, the tab's ("‹ More" to `/more`), else none
+   * (a tab screen).
+   */
+  protected readonly worded = computed<HeaderBack | null>(
+    () => {
+      const tab = this.state().tab;
+      return this.override.back() ?? (tab ? { label: tab.label, url: tab.url } : null);
+    },
+    // The same back after a navigation that stays on the screen (the search's `?q=`): no new render or measurement.
+    { equal: sameBack },
+  );
 
   /**
-   * The worded back: the screen's `run` when it gives one, its URL with `alwaysUrl`, else as ←, with the app kept
-   * unstable until the navigation it starts has ended.
+   * The worded back: the screen's `run` when it gives one, its URL with `alwaysUrl`, else back through the history,
+   * or to its URL when there is no in-app screen before (`AppHistoryService`), with the app kept unstable until the
+   * navigation it starts has ended.
    */
   protected backTo({ url, alwaysUrl, run }: HeaderBack): void {
     if (run) {
@@ -217,7 +233,7 @@ export class ScreenHeader {
         take(1),
       )
       .subscribe(() => done());
-    this.back(url);
+    this.history.back(url);
   }
 
   protected showNotifications(): void {
@@ -240,7 +256,7 @@ export class ScreenHeader {
    */
   private mustWrap(): boolean {
     const back = this.wordedBack()?.nativeElement;
-    if (!back || this.override.back()?.stacked) {
+    if (!back || this.worded()?.stacked) {
       return false;
     }
     return !fitsOneRow(this.bar().nativeElement, back, this.heading().nativeElement);
@@ -251,7 +267,7 @@ export class ScreenHeader {
     const chain = chainOf(snapshot.root);
     return {
       title: this.titleStrategy.buildTitle(snapshot) ?? '',
-      tabUrl: tabUrlOf(chain),
+      tab: tabOf(chain),
     };
   }
 }
@@ -302,11 +318,11 @@ function chainOf(root: ActivatedRouteSnapshot): readonly ActivatedRouteSnapshot[
 }
 
 /**
- * The URL of the tab when the deepest route is below it (at least one URL level under the tab), else `null`. A route
- * is the tab when its own config has `data.tab` (`snapshot.data` would not do: an empty-path child inherits its
- * parent's data).
+ * The tab when the deepest route is below it (at least one URL level under the tab), else `null`: its URL and the
+ * label of its `data.tab`. A route is the tab when its own config has `data.tab` (`snapshot.data` would not do: an
+ * empty-path child inherits its parent's data).
  */
-function tabUrlOf(chain: readonly ActivatedRouteSnapshot[]): string | null {
+function tabOf(chain: readonly ActivatedRouteSnapshot[]): TabOfScreen | null {
   const tabIndex = chain.findIndex((route) => route.routeConfig?.data?.['tab']);
   if (tabIndex === -1) {
     return null;
@@ -316,5 +332,27 @@ function tabUrlOf(chain: readonly ActivatedRouteSnapshot[]): string | null {
     routes.flatMap((route) => route.url.map((segment) => segment.path));
   const tabSegments = segmentsOf(chain.slice(0, tabIndex + 1));
   const belowTab = chain.slice(tabIndex + 1).some((route) => route.url.length > 0);
-  return belowTab ? `/${tabSegments.join('/')}` : null;
+  if (!belowTab) {
+    return null;
+  }
+  // A tab with no label still gives a back, only "‹" named "Back", so a slip in the routes never strands a screen.
+  const label: unknown = chain[tabIndex].routeConfig?.data?.['tab']?.label;
+  return { url: `/${tabSegments.join('/')}`, label: typeof label === 'string' ? label.trim() : '' };
+}
+
+/** Two backs that look and act the same (the same object, or equal fields with no `run` of their own). */
+function sameBack(a: HeaderBack | null, b: HeaderBack | null): boolean {
+  if (a === b) {
+    return true;
+  }
+  return (
+    a !== null &&
+    b !== null &&
+    !a.run &&
+    !b.run &&
+    a.label === b.label &&
+    a.url === b.url &&
+    a.alwaysUrl === b.alwaysUrl &&
+    a.stacked === b.stacked
+  );
 }

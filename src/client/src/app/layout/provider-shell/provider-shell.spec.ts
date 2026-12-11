@@ -349,7 +349,7 @@ describe('ProviderShell', () => {
   });
 
   describe('the screen header', () => {
-    it('is first in <main>, before the banners, and holds the only heading: More, in title size, with no Back', async () => {
+    it('is first in <main>, before the banners, and holds the only heading: More, in title size, with no back', async () => {
       await openMore();
 
       expect(query('main')?.firstElementChild?.localName).toBe('app-screen-header');
@@ -358,10 +358,10 @@ describe('ProviderShell', () => {
       expect(headings[0].textContent?.trim()).toBe('More');
       expect(headings[0].closest('app-screen-header')).not.toBeNull();
       expect([...headings[0].classList]).toEqual(['title']);
-      expect(query('app-screen-header button[aria-label="Back"]')).toBeNull();
+      expect(query('app-screen-header [aria-label^="Back"]')).toBeNull();
     });
 
-    it('on /jobs holds the only heading, Jobs, in the same title size, with no Back', async () => {
+    it('on /jobs holds the only heading, Jobs, in the same title size, with no back', async () => {
       await harness.navigateByUrl('/jobs');
       await answerMe({ email: 'a@example.com', emailVerified: true });
 
@@ -370,7 +370,7 @@ describe('ProviderShell', () => {
       expect(headings[0].textContent?.trim()).toBe('Jobs');
       expect(headings[0].closest('app-screen-header')).not.toBeNull();
       expect([...headings[0].classList]).toEqual(['title']);
-      expect(query('app-screen-header button[aria-label="Back"]')).toBeNull();
+      expect(query('app-screen-header [aria-label^="Back"]')).toBeNull();
     });
 
     it('on /customers holds the only heading, Customers, with the third tab active and New customer in the page', async () => {
@@ -383,7 +383,7 @@ describe('ProviderShell', () => {
       expect(headings.length).toBe(1);
       expect(headings[0].textContent?.trim()).toBe('Customers');
       expect(headings[0].closest('app-screen-header')).not.toBeNull();
-      expect(query('app-screen-header button[aria-label="Back"]')).toBeNull();
+      expect(query('app-screen-header [aria-label^="Back"]')).toBeNull();
 
       const links = [...(harness.routeNativeElement?.querySelectorAll('app-main-nav a') ?? [])];
       expect(links[2].textContent?.trim()).toBe('Customers');
@@ -391,25 +391,25 @@ describe('ProviderShell', () => {
       expect(query('app-customers-page button')?.textContent?.trim()).toBe('New customer');
     });
 
-    it('on /more/account says Account, with Back, and keeps the More tab active', async () => {
+    it('on /more/account says Account, with ‹ More, and keeps the More tab active', async () => {
       await harness.navigateByUrl('/more/account');
       await answerMe({ email: 'a@example.com', emailVerified: true });
 
       const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
       expect(headings.length).toBe(1);
       expect(headings[0].textContent?.trim()).toBe('Account');
-      expect(query('app-screen-header button[aria-label="Back"]')).not.toBeNull();
+      expect(query('app-screen-header button[aria-label="Back to More"]')).not.toBeNull();
       expect(query('app-main-nav a[href="/more"]')?.getAttribute('aria-current')).toBe('page');
     });
 
-    it('Back on /more/account opened directly goes to /more in place of the entry', async () => {
+    it('‹ More on /more/account opened directly goes to /more in place of the entry', async () => {
       await harness.navigateByUrl('/more/account');
       await answerMe({ email: 'a@example.com', emailVerified: true });
       const location = TestBed.inject(Location);
       const historyBack = vi.spyOn(location, 'back');
       const historyLength = history.length;
 
-      query<HTMLButtonElement>('app-screen-header button[aria-label="Back"]')!.click();
+      query<HTMLButtonElement>('app-screen-header button[aria-label="Back to More"]')!.click();
       await settle();
       harness.detectChanges();
 
@@ -419,7 +419,7 @@ describe('ProviderShell', () => {
       expect(query('h1')?.textContent?.trim()).toBe('More');
     });
 
-    it('Back after More → Account goes back in the browser history to More', async () => {
+    it('‹ More after More → Account goes back in the browser history to More', async () => {
       // The app does this in its initial navigation, which the harness skips: the router follows browser Back.
       TestBed.inject(Router).setUpLocationChangeListener();
       await openMore();
@@ -429,7 +429,7 @@ describe('ProviderShell', () => {
       expect(url()).toBe('/more/account');
       const historyBack = vi.spyOn(TestBed.inject(Location), 'back');
 
-      query<HTMLButtonElement>('app-screen-header button[aria-label="Back"]')!.click();
+      query<HTMLButtonElement>('app-screen-header button[aria-label="Back to More"]')!.click();
       await waitFor(() => url() === '/more', 'the router to reach /more');
       harness.detectChanges();
 

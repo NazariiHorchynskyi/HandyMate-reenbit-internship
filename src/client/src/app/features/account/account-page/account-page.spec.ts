@@ -231,7 +231,7 @@ describe('AccountPage', () => {
       return query<HTMLButtonElement>('app-account-page button.sign-out')!;
     }
 
-    it('opens Account with its title, Back to More and the Sign out button', async () => {
+    it('opens Account with its title, ‹ More and the Sign out button', async () => {
       const button = await openAccount();
 
       expect(TestBed.inject(Title).getTitle()).toBe('Account');
@@ -239,7 +239,7 @@ describe('AccountPage', () => {
       expect(button.textContent?.trim()).toBe('Sign out');
 
       // Opened directly, so Back goes to the More tab (1.6-T1).
-      query<HTMLButtonElement>('app-screen-header button[aria-label="Back"]')!.click();
+      query<HTMLButtonElement>('app-screen-header button[aria-label="Back to More"]')!.click();
       await settle();
       expect(url()).toBe('/more');
     });

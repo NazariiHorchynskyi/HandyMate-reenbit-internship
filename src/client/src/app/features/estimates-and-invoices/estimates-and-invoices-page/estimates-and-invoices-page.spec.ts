@@ -271,25 +271,27 @@ describe('EstimatesAndInvoicesPage', () => {
   }
 
   describe('opening', () => {
-    // Changed in 4.14-T1 (Design Note 4.14-T1): the header of the other More screens, ‹ Back, the title and the bell.
-    it('shows ‹ Back, the title "Estimates & Invoices" and the bell on one row, as the other More screens', async () => {
+    // Changed in 4.14-T1 (Design Note 4.14-T1): the header of the other More screens, ‹ More (BUG-019), the title and the bell.
+    it('shows ‹ More, the title "Estimates & Invoices" and the bell, as the other More screens', async () => {
       await open();
 
       expect(TestBed.inject(Title).getTitle()).toBe('Estimates & Invoices');
       expect(headerTitle(root())).toBe('Estimates & Invoices');
-      expect(root().querySelector('app-screen-header button[aria-label="Back"]')).not.toBeNull();
-      expect(headerBack(root(), 'More'), 'no worded "‹ More"').toBeNull();
+      expect(
+        root().querySelector('app-screen-header button[aria-label="Back to More"]'),
+      ).not.toBeNull();
+      expect(headerBack(root(), 'More'), 'the worded "‹ More"').not.toBeNull();
       expect(root().querySelector('app-screen-header .bar.stacked')).toBeNull();
       expect(root().querySelector('button[aria-label="Notifications"]')).not.toBeNull();
     });
 
-    it('‹ Back returns to More', async () => {
+    it('‹ More returns to More', async () => {
       await open();
 
       const back = root().querySelector<HTMLButtonElement>(
-        'app-screen-header button[aria-label="Back"]',
+        'app-screen-header button[aria-label="Back to More"]',
       );
-      expect(back, '‹ Back').not.toBeNull();
+      expect(back, '‹ More').not.toBeNull();
       back!.click();
       await wait(0);
 

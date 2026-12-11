@@ -16,7 +16,7 @@ export interface HeaderMenu {
 }
 
 /**
- * A worded back in place of ← Back: a chevron and `label` ("‹ Home", accessible name "Back to Home"). It goes back
+ * A screen's own worded back in place of its tab's: a chevron and `label` ("‹ Home", accessible name "Back to Home"). It goes back
  * through the history, or to `url` when there is no in-app screen before (Design Note 3.8-T2 build, decision B1);
  * with `alwaysUrl` it always opens `url` ("‹ Jobs" always opens the Jobs tab, developer decision). With `run` it calls
  * `run` in place of going back, so the screen decides (the new Estimate form asks "Discard changes?" first, Design
@@ -54,7 +54,7 @@ export class ScreenHeaderService {
   readonly menu = this.currentMenu.asReadonly();
   /** Whether the Notifications bell shows when there is no action and no menu; on by default. */
   readonly bell = this.currentBell.asReadonly();
-  /** The worded back; `null` (the default) keeps ← Back on a screen below a tab. */
+  /** The screen's own worded back; `null` (the default) gives the tab's ("‹ More", BUG-019) below a tab. */
   readonly back = this.currentBack.asReadonly();
   /**
    * The path of the tab the bar marks in place of the URL's (`'more'` for the Estimate opened from Estimates &
