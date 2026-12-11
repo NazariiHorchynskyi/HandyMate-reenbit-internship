@@ -17,6 +17,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { returnTargetOf } from '../../../shared/history/return-target';
+import { ARCHIVED_CUSTOMERS_URL, BACK_TO_CUSTOMERS } from '../customer-urls';
 import { isNotFound } from '../../../api/api-errors';
 import {
   CustomerAddressResponse,
@@ -80,6 +81,7 @@ export class CustomerPage {
   private readonly document = inject(DOCUMENT);
   private readonly header = inject(ScreenHeaderService);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly toast = inject(ToastService);
   private readonly service = inject(CustomerService);
   private readonly destroyRef = inject(DestroyRef);
@@ -134,14 +136,35 @@ export class CustomerPage {
     computation: () => false,
   });
 
+  /**
+   * Where the card was opened from, read for every card shown: the router keeps this page when one card opens
+   * another. `null` for the Customers list and any other way in.
+   */
+  private readonly opener = computed(() => {
+    this.id();
+    return untracked(() => returnTargetOf(openingStateOf(this.router, this.location)));
+  });
+
+  /** The Customer on the card is active: loaded, this card's, and not archived (or restored here). */
+  private readonly active = computed(() => {
+    const customer = this.customer.hasValue() ? this.customer.value() : undefined;
+    return customer?.id === this.id() && !customer.archivedAt;
+  });
+
   constructor() {
     // Opened from Archived customers: "‹ Archived", back to that list (BUG-019, developer decision); else the tab's
-    // "‹ Customers". Read for every card shown: the router keeps this page when one card opens another.
-    const location = inject(Location);
+    // "‹ Customers". Once the Customer is active again (Restore), the archived list no longer shows it: "‹ Customers",
+    // always to the list of active Customers.
     effect(() => {
-      this.id();
-      const opener = untracked(() => returnTargetOf(openingStateOf(this.router, location)));
-      this.header.setBack(opener ? { label: opener.label, url: opener.url } : null);
+      const opener = this.opener();
+      const fromArchived = opener?.url === ARCHIVED_CUSTOMERS_URL;
+      this.header.setBack(
+        fromArchived && this.active()
+          ? BACK_TO_CUSTOMERS
+          : opener
+            ? { label: opener.label, url: opener.url }
+            : null,
+      );
     });
     // The name and Edit go to the header once the Customer is there; until then (and on an error) it says "Customer".
     // An archived Customer has no Edit, so the header shows the bell. Only the title and the action change here, so

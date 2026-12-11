@@ -77,6 +77,7 @@ describe('CUSTOMERS_ROUTES', () => {
           useValue: {
             listCustomers: () => of({ items: listItems, archivedCount: listItems.length }),
             getCustomer,
+            restoreCustomer: () => of({ ...archivedCard(), archivedAt: undefined, version: 2 }),
           },
         },
       ],
@@ -86,6 +87,14 @@ describe('CUSTOMERS_ROUTES', () => {
 
   function header(): HTMLElement {
     return harness.routeNativeElement!.querySelector<HTMLElement>('app-screen-header')!;
+  }
+
+  /** Lets the navigation, the read and the restore answer arrive, then renders. */
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      harness.detectChanges();
+    }
   }
 
   it('opens the Archived customers screen at /customers/archived, not a card with the id "archived", with ‹ Customers, its title and the bell', async () => {
@@ -134,6 +143,46 @@ describe('CUSTOMERS_ROUTES', () => {
       header().querySelector('button[aria-label="Back to Archived"]'),
       'loaded',
     ).not.toBeNull();
+  });
+
+  // The PR review: after Restore the archived list no longer shows the Customer, so its back must not lead there.
+  it('a card opened from Archived customers says "‹ Customers" after Restore, and it opens the Customers list', async () => {
+    listItems = [ARCHIVED_ANA];
+    getCustomer.mockReturnValue(of(archivedCard()));
+    await harness.navigateByUrl('/customers/archived');
+    harness.detectChanges();
+    harness.routeNativeElement!.querySelector<HTMLAnchorElement>('a.link')!.click();
+    await settle();
+    expect(
+      header().querySelector('button[aria-label="Back to Archived"]'),
+      'archived',
+    ).not.toBeNull();
+
+    [...harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('app-customer-page button')]
+      .find((button) => button.textContent?.trim() === 'Restore')!
+      .click();
+    await settle();
+
+    expect(header().querySelector('button[aria-label="Back to Archived"]'), 'restored').toBeNull();
+    const back = header().querySelector<HTMLButtonElement>(
+      'button[aria-label="Back to Customers"]',
+    )!;
+    expect(back, 'restored').not.toBeNull();
+
+    back.click();
+    await settle();
+    expect(TestBed.inject(Router).url).toBe('/customers');
+  });
+
+  it('a card opened from Archived customers whose Customer is already active says "‹ Customers"', async () => {
+    getCustomer.mockReturnValue(of({ ...archivedCard(), archivedAt: undefined }));
+    await TestBed.inject(Router).navigateByUrl('/customers/id-ana', {
+      state: returnStateOf({ label: 'Archived', url: '/customers/archived' }),
+    });
+    await settle();
+
+    expect(header().querySelector('button[aria-label="Back to Customers"]')).not.toBeNull();
+    expect(header().querySelector('button[aria-label="Back to Archived"]')).toBeNull();
   });
 
   it('a card opened with the Archived return target says "‹ Archived"; with none, "‹ Customers"', async () => {
