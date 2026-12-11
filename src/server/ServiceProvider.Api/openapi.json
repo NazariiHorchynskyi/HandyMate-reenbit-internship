@@ -2269,6 +2269,99 @@
         }
       }
     },
+    "/api/jobs/{jobId}/invoices/from-estimate": {
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Makes the Pending Invoice of a Job of the signed-in Provider again from its approved Estimate, after the Invoice was deleted (Story 5.8).",
+        "description": "No body. The answer is `201` with the Invoice read back (the body of `GET /api/invoices/{id}`) and its address in `Location`: `status` `Pending`, `version` 0, the Provider's next Invoice number (a deleted Invoice's number is never used again, so for example `I-0002`), `createdOn` today in the Provider's time zone, and the approved Estimate's items, tax name and rate, subtotal, tax and total copied (not the current Tax settings). The Estimate stays Approved and locked. The checks run in this order, all `400 validation.failed` on `jobId` unless noted: a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `job.locked`; a Completed Job is `job.completed_locked`; a Job that already has an Invoice, or a second tap on the same Job, is `409 invoice.already_exists`; a Job with no Estimate, or whose Estimate is Pending, Rejected or Canceled, is `invoice.estimate_not_approved`. Nothing is saved and no number is used on an error. A save that lost, because the Provider or the Job changed after it was read (or another save made an Invoice for the Job at the same moment), is told by reading the Job again with the same checks; otherwise `409 resource.changed_elsewhere`; it is not repeated. The save checks the Job's `version` but does not raise it.",
+        "operationId": "CreateInvoiceFromEstimate",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invoices": {
       "get": {
         "tags": [
@@ -2373,6 +2466,200 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Replaces the Line items of a Pending Invoice of the signed-in Provider and works out the tax and totals again (Story 5.7).",
+        "description": "Send the full list of `items` and the `version` last read. The answer is `200` with the Invoice read back (the same body as the read): the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), `subtotal`, `tax` and `total` worked out as for a new Invoice, and `version` raised by 1; the number, `createdOn`, the Customer's name and phone, the address, the Job, `status` and the link do not change, so the Customer's link shows the new version. The checks run in this order: a missing or another Provider's Invoice is `404 resource.not_found`; a `version` that is not the Invoice's is `409 resource.changed_elsewhere`; an Invoice that is not Pending (Rejected, Paid or Canceled) is `400 validation.failed` with `invoice.not_pending` on `id` (the Invoice's state: the client reads it again); no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (the rules of a new Invoice); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is `estimate.tax_rate_required` on `items`. Nothing is saved on an error and the old items stay. A body without `version`, or with it as text, is `400 validation.failed` without field errors. A save that lost a race with another change of the Invoice (another edit, Cancel job, a delete) is `409 resource.changed_elsewhere` and is not repeated; an Invoice deleted right after the save is `404 resource.not_found`.",
+        "operationId": "UpdateInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvoiceRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvoiceRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvoiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Deletes a Pending Invoice of the signed-in Provider with its Line items, for good (Story 5.8).",
+        "description": "Send the `version` last read as a query parameter; a missing or non-numeric one is `400 validation.failed` without field errors. The answer is `204`; the Invoice and its Line items are deleted in one save, the Job reads `invoice: null` and its Estimate, if any, is no longer refused with `estimate.invoiced`, and the Invoice number is never used again (for example the next one is `I-0002`). A `version` that is not the Invoice's is `409 resource.changed_elsewhere`, answered before the status; an Invoice that is not Pending (Rejected, Paid or Canceled) is `400 validation.failed` with `invoice.not_pending` on `id`; nothing is deleted. A save that lost a race with another change returns `409 resource.changed_elsewhere`, unless the Invoice is gone by then (`204`); a repeated DELETE after success is `404`. An Invoice that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`. Its link then finds no Invoice.",
+        "operationId": "DeleteInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5025,7 +5312,8 @@
               "estimate.item_quantity_required",
               "estimate.item_quantity_out_of_range",
               "invoice.estimate_exists",
-              "invoice.already_exists"
+              "invoice.already_exists",
+              "invoice.estimate_not_approved"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -5156,7 +5444,8 @@
               "estimate.item_quantity_required",
               "estimate.item_quantity_out_of_range",
               "invoice.estimate_exists",
-              "invoice.already_exists"
+              "invoice.already_exists",
+              "invoice.estimate_not_approved"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -7560,6 +7849,29 @@
           }
         },
         "description": "Body of `PUT /api/estimates/{id}`: the full list of Line items of a Draft Estimate; it replaces the old ones. Nothing else of the Estimate can be edited."
+      },
+      "UpdateInvoiceRequest": {
+        "required": [
+          "items",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineItemRequest"
+            },
+            "description": "1 to 20 Line items, in the order to show them; the same rules as a new Invoice.",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Invoice as last read; another one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/invoices/{id}`: the full list of Line items of a Pending Invoice; it replaces the old ones. Nothing else of the Invoice can be edited."
       },
       "UpdateJobRequest": {
         "required": [
