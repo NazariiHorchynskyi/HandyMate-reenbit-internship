@@ -23,7 +23,7 @@ const FOCUSABLE = [
   '[tabindex]',
 ].join(',');
 
-/** The desktop layout, from 1024 px: no handle and no swipe. Keep equal to `$desktop-min` in `styles/_breakpoints.scss`. */
+/** The desktop layout, from 1024 px: no swipe. Keep equal to `$desktop-min` in `styles/_breakpoints.scss`. */
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
 /** A swipe closes the sheet from this share of its height. */
@@ -61,10 +61,10 @@ export type SheetCloseReason = 'escape' | 'close' | 'scrim' | 'swipe';
  * - While it is open the topmost sheet publishes the distance from the bottom of the screen to the top of its footer
  *   in `--sheet-clearance` on `<html>`, so the toast sits above the footer's buttons; the variable goes with the last
  *   sheet.
- * - **`compact`** (Design Note 2.4-T4c, for the item menu; off by default): as high as its content, a grab handle on
- *   top and a centred title. A touch or pen swipe down from the handle or the title bar (never from a button or the
- *   body) drags the sheet with the finger; past a third of its height, or as a fast flick, it emits `closeRequested`,
- *   else it slides back. From 1024 px there is no handle and no swipe. The scrim, Esc and ✕ stay.
+ * - **`compact`** (Design Note 2.4-T4c, for the item menu; off by default): as high as its content and a centred
+ *   title, with no grab handle (BA decision, 10 Dec 2026). A touch or pen swipe down from the title bar (never from a
+ *   button or the body) drags the sheet with the finger; past a third of its height, or as a fast flick, it emits
+ *   `closeRequested`, else it slides back. From 1024 px there is no swipe. The scrim, Esc and ✕ stay.
  */
 @Component({
   selector: 'app-sheet',
@@ -82,9 +82,6 @@ export type SheetCloseReason = 'escape' | 'close' | 'scrim' | 'swipe';
       [class.dragging]="dragging()"
     >
       <div class="top" (pointerdown)="onGrab($event)">
-        @if (compact()) {
-          <span class="handle" aria-hidden="true"></span>
-        }
         <div class="header">
           <h2 class="title" [id]="titleId">{{ heading() }}</h2>
           <button
@@ -195,7 +192,7 @@ export class Sheet {
     });
   }
 
-  /** A touch or pen goes down on the handle or the title bar of a compact sheet: the swipe starts. */
+  /** A touch or pen goes down on the title bar of a compact sheet: the swipe starts. */
   protected onGrab(event: PointerEvent): void {
     const target = event.target;
     if (
