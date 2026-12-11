@@ -306,17 +306,22 @@ function pixels(value: string): number {
   return Number.parseFloat(value) || 0;
 }
 
+/** The one-row gap when `--bar-column-gap` can't be read: `--spacing-2`, 0.5rem. */
+const ONE_ROW_GAP_REM = 0.5;
+
 /**
- * The column gap of the one-row bar (`--spacing-2`), in px at the current text size. Not the bar's own `column-gap`:
- * the two-row bar has none, so measuring it there would make one row look 16 px roomier than it is, and a back and
- * title in that window would switch the bar between one row and two on every frame.
+ * The column gap of the one-row bar (`--bar-column-gap`, which the styles set on `.bar` in both states), in px at the
+ * current text size. Never the bar's own `column-gap`: the two-row bar has none, so measuring it there would make one
+ * row look 16 px roomier than it is, and a back and title in that window would switch rows on every frame. A value in
+ * another unit than rem or px, or none, falls back to 0.5rem.
  */
 function oneRowGap(style: CSSStyleDeclaration): number {
-  const token = style.getPropertyValue('--spacing-2').trim();
-  if (token.endsWith('rem')) {
-    return pixels(token) * pixels(getComputedStyle(document.documentElement).fontSize);
+  const value = style.getPropertyValue('--bar-column-gap').trim();
+  if (value.endsWith('px')) {
+    return pixels(value);
   }
-  return token ? pixels(token) : pixels(style.columnGap);
+  const rootFont = pixels(getComputedStyle(document.documentElement).fontSize);
+  return (value.endsWith('rem') ? pixels(value) : ONE_ROW_GAP_REM) * rootFont;
 }
 
 /** The active routes from the root down to the deepest one. */

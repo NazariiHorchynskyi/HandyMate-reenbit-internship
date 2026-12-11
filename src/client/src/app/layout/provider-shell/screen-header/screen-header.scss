@@ -15,11 +15,15 @@
 }
 
 // Lined up with the page column of the screen below.
+// `--bar-column-gap` is the one-row gap in both states: `ScreenHeader` measures with it, and the two-row bar sets only
+// its own `gap` to 0.
 .bar {
   @include page-column;
 
+  --bar-column-gap: var(--spacing-2);
+
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--bar-column-gap);
   align-items: center;
   min-height: var(--spacing-row-min-height);
 
