@@ -478,9 +478,15 @@ describe('ScreenHeader', () => {
       vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
         if (element === document.documentElement) {
           const real = computed(element, pseudo);
+          // Methods run on the real declaration: jsdom refuses them on a proxy (its own brand check).
           return new Proxy(real, {
-            get: (target, name) =>
-              name === 'fontSize' ? rootFontSize : Reflect.get(target, name, target),
+            get: (target, name) => {
+              if (name === 'fontSize') {
+                return rootFontSize;
+              }
+              const value: unknown = Reflect.get(target, name, target);
+              return typeof value === 'function' ? value.bind(target) : value;
+            },
           });
         }
         if (element instanceof HTMLElement && element.classList.contains('bar')) {
@@ -653,15 +659,38 @@ describe('ScreenHeader', () => {
       }
     });
 
-    it('stays on one row for a back and title that fit with the gaps, frame after frame', async () => {
+    it('stays on one row frame after frame for a back and title exactly at the limit', async () => {
       layout.word = 142;
-      layout.back = 60; // 2 × 60 + 142 = 262 ≤ 278
+      layout.back = 68; // 2 × 68 + 142 = 278: the most that fits
 
       const element = await withBack('Estimates');
-      for (let frame = 1; frame <= 3; frame++) {
-        resize();
+      for (let frame = 0; frame <= 3; frame++) {
+        if (frame > 0) {
+          resize();
+        }
         expect(bar(element).classList, `frame ${frame}`).not.toContain('wrapped');
       }
+      // The root's other styles are still the real ones, methods included.
+      expect(typeof getComputedStyle(document.documentElement).getPropertyValue('color')).toBe(
+        'string',
+      );
+    });
+
+    // The PR review: the measurement trusts that `--bar-column-gap` is the one-row gap in both states. The specs stub the
+    // bar's computed style, so this checks the header's own compiled styles instead.
+    it('has styles where --bar-column-gap is set once, on .bar, used as its gap, and never changed for two rows', async () => {
+      await withBack('Estimates');
+      const css =
+        [...document.querySelectorAll('style')]
+          .map((style) => style.textContent ?? '')
+          .find((text) => text.includes('--bar-column-gap')) ?? '';
+
+      expect(css.match(/--bar-column-gap\s*:/g), 'declared once').toHaveLength(1);
+      expect(css).toMatch(/\.bar[^{,]*\{[^}]*--bar-column-gap\s*:\s*var\(--spacing-2\)/);
+      expect(css).toMatch(/\.bar[^{,]*\{[^}]*gap\s*:\s*var\(--bar-column-gap\)/);
+      const twoRow = css.match(/\.centred[^{]*\.wrapped[^{]*\{([^}]*)\}/)?.[1] ?? '';
+      expect(twoRow, 'the two-row rule').toMatch(/(^|[;\s])gap\s*:\s*0/);
+      expect(twoRow, 'the two-row rule').not.toContain('--bar-column-gap');
     });
 
     it('scales the gaps with the text size: at a 32 px root they take 32 px, not 16', async () => {
