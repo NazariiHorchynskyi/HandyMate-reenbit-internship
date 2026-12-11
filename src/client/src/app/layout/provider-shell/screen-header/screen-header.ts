@@ -140,10 +140,11 @@ export class ScreenHeader {
         this.override.menu();
         this.override.bell();
         this.titleWords();
-        return this.mustWrap();
+        // A new object every time, so the write below always runs: the observer may have set the class in between.
+        return { wrap: this.mustWrap() };
       },
-      write: (wrap) => {
-        this.bar().nativeElement.classList.toggle('wrapped', wrap());
+      write: (measured) => {
+        this.bar().nativeElement.classList.toggle('wrapped', measured().wrap);
       },
     });
 
@@ -269,10 +270,7 @@ function fitsOneRow(bar: HTMLElement, back: HTMLElement, heading: HTMLElement): 
   }
   const style = getComputedStyle(bar);
   const free =
-    bar.clientWidth -
-    pixels(style.paddingLeft) -
-    pixels(style.paddingRight) -
-    2 * pixels(style.columnGap);
+    bar.clientWidth - pixels(style.paddingLeft) - pixels(style.paddingRight) - 2 * oneRowGap(style);
   const word = back.querySelector('span');
   const backWidth = back.offsetWidth + (word ? word.scrollWidth - word.clientWidth : 0);
   const rightWidth = bar.querySelector<HTMLElement>('.bell, .menu, .action')?.offsetWidth ?? 0;
@@ -290,6 +288,19 @@ function fitsOneRow(bar: HTMLElement, back: HTMLElement, heading: HTMLElement): 
 
 function pixels(value: string): number {
   return Number.parseFloat(value) || 0;
+}
+
+/**
+ * The column gap of the one-row bar (`--spacing-2`), in px at the current text size. Not the bar's own `column-gap`:
+ * the two-row bar has none, so measuring it there would make one row look 16 px roomier than it is, and a back and
+ * title in that window would switch the bar between one row and two on every frame.
+ */
+function oneRowGap(style: CSSStyleDeclaration): number {
+  const token = style.getPropertyValue('--spacing-2').trim();
+  if (token.endsWith('rem')) {
+    return pixels(token) * pixels(getComputedStyle(document.documentElement).fontSize);
+  }
+  return token ? pixels(token) : pixels(style.columnGap);
 }
 
 /** The active routes from the root down to the deepest one. */

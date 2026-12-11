@@ -443,13 +443,23 @@ describe('ScreenHeader', () => {
       ) {
         return this.classList.contains('word') && this.textContent === secondLine ? 30 : 0;
       });
-      // jsdom resolves no `var(--…)`: the bar's padding and gaps as the styles give them on a phone.
+      // jsdom resolves no `var(--…)`: the bar's padding and gaps as the styles give them on a phone. As in the
+      // browser, the two-row bar (`wrapped`) has no column gap, while the `--spacing-2` token stays 0.5rem.
       const computed = window.getComputedStyle.bind(window);
-      vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) =>
-        element instanceof HTMLElement && element.classList.contains('bar')
-          ? ({ paddingLeft: '16px', paddingRight: '16px', columnGap: '8px' } as CSSStyleDeclaration)
-          : computed(element, pseudo),
-      );
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+        if (element === document.documentElement) {
+          return { fontSize: '16px', getPropertyValue: () => '' } as unknown as CSSStyleDeclaration;
+        }
+        if (element instanceof HTMLElement && element.classList.contains('bar')) {
+          return {
+            paddingLeft: '16px',
+            paddingRight: '16px',
+            columnGap: element.classList.contains('wrapped') ? '0px' : '8px',
+            getPropertyValue: (name: string) => (name === '--spacing-2' ? ' 0.5rem' : ''),
+          } as unknown as CSSStyleDeclaration;
+        }
+        return computed(element, pseudo);
+      });
     });
 
     afterEach(() => {
@@ -587,6 +597,21 @@ describe('ScreenHeader', () => {
       layout.back = 69; // 2 × 69 + 142 = 280
       resize();
       expect(bar(element).classList, '280 px').toContain('wrapped');
+    });
+
+    // The PR review: the two-row bar has no column gap, so measuring the bar's own gap there made one row look 16 px
+    // roomier, and a back and title in that window switched the bar between one row and two on every frame.
+    it('stays wrapped for a back and title that fit only without the gaps, though the two-row bar reports no gap', async () => {
+      layout.word = 142;
+      layout.back = 72; // 2 × 72 + 142 = 286: over 278 (with the gaps), under 294 (without)
+
+      const element = await withBack('Estimates');
+      expect(bar(element).classList, 'first render').toContain('wrapped');
+
+      for (let frame = 1; frame <= 3; frame++) {
+        resize();
+        expect(bar(element).classList, `frame ${frame}`).toContain('wrapped');
+      }
     });
 
     it('measures a title of several words from the start of the first to the end of the last', async () => {
