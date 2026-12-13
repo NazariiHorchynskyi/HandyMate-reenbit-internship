@@ -20,6 +20,20 @@ export function isNotFound(error: unknown): boolean {
 }
 
 /**
+ * A failed call the server refused as a bad request: a `400`, as the problem body `validation.failed` (parsed by the
+ * generated client), as a `SwaggerException` with status 400 (a body that could not be parsed, also when wrapped in
+ * `cause`), or as a bare object with `status` 400.
+ */
+export function isBadRequest(error: unknown): boolean {
+  const cause = (error as { cause?: unknown } | undefined)?.cause ?? error;
+  if (cause instanceof SwaggerException) {
+    return cause.status === 400;
+  }
+  const problem = cause as { code?: unknown; status?: unknown } | undefined;
+  return problem?.code === ApiProblemDetailsCode.Validation_failed || problem?.status === 400;
+}
+
+/**
  * A failed call that means "the record was canceled": a `410`, as the problem body `estimate.canceled` (parsed by the
  * generated client), as a `SwaggerException` with status 410 (also when wrapped in `cause`), or as a bare object with
  * `status` 410. The Customer's page shows "This estimate was canceled." for it (4.7-T2).

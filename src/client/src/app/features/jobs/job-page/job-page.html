@@ -98,6 +98,7 @@
               class="block"
               [invoice]="j.invoice"
               [canAdd]="canAddInvoice(j.status, !!j.estimate, !!j.invoice, j.estimate?.status)"
+              [busy]="actionSaving()"
               (add)="addInvoice()"
               (opened)="openInvoice()"
             />

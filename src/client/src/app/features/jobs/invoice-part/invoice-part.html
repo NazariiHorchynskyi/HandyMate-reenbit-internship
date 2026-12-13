@@ -17,7 +17,18 @@
   } @else {
     <p class="empty">No invoice yet.</p>
     @if (canAdd()) {
-      <button class="add" type="button" (click)="add.emit()">Add invoice</button>
+      <button
+        class="add"
+        type="button"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy() ? 'true' : null"
+        (click)="onAdd()"
+      >
+        @if (busy()) {
+          <app-spinner />
+        }
+        Add invoice
+      </button>
     }
   }
 </section>

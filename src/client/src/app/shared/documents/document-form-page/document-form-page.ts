@@ -1661,10 +1661,14 @@ export class DocumentFormPage {
       : estimateUrlOf(this.routeJobId, this.savedId);
   }
 
-  /** Opens the saved document's screen in place of the form (it is not in the status the form needs). */
+  /**
+   * The saved document is not in the status the form needs: back to its screen's own entry, which keeps its return
+   * target (such as "‹ Invoices") and leaves no second entry of it, or its screen in place of the form when the form was
+   * opened directly; as Reload and `invoice.not_pending` do.
+   */
   private async openSaved(): Promise<void> {
     this.leaving = true;
-    await this.leave(() => this.router.navigateByUrl(this.savedUrl(), { replaceUrl: true }));
+    await this.leave(() => this.backToSaved());
   }
 
   /** The read of the saved document of the URL: the Estimate, or the Invoice (Edit invoice). */

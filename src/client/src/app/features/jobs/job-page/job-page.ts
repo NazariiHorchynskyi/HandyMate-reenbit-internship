@@ -15,7 +15,7 @@ import {
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom, map } from 'rxjs';
-import { isNotFound } from '../../../api/api-errors';
+import { isBadRequest, isNotFound } from '../../../api/api-errors';
 import {
   ERROR_MESSAGES,
   JOB_STATUS_SAVE_ERROR_MESSAGE,
@@ -653,8 +653,8 @@ export class JobPage {
   /**
    * **Add invoice**: the new Invoice form of a Job with no Estimate; for a Job with an Approved Estimate (its Invoice
    * was deleted, Design Note 5.7/5.8-T2, decision 4) `from-estimate` once, with nothing to type, then the new Invoice's
-   * screen with "‹ Job" and no toast. A refusal of that call (`409 invoice.already_exists`, a `400` such as
-   * `invoice.estimate_not_approved` or `job.locked`, or a `404`) reads the Job again, so it shows what is true now, with
+   * screen with "‹ Job" and no toast. A refusal of that call (any `400`, such as `invoice.estimate_not_approved`,
+   * `job.locked` or one with no body; any `409`, such as `invoice.already_exists`; a `404`) reads the Job again, so it shows what is true now, with
    * no banner. Any other failure (no signal, a `500`) shows "Couldn't save…" with **Try again**, which taps Add invoice
    * again, as Cancel job and Move to Active do. Nothing while the Job is read again or an action is on its way (`busy`), as the Job menu: the Job is about to
    * change.
@@ -796,12 +796,27 @@ export class JobPage {
     void this.sendAction('moveToActive');
   }
 
-  /** **Try again** in the "Couldn't save…" banner: the same action, with the version of the Job shown. */
+  /**
+   * **Try again** in the "Couldn't save…" banner: the same action, with the version of the Job shown. For Add invoice
+   * again, a Job read meanwhile that no longer takes it from its Estimate (it has an Invoice, its Estimate is gone, it
+   * is not Active) sends nothing: the banner goes and the Job is read again, so the screen shows what is true now.
+   */
   protected retry(): void {
     const failure = this.failure();
-    if (failure && failure.kind !== 'refused') {
-      void (failure.action === 'addInvoice' ? this.addInvoice() : this.sendAction(failure.action));
+    if (!failure || failure.kind === 'refused' || this.busy()) {
+      return;
     }
+    if (failure.action !== 'addInvoice') {
+      void this.sendAction(failure.action);
+      return;
+    }
+    const job = this.job.value();
+    if (job?.estimate && canAddInvoice(job.status, true, !!job.invoice, job.estimate.status)) {
+      void this.addInvoice();
+      return;
+    }
+    this.failure.set(null);
+    this.job.reload();
   }
 
   /**
@@ -809,12 +824,7 @@ export class JobPage {
    * banner; else (no signal, a `500`) "Couldn't save…" with Try again, and the Job stays as shown.
    */
   private onAddInvoiceFailed(error: unknown): void {
-    const problem = error as Partial<ApiProblemDetails> | undefined;
-    if (
-      problem?.code === ApiProblemDetailsCode.Validation_failed ||
-      isConflict(error) ||
-      isNotFound(error)
-    ) {
+    if (isBadRequest(error) || isConflict(error) || isNotFound(error)) {
       this.failure.set(null);
       this.job.reload();
       return;
