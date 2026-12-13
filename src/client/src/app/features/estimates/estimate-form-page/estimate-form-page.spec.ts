@@ -1234,7 +1234,7 @@ describe('DocumentFormPage', () => {
       expect(text(root())).not.toContain(LOAD_ERROR);
     });
 
-    it('gives the picker the room left: with 18 rows a third tick is refused', async () => {
+    it('gives the picker the room left: with 18 rows a third tick is refused with "An estimate can have up to 20 items." (BUG-022)', async () => {
       await openForm();
       await giveItems(
         Array.from({ length: 18 }, (_, index) => ({ ...LINE_ITEMS[0], id: `r-${index}` })),
@@ -1243,9 +1243,12 @@ describe('DocumentFormPage', () => {
 
       await tap(pickerRow('Hedge trimming'), 'Hedge trimming');
       await tap(pickerRow('Supply line'), 'Supply line');
+      expect(text(picker()!)).not.toContain('An estimate can have up to 20 items.');
       await tap(pickerRow('Mulch, 2 cubic yards'), 'Mulch');
 
-      expect(text(picker()!)).toContain('You can add 2 more items.');
+      expect(pickerRow('Mulch, 2 cubic yards').getAttribute('aria-checked')).toBe('false');
+      expect(text(picker()!)).toContain('An estimate can have up to 20 items.');
+      expect(text(picker()!)).not.toContain('You can add');
     });
 
     it('at 20 rows Choose items is inactive with "An estimate can have up to 20 items.", and a tap reads nothing', async () => {

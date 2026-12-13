@@ -139,6 +139,9 @@ const NETWORK = () => throwError(() => new SwaggerException('Network', 0, '', {}
 /** The room the Estimate form leaves when it has no Line items (20 minus none). */
 const ROOM_EMPTY_FORM = 20;
 
+/** The limit text the caller gives the picker (BUG-022). */
+const LIMIT_TEXT = 'An estimate can have up to 20 items.';
+
 /**
  * Stands in for the Estimate editor: shows the picker with the room its form leaves (20 by default: no Line items),
  * records every `done` result and removes the picker on it. The toast outlet stands in for the shell's.
@@ -158,6 +161,7 @@ class PickerCaller {
   readonly showing = signal(false);
   readonly items = signal<readonly PickerItem[]>([]);
   readonly roomLeft = signal(ROOM_EMPTY_FORM);
+  readonly limitText = LIMIT_TEXT;
   readonly results: ItemPickerResult[] = [];
 
   open(items: readonly PickerItem[], roomLeft: number): void {
@@ -1001,7 +1005,7 @@ describe('ItemPicker: Add new item', () => {
       await tapRow(PIPE.name);
 
       expect(ticked()).toEqual([RETURNED_ONE_TIME.name, AC_REPAIR.name]);
-      expect(text(dialog(PICKER_HEADING))).toContain('You can add 2 more items.');
+      expect(text(dialog(PICKER_HEADING))).toContain(LIMIT_TEXT);
 
       await pickerButton('Save');
       expect(results()).toStrictEqual([
@@ -1009,16 +1013,16 @@ describe('ItemPicker: Add new item', () => {
       ]);
     });
 
-    it('at the limit, a tap on Add new item shows "You can add 2 more items." and opens nothing', async () => {
+    it('at the limit, a tap on Add new item shows "An estimate can have up to 20 items." and opens nothing', async () => {
       await open(ITEMS, 2);
       await tapRow(AC_REPAIR.name);
       await tapRow(PIPE.name);
-      expect(text(dialog(PICKER_HEADING))).not.toContain('You can add');
+      expect(text(dialog(PICKER_HEADING))).not.toContain(LIMIT_TEXT);
 
       await addNewItem();
 
       expect(findDialog(FORM_HEADING)).toBeNull();
-      expect(text(dialog(PICKER_HEADING))).toContain('You can add 2 more items.');
+      expect(text(dialog(PICKER_HEADING))).toContain(LIMIT_TEXT);
       expect(results()).toStrictEqual([]);
     });
 
@@ -1035,7 +1039,7 @@ describe('ItemPicker: Add new item', () => {
 
       expect(rowNames()[0]).toBe(RETURNED_ONE_TIME.name);
       expect(ticked()).toEqual([]);
-      expect(text(dialog(PICKER_HEADING))).toContain('You can add');
+      expect(text(dialog(PICKER_HEADING))).toContain(LIMIT_TEXT);
       await pickerButton('Save');
       expect(results()).toStrictEqual([]);
     });

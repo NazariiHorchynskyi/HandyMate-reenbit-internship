@@ -90,6 +90,9 @@ function returned(item: PickerItem): ItemRowData {
 /** The room the Estimate form leaves when it has no Line items (20 minus none). */
 const ROOM_EMPTY_FORM = 20;
 
+/** The limit text the caller gives the picker (BUG-022): the picker shows it as it is after a refused tap. */
+const LIMIT_TEXT = 'An estimate can have up to 20 items.';
+
 /** Stands in for the Estimate editor: shows the picker, records every `done` result and removes the picker on it. */
 @Component({
   selector: 'app-picker-caller',
@@ -111,6 +114,7 @@ class PickerCaller {
   readonly items = signal<readonly PickerItem[]>([]);
   readonly roomLeft = signal(ROOM_EMPTY_FORM);
   readonly unavailable = signal<readonly string[]>([]);
+  readonly limitText = LIMIT_TEXT;
   readonly results: ItemPickerResult[] = [];
 
   open(items: readonly PickerItem[], roomLeft: number): void {
@@ -314,11 +318,6 @@ describe('ItemPicker', () => {
     return (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
   }
 
-  /** The limit text for `count` more items (N = 1 is open with the BA, so not used). */
-  function limitText(count: number): string {
-    return `You can add ${count} more items.`;
-  }
-
   /** ✕ */
   async function close(): Promise<void> {
     await tapButton('Close');
@@ -356,7 +355,7 @@ describe('ItemPicker', () => {
       const dialogText = text(dialog());
       expect(dialogText).not.toContain('No items yet');
       expect(dialogText).not.toContain('No items found.');
-      expect(dialogText).not.toContain('You can add');
+      expect(dialogText).not.toContain(LIMIT_TEXT);
     });
 
     it('opens with the focus inside the dialog but not on Search items, so the phone keyboard stays closed', async () => {
@@ -549,7 +548,7 @@ describe('ItemPicker', () => {
   });
 
   describe('limit', () => {
-    it('with room for 2, makes two ticks but not the third and shows "You can add 2 more items."', async () => {
+    it('with room for 2, makes two ticks but not the third and shows the limit text from the caller', async () => {
       await open(ITEMS, 2);
       await tapRow('Paint touch-up');
       await tapRow('AC repair');
@@ -558,7 +557,7 @@ describe('ItemPicker', () => {
 
       expect(isChecked('3/4" pipe')).toBe(false);
       expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual(['AC repair', 'Paint touch-up']);
-      expect(text(dialog())).toContain(limitText(2));
+      expect(text(dialog())).toContain(LIMIT_TEXT);
 
       await tapButton('Save');
 
@@ -576,7 +575,7 @@ describe('ItemPicker', () => {
       await search('filter');
       await tapRow('#2 filter');
       expect(isChecked('#2 filter')).toBe(false);
-      expect(text(dialog())).toContain(limitText(2));
+      expect(text(dialog())).toContain(LIMIT_TEXT);
 
       await search('');
       await tapRow('gutter cleaning');
@@ -589,16 +588,16 @@ describe('ItemPicker', () => {
       ]);
     });
 
-    it('hides "You can add 2 more items." after an untick', async () => {
+    it('hides the limit text after an untick', async () => {
       await open(ITEMS, 2);
       await tapRow('Paint touch-up');
       await tapRow('AC repair');
       await tapRow('3/4" pipe');
-      expect(text(dialog())).toContain(limitText(2));
+      expect(text(dialog())).toContain(LIMIT_TEXT);
 
       await tapRow('AC repair');
 
-      expect(text(dialog())).not.toContain('You can add');
+      expect(text(dialog())).not.toContain(LIMIT_TEXT);
     });
 
     it('says the limit in a status region that is there before it, and says it again on each refused tick', async () => {
@@ -612,12 +611,12 @@ describe('ItemPicker', () => {
       await tapRow('AC repair');
       await tapRow('3/4" pipe');
       expect(regions()).toEqual([region]);
-      expect(text(region)).toBe(limitText(2));
+      expect(text(region)).toBe(LIMIT_TEXT);
       const first = region.firstElementChild;
 
       await tapRow('#2 filter');
 
-      expect(text(region)).toBe(limitText(2));
+      expect(text(region)).toBe(LIMIT_TEXT);
       expect(region.firstElementChild).not.toBeNull();
       expect(region.firstElementChild).not.toBe(first);
     });
@@ -630,7 +629,7 @@ describe('ItemPicker', () => {
       }
 
       expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual(MY_ITEMS_ORDER);
-      expect(text(dialog())).not.toContain('You can add');
+      expect(text(dialog())).not.toContain(LIMIT_TEXT);
       expect(saveInactive()).toBe(false);
       expect(addNewInactive()).toBe(false);
     });
@@ -651,7 +650,7 @@ describe('ItemPicker', () => {
       expect(addNewInactive()).toBe(false);
     });
 
-    it('at the limit a tap on Add new item opens nothing and shows "You can add 2 more items.", again on each tap', async () => {
+    it('at the limit a tap on Add new item opens nothing and shows the limit text from the caller, again on each tap', async () => {
       await open(ITEMS, 2);
       await tapRow('Paint touch-up');
       await tapRow('AC repair');
@@ -661,13 +660,13 @@ describe('ItemPicker', () => {
       await tapButton('Add new item');
 
       expect(addNewForm()).toBeNull();
-      expect(text(region!)).toBe(limitText(2));
+      expect(text(region!)).toBe(LIMIT_TEXT);
       const first = region!.firstElementChild;
 
       await tapButton('Add new item');
 
       expect(addNewForm()).toBeNull();
-      expect(text(region!)).toBe(limitText(2));
+      expect(text(region!)).toBe(LIMIT_TEXT);
       expect(region!.firstElementChild).not.toBe(first);
       expect(results()).toStrictEqual([]);
       expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual(['AC repair', 'Paint touch-up']);
@@ -686,8 +685,7 @@ describe('ItemPicker', () => {
         expect(addNewInactive()).toBe(true);
         await tapRow('AC repair');
         expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual([]);
-        // Counted as 0; the wording for 0 is the BA's open question 2, so only today's text is pinned.
-        expect(text(dialog())).toContain(limitText(0));
+        expect(text(dialog())).toContain(LIMIT_TEXT);
 
         await tapButton('Add new item');
 

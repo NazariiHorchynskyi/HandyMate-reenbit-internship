@@ -495,6 +495,24 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(isInactive(button('Choose items')!)).toBe(true);
       expect(text(root())).toContain('An invoice can have up to 20 items.');
     });
+
+    it('with 18 rows the picker refuses a third tick with "An invoice can have up to 20 items." (BUG-022)', async () => {
+      await openForm();
+      await giveItems(
+        Array.from({ length: 18 }, (_, index) => ({ ...LINE_ITEMS[0], id: `r-${index}` })),
+      );
+      await tap(button('Choose items'), 'Choose items');
+
+      await tap(pickerRow('Hedge trimming'), 'Hedge trimming');
+      await tap(pickerRow('Supply line'), 'Supply line');
+      await tap(pickerRow('Mulch, 2 cubic yards'), 'Mulch');
+
+      expect(pickerRow('Mulch, 2 cubic yards').getAttribute('aria-checked')).toBe('false');
+      const shown = text(picker()!);
+      expect(shown).toContain('An invoice can have up to 20 items.');
+      expect(shown).not.toContain('An estimate can have up to 20 items.');
+      expect(shown).not.toContain('You can add');
+    });
   });
 
   describe('Save', () => {
