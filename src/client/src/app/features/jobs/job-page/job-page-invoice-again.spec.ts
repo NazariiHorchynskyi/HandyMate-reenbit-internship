@@ -273,6 +273,20 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
       refusedOnJobId(ApiFieldErrorCode.Invoice_estimate_not_approved),
     ],
     ['job.locked', refusedOnJobId(ApiFieldErrorCode.Job_locked)],
+    ['job.completed_locked', refusedOnJobId(ApiFieldErrorCode.Job_completed_locked)],
+    [
+      'resource.changed_elsewhere (409)',
+      {
+        type: 't',
+        title: 'x',
+        status: 409,
+        code: ApiProblemDetailsCode.Resource_changed_elsewhere,
+      },
+    ],
+    [
+      'resource.not_found (404)',
+      { type: 't', title: 'x', status: 404, code: ApiProblemDetailsCode.Resource_not_found },
+    ],
   ])(
     'a refusal with %s reads the Job again and stays on it, with no Invoice screen',
     async (_, refusal) => {
@@ -334,4 +348,26 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
       expect(controls('Add invoice')).toHaveLength(0);
     },
   );
+
+  it('a 500 shows "Couldn\'t save" with Try again, as no signal does, and stays on the Job with no new read', async () => {
+    addAgain.mockReturnValue(
+      throwError(() => ({
+        type: 't',
+        title: 'x',
+        status: 500,
+        code: ApiProblemDetailsCode.Server_unexpected,
+      })),
+    );
+    await open();
+    const reads = get.mock.calls.length;
+
+    addInvoice().click();
+    await settle();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).toContain("Couldn't save. Check your signal and try again.");
+    expect(controls('Try again')).toHaveLength(1);
+    expect(get.mock.calls.length).toBe(reads);
+    expect(controls('Add invoice')).toHaveLength(1);
+  });
 });
