@@ -49,10 +49,12 @@ export function isAlreadyAnswered(error: unknown): boolean {
   return problemOf(error)?.['code'] === ApiProblemDetailsCode.Estimate_already_answered;
 }
 
-/** Stub until the build of 5.9-T2. */
+/**
+ * A failed Pay that means "this Invoice was answered already": the problem body `invoice.already_answered`, which
+ * carries the saved `invoiceAnswer`. The Customer's Invoice page shows that answer, not an error (5.9-T2).
+ */
 export function isInvoiceAlreadyAnswered(error: unknown): boolean {
-  void error;
-  return false;
+  return problemOf(error)?.['code'] === ApiProblemDetailsCode.Invoice_already_answered;
 }
 
 /**

@@ -91,6 +91,8 @@ describe('CustomerInvoicePage', () => {
       ],
     });
     harness = await RouterTestingHarness.create();
+    // Listen to the browser's Back, as the app's router does from its first navigation.
+    TestBed.inject(Router).initialNavigation();
   });
 
   afterEach(() => {

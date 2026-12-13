@@ -1,0 +1,42 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+// No box of its own: the sticky bar is the page column's last child, so it sticks to the bottom edge.
+:host {
+  display: contents;
+}
+
+// Side by side; at large text each takes a whole row, the outlined one first (as the form footer).
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+
+  > button {
+    flex: 1 1 calc((14rem - var(--spacing-3)) / 2);
+  }
+}
+
+// A working button keeps its colour: `aria-disabled`, not `disabled`.
+.primary {
+  @include button-primary;
+
+  &[aria-busy='true'] {
+    cursor: progress;
+  }
+}
+
+.secondary {
+  @include button-secondary;
+}
+
+// On a wide screen the bar is a plain block: it keeps the column's width and padding.
+app-sticky-action-bar {
+  @include desktop-up {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-mobile));
+    margin-inline: auto;
+    padding: 0 var(--spacing-margin-mobile) var(--spacing-5);
+  }
+}

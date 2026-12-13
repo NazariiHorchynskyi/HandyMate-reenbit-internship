@@ -1,6 +1,10 @@
 import { Routes } from '@angular/router';
 
-/** Stub until the build of 5.9-T2. */
+/**
+ * The Customer's pages of an Invoice link, lazy-loaded at `/i/:token` (Design Note 5.9-T2, decisions 1 and 2): public,
+ * with no guard and outside the Provider's shell, so no header and no tab bar. `:token` is the public layout, which holds
+ * the Invoice for both pages: the Invoice page (`''`) and the Payment page (`pay`). Each page sets its own tab title.
+ */
 export const CUSTOMER_INVOICE_ROUTES: Routes = [
   {
     path: ':token',

@@ -1,0 +1,50 @@
+@switch (store.state().kind) {
+  @case ('loading') {
+    <p class="visually-hidden" role="status">Loading the invoice…</p>
+    <div class="column loading" aria-hidden="true">
+      <app-skeleton class="sheet-skeleton" />
+    </div>
+  }
+  @case ('document') {
+    @if (view(); as v) {
+      <div class="column">
+        @if (store.updated()) {
+          <app-customer-updated-banner
+            documentKind="invoice"
+            [busy]="store.refreshing()"
+            (refresh)="refresh()"
+          />
+        }
+        @if (v.paidLine; as line) {
+          <app-customer-answer-line [text]="line" />
+        }
+        @if (v.rejectedLine; as line) {
+          <app-customer-answer-line [text]="line" [rejected]="true" />
+        }
+        <app-document-sheet
+          kind="invoice"
+          [company]="v.company"
+          [heading]="v.heading"
+          [title]="v.title"
+          [customer]="v.customer"
+          [items]="v.items"
+          [stored]="v.stored"
+          [callablePhones]="true"
+        />
+      </div>
+      @if (v.pending) {
+        <app-customer-invoice-footer
+          secondaryLabel="Reject"
+          [primaryLabel]="v.payLabel"
+          (secondary)="reject()"
+          (primary)="pay()"
+        />
+      }
+    }
+  }
+  @default {
+    @if (endKind(); as kind) {
+      <app-customer-end-card [kind]="kind" documentKind="invoice" (retry)="tryAgain()" />
+    }
+  }
+}

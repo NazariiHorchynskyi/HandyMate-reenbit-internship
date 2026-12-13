@@ -1,23 +1,42 @@
-import { Injectable } from '@angular/core';
-import { NEVER, Observable } from 'rxjs';
-import { PublicInvoiceResponse } from '../../api/generated/api-client';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map, timeout } from 'rxjs';
+import { PublicInvoiceResponse, PublicInvoicesClient } from '../../api/generated/api-client';
+import { CUSTOMER_REQUEST_TIMEOUT_MS } from '../../shared/documents/customer-link/customer-request';
 
-/** Stub until the build of 5.9-T2. */
+/**
+ * The Invoice a Customer opens from its link (Design Note 5.9-T2), by the token of the link, with no session: the
+ * auth interceptor leaves `/api/public/` untouched. The twin of `CustomerEstimateService`, with the same 15-second time
+ * limit on every call. Provided in root only, so a test's stubbed `PublicInvoicesClient` is the one it calls.
+ *
+ * A failed call fails the Observable with what the generated client throws: the plain `ApiProblemDetails` object when
+ * the server sends a problem body (`404 invoice.link_expired` for an unknown, deleted or expired link,
+ * `410 invoice.canceled`, `409 invoice.already_answered` with `invoiceAnswer`, `409 resource.changed_elsewhere`), else a
+ * `SwaggerException` (status 0 for no connection), or a `TimeoutError` after `CUSTOMER_REQUEST_TIMEOUT_MS`.
+ */
 @Injectable({ providedIn: 'root' })
 export class CustomerInvoiceService {
+  private readonly invoices = inject(PublicInvoicesClient);
+
+  /** `GET /api/public/invoices/{token}`: the Invoice as the Customer sees it, with its version. */
   get(token: string): Observable<PublicInvoiceResponse> {
-    void token;
-    return NEVER;
+    return this.invoices.getPublicInvoice(token).pipe(timeout(CUSTOMER_REQUEST_TIMEOUT_MS));
   }
 
+  /** `GET /api/public/invoices/{token}/version`: only the version, for the page's check for a change. */
   version(token: string): Observable<number> {
-    void token;
-    return NEVER;
+    return this.invoices.getPublicInvoiceVersion(token).pipe(
+      timeout(CUSTOMER_REQUEST_TIMEOUT_MS),
+      map((answer) => answer.version),
+    );
   }
 
+  /**
+   * `POST /api/public/invoices/{token}/pay`: the Customer pays the version the page shows (the simulated payment).
+   * Answers with the Customer's view with `paidOn`.
+   */
   pay(token: string, version: number): Observable<PublicInvoiceResponse> {
-    void token;
-    void version;
-    return NEVER;
+    return this.invoices
+      .payPublicInvoice(token, { version })
+      .pipe(timeout(CUSTOMER_REQUEST_TIMEOUT_MS));
   }
 }

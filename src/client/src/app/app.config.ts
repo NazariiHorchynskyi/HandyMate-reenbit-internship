@@ -16,11 +16,12 @@ import { authInterceptor } from './auth/auth.interceptor';
 import { RuntimeConfig } from './config/runtime-config';
 
 /**
- * The app was opened on a Customer's page (`/e/{token}`, an Estimate link): the service worker is not registered there,
- * so the Customer's phone doesn't download and keep every app file for one page (Design Note 4.7-T2, decision 5).
+ * The app was opened on a Customer's page (`/e/{token}`, an Estimate link; `/i/{token}` or `/i/{token}/pay`, an Invoice
+ * link): the service worker is not registered there, so the Customer's phone doesn't download and keep every app file
+ * for one page (Design Note 4.7-T2, decision 5; 5.9-T2, decision 8).
  */
 export function isCustomerPath(pathname: string): boolean {
-  return pathname.startsWith('/e/');
+  return pathname.startsWith('/e/') || pathname.startsWith('/i/');
 }
 
 /** The service worker runs in a production build, and never when the app starts on a Customer's page. */
