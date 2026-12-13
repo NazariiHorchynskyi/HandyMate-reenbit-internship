@@ -382,6 +382,34 @@ describe('DocumentFormPage: the Edit invoice form', () => {
         expect(headerAction('Edit')).toBeNull();
       },
     );
+
+    // Review of #569: the form goes back to the Invoice's own entry, so it keeps its return target and history has no
+    // second Invoice entry.
+    it.each([InvoiceStatus.Paid, InvoiceStatus.Canceled])(
+      'Edit from the Invoices list on an Invoice read as %s goes back to its screen with "‹ Invoices", and one Back reaches the list',
+      async (status) => {
+        await harness.navigateByUrl(LIST_URL);
+        await settle();
+        await TestBed.inject(Router).navigateByUrl(INVOICE_URL, {
+          state: { returnTarget: { label: 'Invoices', url: LIST_URL } },
+        });
+        await settle();
+        // Paid or canceled meanwhile: the form reads it so.
+        readInvoice.mockReturnValue(of(invoice({ status })));
+
+        await tap(headerAction('Edit'), 'Edit in the header');
+        await settleAfterBack();
+
+        expect(url()).toBe(INVOICE_URL);
+        expect(button('Save')).toBeNull();
+        expect(headerBack(root(), 'Invoices')).not.toBeNull();
+
+        location.back();
+        await settleAfterBack();
+
+        expect(url()).toBe(LIST_URL);
+      },
+    );
   });
 
   it('a direct URL of the form of an Invoice deleted elsewhere (404) leaves for the Job, with no form and no "Couldn\'t load"', async () => {
