@@ -225,6 +225,17 @@ jobs:
           test "$(code "$base/api/status")" = 404
           test "$(code "$base/missing.js")" = 404
 
+          # The Customer's links (5.9-T2): the app's page, the same headers, and never the token in the access log.
+          for path in /i/tok123/pay /e/tok123; do
+            test "$(code "$base$path")" = 200
+            curl --silent "$base$path" | grep -q '<app-root'
+          done
+          link_headers=$(curl --silent --head "$base/i/tok123")
+          echo "$link_headers" | grep -qi '^strict-transport-security: max-age=300'
+          csp_allows "$link_headers" connect-src https://api.example.com
+          csp_allows "$link_headers" img-src https://files.example.com
+          if docker logs web-test 2>&1 | grep -q 'tok123'; then echo "::error::A Customer link's token is in the access log"; exit 1; fi
+
       - name: Check the container refuses a missing or bad API_URL
         run: |
           if docker run --rm web-test; then echo "::error::Started without API_URL"; exit 1; fi

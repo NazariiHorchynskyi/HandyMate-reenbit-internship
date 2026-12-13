@@ -183,6 +183,22 @@ describe('PaymentPage', () => {
       expect(payPublicInvoice).not.toHaveBeenCalled();
     });
 
+    it('opened by Pay $187.43, the focus is on the Payment page, not on <body>', async () => {
+      await openFromInvoice();
+
+      expect(document.activeElement).toBe(paymentPage());
+      expect(document.activeElement).not.toBe(document.body);
+    });
+
+    it('opened directly for a Paid Invoice: no version check on the Invoice it shows', async () => {
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ paidOn: '2026-11-24' })));
+
+      await openDirectly();
+
+      expect(url()).toBe(INVOICE_URL);
+      expect(getPublicInvoiceVersion).not.toHaveBeenCalled();
+    });
+
     it('opened directly with a Pending Invoice: one read, then the Payment page', async () => {
       await openDirectly();
 
@@ -260,6 +276,21 @@ describe('PaymentPage', () => {
 
       expect(url()).toBe(INVOICE_URL);
       expect(controlsNamed(root(), 'Pay $187.43')).toHaveLength(1);
+      await browserBack();
+      expect(url()).toBe('/other');
+    });
+  });
+
+  describe('Cancel tapped twice', () => {
+    it('from the Invoice page: goes back one entry only; Back then leaves the Invoice', async () => {
+      await openFromInvoice();
+
+      const button = cancel();
+      button.click();
+      button.click();
+      await settle();
+
+      expect(url()).toBe(INVOICE_URL);
       await browserBack();
       expect(url()).toBe('/other');
     });
@@ -441,6 +472,37 @@ describe('PaymentPage', () => {
       expect(url()).toBe(PAYMENT_URL);
       expect(text(paymentPage()!)).toContain(PAY_FAILED);
       expect(controlsNamed(paymentPage()!, 'Try again')).toHaveLength(1);
+    });
+
+    it('409 already answered with no answer anywhere, and the read still Pending: stays with "Couldn\'t pay." and Try again', async () => {
+      payPublicInvoice.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Invoice_already_answered)),
+      );
+      await openFromInvoice();
+
+      await tap(pay(), 'Pay');
+
+      expect(getPublicInvoice).toHaveBeenCalledTimes(2);
+      expect(url()).toBe(PAYMENT_URL);
+      expect(text(paymentPage()!)).toContain(PAY_FAILED);
+      expect(controlsNamed(paymentPage()!, 'Try again')).toHaveLength(1);
+    });
+
+    it("a 200 that comes after the browser's Back to the Invoice: the Invoice shows it is Paid, with no buttons", async () => {
+      const answer = new Subject<PublicInvoiceResponse>();
+      payPublicInvoice.mockReturnValue(answer);
+      await openFromInvoice();
+      await tap(pay(), 'Pay');
+
+      await browserBack();
+      expect(url()).toBe(INVOICE_URL);
+      answer.next(publicInvoice({ paidOn: '2026-11-24', version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(url()).toBe(INVOICE_URL);
+      expect(text(invoicePage()!)).toContain('Paid 11/24/2026.');
+      expect(invoicePage()!.querySelectorAll('button')).toHaveLength(0);
     });
 
     it('another 4xx (a 400 on the version): the Invoice is read again and shown', async () => {

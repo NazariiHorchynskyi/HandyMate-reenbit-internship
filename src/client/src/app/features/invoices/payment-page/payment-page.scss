@@ -9,6 +9,9 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+
+  // The page takes the focus by script only (tabindex -1), so a screen reader starts on "Payment": no focus ring.
+  outline: none;
 }
 
 .header {

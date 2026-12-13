@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -40,6 +41,15 @@ const COMING_SOON_MESSAGE = 'Coming soon';
 
 /** The navigation state of **Pay $X**: the Payment page was opened by the Invoice page, so Back returns to it. */
 export const FROM_INVOICE_STATE = { fromInvoice: true } as const;
+
+/** The navigation state `state` is `FROM_INVOICE_STATE`'s: the Invoice page opened the Payment page. */
+export function isFromInvoice(state: unknown): boolean {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    (state as { fromInvoice?: unknown }).fromInvoice === FROM_INVOICE_STATE.fromInvoice
+  );
+}
 
 /**
  * The Customer's page of an Invoice link at `/i/:token` (Design Note 5.9-T2; layouts `layouts/customer-invoice/`): the
@@ -91,6 +101,7 @@ export class CustomerInvoicePage {
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly endCardView = viewChild(CustomerEndCard);
 
@@ -207,6 +218,10 @@ export class CustomerInvoicePage {
   /** **Refresh** in the banner: a successful read takes the banner away, and the focus stays on the page. */
   protected async refresh(): Promise<void> {
     await this.store.refresh();
+    // Pay $X may have opened the Payment page meanwhile: this page has gone.
+    if (this.destroyRef.destroyed) {
+      return;
+    }
     afterNextRender(() => this.keepFocus(), { injector: this.injector });
   }
 

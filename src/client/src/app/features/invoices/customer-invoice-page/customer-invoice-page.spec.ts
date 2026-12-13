@@ -610,6 +610,77 @@ describe('CustomerInvoicePage', () => {
       expect(getPublicInvoiceVersion).toHaveBeenCalledOnce();
     });
 
+    it.each([
+      { status: 404, error: NOT_FOUND, card: EXPIRED },
+      { status: 410, error: GONE, card: CANCELED },
+    ])('a Refresh that answers $status switches to "$card"', async ({ error, card }) => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      getPublicInvoice.mockReturnValue(throwError(() => error));
+
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      expect(pageText()).toBe(card);
+      expect(root().querySelector('app-document-sheet')).toBeNull();
+    });
+
+    it('keeps "This invoice was canceled." when a check ends the page while Refresh is reading', async () => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      const answer = new Subject<PublicInvoiceResponse>();
+      getPublicInvoice.mockReturnValue(answer);
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      // The check comes from the return to the tab, inside the 15-second time limit of the Refresh read.
+      getPublicInvoiceVersion.mockReturnValue(throwError(() => GONE));
+      await setVisibility('hidden');
+      await setVisibility('visible');
+      expect(pageText()).toBe(CANCELED);
+
+      answer.next(publicInvoice({ version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(pageText()).toBe(CANCELED);
+      expect(answerButtons()).toEqual([]);
+    });
+
+    it('keeps the card a check showed when a Refresh on its way then fails with a 404', async () => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      const answer = new Subject<PublicInvoiceResponse>();
+      getPublicInvoice.mockReturnValue(answer);
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      getPublicInvoiceVersion.mockReturnValue(throwError(() => GONE));
+      await setVisibility('hidden');
+      await setVisibility('visible');
+      const title = document.activeElement;
+      expect(pageText()).toBe(CANCELED);
+
+      answer.error(NOT_FOUND);
+      await settle();
+
+      expect(pageText()).toBe(CANCELED);
+      expect(document.activeElement).toBe(title);
+    });
+
+    it('keeps the banner when Refresh brings a version older than one a check saw', async () => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 5 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 4 })));
+
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      expect(pageText()).toContain(UPDATED);
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 5 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      expect(pageText()).not.toContain(UPDATED);
+    });
+
     it('ignores any other failed check, and the next one tries again', async () => {
       await open();
       getPublicInvoiceVersion.mockReturnValueOnce(throwError(() => bare(0)));

@@ -67,7 +67,6 @@ const EXPIRED_CODES: Record<CustomerDocumentKind, ApiProblemDetailsCode> = {
     </section>
   `,
   styleUrl: './customer-end-card.scss',
-  host: { class: 'end' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerEndCard {

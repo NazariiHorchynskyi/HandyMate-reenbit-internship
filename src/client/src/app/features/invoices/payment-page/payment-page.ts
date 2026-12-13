@@ -1,8 +1,11 @@
-import { Location } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -28,6 +31,7 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { LOAD_ERROR_TEXT } from '../../../shared/ui/load-error/load-error';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { CustomerInvoiceFooter } from '../customer-invoice-footer/customer-invoice-footer';
+import { isFromInvoice } from '../customer-invoice-page/customer-invoice-page';
 import { CustomerInvoiceService } from '../customer-invoice.service';
 import { CustomerInvoiceStore, isPendingInvoice } from '../customer-invoice.store';
 
@@ -56,6 +60,7 @@ import { CustomerInvoiceStore, isPendingInvoice } from '../customer-invoice.stor
   templateUrl: './payment-page.html',
   styleUrl: './payment-page.scss',
   host: {
+    tabindex: '-1',
     '[attr.aria-busy]': "store.state().kind === 'loading' ? 'true' : null",
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,11 +72,15 @@ export class PaymentPage {
   private readonly location = inject(Location);
   private readonly titleService = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
 
   /** The Invoice page opened this one (**Pay $X**): Back returns to it. */
-  private readonly fromInvoice =
-    (openingStateOf(this.router, this.location) as { fromInvoice?: unknown } | null)
-      ?.fromInvoice === true;
+  private readonly fromInvoice = isFromInvoice(openingStateOf(this.router, this.location));
+
+  /** The Payment card has been drawn once: the focus was placed on the page then. */
+  private shownOnce = false;
 
   /** The page is on its way back to the Invoice: nothing else navigates. */
   private readonly leaving = signal(false);
@@ -102,8 +111,6 @@ export class PaymentPage {
   });
 
   constructor() {
-    this.store.markPaymentShown();
-
     // Only a Pending Invoice has a Payment page: anything else shows on the Invoice address, in place of this entry.
     effect(() => {
       const state = this.store.state();
@@ -111,6 +118,7 @@ export class PaymentPage {
         return;
       }
       if (state.kind === 'document' && isPendingInvoice(state.invoice)) {
+        untracked(() => this.shown());
         return;
       }
       untracked(() => this.returnToInvoice(false));
@@ -129,9 +137,9 @@ export class PaymentPage {
     });
   }
 
-  /** **Cancel**: back to the Invoice, nothing sent; inactive while Pay is on its way. */
+  /** **Cancel**: back to the Invoice, nothing sent; inactive while Pay is on its way or the page is already leaving. */
   protected cancel(): void {
-    if (this.payingState()) {
+    if (this.payingState() || this.leaving()) {
       return;
     }
     this.returnToInvoice(this.fromInvoice);
@@ -147,14 +155,8 @@ export class PaymentPage {
     this.failedState.set(false);
     try {
       const paid = await firstValueFrom(this.invoices.pay(this.store.token(), invoice.version));
-      if (this.destroyRef.destroyed) {
-        return;
-      }
       this.back(() => this.store.show(paid));
     } catch (error) {
-      if (this.destroyRef.destroyed) {
-        return;
-      }
       await this.payFailed(error, invoice);
     } finally {
       this.payingState.set(false);
@@ -163,14 +165,13 @@ export class PaymentPage {
 
   /**
    * What a failed Pay means: the outcomes that answer it return to the Invoice; no signal, `429`, `5xx`, a timeout with
-   * no payment on its read, and an `already_answered` with no answer anywhere keep the page with **Try again**.
+   * no payment on its read, and an `already_answered` with no answer anywhere keep the page with **Try again**. The
+   * store (the layout's) takes each outcome even when this page has gone meanwhile (the browser's Back): the Invoice
+   * page then shows it.
    */
   private async payFailed(error: unknown, invoice: PublicInvoiceResponse): Promise<void> {
     if (isInvoiceAlreadyAnswered(error)) {
       const fresh = await this.store.read();
-      if (this.destroyRef.destroyed) {
-        return;
-      }
       const answer = problemOf(error)?.['invoiceAnswer'] as ApiInvoiceAnswer | undefined;
       if (fresh && !isPendingInvoice(fresh)) {
         this.back(() => this.store.show(fresh));
@@ -196,9 +197,6 @@ export class PaymentPage {
     } else if (error instanceof TimeoutError) {
       // The payment may have been saved: one quiet read before offering Try again, so it is never paid twice.
       const fresh = await this.store.read();
-      if (this.destroyRef.destroyed) {
-        return;
-      }
       if (fresh?.paidOn) {
         this.back(() => this.store.show(fresh));
         return;
@@ -223,11 +221,34 @@ export class PaymentPage {
     this.failedState.set(true);
   }
 
-  /** Changes the store (`update`) for the Invoice page, then returns to it. */
+  /** Changes the store (`update`) for the Invoice page, then returns to it unless this page has already gone. */
   private back(update: () => void): void {
     this.leaving.set(true);
     update();
-    this.returnToInvoice(this.fromInvoice);
+    if (!this.destroyRef.destroyed) {
+      this.returnToInvoice(this.fromInvoice);
+    }
+  }
+
+  /**
+   * A Pending Invoice shows here: the Invoice page, shown again, checks its version at once (Design Note 5.9-T2,
+   * decision 4). The first time, the focus, lost with **Pay $X**, goes to this page, so a screen reader reads it.
+   */
+  private shown(): void {
+    this.store.markPaymentShown();
+    if (this.shownOnce) {
+      return;
+    }
+    this.shownOnce = true;
+    afterNextRender(
+      () => {
+        const active = this.document.activeElement;
+        if (this.host.isConnected && (active === null || active === this.document.body)) {
+          this.host.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   /**

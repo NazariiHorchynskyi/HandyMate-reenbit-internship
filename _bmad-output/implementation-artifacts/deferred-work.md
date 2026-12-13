@@ -609,3 +609,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t1-public-invoice-endpoint.md`
   summary: Tie the Invoice answer columns `PaidOn`, `RejectedOn` and `CustomerComment` to the status with a domain guard and a database CHECK, in the tasks that write them: 5.10-T1 for `RejectedOn` and the comment, 8.2 for `PaidOn`.
   evidence: Review of 5.9-T1 found nothing stops both dates being set, a Paid Invoice with no `PaidOn`, or a comment with no `RejectedOn`. The public read only hides the comment while `RejectedOn` is null. Nothing writes these columns yet, so the writer should own the invariant rather than 5.9-T1 guessing its rules. Also for 5.10-T1: a Rejected Invoice canceled with its Job and moved back to Active becomes Pending but keeps `RejectedOn` (and the comment), so after Generate link the page would show a rejection on a Pending Invoice; the move back to Active must clear them.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t2-customer-invoice-page-and-payment-page.md`
+  summary: Add a test that `CustomerInvoiceStore` drops a read answered for a token that is no longer current.
+  evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.
