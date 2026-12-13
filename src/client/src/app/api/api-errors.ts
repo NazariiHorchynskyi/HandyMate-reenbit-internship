@@ -49,6 +49,12 @@ export function isAlreadyAnswered(error: unknown): boolean {
   return problemOf(error)?.['code'] === ApiProblemDetailsCode.Estimate_already_answered;
 }
 
+/** Stub until the build of 5.9-T2. */
+export function isInvoiceAlreadyAnswered(error: unknown): boolean {
+  void error;
+  return false;
+}
+
 /**
  * A failed answer that means "the Estimate changed after the page read it": the problem body
  * `resource.changed_elsewhere` (`409`). The Customer's page then shows "This estimate was just updated." (4.8-T2).

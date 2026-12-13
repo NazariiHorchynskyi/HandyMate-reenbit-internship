@@ -12,6 +12,7 @@ import { AuthService, WEB_LOCKS } from './auth/auth.service';
 import { REFRESH_TOKEN_KEY, SESSION_ENDED_KEY } from './auth/token-storage';
 import { SignInService } from './features/auth/sign-in/sign-in.service';
 import { TOKEN, publicEstimate } from './features/estimates/estimates.testing';
+import { INVOICE_TOKEN, publicInvoice } from './features/invoices/invoices.testing';
 import { PROVIDER_ROUTES, firstTabUrl } from './layout/provider-shell/provider-routes';
 
 const API = 'http://api.test';
@@ -567,6 +568,70 @@ describe('routes', () => {
       await openLink(harness);
 
       expectCustomerPage(harness);
+      backend.expectNone(`${API}/api/auth/refresh`);
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-stale');
+    });
+  });
+  describe('/i/:token and /i/:token/pay, the Customer pages of an Invoice link (5.9-T2)', () => {
+    const INVOICE_URL = `${API}/api/public/invoices/${INVOICE_TOKEN}`;
+
+    /** Opens `address` and answers its one read; the request must carry no access token. */
+    async function openLink(harness: RouterTestingHarness, address: string): Promise<void> {
+      const navigation = harness.navigateByUrl(address);
+      // The first open also loads the pages' chunks: wait until the read is sent.
+      let requests = backend.match(INVOICE_URL);
+      for (let attempt = 0; attempt < 20 && requests.length === 0; attempt++) {
+        await settle();
+        requests = backend.match(INVOICE_URL);
+      }
+      expect(requests).toHaveLength(1);
+      const [request] = requests;
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      request.flush(json(publicInvoice()));
+      await navigation;
+      await settle();
+      harness.detectChanges();
+    }
+
+    /** The page is shown on its own: no screen header and no tab bar of the signed-in shell. */
+    function expectCustomerPage(harness: RouterTestingHarness, address: string): void {
+      const layout = harness.routeNativeElement as HTMLElement;
+      expect(TestBed.inject(Router).url).toBe(address);
+      expect(layout.localName).toBe('app-customer-invoice-layout');
+      expect(inApp(harness)).toBe(false);
+      expect(document.querySelector('app-screen-header, app-main-nav')).toBeNull();
+      expect(layout.textContent).toContain('Invoice I-0001');
+    }
+
+    it.each([`/i/${INVOICE_TOKEN}`, `/i/${INVOICE_TOKEN}/pay`])(
+      'opens %s without a session: no guard, no header or tab bar, no Authorization header',
+      async (address) => {
+        const harness = await RouterTestingHarness.create();
+
+        await openLink(harness, address);
+
+        expectCustomerPage(harness, address);
+        backend.expectNone(`${API}/api/auth/refresh`);
+      },
+    );
+
+    it('opens with a session in storage, still with no Authorization header and no read of /api/me', async () => {
+      TestBed.inject(AuthService).setSession(session('a'));
+      const harness = await RouterTestingHarness.create();
+
+      await openLink(harness, `/i/${INVOICE_TOKEN}`);
+
+      expectCustomerPage(harness, `/i/${INVOICE_TOKEN}`);
+      backend.expectNone(`${API}/api/me`);
+    });
+
+    it('opens with an old refresh token in storage: no refresh and no sign-in', async () => {
+      localStorage.setItem(REFRESH_TOKEN_KEY, 'refresh-stale');
+      const harness = await RouterTestingHarness.create();
+
+      await openLink(harness, `/i/${INVOICE_TOKEN}/pay`);
+
+      expectCustomerPage(harness, `/i/${INVOICE_TOKEN}/pay`);
       backend.expectNone(`${API}/api/auth/refresh`);
       expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-stale');
     });
