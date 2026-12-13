@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,11 +9,15 @@ import {
   effect,
   inject,
   linkedSignal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
+import { openingStateOf } from '../../../shared/history/opening-state';
+import { returnTargetOf } from '../../../shared/history/return-target';
+import { ARCHIVED_CUSTOMERS_URL, CUSTOMERS_URL } from '../../../shared/customers/customer-urls';
 import { isNotFound } from '../../../api/api-errors';
 import {
   CustomerAddressResponse,
@@ -22,8 +26,10 @@ import {
 } from '../../../api/generated/api-client';
 import {
   HEADER_ACTION_ID,
+  HeaderBack,
   ScreenHeaderService,
 } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { errorMessageFor } from '../../../api/error-messages';
 import { formatPhone } from '../../../shared/formatting/phone';
 import { Banner } from '../../../shared/ui/banner/banner';
@@ -64,16 +70,7 @@ import { CustomerService } from '../../../shared/customers/customer.service';
  */
 @Component({
   selector: 'app-customer-page',
-  imports: [
-    Banner,
-    CustomerForm,
-    Icon,
-    RouterLink,
-    ScreenContent,
-    ScreenSkeleton,
-    ScreenState,
-    Skeleton,
-  ],
+  imports: [Banner, CustomerForm, Icon, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
   providers: [CustomerService],
   templateUrl: './customer-page.html',
   styleUrl: './customer-page.scss',
@@ -86,6 +83,8 @@ export class CustomerPage {
   private readonly document = inject(DOCUMENT);
   private readonly header = inject(ScreenHeaderService);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly history = inject(APP_HISTORY);
   private readonly toast = inject(ToastService);
   private readonly service = inject(CustomerService);
   private readonly destroyRef = inject(DestroyRef);
@@ -140,9 +139,67 @@ export class CustomerPage {
     computation: () => false,
   });
 
+  /**
+   * Where the card was opened from, read for every card shown: the router keeps this page when one card opens
+   * another. `null` for the Customers list and any other way in.
+   */
+  private readonly opener = computed(() => {
+    this.id();
+    return untracked(() => returnTargetOf(openingStateOf(this.router, this.location)));
+  });
+
+  /**
+   * The Customer on the card is active: loaded, this card's, and not archived (or restored here). While it is read
+   * again or a read fails, the last answer for this card stands, so a restored card keeps "‹ Customers" (PR review).
+   */
+  private readonly active = linkedSignal<{ id: string; customer?: CustomerResponse }, boolean>({
+    source: () => ({
+      id: this.id(),
+      customer: this.customer.hasValue() ? this.customer.value() : undefined,
+    }),
+    computation: ({ id, customer }, previous) => {
+      if (customer?.id === id) {
+        return !customer.archivedAt;
+      }
+      return previous?.source.id === id ? previous.value : false;
+    },
+  });
+
+  /** Opened from the list of archived Customers (its path, whatever query it may carry). */
+  private readonly fromArchived = computed(() => {
+    const opener = this.opener();
+    return !!opener && this.pathOf(opener.url) === this.pathOf(ARCHIVED_CUSTOMERS_URL);
+  });
+
+  /**
+   * The back once a Customer opened from Archived customers is active again: that list no longer shows it, so
+   * "‹ Customers" opens the list of active Customers (developer decision): back to it when it is two entries before
+   * (Customers › Archived › this card), with its search; else in place of the card. Browser Back never comes back to
+   * the card.
+   */
+  private readonly backToCustomers: HeaderBack = {
+    label: 'Customers',
+    url: CUSTOMERS_URL,
+    run: () => void this.history.backTo(CUSTOMERS_URL, 2),
+  };
+
   constructor() {
+    // Opened from Archived customers: "‹ Archived", back to that list (BUG-019, developer decision), also while the
+    // Customer is read; once it is active (Restore here or before), "‹ Customers" (above). Any other way in: the tab's
+    // "‹ Customers".
+    effect(() => {
+      const opener = this.opener();
+      this.header.setBack(
+        this.fromArchived() && this.active()
+          ? this.backToCustomers
+          : opener
+            ? { label: opener.label, url: opener.url }
+            : null,
+      );
+    });
     // The name and Edit go to the header once the Customer is there; until then (and on an error) it says "Customer".
-    // An archived Customer has no Edit, so the header shows the bell.
+    // An archived Customer has no Edit, so the header shows the bell. Only the title and the action change here, so
+    // the back stays.
     effect(() => {
       const customer =
         this.state() === 'content' && !this.notFound() ? this.customer.value() : undefined;
@@ -152,7 +209,7 @@ export class CustomerPage {
           customer.archivedAt ? null : { label: 'Edit', run: () => this.edit() },
         );
       } else {
-        this.header.clear();
+        this.header.set(null, null);
       }
     });
     inject(DestroyRef).onDestroy(() => this.header.clear());
@@ -185,7 +242,12 @@ export class CustomerPage {
   /** The form archived the Customer: the list opens in place of the card, which Back would only show archived. */
   protected onArchived(customer: CustomerResponse): void {
     this.toast.show(archivedMessage(customer.name));
-    void this.router.navigateByUrl('/customers', { replaceUrl: true });
+    void this.router.navigateByUrl(CUSTOMERS_URL, { replaceUrl: true });
+  }
+
+  /** The path of an app URL, without its query or fragment ("customers/archived"). */
+  private pathOf(url: string): string {
+    return this.router.parseUrl(url).root.children['primary']?.toString() ?? '';
   }
 
   /** **Restore** in the archived banner, and **Try again** after a failed restore. */

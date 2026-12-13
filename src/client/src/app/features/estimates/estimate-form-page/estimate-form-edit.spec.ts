@@ -317,6 +317,83 @@ describe('DocumentFormPage in edit mode', () => {
     expect(isInactive(save())).toBe(true);
   });
 
+  describe('a tax rate changed in Settings since the Estimate was saved (BUG-021)', () => {
+    it('makes Save active with no row changed, shows the new rate, and Save sends the items', async () => {
+      readProfile.mockReturnValue(of(companyProfile({ taxRate: 10 })));
+      await openEdit();
+
+      expect(text(root())).toContain('Sales tax (10%)');
+      expect(isInactive(save())).toBe(false);
+
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(update).toHaveBeenCalledOnce();
+      const [id, version, items] = update.mock.calls[0];
+      expect(id).toBe('e-1');
+      expect(version).toBe(3);
+      expect(items).toHaveLength(ITEMS.length);
+      expect(url()).toBe(ESTIMATE_URL);
+    });
+
+    it('counts as a change: Cancel asks "Discard changes?" and Discard sends nothing', async () => {
+      readProfile.mockReturnValue(of(companyProfile({ taxRate: 10 })));
+      await openEdit();
+
+      await tap(button('Cancel'), 'Cancel');
+      const discard = dialog('Discard changes?');
+      expect(discard).not.toBeNull();
+      await tap(inDialog(discard!, 'Discard'), 'Discard');
+      await settleAfterBack();
+
+      expect(url()).toBe(ESTIMATE_URL);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('a rate of 0 is no change: Save stays inactive and Cancel closes at once', async () => {
+      readProfile.mockReturnValue(of(companyProfile({ taxName: undefined, taxRate: 0 })));
+      await openEdit();
+
+      expect(isInactive(save())).toBe(true);
+      await tap(button('Cancel'), 'Cancel');
+      await settleAfterBack();
+
+      expect(dialog('Discard changes?')).toBeNull();
+      expect(url()).toBe(ESTIMATE_URL);
+    });
+
+    it('counts a changed tax name the same way', async () => {
+      readProfile.mockReturnValue(of(companyProfile({ taxName: 'State tax' })));
+      await openEdit();
+
+      expect(isInactive(save())).toBe(false);
+    });
+
+    it('means nothing to an Estimate with no Taxable item: Save stays inactive and Cancel closes at once', async () => {
+      const untaxed = savedEstimate();
+      getEstimate.mockReturnValue(
+        of({
+          ...untaxed,
+          version: 3,
+          items: untaxed.items.map((item) => ({ ...item, taxable: false })),
+          taxName: undefined,
+          taxRate: undefined,
+          tax: undefined,
+          total: untaxed.subtotal,
+        }),
+      );
+      readProfile.mockReturnValue(of(companyProfile({ taxRate: 10 })));
+      await openEdit();
+
+      expect(isInactive(save())).toBe(true);
+      await tap(button('Cancel'), 'Cancel');
+      await settleAfterBack();
+
+      expect(dialog('Discard changes?')).toBeNull();
+      expect(url()).toBe(ESTIMATE_URL);
+    });
+  });
+
   it('Save sends one update with the items and the version as read, then shows the Estimate screen which reads again', async () => {
     await openEdit();
     await changeQuantity();

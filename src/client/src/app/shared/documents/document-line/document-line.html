@@ -1,11 +1,7 @@
 <div class="row" [class.editable]="editable()">
-  <span
-    class="badge"
-    [class.service]="service() && editable()"
-    role="img"
-    [attr.aria-label]="type()"
-    >{{ badge() }}</span
-  >
+  <span class="badge" [class.service]="service()" role="img" [attr.aria-label]="type()">{{
+    badge()
+  }}</span>
   <span class="name">{{ item().name }}</span>
   <span class="price"
     >{{ price() }}

@@ -3,6 +3,7 @@ import { ESTIMATE_ITEMS_MAX, ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/genera
 import { ESTIMATES_LIST_URL } from '../estimates/estimate-urls';
 import { ReturnTarget, returnTargetOf } from '../history/return-target';
 import { ItemRowData } from '../items/item-row-data';
+import { DocumentTaxSettings } from './document-money';
 
 /** The document a form or a sheet is for (Design Note 5.2-T2, decision 2). */
 export type DocumentKind = 'estimate' | 'invoice';
@@ -105,6 +106,24 @@ export function sameItems(a: readonly DocumentLineItem[], b: readonly DocumentLi
       );
     })
   );
+}
+
+/**
+ * The Provider's tax name or rate in Settings is no longer the one a saved document carries (BUG-021). The server
+ * copies both again at each edit, so the edit form counts the difference as a change: Save is active and Cancel asks
+ * "Discard changes?". A saved document with no Taxable row has no stored tax (`taxRate` is null), so a rate that
+ * changed means nothing to it and it never counts; a current rate of 0 never counts either. `current` is `null` until the profile is read.
+ */
+export function taxChanged(
+  items: readonly DocumentLineItem[],
+  saved: { readonly taxName?: string; readonly taxRate?: number } | undefined,
+  current: DocumentTaxSettings | null | undefined,
+): boolean {
+  // A rate of 0 cannot be saved with a Taxable row (Save only opens "Set up tax rate"), so it is no change to offer.
+  if (!saved || !current || !current.rate || !items.some((row) => row.taxable)) {
+    return false;
+  }
+  return (saved.taxRate ?? 0) !== current.rate || (saved.taxName ?? '') !== (current.name ?? '');
 }
 
 /** The For card of the new Estimate form opened from the Estimates list before a Job is chosen (Design Note 4.14-T1). */

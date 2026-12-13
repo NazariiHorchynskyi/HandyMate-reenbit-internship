@@ -177,6 +177,17 @@ describe('DocumentSheet', () => {
       fixture.detectChanges();
     }
 
+    it('shows S (Service) amber and M (Material) blue on the form rows, as on a saved row', async () => {
+      await edit();
+
+      const badges = [...root().querySelectorAll('.badge')];
+      expect(badges.map((badge) => badge.classList.contains('service'))).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    });
+
     it('+ and − change the quantity of that row by 1 and Subtotal follows at once', async () => {
       await edit();
 
@@ -274,8 +285,13 @@ describe('DocumentSheet', () => {
 
       const rows = [...root().querySelectorAll('app-document-line')].map((row) => text(row));
       expect(rows[0]).toMatch(/× \d+/);
-      // A saved row has blue badges; amber S is for the editable row of the form only.
-      expect(root().querySelector('.badge.service')).toBeNull();
+      // BUG-017: on a saved row S (Service) is amber and M (Material) blue, as on the form.
+      const badges = [...root().querySelectorAll('.badge')];
+      expect(badges.map((badge) => badge.classList.contains('service'))).toEqual([
+        true,
+        true,
+        false,
+      ]);
       expect(controlsNamed(root(), 'Choose items')).toHaveLength(0);
       expect(controlsNamed(root(), 'Remove Hedge trimming')).toHaveLength(0);
       expect(controlsNamed(root(), 'Increase quantity of Hedge trimming')).toHaveLength(0);
@@ -368,8 +384,8 @@ class KindHost {
 /*
  * The words of the sheet by `kind` (Design Note 5.2-T2, decision 1; layouts `layouts/invoice-form/`): an Invoice has
  * the heading "Invoice" before Save and "· Due on receipt" after the number line; an Estimate (the default) has no
- * heading before Save, as before. Both kinds draw two placeholder rows with no items (decision 6): an empty circle,
- * "Item", "$0.00 × 0" and "$0.00", hidden from screen readers.
+ * heading before Save, as before. Both kinds draw two grey rows with no items: only "Item" over "$0.00 × 0", hidden
+ * from screen readers (BUG-016).
  */
 describe('DocumentSheet kind (5.2-T2)', () => {
   let fixture: ComponentFixture<KindHost>;
@@ -446,7 +462,7 @@ describe('DocumentSheet kind (5.2-T2)', () => {
   });
 
   it.each<DocumentKind>(['invoice', 'estimate'])(
-    'with no items the %s form shows two placeholder rows: an empty circle, "Item", "$0.00 × 0" and "$0.00", hidden from screen readers',
+    'with no items the %s form shows two grey rows with only "Item" and "$0.00 × 0", hidden from screen readers',
     async (kind) => {
       fixture.componentInstance.kind.set(kind);
       await render();
@@ -455,14 +471,9 @@ describe('DocumentSheet kind (5.2-T2)', () => {
       expect(rows).toHaveLength(2);
       for (const row of rows) {
         expect(row.closest('[aria-hidden="true"]'), 'hidden from screen readers').not.toBeNull();
-        expect(row.querySelector('.empty-circle'), 'the empty circle').not.toBeNull();
-        // The texts of the row, in order: its elements with no element inside.
+        // Its elements with no element inside, in order: the two texts and nothing else (no circle, no amount; BUG-016).
         const leaves = [...row.querySelectorAll('*')].filter((leaf) => leaf.children.length === 0);
-        expect(leaves.map((leaf) => text(leaf)).filter(Boolean)).toEqual([
-          'Item',
-          '$0.00 × 0',
-          '$0.00',
-        ]);
+        expect(leaves.map((leaf) => text(leaf))).toEqual(['Item', '$0.00 × 0']);
       }
       expect(text(root())).toMatch(/Subtotal\s*\$0\.00/);
       expect(text(root())).not.toMatch(TAX_LINE);

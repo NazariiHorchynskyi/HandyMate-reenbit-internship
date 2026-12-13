@@ -1875,7 +1875,7 @@ As a Provider, I want to add items from My Items or new ones and change their qu
 - Given a Line item, then its name, unit price and tax status come from the item and aren't edited in the row; for another price the Provider adds a new item with Save to My Items unticked.
 - Given Line items, then changing or removing them never changes My Items, and changes in My Items never change saved Line items.
 - Given the Estimate has 20 Line items, then **Choose items** is inactive and "An estimate can have up to 20 items." is shown under it.
-- Given the Item picker, when a selection would take the Estimate over 20 Line items, then the extra item isn't selected and the sheet shows "You can add N more items."
+- Given the Item picker, when a selection would take the Estimate over 20 Line items, then the extra item isn't selected and the sheet shows "An estimate can have up to 20 items." (BA decision, 10 Dec 2026; was: "You can add N more items.")
 - Given the Item picker, when the ticked items together with the Line items already on the Estimate reach 20, then **Add new item** is inactive.
 
 ### Story 4.3: Tax and totals on an Estimate
@@ -2171,6 +2171,7 @@ As a Provider, I want to change a Pending Invoice and its items, so that the bil
 - Given the Item picker, then it is a bottom sheet "Choose items" with "Search items", **Add new item** and My Items A–Z; a tap selects an item and a tap again unselects it; several items can be selected at once; **Save** adds each one as a new line; an item already on the Invoice is grey and can't be selected again, as Story 4.2 (D4 slide 2; as Story 4.2; BA decision, 2 Dec 2026).
 - Given a Line item, then only the quantity changes; the name, price and tax come from My Items (D4 slide 2; FR27).
 - Given an Invoice, then it has up to 20 Line items; nothing is saved until **Save** (D4 slide 2).
+- Given the Invoice has 20 Line items, then **Choose items** is inactive and "An invoice can have up to 20 items." is shown under it; in the Item picker, a selection that would take the Invoice over 20 Line items isn't selected and the sheet shows "An invoice can have up to 20 items." (as Story 4.2; BA decision, 10 Dec 2026).
 - Given the Item picker, when the Provider taps **Add new item**, then the same form as in My Items opens with **Save to My Items** ticked; the same name with another price is fine; for another price on this Invoice only, the Provider unticks Save to My Items; when it is ticked, the toast "Saved to My Items." shows (D4 slide 3; as Story 4.2).
 - Given Line items, then changing or removing them never changes My Items (D4 slide 3; Story 4.2).
 - Given the form, then **Save** is active when it has at least one Line item, as Story 4.1.
@@ -2200,6 +2201,7 @@ As a Customer, I want to open the Invoice from the link and pay it, so that I do
 
 - Given a working link, when the Customer opens it, then the Invoice page opens with no sign-in and no account (D4 slide 6).
 - Given the Invoice page, then it shows, top to bottom: the company block: logo or initials, business name, the phone as a link that starts a call, and the address; "Invoice I-0001", the Job title in bold and "Created MM/DD/YYYY · Due on receipt"; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line and Total (D4 slides 6, 7).
+- Given the items, then the S badge is amber and the M badge is blue, as in My Items and on the Invoice form; Taxable is green text on a light green fill and Not taxable is grey text on a light grey fill, with no outline (BA decision, 9 Dec 2026).
 - Given a Pending Invoice, then **Reject** (outlined) and **Pay $187.43** (filled blue, with the total) are at the bottom (D4 slides 6, 7).
 - Given the Customer taps **Pay $187.43**, then the simulated Payment page opens (Story 8.2); after **Pay** there, the Invoice becomes **Paid** and the page shows "✓ Paid MM/DD/YYYY." with no buttons (D4 slide 7; D4 19:25–19:49; BA decision, 7 Dec 2026).
 - Given the Invoice is Paid, then the Provider's Invoice screen shows the Paid label and a "Paid MM/DD/YYYY" row under Total, with no buttons; the Job becomes **Completed**; the Provider gets an email (Story 8.3) (D4 slide 7).

@@ -95,8 +95,8 @@ let nextId = 1;
  * `items` are the Line items on the sheet (`DocumentLineItem`, each with a local id); the form binds them two-way (Design
  * Note 4.2-T3, decision B). Each row is a `DocumentLine`. When `editable`, the sheet changes the quantity of a row (by
  * 1, within the limits) and removes it (✕, no confirmation, the focus goes to the next row's ✕, else the previous
- * one's, else **Choose items**), and the page adds rows. Two placeholder rows stand for no items (an empty circle,
- * "Item", "$0.00 × 0" and "$0.00", hidden from screen readers; Design Note 5.2-T2, decision 6), and **Choose items**
+ * one's, else **Choose items**), and the page adds rows. Two grey rows stand for no items ("Item" over "$0.00 × 0",
+ * hidden from screen readers; Story 4.1 AC5, BUG-016), and **Choose items**
  * shows: it emits `chooseRequested`; at 20 rows it is `aria-disabled`, with "An estimate can have up to 20 items." (or
  * "An invoice…") linked by `aria-describedby`, and a tap does nothing; while `choosing` (the page reads My Items) it
  * shows busy and a tap is ignored.
@@ -162,7 +162,7 @@ export class DocumentSheet {
       ? INVOICE_ITEMS_LIMIT_MESSAGE
       : ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_too_many_items],
   );
-  /** The amounts of the placeholder rows: "$0.00 × 0" and "$0.00". */
+  /** The amount of the placeholder rows' "$0.00 × 0". */
   protected readonly zero = formatCurrency(0);
   /** "Invoice" before Save on an Invoice; none on an Estimate, which shows only "Number and date after Save". */
   protected readonly newHeading = computed(() => (this.kind() === 'invoice' ? 'Invoice' : null));

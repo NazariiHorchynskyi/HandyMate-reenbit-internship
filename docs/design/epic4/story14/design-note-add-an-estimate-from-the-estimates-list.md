@@ -142,7 +142,7 @@
 - **Tax line with no items (mockup 1: "Sales tax (8.25%) $0.00"):** hidden, as Story 4.3 and the built form (card's Open 3).
 - **"Estimate" above "Number and date after Save" (mockups 1 and 3):** not shown, as the built form (4.1-T2): the meta line, then the Job title in bold once a Job is chosen (card's Open 2).
 - **"For Paul Smith" on one line (mockup 3):** the built For card, with "For" as its label and the name under it, as from the Job.
-- **"‹ Estimates" and the title on one row (mockups 1–3):** the shell's worded back as built. It stacks only when the title doesn't fit (the 4.1-T2 and 4.6-T2 rule), and the layouts show what the built header does at 360 px.
+- **"‹ Estimates" and the title on one row (mockups 1–3):** the shell's worded back as built: one row while the whole "‹ Estimates" fits beside the centred title, else "‹ Estimates" on a row of its own and the title centred under it, with even spacing. Changed by BUG-018 (`design-note-new-estimate-back-in-full.md`): the header used to keep one row down to 20 rem and cut the word to "‹ Estima…" on narrow phones. The layouts of this story are redrawn with the title centred.
 - **Names (mockups and card):** our own made-up names.
 - **✕ on the no-Job message (mockup 6: OK only):** shown, as the shared `closable` look (decision 5).
 - **The Estimates & Invoices header (4.13-T2 layouts and mockup 6: "‹ More" over the title):** the same header as the other More screens (‹, the title and the bell on one row). The developer asked for it (8 Dec).

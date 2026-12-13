@@ -16,7 +16,7 @@ import { CompanyProfileForm } from '../company-profile-form/company-profile-form
 const SKELETON_CARDS: readonly number[] = [0, 1, 2, 3, 4];
 
 /**
- * P-21 Company profile (Design Note 1.7-T2): loads the profile and shows the form with it. The title and ← Back are in
+ * P-21 Company profile (Design Note 1.7-T2): loads the profile and shows the form with it. The title and "‹ More" are in
  * the shell's screen header (the route `title`).
  *
  * The load is the shared screen states (as on Jobs): nothing for 300 ms, then a skeleton of five cards; "Couldn't

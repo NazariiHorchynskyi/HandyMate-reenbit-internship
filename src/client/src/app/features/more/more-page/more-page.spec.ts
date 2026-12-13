@@ -99,8 +99,8 @@ describe('MorePage', () => {
     });
 
     // Added in 4.13-T2 (Design Note 4.13-T2, section 4.2).
-    // Changed in 4.14-T1: the header is the shell's default (‹ Back, the title and the bell), as on the other More screens.
-    it('opens Estimates & Invoices when its row is tapped, with ‹ Back and the title', async () => {
+    // Changed in 4.14-T1: the header is the shell's default (‹ More since BUG-019, the title and the bell), as on the other More screens.
+    it('opens Estimates & Invoices when its row is tapped, with ‹ More and the title', async () => {
       const row = page().querySelector<HTMLAnchorElement>('a[href="/more/estimates-and-invoices"]');
       expect(row, 'the Estimates & Invoices row').not.toBeNull();
       row!.click();
@@ -112,7 +112,7 @@ describe('MorePage', () => {
       expect(shell.querySelector('app-screen-header h1')?.textContent?.trim()).toBe(
         'Estimates & Invoices',
       );
-      expect(shell.querySelector('button[aria-label="Back"]')).not.toBeNull();
+      expect(shell.querySelector('button[aria-label="Back to More"]')).not.toBeNull();
       expect(shell.querySelector('app-estimates-and-invoices-page')).not.toBeNull();
     });
 
@@ -128,7 +128,7 @@ describe('MorePage', () => {
       expect(page().querySelector('button')).toBeNull();
     });
 
-    it('opens Company profile when its row is tapped, with the title and Back', async () => {
+    it('opens Company profile when its row is tapped, with the title and ‹ More', async () => {
       page().querySelector<HTMLAnchorElement>('a[href="/more/company-profile"]')!.click();
       await harness.fixture.whenStable();
 
@@ -136,11 +136,11 @@ describe('MorePage', () => {
       expect(TestBed.inject(Title).getTitle()).toBe('Company profile');
       const shell = harness.fixture.nativeElement as HTMLElement;
       expect(shell.querySelector('h1')?.textContent).toBe('Company profile');
-      expect(shell.querySelector('button[aria-label="Back"]')).not.toBeNull();
+      expect(shell.querySelector('button[aria-label="Back to More"]')).not.toBeNull();
       expect(shell.querySelector('app-company-profile-page')).not.toBeNull();
     });
 
-    it('opens My Items when its row is tapped, with the title and Back', async () => {
+    it('opens My Items when its row is tapped, with the title and ‹ More', async () => {
       page().querySelector<HTMLAnchorElement>('a[href="/more/my-items"]')!.click();
       await harness.fixture.whenStable();
 
@@ -148,7 +148,7 @@ describe('MorePage', () => {
       expect(TestBed.inject(Title).getTitle()).toBe('My Items');
       const shell = harness.fixture.nativeElement as HTMLElement;
       expect(shell.querySelector('h1')?.textContent).toBe('My Items');
-      expect(shell.querySelector('button[aria-label="Back"]')).not.toBeNull();
+      expect(shell.querySelector('button[aria-label="Back to More"]')).not.toBeNull();
       expect(shell.querySelector('app-my-items-page')).not.toBeNull();
     });
 

@@ -13,7 +13,7 @@
   - the company block;
   - the heading "Invoice" and under it "Number and date after Save · Due on receipt";
   - the Job title and the **For** card from the Job;
-  - the Line items with **Choose items**, − / + and ×, up to 20; with none, two placeholder rows drawn like a grey Line item: an empty circle, "Item", "$0.00 × 0" and "$0.00" on the right;
+  - the Line items with **Choose items**, − / + and ×, up to 20; with none, two placeholder rows drawn like a grey Line item: an empty circle, "Item", "$0.00 × 0" and "$0.00" on the right (since BUG-016 only "Item" over "$0.00 × 0", see decision 6);
   - the tax and the totals;
   - **Cancel** and **Save**.
   
@@ -55,7 +55,7 @@
 2. **The sheet:** the shared sheet with `kind="invoice"`:
    - the heading "Invoice" and "Number and date after Save · Due on receipt";
    - the Job title and the For card (the Customer's name, the Job's address and the first phone), from the Job and not editable;
-   - with no items, two placeholder rows (an empty circle, "Item", "$0.00 × 0", "$0.00"), decorative and hidden from screen readers, and $0.00;
+   - with no items, two placeholder rows (an empty circle, "Item", "$0.00 × 0", "$0.00"; since BUG-016 only "Item" over "$0.00 × 0", see decision 6), decorative and hidden from screen readers, and $0.00;
    - **Choose items** filled blue.
    
    **Save** is inactive until there is one Line item.
@@ -181,7 +181,8 @@ The Jobs list item has no `hasInvoice`, so Choose job can still list a Job with 
 5. **D1: Choose job unchanged, plus a `deferred-work.md` entry for 5.6.**  
    **Reason:** a client-only task. The refusal is already handled, and the server change belongs with the Invoices list's Choose job.
 6. **The empty rows:** two placeholder rows drawn like a Line item in grey: an empty circle where the type badge is, "Item", "$0.00 × 0" under it and "$0.00" on the right. They keep the class `empty-row` and `aria-hidden`, on both forms.  
-   **Reason:** the developer's new look (9 Dec 2026). It shows what a row will hold before the first item is chosen.
+   **Reason:** the developer's new look (9 Dec 2026). It shows what a row will hold before the first item is chosen.  
+   **Replaced by BUG-016 (#512, 10 Dec 2026):** the circle and the "$0.00" on the right are gone; each row shows only "Item" over "$0.00 × 0", as in Story 4.1 AC5.
 7. **Rules and parts:**
    - `canAddInvoice` in `shared/invoices/invoice-rules.ts`.
    - `canAddEstimate` takes `hasInvoice` and every caller passes it: the Job screen and the form pass `!!job.invoice`, and Choose job passes `false` until 5.6.
