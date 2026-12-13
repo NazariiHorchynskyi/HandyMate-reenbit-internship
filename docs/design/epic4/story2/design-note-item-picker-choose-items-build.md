@@ -215,3 +215,29 @@ The new tests failed on the code before the fix, except the five that close the 
 `bmad-review` (adversarial, edge-case, verification-gap) on these changes. **Fixed:** the item listed unticked with the limit text when the room was lowered while the form was open; the id of a new item derived from the list instead of a mutable field; the inactive look kept whatever the rule order; the test helpers match a row by its exact name and read the ticks from the rows; the test name of the newest-first order; four tests (the search over a new item, a new item from an empty My Items, two `saved` reports, the untick after a refused Add new item); comments that said "refused tick". **Deferred** (`deferred-work.md`): the server id of a saved item if the list is ever reloaded while the picker is open; a `roomLeft` raised or `NaN` while open; the empty state and the screen-reader feedback after a new item, with no room left (BA); a save dropped by Cancel and Discard while on its way (from 2.5-T2c). **Not changed:** the room 0 tests stay in both specs, each for its own side (the row and the form).
 
 **The toast over the picker (Nazarii's re-review):** "Saved to My Items." was drawn under the picker (toast `z-index` 2, sheet 10); the toast is now over every sheet, panel and dialog (`z-index` 30) and, while a sheet is open, sits 16 px above its footer, which the topmost sheet publishes in `--sheet-clearance`.
+
+## 11. BUG-022 (#536)
+
+### 11.1 What changed
+A tap the picker refuses at the 20-item limit (a tick past `roomLeft`, or **Add new item** at the limit) now shows "An estimate can have up to 20 items." on the Estimate form and "An invoice can have up to 20 items." on the Invoice form, in place of "You can add N more items.". It is the same text that shows under an inactive **Choose items**. The old text is gone from the app. `roomLeft`, the refusal rules, the status region and the look of the flag (section 4.1, point 4) are unchanged; question 2 of section 7 (the text for N = 1 and N = 0) no longer applies, since the text has no N.
+
+### 11.2 Why
+The BA's decision of 10 Dec 2026 (BUG-022; Story 4.2, EXPERIENCE.md › Item picker, TC-4.2-05 step 2; for Invoices Story 5.7): the old text sounded like an offer to add more at the very moment adding was refused, and read "1 … items" for N = 1. The new text says why the tap did nothing.
+
+### 11.3 How
+- **One source of the text:** `itemsLimitMessageOf(kind)` in `shared/documents/document-views.ts` gives "An estimate…" (the server's `estimate.too_many_items` text from `ERROR_MESSAGES`) or "An invoice…" (`INVOICE_ITEMS_LIMIT_MESSAGE`, now private to the file). The document sheet's text under Choose items, the Item picker's text and the Invoice form's banner for a Save refused with `estimate.too_many_items` all come from it.
+- **The picker stays generic:** `ItemPicker` gets a new required input `limitText` and shows it as it is; it knows nothing of Estimates or Invoices. `DocumentFormPage` passes `itemsLimitMessageOf(kind)` as `[limitText]`.
+- The 4.2 layout `item_picker_limit.html` (and its title in `canvas.json`) shows the new text.
+- Edit invoice (#530, the `feature/5.7-5.8` line) opens the picker through the same `DocumentFormPage`, so it gets the text when main reaches that line; nothing is changed there in this branch.
+
+### 11.4 Files
+- `src/client/src/app/shared/documents/document-views.ts`: `itemsLimitMessageOf`.
+- `src/client/src/app/shared/documents/document-sheet/document-sheet.ts`: `limitText` from `itemsLimitMessageOf`.
+- `src/client/src/app/shared/documents/document-form-page/document-form-page.ts`, `.html`: `itemsLimitText`, passed to the picker and used for the refused Save.
+- `src/client/src/app/shared/items/item-picker/item-picker.ts`, `.html`: the `limitText` input.
+- `docs/design/epic4/story2/estimate-line-items/project/item_picker_limit.html`, `canvas.json`.
+- `layouts/estimate-line-items/item_picker_limit_360.png`: redrawn from the updated `item_picker_limit.html`.
+
+### 11.5 Tests
+Changed (the old text was the requirement): in `item-picker.spec.ts` the limit tests and the empty-state test now expect the text the stub caller passes ("An estimate can have up to 20 items."), and the room 0 tests no longer pin the N = 0 wording; in `item-picker-add-item.spec.ts` the three limit tests; in `estimate-form-page.spec.ts` "gives the picker the room left…", which now also checks that the third row stays unticked and that the text is absent before it. Both stub callers bind `[limitText]`.
+New: `invoice-form.spec.ts`, "with 18 rows the picker refuses a third tick with "An invoice can have up to 20 items." (BUG-022)". All of these failed on their checks before the fix.

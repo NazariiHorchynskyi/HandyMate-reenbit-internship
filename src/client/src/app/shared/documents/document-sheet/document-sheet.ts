@@ -12,8 +12,6 @@ import {
   output,
 } from '@angular/core';
 import { ESTIMATE_ITEMS_MAX } from '../../../api/generated/api-limits';
-import { ERROR_MESSAGES } from '../../../api/error-messages';
-import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
 import { formatCurrency, formatDate } from '../../formatting/formatting';
 import { initialsOf } from '../../formatting/initials';
 import { formatPhone } from '../../formatting/phone';
@@ -21,7 +19,7 @@ import { Icon } from '../../ui/icon/icon';
 import { DocumentTaxSettings, documentTotals } from '../document-money';
 import { DocumentLine } from '../document-line/document-line';
 import { DocumentTaxLine, DocumentTotals } from '../document-totals/document-totals';
-import { DocumentKind, DocumentLineItem, INVOICE_ITEMS_LIMIT_MESSAGE } from '../document-views';
+import { DocumentKind, DocumentLineItem, itemsLimitMessageOf } from '../document-views';
 
 /** The company block: the Company profile before Save, the Estimate's live block after it. */
 export interface DocumentSheetCompany {
@@ -157,11 +155,7 @@ export class DocumentSheet {
   protected readonly forId = `app-document-sheet-for-${this.uid}`;
   protected readonly itemsId = `app-document-sheet-items-${this.uid}`;
   protected readonly limitId = `app-document-sheet-limit-${this.uid}`;
-  protected readonly limitText = computed(() =>
-    this.kind() === 'invoice'
-      ? INVOICE_ITEMS_LIMIT_MESSAGE
-      : ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_too_many_items],
-  );
+  protected readonly limitText = computed(() => itemsLimitMessageOf(this.kind()));
   /** The amount of the placeholder rows' "$0.00 × 0". */
   protected readonly zero = formatCurrency(0);
   /** "Invoice" before Save on an Invoice; none on an Estimate, which shows only "Number and date after Save". */

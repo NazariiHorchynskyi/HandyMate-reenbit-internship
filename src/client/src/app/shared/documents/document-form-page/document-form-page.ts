@@ -85,11 +85,11 @@ import {
   DocumentKind,
   ESTIMATE_DELETE_ERROR_MESSAGE,
   DocumentLineItem,
-  INVOICE_ITEMS_LIMIT_MESSAGE,
   JOB_TAKEN_MESSAGE,
   estimateUrlOf,
   invoiceUrlOf,
   isRowOf,
+  itemsLimitMessageOf,
   kindOf,
   lineItemOf,
   listOriginOf,
@@ -406,6 +406,11 @@ export class DocumentFormPage {
       .filter((item) => rows.some((row) => isRowOf(row, item)))
       .map((item) => item.id);
   });
+  /**
+   * The row limit in this document's words (BUG-022): the picker shows it after a refused tap, as the sheet does under
+   * an inactive Choose items.
+   */
+  protected readonly itemsLimitText = itemsLimitMessageOf(this.kind);
   /** How many more rows the form takes: the picker's `roomLeft`. */
   protected readonly roomLeft = computed(() => ESTIMATE_ITEMS_MAX - this.items().length);
   /** Save is on its way (with the reads that follow a failure). */
@@ -1208,8 +1213,8 @@ export class DocumentFormPage {
     if (refusal) {
       // The row limit in the Invoice's words; every other refusal of the rows reads the same on both documents.
       this.refusedText.set(
-        this.kind === 'invoice' && refusal === ApiProblemDetailsCode.Estimate_too_many_items
-          ? INVOICE_ITEMS_LIMIT_MESSAGE
+        refusal === ApiProblemDetailsCode.Estimate_too_many_items
+          ? this.itemsLimitText
           : errorMessageFor(refusal),
       );
       this.failure.set('refused');

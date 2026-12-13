@@ -102,6 +102,7 @@ const LIMIT_TEXT = 'An estimate can have up to 20 items.';
       <app-item-picker
         [items]="items()"
         [roomLeft]="roomLeft()"
+        [limitText]="limitText"
         [unavailableIds]="unavailable()"
         (done)="onDone($event)"
       />

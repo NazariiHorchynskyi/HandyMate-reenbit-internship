@@ -151,7 +151,12 @@ const LIMIT_TEXT = 'An estimate can have up to 20 items.';
   imports: [ItemPicker, ToastOutlet],
   template: `
     @if (showing()) {
-      <app-item-picker [items]="items()" [roomLeft]="roomLeft()" (done)="onDone($event)" />
+      <app-item-picker
+        [items]="items()"
+        [roomLeft]="roomLeft()"
+        [limitText]="limitText"
+        (done)="onDone($event)"
+      />
     }
     <app-toast-outlet />
   `,
