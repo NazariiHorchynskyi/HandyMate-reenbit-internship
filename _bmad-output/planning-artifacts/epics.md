@@ -38,6 +38,7 @@ notes:
   - 'Updated 2026-12-01 per Story 1.6 (stories/Navigation_User_Story_2026.12.01.md): Story 1.6 replaced word for word; no notification bell; "‹ <previous screen>" in the header; More has Work (Estimates & Invoices, My Items) and Settings; FR68, UX-DR7, UX-DR8 and Story 3.7 updated.'
   - 'Updated 2026-12-07 per the Invoices presentation approved at the client meeting of 4 Dec 2026 (#4_Client Meeting Pres_2026.12.04.pdf, transcript #4_Client Meeting Notes_2026.12.04.md) and the BA decisions of 7 Dec 2026: Epic 5 rewritten (Stories 5.1, 5.2, 5.4, 5.5, 5.6 rewritten; 5.7–5.12 added; 5.3 unchanged, out of the MVP; the former Story 5.6 Compare the Estimate and the Invoice removed, BA decision, 7 Dec 2026, and Stories 5.7–5.13 renumbered 5.6–5.12); Invoice statuses Pending, Rejected, Paid, Canceled (no Draft); "Created" instead of "Issued"; three ways to create an Invoice; Customer reject and Revise; delete only a Pending Invoice; Paid in cash (Story 8.9) with a pop-up, also for checks; the Payment page kept; link states for Estimates and Invoices (Stories 4.7, 4.11, 4.12, 5.10); stacked delete pop-up (UX-DR15, Story 4.4 Keep estimate); "An invoice was issued for this estimate" and Open invoice removed; FR20, FR25, FR37, FR40–FR43, FR45, FR48, FR51, FR56, UX-DR11, UX-DR15, UX-DR28, UX-DR29, UX-DR40, UX-DR41, UX-DR43, Epic 3 and Epic 8 wording updated; OQ-48 and OQ-51 closed.'
   - 'Updated 2026-12-09: Epic 5 numbered as on the GitHub board: Story 5.3 Before and After Photos (out of the MVP, not on the board) moved to the end of Epic 5 as Story 5.12; Stories 5.4–5.12 are now 5.3–5.11, and all references to them updated (BA decision, 9 Dec 2026).'
+  - 'Updated 2026-12-13 per the Epic 6 user stories (stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md, mockups stories/Epic6_Mockups_2026.12.11/), based on the plan reviewed with the client on 10 Dec 2026 and the BA decisions of 9–11 Dec 2026: Epic 6 replaced word for word (Stories 6.1–6.7; the weekly and monthly overview kept out of the MVP as Story 6.8); the Profit comes from the Invoice only; a Canceled Job has no Profit; Add expense disappears at 20 Expenses; emails to the Provider (with the job link) and in-app notifications (with the bell) moved to Epic 6; FR56–FR59, FR68, UX-DR7, UX-DR27, Stories 1.6, 3.4, 3.6, 3.7, 4.10, 5.10, 8.3 and 8.8 updated. The monthly Profit on Home is not part of this update.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -269,23 +270,26 @@ FR55: **Out of the MVP** (Payments log; not in MVP Scope v1.1). A Provider can s
 
 **4.9 Notifications** (T 1:01:54; UJ-1, UJ-2, UJ-4)
 
-FR56: The Provider gets an **email** when an Estimate is approved or rejected (with the comment) and when an Invoice is paid or rejected (with the comment) (MVP Scope v1.1 Email notifications; M20 13:37, 15:25–15:58; D4 slides 7, 8).
-- **In-app** notifications for the same events, in the app's notification list with an unread badge, are a Could. The team confirms in 2–3 weeks, once the basic notification system is built (MVP Scope v1.1 In-app notifications; M20 14:04–15:22) `[OPEN — OQ-59]`.
+FR56: The Provider gets an **email** and an **in-app notification** when the Customer approves or rejects an Estimate (with the comment), rejects an Invoice (with the comment) or pays an Invoice through the link (MVP Scope v1.1 Email notifications, In-app notifications; M20 13:37, 14:04–15:58; D4 slides 7, 8; Epic 6 stories, 11 Dec 2026).
+- The email has one plain link, "Open the job in HandyMate", that opens the Job; after sign-in the same Job opens; the link holds no sign-in token (Story 6.6; BA decision, 11 Dec 2026; was: no button, Story 4.10).
+- In-app notifications are listed on the Notifications screen opened from the bell in the header, with a red unread badge (Story 6.7; BA decision, 11 Dec 2026; was: a Could `[OPEN — OQ-59]`).
+- No email and no notification for the Provider's own actions, such as Paid in cash, Cancel job, Delete or Revise (BA decision, 11 Dec 2026).
 - The other triggers are Release 2 or no longer apply, because there's no emailing to Customers: a refund, dispute or possible duplicate payment is reported; an email to a Customer bounces; the Payout account is restricted; a Subscription renewal fails.
 - Push notifications are also sent, only when the app is on the phone's home screen and notifications are allowed `[ASSUMPTION]` (TN A-12). Whether push is in the MVP `[OPEN — OQ-61]`.
 
 **4.10 Expenses and Profit** (T 16:35, T 20:32, T 1:14:48, T 1:16:40; UJ-6)
 
-FR57: A Provider can add, edit and delete Expenses on a Job (T 1:16:52, T 1:57:01). Each has a title and an amount in USD (> $0); a Job can have up to 20 Expenses (MVP Scope v1.1 Expenses on job; M20 11:33). No date and no Visit: the dates live in the Job.
+FR57: A Provider can add, edit and delete Expenses on a Job (T 1:16:52, T 1:57:01). Each has an Expense name (one line, up to 100 characters) and an Amount in USD, more than $0 and up to $999,999.99; a Job can have up to 20 Expenses (MVP Scope v1.1 Expenses on job; M20 11:33); at 20, **Add expense** disappears, as **Add visit** does at 5 Visits (BA decision, 10 Dec 2026; was: inactive with "A job can have up to 20 expenses.", 4 Dec 2026). No date and no Visit: the dates live in the Job. The Job screen shows the 3 newest Expenses and "Show all N expenses" (BA decision, 10 Dec 2026). Errors are worded and shown as in My Items (Story 6.1; BA decision, 11 Dec 2026).
 - Not in v1: receipt photos, categories, and Expenses not tied to a Job (MVP Scope v1.1 Expenses on job; M20 11:33).
 - Expenses belong to a Job (MVP Scope v1.1 Expenses on job; OQ-32 closed).
 
-FR58: The Job screen shows:
-- Invoiced (the Invoice total before tax);
-- total Expenses;
-- **Profit** = Invoiced − Expenses (MVP Scope v1.1 Job profit; M20 11:33).
-- Profit is visible only to the Provider. There's no profit forecast, so there's no "Expected" label; the result is always "Profit" (MVP Scope v1.1 Job profit). All figures are recalculated on every change.
-- With no Invoice, the Profit isn't calculated: the Job screen shows "Add an invoice and your expenses to see the profit of this job." or, with Expenses, "Add an invoice to see the profit of this job."; a negative result is shown as "Loss −$20.00" in red; the Profit is also shown on a Canceled Job, and Expenses can be added in every Job status (BA decision, 24 Nov 2026). On a Canceled Job, the Profit is calculated as usual, using the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (BA decision, 25 Nov 2026). Was: "Costs so far: ${Expenses}" instead of Profit, and a Completed Job with no Invoice counting $0 invoiced `[ASSUMPTION — OQ-5]`; a Job is now Completed only when its Invoice is Paid.
+FR58: Once the Job has an Invoice in any status (Pending, Rejected or Paid), the Job screen shows:
+- Invoice (before tax): the Invoice total without the sales tax;
+- Expenses: the total of all the Job's Expenses, $0.00 when there are none;
+- **Profit** = Invoice (before tax) − Expenses (MVP Scope v1.1 Job profit; M20 11:33); a negative result is shown as "Loss −$20.00" in red, with the word and the minus sign.
+- The Profit comes from the Invoice only; an Estimate is never used, because it may never become an Invoice (client remark, 10 Dec 2026; was: from the Estimate while the Job has no Invoice, BA decision, 4 Dec 2026). With no Invoice, the Job screen shows only "The profit shows once this job has an invoice." (Story 6.4).
+- A Canceled Job has no Profit: it shows only "Profit isn't counted for a canceled job."; its Expenses stay and can be changed; after Move to Active, the Profit is counted again from the Invoice (Story 6.5; BA decision, 11 Dec 2026; was: calculated from the canceled Invoice, BA decision, 25 Nov 2026).
+- Profit is visible only to the Provider. There's no profit forecast, so there's no "Expected" label; the result is always "Profit" or "Loss" (MVP Scope v1.1 Job profit). All figures are recalculated on every change. Was: "Costs so far: ${Expenses}" instead of Profit `[ASSUMPTION — OQ-5]`.
 
 FR59: **Out of the MVP** (weekly and monthly Profit overview; not in MVP Scope v1.1, which has only Job profit). For this week (Monday to Sunday) and this month, in the Provider's time zone, the Provider sees `[ASSUMPTION — OQ-5]`:
 - Jobs Completed in the period, counted by completion date, each with all its Expenses whatever their date; a Completed Job with no Invoice counts $0 invoiced;
@@ -329,7 +333,7 @@ FR68: Large labelled tabs at the bottom on a phone, and a side bar on a computer
 - More has two groups: Work (Estimates & Invoices, My Items) and Settings (Company profile, Tax & time zone, Account);
 - a Job can be created only from Add job;
 - tabs appear as their screens are delivered;
-- there is no notification bell, no hamburger menu, no side drawer and no Calendar tab (Story 1.6, 1 Dec 2026).
+- there is no hamburger menu, no side drawer and no Calendar tab (Story 1.6, 1 Dec 2026); the notification bell in the header of the tab screens comes with Story 6.7 (BA decision, 11 Dec 2026; was: no notification bell, Story 1.6).
 
 ### NonFunctional Requirements
 
@@ -403,7 +407,7 @@ UX-DR5: Two-tone focus indicator on every focusable element (2 px white gap + 3 
 **Components (DESIGN.md › Components, EXPERIENCE.md › Component Patterns)**
 
 UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue"; Release 2 with Read-only mode). Buttons are at least 48 px (MVP Scope v1.1 Non-functional requirements). Every button has a pressed state: it changes colour while tapped (M05 00:18:44); no button or link has a "+" sign or a plus icon in its label, including the Add actions (BA decision, 30 Nov 2026).
-UX-DR7: Navigation — bottom tab bar (< 1024 px) and a side bar (≥ 1024 px) with five labelled items: Home, Jobs, Add job (in the middle; label "Add job", BA decision, 24 Nov 2026), Customers, More; a Job can be created only from Add job; there is no Calendar tab (MVP Scope v1.1 App navigation; M20 1:57). Tabs appear as their screens are delivered. The Add job item is a blue pill button in the middle of the bar (BA decision, 24 Nov 2026). The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with the title; one level down, "‹ <previous screen>" on the left, for example "‹ Home", "‹ Jobs", "‹ More" or "‹ Estimates"; no notification bell (Story 1.6, 1 Dec 2026). No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
+UX-DR7: Navigation — bottom tab bar (< 1024 px) and a side bar (≥ 1024 px) with five labelled items: Home, Jobs, Add job (in the middle; label "Add job", BA decision, 24 Nov 2026), Customers, More; a Job can be created only from Add job; there is no Calendar tab (MVP Scope v1.1 App navigation; M20 1:57); the notification bell in the header comes with Story 6.7 (BA decision, 11 Dec 2026). Tabs appear as their screens are delivered. The Add job item is a blue pill button in the middle of the bar (BA decision, 24 Nov 2026). The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with the title; one level down, "‹ <previous screen>" on the left, for example "‹ Home", "‹ Jobs", "‹ More" or "‹ Estimates"; no notification bell (Story 1.6, 1 Dec 2026). No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
 UX-DR8: More menu (P-17) — two groups: **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & time zone, Account); each row shows a blue line icon, its name and › on the right, with no hint under the name; a row opens its screen with "‹ More" (Story 1.6, 1 Dec 2026). Estimates & Invoices is one screen with two tabs, Estimates and Invoices, statuses as labels on the cards (Story 4.13). The Lists group is gone; the Profit overview and Payments log are out of the MVP. Get paid by card and Subscription are Release 2.
 UX-DR9: Sticky action bar — pinned bottom bar with at most one primary and one secondary; other actions behind a "More actions" bottom sheet whose items depend on status.
 UX-DR10: List row and Job row layouts (64 px min; name in body-strong, meta line, chevron on the right). The Job row shows the Job description, the Customer, the address, the visit date and, on its own line, the purpose of that Visit, with no Estimate or Invoice status and no three-dot button; Completed rows show a green "Paid MM/DD/YYYY" and Canceled rows a red "Canceled MM/DD/YYYY" instead of the visit (Story 3.7; BA decision, 24 Nov 2026) (FR24; MVP Scope v1.1 Job list view, Postponed Functionality). The Payments log row (refunds in ink with "−" and the word "Refund", never red) is out of the MVP.
@@ -423,7 +427,7 @@ UX-DR23: **Out of the MVP** (MVP Scope v1.1 Invoice card). Photo slots — Befor
 UX-DR24: Status timeline and Version view on P-14 — events with dates and rejection comments; each "Version n sent" opens that Version read-only with a neutral banner "Version 1 · sent … · read only" and no actions. Without a Sent status, the timeline wording `[OPEN — OQ-48]`.
 UX-DR25: Quoted comment — amber block "Linda asked:" + plain-text comment, pinned in the Estimate editor when revising and on P-14.
 UX-DR26: Removed (BA decision, 7 Dec 2026): the Estimate vs Invoice comparison.
-UX-DR27: Profit figure — rows Invoiced (before tax) and Expenses (MVP Scope v1.1 Job profit); result line: green "Profit" or red "Loss −$x" with word and minus; below it a lock icon and "Only you see the profit."; with no Invoice, no result and the hint "Add an invoice and your expenses to see the profit of this job." or "Add an invoice to see the profit of this job." (Story 3.4; BA decision, 24 Nov 2026). Was: "Costs so far" with no result line, Completed-with-no-Invoice as Loss. No "Expected profit" and no Expected chip: there's no profit forecast (MVP Scope v1.1 Job profit).
+UX-DR27: Profit figure — rows Invoice (before tax) and Expenses (MVP Scope v1.1 Job profit); result line: green "Profit" or red "Loss −$x" with word and minus; below it a lock icon and "Only you see the profit."; with no Invoice, no numbers, only "The profit shows once this job has an invoice."; a Canceled Job shows only "Profit isn't counted for a canceled job." (Stories 6.4, 6.5; client remark, 10 Dec 2026; BA decision, 11 Dec 2026; was: from the Estimate while there is no Invoice, 4 Dec 2026).
 UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, email if set (M05 D3), divider, Document title and number, "Created …" (+ "Due on receipt" on Invoices; D4 slides 6, 7), Customer block with the Customer's name, address and phone (MVP Scope v1.1 Estimate card, Invoice card). The Customer's email, and the Provider logo and email in the header `[OPEN — OQ-57]`.
 UX-DR29: Customer action buttons — Approve and "Pay $150.00" as primary with amount; Reject as secondary. "Yes, approve" and "Send to Frank" replace the first tap in place; "Pay $150.00" opens the Payment page with Pay and Cancel (MVP Scope v1.1 Customer pays the invoice); on the Invoice page **Reject** (outlined) sits next to **Pay** (D4 slides 6–8).
 UX-DR30: **Out of the MVP** (not in MVP Scope v1.1; every Invoice link has "Pay $150.00"). "Pay directly" box — subtle panel "Pay {business} directly", large tappable phone, Call secondary button.
@@ -511,10 +515,10 @@ FR52: Removed; undo of a cash mark `[OPEN — OQ-51]`
 FR53: Release 2 (Epic 8)
 FR54: Release 2 (Epic 8)
 FR55: Out of the MVP (Story 8.8)
-FR56: Epic 4 - email on approve/reject; Epic 8 - email on paid; in-app is a Could `[OPEN — OQ-59]`; renewal failure trigger Release 2 (Epic 9)
-FR57: Epic 6 - Log Expenses
-FR58: Epic 6 - Job Profit
-FR59: Out of the MVP (Story 6.3)
+FR56: Epic 6 - email and in-app notification when the Customer approves or rejects an Estimate, rejects an Invoice or pays it (Stories 6.6, 6.7); renewal failure trigger Release 2 (Epic 9)
+FR57: Epic 6 - Expenses (Stories 6.1–6.3)
+FR58: Epic 6 - Job Profit (Stories 6.4, 6.5)
+FR59: Out of the MVP (Story 6.8)
 FR60: Release 2 (Epic 7)
 FR61: Release 2 (Epic 7)
 FR62: Release 2 (Epic 7); a Visit on Home opens its Job (Story 3.8)
@@ -564,15 +568,15 @@ A Provider can create a Job with Add job, choose or add its Customer, schedule o
 
 ### Epic 4: Estimates the Customer approves from a link
 A Provider builds an Estimate for a Job or from the Estimates list, shares it with one link and gets the Customer's approval or rejection with a comment, with no sign-in for the Customer; then revises it with the same link, with the Provider notified by email (MVP Scope v1.1 Estimates; M20 6:12–7:13; E4S, 1 Dec 2026).
-**FRs covered:** FR26, FR27, FR28, FR29, FR30, FR31, FR32, FR34, FR35, FR36, FR40 (Estimate numbers), FR56 (email on approve/reject), FR65
+**FRs covered:** FR26, FR27, FR28, FR29, FR30, FR31, FR32, FR34, FR35, FR36, FR40 (Estimate numbers), FR65; FR56 (email on approve/reject) moved to Epic 6
 
 ### Epic 5: Invoices
 A Provider gets a Pending Invoice automatically when the Estimate is approved, adds one in a Job without an Estimate or from the Invoices tab, and shares it by link; the Customer pays or rejects it; a Paid Invoice is locked (D4; MVP Scope v1.1 Invoices; M20 7:13).
 **FRs covered:** FR37, FR38, FR40 (Invoice numbers), FR41, FR43, FR44, FR46
 
-### Epic 6: Expenses and Profit
-A Provider can log what a Job cost and see its Profit: the product's reason to exist. The this-week and this-month overview is out of the MVP (MVP Scope v1.1 Expenses on job, Job profit).
-**FRs covered:** FR57, FR58
+### Epic 6: Expenses, Job Profit and notifications
+A Provider can log what a Job cost and see its Profit, the product's reason to exist, and gets an email and an in-app notification when a Customer answers or pays. The this-week and this-month overview is out of the MVP (MVP Scope v1.1 Expenses on job, Job profit, Email notifications, In-app notifications; Epic 6 stories, 11 Dec 2026).
+**FRs covered:** FR56, FR57, FR58; Out of the MVP: FR59
 
 ### Epic 7: Calendar — Release 2
 **Release 2 (MVP Scope v1.1 Postponed Functionality: month calendar; M20 19:39–21:24).** A Provider can see Visits on a simple month and day calendar that opens the Job. Visits on a Job moved to Epic 3 (Story 3.3), and upcoming Visits are shown on Home (Story 3.8).
@@ -580,7 +584,7 @@ A Provider can log what a Job cost and see its Profit: the product's reason to e
 
 ### Epic 8: Getting paid (simulated)
 The Customer pays from the Invoice link on a simulated Payment page, or the Provider marks a cash payment; the Invoice turns Paid, the Job Completed, and the Provider gets an email. Real card payments, Payout account, refunds and duplicates are Release 2 (MVP Scope v1.1 Getting paid (simulated), Postponed Functionality; M20 9:17–11:19).
-**FRs covered:** FR21, FR47, FR48, FR51, FR56 (email on paid); Release 2: FR49, FR50, FR53, FR54; Out of the MVP: FR55
+**FRs covered:** FR21, FR47, FR48, FR51 (FR56, email on paid, moved to Epic 6); Release 2: FR49, FR50, FR53, FR54; Out of the MVP: FR55
 
 ### Epic 9: Trial, Subscription and Read-only mode — Release 2
 **Release 2 (MVP Scope v1.1 Postponed Functionality).** A Provider gets a 14-day Trial, can subscribe, cancel or fix a failed renewal, and in Read-only mode still sees everything while Customer links keep working.
@@ -814,7 +818,7 @@ As a Provider, I want one clear menu at the bottom of every screen, so that I ca
 
 - Given a main screen, then the header shows its title; Home shows today's date instead, for example "Tue, Dec 1" (Story 3.8).
 - Given a screen one level down, then the header shows "‹ &lt;previous screen&gt;" on the left, for example "‹ Home", "‹ Jobs", "‹ More" or "‹ Estimates"; a tap on it returns there.
-- Given any screen, then there is no notification bell, no hamburger menu, no side drawer and no Calendar tab.
+- Given any screen, then there is no notification bell, no hamburger menu, no side drawer and no Calendar tab. (Updated 11 Dec 2026: the notification bell on the tab screens comes with Story 6.7.)
 - Given the Provider has typed something on a screen and moved on, when they use the phone's or browser's Back, then the previous screen opens with what they typed still there.
 
 **Screen states**
@@ -1063,7 +1067,7 @@ MVP Scope v1.1 marks this feature DONE; check the built behaviour against these 
 **Given** I confirm
 **When** the Customer has no linked and shared Estimate or Invoice
 **Then** the Customer and all their remaining Jobs, Visits, draft Documents and Expenses are deleted (FR15; M12 slide 8; MVP Scope v1.1 Delete or archive a customer)
-**And** what counts as "shared" without a Sent status, for example a Draft whose link was generated `[OPEN — OQ-50]`
+**And** what counts as "shared" without a Sent status, for example a Pending document whose link was generated `[OPEN — OQ-50]`
 
 **Given** a Customer has a linked and shared Estimate or Invoice (from Epics 4 and 5)
 **When** I tap **Delete customer**
@@ -1538,11 +1542,11 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Expenses
 **When** the Expenses part renders
-**Then** it shows "No expenses yet." and **Add expense** (Story 6.1) (FR57; BA decision, 24 Nov 2026)
+**Then** it shows a card "No expenses yet." and **Add expense** under it, a text link on the left as **Add visit** (Story 6.3) (FR57; BA decision, 10 Dec 2026)
 
 **Given** the Job has Expenses
 **When** the Expenses part renders
-**Then** it shows each Expense with its title and amount and ›, the Total of all Expenses, and **Add expense** below; a Job has up to 20 Expenses (FR57; MVP Scope v1.1 Expenses on job; M20 11:33; BA decision, 24 Nov 2026)
+**Then** it shows each Expense with its name and amount and ›, the Total of all Expenses, and **Add expense** under the card; with more than 3 Expenses only the 3 newest show with "Show all N expenses"; a Job has up to 20 Expenses, and at 20, **Add expense** disappears (Story 6.3) (FR57; MVP Scope v1.1 Expenses on job; M20 11:33; BA decision, 10 Dec 2026)
 
 **Given** the Job is Active, Completed or Canceled
 **When** the Expenses part renders
@@ -1550,20 +1554,18 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Invoice
 **When** the Profit part renders
-**Then** the Profit isn't calculated: it is shown only after an Invoice is added (FR58; BA decision, 24 Nov 2026)
-**And** with no Invoice and no Expenses, it shows "Add an invoice and your expenses to see the profit of this job."
-**And** with Expenses but no Invoice, it shows "Add an invoice to see the profit of this job."
+**Then** the Profit isn't calculated and the part shows only "The profit shows once this job has an invoice."; an Estimate is never used (Story 6.4) (FR58; client remark, 10 Dec 2026)
 
 **Given** the Job has an Invoice
 **When** the Profit part renders
-**Then** it shows "Invoiced (before tax)" with the Invoice total before tax, "Expenses" with the Total of Expenses, and the Profit in large green; below it a lock icon and "Only you see the profit.", as on the Customer card notes (BA decision, 25 Nov 2026) (FR58, NFR11; MVP Scope v1.1 Job profit; M20 11:33; UX-DR27; BA decision, 24 Nov 2026)
+**Then** it shows "Invoice (before tax)" with the Invoice total before tax, in any Invoice status, "Expenses" with the Total of Expenses, and the Profit in large green; below it a lock icon and "Only you see the profit.", as on the Customer card notes (BA decision, 25 Nov 2026) (FR58, NFR11; MVP Scope v1.1 Job profit; M20 11:33; UX-DR27; BA decision, 24 Nov 2026)
 **And** when the Expenses are larger than the Invoice total before tax, the result is shown as "Loss −$20.00" in red, with the word and the minus sign (UX-DR27; DESIGN.md Colors "Avoid colour as the only signal")
-**And** when the Job is Canceled, the Profit is still shown (BA decision, 24 Nov 2026), calculated as usual from the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (BA decision, 25 Nov 2026)
+**And** when the Job is Canceled, the part shows only "Profit isn't counted for a canceled job."; after Move to Active the Profit is counted again from the Invoice (Story 6.5) (FR58; BA decision, 11 Dec 2026)
 
 **Given** the Estimate, the Invoice and Expenses
 **When** I want to add them
 **Then** they can be added only after the Job is created, on the Job screen (FR26, FR38, FR57; MVP Scope v1.1 Job actions; M20 6:12; BA decision, 24 Nov 2026)
-**And** the Job's data model and the empty states of the Estimate, Invoice, Expenses and Profit parts ("No estimate yet.", "No invoice yet.", "No expenses yet." and the Profit hint) are built now, with Epic 3; the forms come with Epics 4–6 (Stories 4.2, 5.2, 6.1, 6.2) (BA decision, 25 Nov 2026)
+**And** the Job's data model and the empty states of the Estimate, Invoice, Expenses and Profit parts ("No estimate yet.", "No invoice yet.", "No expenses yet." and the Profit hint) are built now, with Epic 3; the forms come with Epics 4–6 (Stories 4.2, 5.2, 6.1, 6.2; the Profit part, Stories 6.4, 6.5) (BA decision, 25 Nov 2026)
 **And** whether **Add estimate**, **Add invoice** and **Add expense** are shown before their forms exist is left to the developers (BA decision, 25 Nov 2026)
 
 **Given** another Provider's Job
@@ -1678,7 +1680,7 @@ So that my Jobs stay accurate.
 **When** I tap **Edit**
 **Then** the "Edit" sheet opens with ✕, **Cancel** and **Save** (Cancel: BA decision, 25 Nov 2026) and two fields filled in with the current values: **Job description *** and **Address** (FR18; MVP Scope v1.1 Job actions; BA decision, 24 Nov 2026)
 **And** the fields follow the same rules as on the New Job form (Story 3.1): the Job description is one line of up to 100 characters, checked on **Save** with "This is too long. Please shorten it." (BA decision, 25 Nov 2026), and can't be empty or spaces only; the Address isn't required and changes only this Job
-**And** the Customer can't be changed; Visits are changed on the Visit itself (Story 3.3) and Expenses on the Expense itself (Story 6.1)
+**And** the Customer can't be changed; Visits are changed on the Visit itself (Story 3.3) and Expenses on the Expense itself (Story 6.2)
 
 **Given** valid values
 **When** I tap **Save**
@@ -1694,17 +1696,17 @@ So that my Jobs stay accurate.
 **And** this guard is the same single check used by Story 2.3, extended per Job
 **And** a Job whose Estimate is Pending can be deleted even if a link was generated; the link then shows "This link has expired." (E4S 4.12; closes OQ-50 for this case)
 
-**Given** the Job has an Estimate that isn't Pending or an Invoice that isn't Draft, for example Approved, Rejected or Paid
+**Given** the Job has an Estimate that isn't Pending or an Invoice that isn't Pending, for example Approved, Rejected or Paid
 **When** I open the menu
 **Then** **Delete job** is hidden and the Job can't be deleted (FR25; MVP Scope v1.1 Job actions)
 
 **Given** I tap **Delete job**
 **When** the dialog is shown
-**Then** it has **Keep job** (blue) and **Delete job** (white, red text and border), and its text depends on what the Job has: nothing: "Delete this job?"; only Draft documents: "Delete this job? Its draft documents will be deleted too."; only Expenses: "Delete this job? Its expenses will be deleted too."; Draft documents and Expenses: "Delete this job? Its draft documents and expenses will be deleted too." (UX-DR15; BA decision, 24 Nov 2026)
+**Then** it has **Keep job** (blue) and **Delete job** (white, red text and border), and its text depends on what the Job has: nothing: "Delete this job?"; only Pending documents: "Delete this job? Its draft documents will be deleted too."; only Expenses: "Delete this job? Its expenses will be deleted too."; Pending documents and Expenses: "Delete this job? Its draft documents and expenses will be deleted too." (UX-DR15; BA decision, 24 Nov 2026)
 
 **Given** the dialog
 **When** I tap **Delete job**
-**Then** the Job, its Visits, its Draft documents and its Expenses are deleted and the Jobs list opens; no success notification is shown (FR25; MVP Scope v1.1 Job actions; M20 1:57, 5:43)
+**Then** the Job, its Visits, its Pending documents and its Expenses are deleted and the Jobs list opens; no success notification is shown (FR25; MVP Scope v1.1 Job actions; M20 1:57, 5:43)
 **And** **Keep job** changes nothing
 
 **Given** a Job is deleted
@@ -1729,7 +1731,7 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 **Given** I tap **Jobs** in the bottom bar
 **When** P-03 opens
-**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field; there is no New Job button; there is no notification bell (Story 1.6) (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
+**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field; there is no New Job button; there is no notification bell until Story 6.7 (Story 1.6) (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
 **And** the **Active** tab is selected (BA decision, 24 Nov 2026)
 **And** there is no button to the screen with all Estimates and Invoices (client decision, 24 Nov 2026); it is in More → **Estimates & Invoices** (E4S 4.13; closes OQ-79)
 **And** Home, not the Jobs list, is the first screen after opening the app (Story 3.8; MVP Scope v1.1 Main page)
@@ -1987,7 +1989,7 @@ As a Provider, I want an email when the Customer approves or rejects, so that I 
 
 - Given the Customer approves, then the Provider gets an email at their account email with the subject "Linda Brown approved estimate E-0001" and, in the text, the Job title, the total with tax and the date.
 - Given the Customer rejects, then the email has the subject "Linda Brown rejected estimate E-0001" and, in the text, the Job title, the total, the date and the Customer's comment.
-- Given an email, then it has no button; the Provider opens the app themselves.
+- Given an email, then its text, look and the link "Open the job in HandyMate" follow Story 6.6, and an in-app notification is created (Story 6.7) (BA decision, 11 Dec 2026; was: no button, the Provider opens the app themselves).
 - Given an email isn't delivered, then nothing else happens in the MVP (bounced emails are Release 2).
 
 ### Story 4.11: Revise a Rejected Estimate
@@ -2220,7 +2222,7 @@ As a Customer, I want to reject the Invoice and say what to change, so that the 
 - Given a Pending Invoice on the Invoice page, when the Customer taps **Reject**, then a bottom sheet opens with "What would you like changed?", ✕, a text field, "Required · up to 1,000 characters" and **Send**; it works as in Story 4.9 (D4 slide 8).
 - Given the sheet, when the Customer taps **Send**, then the Invoice becomes **Rejected** and the page shows "You rejected this invoice on MM/DD/YYYY." with no buttons (D4 slide 8; D4 18:58–20:45).
 - Given a Rejected Invoice, then the Provider's Invoice screen shows the comment on top, for example "Linda asked: "Can you do $170?"", the Rejected label and only **Revise** (D4 slide 8).
-- Given the Invoice is Rejected, then the Provider gets an email with the comment, as in Story 4.10 (D4 slide 8; FR56).
+- Given the Invoice is Rejected, then the Provider gets an email with the comment and an in-app notification (Stories 6.6, 6.7) (D4 slide 8; FR56).
 - Given the Job's Invoice part, then it shows the Rejected label.
 
 ### Story 5.11: Revise a Rejected Invoice
@@ -2269,92 +2271,150 @@ So that the customer sees the work I did.
 **When** I tap it
 **Then** I can **Replace** or **Remove** the Photo (UX-DR23)
 
-## Epic 6: Expenses and Profit
+## Epic 6: Expenses, Job Profit and notifications
 
-A Provider can log what a Job cost and see its Profit: the product's reason to exist. The this-week and this-month overview is out of the MVP (MVP Scope v1.1 Expenses on job, Job profit).
+A Provider can log what a Job cost and see its Profit, the product's reason to exist, and gets an email and an in-app notification when a Customer answers or pays. Stories 6.1–6.7 are the Epic 6 user stories of 11 Dec 2026 word for word (stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md; mockups stories/Epic6_Mockups_2026.12.11/), based on the plan reviewed with the client on 10 Dec 2026. The monthly Profit on Home is not part of Epic 6 (Story 3.8). The this-week and this-month overview is out of the MVP (Story 6.8).
 
-### Story 6.1: Log Expenses on a Job
+### Story 6.1: Add an expense to a Job
 
-As a Provider,
-I want to note what I spent on a Job, like a part or fuel,
-So that I know what the Job really cost me.
+As a Provider, I want to note what a Job cost me, like a part or fuel, so that I know what the Job really made.
 
 **Acceptance Criteria:**
 
-**Given** P-07 Job detail
-**When** the Job has no Expenses
-**Then** the Expenses part shows "No expenses yet." and **Add expense** (Story 3.4; EXPERIENCE.md P-07 empty)
-**And** with Expenses, it shows each Expense with its title, amount and ›, the Total of all Expenses, and **Add expense** below (Story 3.4; BA decision, 24 Nov 2026)
-**And** **Add expense** is shown whether the Job is Active, Completed or Canceled, and the Profit is recalculated after each change (Story 3.4; BA decision, 24 Nov 2026)
+- Given the Expenses part of a Job (Story 6.3), when the Provider taps **Add expense**, then the "Add expense" sheet opens as a bottom sheet over the Job: the title "Add expense" on the left, ✕ on the right, no grab bar and no line under the title, as the Add visit sheet.
+- Given the sheet, then it has exactly two fields, both required and marked with an asterisk: **Expense name \*** and **Amount \***, and **Cancel** and **Save** side by side at the bottom. There is no date, no Visit, no receipt photo and no category.
+- Given Expense name on Add expense, then the grey hint under it reads "What you paid for, like mulch or fuel."
+- Given Amount on Add expense, then the grey hint under it reads "The amount you paid, including tax."
+- Given Expense name, then it is one line of up to 100 characters, any characters; spaces at the start and end are removed on Save.
+- Given the 100-character limit, then it is checked on **Save**, as for the Customer name, the Job description and the Visit purpose: typing and pasting aren't cut off, and a longer name shows the error below and isn't saved.
+- Given Amount, then it shows "$" and opens the number keypad; it takes up to $999,999.99 with 2 decimals; a letter, a minus sign, a third decimal or a value above $999,999.99 can't be typed, so no message is needed for them.
+- Given the Provider taps **Save** and a field is wrong, then the error shows under that field in place of its hint, as in My Items: regular red text with a red ⓘ before it; the field gets a red border, and nothing is saved:
+  - Expense name empty or only spaces: "Add an expense name.";
+  - Expense name over 100 characters: "This is too long. Please shorten it.";
+  - Expense name with a line break: "Keep the expense name on one line.";
+  - Amount empty or $0.00: "Enter an amount more than $0."
+- Given an error is shown, then it updates while the Provider types and goes away once the field is right; **Save** stays active, as in My Items.
+- Given both fields are right, when the Provider taps **Save**, then the sheet closes, the new expense is added at the bottom of the Expenses list, and the Total and the Profit change at once (Stories 6.3, 6.4). No message is shown.
+- Given the Provider has typed something, when they tap **Cancel** or ✕, then "Discard changes?" / "Your changes will be lost." asks with **Keep editing** (blue, first) and **Discard** (white, red text and border), as in My Items; with nothing typed the sheet just closes.
+- Given the Job is Active, Completed or Canceled, then expenses can be added (up to 20, Story 6.3).
+- Given saving fails, then a red banner shows at the top of the sheet, as in My Items: a red ⓘ, "Couldn't save. Check your signal and try again. Nothing you typed is lost." and the **Try again** link inside the banner; what the Provider typed stays on the sheet.
+- Given any Customer page, link or email, then no expense ever appears.
+- Given another Provider's Job or expense id, when it is requested, then it returns not-found.
 
-**Given** I tap **Add expense**
-**When** the P-16 sheet opens
-**Then** it asks for a title and an amount in USD with the decimal keypad and "$"; there's no date and no Visit, because the dates live in the Job (FR57; T 1:16:52, T 1:57:01; MVP Scope v1.1 Expenses on job; M20 11:33; UX-DR17, UX-DR46)
-**And** a Job can have up to 20 Expenses (FR57; MVP Scope v1.1 Expenses on job; M20 11:33)
-**And** an amount of $0 or less is refused with "Amount must be more than $0" (FR57; EXPERIENCE.md P-16 error)
+### Story 6.2: Edit and delete an expense
 
-**Given** saved Expenses
-**When** I tap one
-**Then** I can edit or delete it; delete asks for confirmation (FR57; UX-DR15)
-
-**Given** the Expense model
-**When** it is defined
-**Then** every Expense belongs to exactly one Job and has a title and an amount, with no Visit reference (FR57; Glossary "Expense"; MVP Scope v1.1 Expenses on job)
-**And** a Job's Expenses are deleted with the Job (Story 3.6; FR25)
-**And** there are no receipt photos, no categories and no Expenses outside a Job (FR57; MVP Scope v1.1 Expenses on job; M20 11:33)
-
-**Given** any Customer-facing page or email
-**When** it renders
-**Then** no Expense ever appears (NFR11; T 1:16:40; MVP Scope v1.1 Non-functional requirements)
-
-**Given** saving fails or the record changed on another device since I opened it
-**When** I save
-**Then** what I typed stays on screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**, or saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR16, T 1:06:34; NFR21 `[ASSUMPTION]`; UX-DR38)
-
-**Given** another Provider's Expense id
-**When** it is requested
-**Then** it returns not-found (NFR8 `[ASSUMPTION]`)
-
-### Story 6.2: Job Profit
-
-As a Provider,
-I want each Job to show what I invoiced, what I spent and what I made,
-So that I finally know whether a Job made money.
+As a Provider, I want to fix or remove an expense, so that the Job's cost stays right.
 
 **Acceptance Criteria:**
 
-**Given** a Job with an Invoice of $150.00 including no tax and Expenses of $50.00
-**When** P-07 renders
-**Then** the Profit part shows "Invoiced (before tax)" $150.00 and "Expenses" $50.00, the result "Profit $100.00" in large green, and below it a lock icon and "Only you see the profit.", as on the Customer card notes (BA decision, 25 Nov 2026) (FR58; MVP Scope v1.1 Job profit; M20 11:33; Glossary "Profit"; UX-DR27; Story 3.4)
-**And** "Invoiced" is the Invoice total **before tax**, and Profit = Invoiced − Expenses (FR58; MVP Scope v1.1 Job profit; M20 11:33)
-**And** there are no Payment fees in the MVP (FR58; MVP Scope v1.1 Job profit, Postponed Functionality)
-**And** Profit is visible only to me, never to the Customer (FR58, NFR11; MVP Scope v1.1 Job profit)
+- Given an expense row on the Job (Story 6.3), when the Provider taps it, then the "Edit expense" sheet opens with the same two fields filled in, with no grey hints, and **Delete** under the fields: a full-width button with a red outline.
+- Given Edit expense, then the field rules and errors are the same as on Add expense (Story 6.1).
+- Given the Provider changes a field and taps **Save**, then the sheet closes and the row, the Total and the Profit change at once. No message is shown.
+- Given the Provider has changed something, when they tap **Cancel** or ✕, then the same "Discard changes?" question as in Story 6.1 is shown; with no change the sheet just closes.
+- Given the Provider taps **Delete**, then a pop-up asks "Delete this expense?" with the line "It will be removed from this job." (as for a Visit), and **Keep expense** (blue, first, in focus) and **Delete** (white, red text and border) under it.
+- Given the pop-up, when the Provider taps **Keep expense**, then nothing changes and the Edit expense sheet stays open.
+- Given the pop-up, when the Provider taps **Delete**, then the expense is deleted, the sheet closes, and the list, the Total and the Profit change at once.
+- Given the Job is Active, Completed or Canceled, then its expenses can be edited and deleted.
+- Given a Job is deleted (Story 3.6), then its expenses are deleted with it.
 
-**Given** the result is negative
-**When** P-07 renders
-**Then** it shows "Loss −$20.00" in red with the word and the minus sign (UX-DR27; DESIGN.md Colors "Avoid colour as the only signal")
+### Story 6.3: Expenses on the Job screen
 
-**Given** the Invoice isn't Paid yet
-**When** P-07 renders
-**Then** the result reads "Profit", as for a Paid Invoice; there's no "Expected profit" and no **Expected** chip, because there's no profit forecast (FR58; UX-DR27; MVP Scope v1.1 Job profit)
+As a Provider, I want to see a Job's expenses and their total without a long list, so that the Job screen stays short on my phone.
 
-**Given** the Job has no Invoice
-**When** P-07 renders
-**Then** the Profit isn't calculated and is shown only after an Invoice is added (FR58; Story 3.4; BA decision, 24 Nov 2026)
-**And** with no Invoice and no Expenses, it shows "Add an invoice and your expenses to see the profit of this job."; with Expenses but no Invoice, "Add an invoice to see the profit of this job." (Story 3.4; UX-DR27; BA decision, 24 Nov 2026)
-**And** was: "Costs so far: $50.00" with no result line, and a Completed Job with no Invoice shown as a Loss (FR58 `[ASSUMPTION — OQ-5]`); a Job is now Completed only when its Invoice is Paid (Story 3.5)
+**Acceptance Criteria:**
 
-**Given** a Canceled Job
-**When** P-07 renders
-**Then** the Profit is still shown, and I can still add Expenses (Story 3.4; BA decision, 24 Nov 2026)
-**And** it is calculated as usual, using the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (FR58; BA decision, 25 Nov 2026)
+- Given the Job screen (Story 3.4), then it has the part "Expenses" after the Invoice part and before the Profit part.
+- Given a Job with no expenses, then the part shows a card "No expenses yet." and **Add expense** under the card: a text link on the left, as **Add visit**.
+- Given a Job with expenses, then each expense is a row with its name on the left and the amount with › on the right; the rows are in the order they were added, the newest at the bottom; the last row is **Total**, the sum of all the expenses; **Add expense** is under the card.
+- Given a Job with more than 3 expenses, then only the 3 newest rows are shown, and under them the row "Show all N expenses ⌄", for example "Show all 8 expenses ⌄"; the Total still counts all of them.
+- Given "Show all N expenses", when the Provider taps it, then the whole list opens in place on the Job screen and the row reads "Show fewer ⌃"; a tap on it folds the list back to 3 rows.
+- Given a Job with 20 expenses, then **Add expense** disappears, as **Add visit** does at 5 Visits, with no extra message; the expenses can still be edited and deleted, and after a Delete **Add expense** is back.
+- Given amounts, then they use US format: "$1,240.00".
 
-**Given** any change to Line items, tax, Payment or Expenses
-**When** P-07 is shown again
-**Then** all figures are recalculated automatically (FR58; MVP Scope v1.1 Job profit)
-**And** the calculation lives in one tested function so later changes are made in one place
+### Story 6.4: Job Profit
 
-### Story 6.3: Profit overview for this week and this month — Out of the MVP (MVP Scope v1.1)
+As a Provider, I want each Job to show what it made after my expenses, so that I finally know whether the Job was worth it.
+
+**Acceptance Criteria:**
+
+- Given the Job screen, then it has the part "Profit" after Expenses.
+- Given the Job has an invoice in any status, Pending, Rejected or Paid, then the Profit part shows:
+  - "Invoice (before tax)" with the invoice subtotal, which is the invoice total without the sales tax;
+  - "Expenses" with the total of all the Job's expenses, $0.00 when there are none;
+  - the result: "Profit $120.00" in green, or, when the expenses are bigger than the invoice before tax, "Loss −$20.00" in red, always with the word and the minus sign;
+  - under it a lock icon and "Only you see the profit."
+- Given the Job has no invoice, whether it has nothing yet, only an estimate or only expenses, then the Profit part shows only the line "The profit shows once this job has an invoice." with no numbers. The estimate is never used for the Profit.
+- Given the Job has no expenses but has an invoice, then the Profit equals the invoice before tax.
+- Given the invoice or an expense is saved, added or deleted, then the Profit changes at once.
+- Given the invoice is Paid, then the Profit stays and still changes when expenses are added, edited or deleted later.
+- Given the result, then there is no "Expected" label and no forecast: the word is always "Profit" or "Loss".
+- Given an invoice of a Job is deleted (Story 5.8 in the Epic 5 stories), then the Profit part goes back to "The profit shows once this job has an invoice." until a new invoice appears.
+- Given any Customer page, link or email, then the Profit never appears.
+
+### Story 6.5: Profit of a canceled Job and after Move to Active
+
+As a Provider, I want a canceled Job not to show a profit it will never make, and to get the Profit back if I bring the Job back, so that the numbers are always real.
+
+**Acceptance Criteria:**
+
+- Given a Canceled Job, then the Profit part shows only the line "Profit isn't counted for a canceled job.", with no numbers, no Profit and no Loss.
+- Given a Canceled Job, then its expenses stay on the Job and can be added, edited and deleted (Stories 6.1, 6.2); they don't count anywhere.
+- Given a Canceled Job is moved back to Active (Story 3.5), then its estimate and invoice become Pending, and the Profit is counted again from the invoice with all the expenses, as in Story 6.4; nothing is typed again.
+- Given the Job is back to Active and the Provider deletes its invoice to change the estimate ("To change this estimate, delete the invoice first.", Story 5.4 in the Epic 5 stories), then the Profit part shows "The profit shows once this job has an invoice."
+- Given the Customer then approves the estimate and a new invoice is created with a new number (Story 5.1 in the Epic 5 stories), then the Profit is counted from the new invoice.
+
+### Story 6.6: Emails to the Provider
+
+As a Provider, I want an email when a customer answers or pays, so that I know at once without opening the app.
+
+**Acceptance Criteria:**
+
+- Given one of these customer actions, then the Provider gets one email right after it:
+  - the Customer approves an estimate: subject "Linda Brown approved estimate E-0001";
+  - the Customer rejects an estimate: subject "Linda Brown rejected estimate E-0001";
+  - the Customer rejects an invoice: subject "Linda Brown rejected invoice I-0001";
+  - the Customer pays an invoice through the link: subject "Linda Brown paid invoice I-0001".
+- Given the subject, then it uses the Customer's full name as saved in Customers and the document number.
+- Given the email, then it is sent from "HandyMate" to the Provider's account email.
+- Given the email body, then it has, top to bottom:
+  - "Hello,";
+  - one sentence on what happened, for example "Linda Brown approved estimate E-0001. The invoice is ready in the app." or "Linda Brown paid invoice I-0001. The job is now Completed.";
+  - a box with Job (the Job title), Customer, Total (with tax) and the date of the answer or payment ("Approved", "Rejected" or "Paid" with MM/DD/YYYY in the Provider's time zone), and for a rejection the Customer's comment;
+  - what to do next, for example "Revise the estimate in the job:", and under it the link **Open the job in HandyMate**;
+  - the sign-off "Thanks," and "The HandyMate team";
+  - a small line at the end: "You get this email because Frank's Heating & Air uses HandyMate.", with the business name from Company profile.
+- Given the link **Open the job in HandyMate**, when the Provider taps it, then the Job screen of that Job opens:
+  - if the Provider isn't signed in, the sign-in screen opens first, and after signing in the same Job opens, not Home;
+  - if the Job was deleted, the "Job not found" screen opens;
+  - the link holds only the address of the Job, never a sign-in token, so a forwarded email doesn't open the account.
+- Given the email, then the link is plain text, not a button, and it is the only link in the email.
+- Given the Provider's own actions, such as Paid in cash, Cancel job, Delete or Revise, then no email is sent.
+- Given any of these events, then the Customer gets no email: the Customer only ever gets links.
+- Given the email can't be sent, then the customer's action is still saved, and the in-app notification (Story 6.7) is still created.
+
+### Story 6.7: Notifications in the app
+
+As a Provider, I want to see in the app what my customers did, so that I don't miss an answer or a payment even if I don't check my email.
+
+**Acceptance Criteria:**
+
+- Given one of the four events in Story 6.6, then a notification is created for the Provider at the same moment as the email.
+- Given the bell in the header of a tab screen (Home, Jobs, Customers, More; Story 1.6), when there are unread notifications, then a red badge with their number shows on the bell, "9+" above 9; with none unread, there is no badge.
+- Given the bell, when the Provider taps it, then the "Notifications" screen opens with "‹ <previous screen>" on the left (it replaces today's "Coming soon" message).
+- Given the Notifications screen, then it lists every notification, newest first, each as a row with:
+  - one sentence, for example "Linda Brown approved estimate E-0001 · $187.43";
+  - the Job title under it;
+  - the time: "Today, 9:14 AM", "Yesterday, 6:40 PM", then "11/21/2026, 9:14 AM", in the Provider's time zone;
+  - for a rejection, the start of the Customer's comment on one line, cut with "…".
+- Given an unread notification, then its sentence is bold with a blue dot on the left; a read one is regular, with no dot.
+- Given a row, when the Provider taps it, then it becomes read, the badge goes down by one, and the estimate or invoice screen it is about opens with "‹ Notifications".
+- Given the estimate or invoice was deleted since, then a tap opens its Job instead; given the Job was deleted, then a tap opens the "Job not found" screen.
+- Given no notifications yet, then the screen shows "No notifications yet." and "We'll tell you when a customer replies or pays."
+- Given the list can't load, then it shows "Couldn't load.", "Check your signal and try again." and **Try again**.
+- Given the Provider's own actions, then no notification is created (as in Story 6.6).
+- Given another Provider's notifications, then they are never shown.
+
+### Story 6.8: Profit overview for this week and this month — Out of the MVP (MVP Scope v1.1)
 
 Out of the MVP: MVP Scope v1.1 has only Job profit ("Profit is calculated automatically in specific job") and no weekly or monthly overview. The pilot signal about opening the weekly and monthly Profit `[OPEN — OQ-46]`. The text is kept.
 
@@ -2589,7 +2649,7 @@ So that my records update without me doing anything.
 
 **Given** the Invoice is paid through the link
 **When** it is processed
-**Then** I get an email "Linda paid Invoice I-0001, $150.00." (FR56; MVP Scope v1.1 Email notifications, Customer pays the invoice; M20 13:37, 15:58); an in-app Notification is a Could `[OPEN — OQ-59]`
+**Then** I get an email "Linda Brown paid invoice I-0001" and an in-app notification, as in Stories 6.6 and 6.7 (FR56; MVP Scope v1.1 Email notifications, In-app notifications, Customer pays the invoice; M20 13:37, 15:58; BA decision, 11 Dec 2026)
 **And** the Job Profit includes the Invoice (FR58)
 
 **Given** a Paid Invoice on P-14
@@ -2704,7 +2764,7 @@ So that I can see who paid what and how.
 **When** I select the **Payments** tab
 **Then** every Payment and refund is listed newest first: line 1 Customer and Invoice number; line 2 date, method "Card" and the Payment fee; amount on the right; refunds as "−$45.00" in ink with "Refund", never red (FR55, T 1:38:39; UX-DR10)
 **And** with none: "No payments yet." (EXPERIENCE.md P-20 empty)
-**And** the **Payments** tab is added next to the Profit tab from Story 6.3 (UX-DR8)
+**And** the **Payments** tab is added next to the Profit tab from Story 6.8 (UX-DR8)
 
 **Given** the log
 **When** I look for an export

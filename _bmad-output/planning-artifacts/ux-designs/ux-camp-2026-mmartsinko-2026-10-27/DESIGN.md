@@ -3,9 +3,10 @@ name: HandyMate
 description: A sturdy, plain, high-contrast work tool for solo service providers, mostly used on a phone outdoors by people around 60. The Provider's own brand leads on everything a Customer sees.
 status: draft
 created: '2026-10-27'
-updated: '2026-12-07'
+updated: '2026-12-13'
 sources:
   - _bmad-output/planning-artifacts/stories/Epic4_Estimates_User_Stories_2026.11.30.md # Epic 4 user stories, approved 1 Dec 2026; cited as "E4S 4.n"
+  - _bmad-output/planning-artifacts/stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md # Epic 6 user stories, 11 Dec 2026 (Expenses, Job Profit, notifications); cited as "Epic 6 stories, 11 Dec 2026"; mockups in stories/Epic6_Mockups_2026.12.11/
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 9, FR-1..FR-68, NFR-1..NFR-26; the copy at docs/discovery/27-10-26/prd.md is version 3
   - _bmad-output/planning-artifacts/#4_Client Meeting Pres_2026.12.04.pdf # Invoices slides approved at the 4 Dec 2026 client meeting; cited as "client meeting #4, 4 Dec 2026"
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
@@ -246,8 +247,8 @@ components:
     itemActiveBackgroundColor: '{colors.primary-tint}'
     itemInactiveColor: '{colors.ink-secondary}'
     labelTypography: '{typography.meta}'
-  count-badge:
-    backgroundColor: '{colors.primary}'
+  count-badge: # the unread count on the notification bell (Epic 6 stories, 11 Dec 2026)
+    backgroundColor: '{colors.danger}'
     textColor: '{colors.ink-on-primary}'
     typography: '{typography.label}'
     minWidth: 24px
@@ -384,7 +385,7 @@ The palette has one action colour, four status colours and neutrals. Every text 
 
 **Rules:**
 - **Nothing below 16 px.**
-- Sentence case everywhere; no all caps. On the Provider's screens, only the first word of a UI text starts with a capital letter, for example "Add estimate", "No estimate yet.", "Cancel job", "Delete this job?", "Add an invoice to see the profit of this job." The navigation label is "Add job". Customer pages and emails keep sentence case too ("Frank's Heating & Air sent you an estimate") (BA decision, 24 Nov 2026).
+- Sentence case everywhere; no all caps. On the Provider's screens, only the first word of a UI text starts with a capital letter, for example "Add estimate", "No estimate yet.", "Cancel job", "Delete this job?", "The profit shows once this job has an invoice." The navigation label is "Add job". Customer pages and emails keep sentence case too ("Frank's Heating & Air sent you an estimate") (BA decision, 24 Nov 2026).
 - **Exception:** the tab and status names **Active**, **Completed** and **Canceled** always start with a capital letter, also inside a text, for example "Move to Active" (BA decision, 24 Nov 2026).
 - The earlier rule that "Job", "Estimate" and "Invoice" always start with a capital letter on the Provider's screens (BA decision, 6 Nov 2026) is revoked (BA decision, 24 Nov 2026). In these documents' own prose, the entity names (Job, Customer, Visit, Estimate, Invoice, Expense, Profit) keep their capital.
 - **Amounts** always use tabular numerals and the US format **$1,234.56** (NFR-6). A negative amount has a real minus sign: **−$45.00**.
@@ -446,7 +447,7 @@ Visual specs only. Behaviour, including where each component appears and when, i
 
 - **Tab bar** (phone and tablet): 64 px, white, top border. **Five items: Home, Jobs, Add job (in the middle), Customers, More** (MVP Scope v1.1 App navigation; M20 1:57). Each is a 24 px icon above a 16 px label. The active tab is blue, both icon and label; inactive tabs use ink-secondary. **Add job** is a blue pill button in the middle of the bar, labelled "Add job" (BA decision, 24 Nov 2026).
 - **Nav rail** (desktop): the same five items in a side bar, stacked in a 96 px left rail, icon above label. The active item is blue on a blue tint.
-- **Header:** the screen title on the left (`{typography.headline}` on Home, `{typography.title}` elsewhere); one level down "‹ <previous screen>" on the left. No notification bell, no hamburger menu and no side drawer (Story 1.6, 1 Dec 2026; was: a Notifications bell with a count badge, OQ-59).
+- **Header:** the screen title on the left (`{typography.headline}` on Home, `{typography.title}` elsewhere); one level down "‹ <previous screen>" on the left. On the tab screens (Home, Jobs, Customers, More) the notification bell sits on the right, a 24 px line icon in a 48 px tap area, with the `count-badge` on its top right: red, white bold digits, "9+" above 9, hidden with nothing unread (Epic 6 stories, 11 Dec 2026). No hamburger menu and no side drawer (Story 1.6, 1 Dec 2026; was: no notification bell, Story 1.6).
 - **More menu:** two groups of `list-row`s, **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & time zone, Account); each row a blue line icon, its name and a chevron, with no hint under the name (Story 1.6). Get paid by card and Subscription are Release 2. The **Lists** group is gone; Estimates & Invoices is one screen with two tabs (Story 4.13). Profit & payments is out of the MVP.
 - **Jobs tabs:** Active / Completed / Canceled (M20 5:24–5:40), with an underline under the selected tab (BA decision, 24 Nov 2026).
 - **Segmented control:** a sunken track with a white selected segment, 48 px tall. No MVP use now that the Jobs tabs are underlined (This week / This month and Profit / Payments on Profit & payments are out of the MVP).
@@ -559,14 +560,18 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 - **Message-only Customer page** (C-04): the Document header with business details only (no prices), then one sentence in `{typography.title}` and one in body. No buttons except a tappable phone number. The support footer still shows.
 - **Support footer** (every Customer page, FR-65; there are no Customer emails in the MVP) `[OPEN — OQ-54]`: one line in `{typography.meta}`, ink-secondary, above a top border: "Problem with this document? Contact support@{product domain}." It is the only place the product appears `[ASSUMPTION — UX-2]`.
 - **Quoted comment** (the Customer's rejection comment, pinned in the Estimate editor and Document view): an amber-tinted block with a 4 px amber left edge. "Linda asked:" in `{typography.label}`, then her words in body, shown as plain text.
-- **Profit figure:** rows in `{typography.amount}`, then the result in `{typography.amount-large}`. The rows are "Invoiced (before tax)" with the Invoice total before tax, and "Expenses" with the Total of Expenses (MVP Scope v1.1 Job profit; BA decision, 24 Nov 2026). Under the result, a lock icon and "Only you see the profit." in `{typography.meta}`, the same lock pattern as "Notes · only you see these" on the Customer card (BA decision, 25 Nov 2026). ("Invoiced, after refunds" and "Payment fees" are Release 2.) The Profit is shown only after an Invoice is added, also on a Canceled Job (BA decision, 24 Nov 2026), where it's calculated as usual from the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (BA decision, 25 Nov 2026).
+- **Profit figure:** rows in `{typography.amount}`, then the result in `{typography.amount-large}`. The rows are "Invoice (before tax)" with the Invoice total without the sales tax, and "Expenses" with the Total of Expenses (MVP Scope v1.1 Job profit; Epic 6 stories, 11 Dec 2026). Under the result, a lock icon and "Only you see the profit." in `{typography.meta}`, the same lock pattern as "Notes · only you see these" on the Customer card (BA decision, 25 Nov 2026). ("Invoiced, after refunds" and "Payment fees" are Release 2.) The Profit comes from the Invoice only, in any Invoice status; an Estimate is never used (client remark, 10 Dec 2026).
 
   | Case | What the Profit part shows |
   |---|---|
-  | Invoice (paid or not), positive | "Profit $100.00", large, in green; no `Expected` label or chip: there's no profit forecast (MVP Scope v1.1 Job profit) |
+  | Invoice (Pending, Rejected or Paid), positive | "Profit $100.00", large, in green; no `Expected` label or chip: there's no profit forecast (MVP Scope v1.1 Job profit) |
   | Expenses larger than the Invoice total before tax | "Loss −$20.00", in red, with the minus sign and the word |
-  | No Invoice and no Expenses | The hint "Add an invoice and your expenses to see the profit of this job." No rows and no result line (BA decision, 24 Nov 2026) |
-  | Expenses but no Invoice | The hint "Add an invoice to see the profit of this job." No result line (BA decision, 24 Nov 2026) |
+  | Invoice, no Expenses | Expenses $0.00; the Profit is the whole Invoice before tax |
+  | No Invoice (nothing yet, only an Estimate or only Expenses) | Only the line "The profit shows once this job has an invoice." in `{typography.meta}`; no rows and no result line (Epic 6 stories, 11 Dec 2026) |
+  | Canceled Job | Only the line "Profit isn't counted for a canceled job."; no rows, no Profit and no Loss (Epic 6 stories, 11 Dec 2026) |
+
+- **Expenses part** (Job screen, after the Invoice): a card with one `list-row` per Expense, the name on the left and the amount with › on the right, the newest at the bottom, then a **Total** row in bold. With more than 3 Expenses only the 3 newest show, with the text button "Show all N expenses ⌄" ("Show fewer ⌃" when open). **Add expense** is a text button under the card, left-aligned, as **Add visit**; with no Expenses the card reads "No expenses yet." (Epic 6 stories, 11 Dec 2026).
+- **Notification row** (Notifications screen): one sentence in `{typography.body}`, for example "Linda Brown approved estimate E-0001 · $187.43", the Job title and the time ("Today, 9:14 AM") in `{typography.meta}`, and for a rejection the start of the comment on one line. Unread: bold with an 8 px `{colors.primary}` dot on the left; read: regular, no dot (Epic 6 stories, 11 Dec 2026).
 
 - **Version view banner:** `banner-neutral` on top of an older Version: "Version 1 · sent 10/27/2026, 4:12 PM · read only". There's no sticky action bar on this view. `[OPEN — OQ-48]`
 - **Photos:** **out of the MVP** (MVP Scope v1.1 Invoice card: "Add photos – Out of scope").
