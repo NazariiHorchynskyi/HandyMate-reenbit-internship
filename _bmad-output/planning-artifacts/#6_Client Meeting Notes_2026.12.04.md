@@ -2,7 +2,7 @@
 
 **Speakers:** Tetiana Novik, Alevtyna Korolova, Nazarii Horchynskyi, Diana Lukashchuk, Andriy Sova, Andriy Kravchenko, Roman Melnychuk
 
-**Presentation:** `#4_Client Meeting Pres_2026.12.04.pdf`
+**Presentation:** `#6_Client Meeting Pres_2026.12.04.pdf`
 
 *Short overlapping interjections ("Mhm.", "Yeah.") said during another speaker's turn are omitted.*
 

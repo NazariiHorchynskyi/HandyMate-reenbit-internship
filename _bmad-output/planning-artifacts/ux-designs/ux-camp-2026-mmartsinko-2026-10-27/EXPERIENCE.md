@@ -20,8 +20,8 @@ sources:
   - _bmad-output/planning-artifacts/stories/My Items_Stories_2026.11.19.md # Stories 2.4–2.5 approved by the client 2026-11-19; cited as "MI19 2.x §n"; its "Note for Estimates and Invoices" is cited as "MI19 Note"
   - _bmad-output/planning-artifacts/MVP Scope_2026.11.20.md # MVP Scope v1.1, agreed with the client on 20 Nov 2026; cited as "MVP Scope v1.1 <row or section>"
   - _bmad-output/planning-artifacts/Meeting with client_MVP_2026.11.21.md # 20 Nov 2026 client meeting transcript; cited as "M20 mm:ss"
-  - _bmad-output/planning-artifacts/#4_Client Meeting Pres_2026.12.04.pdf # Invoices slides approved at the 4 Dec 2026 client meeting; cited as "client meeting #4, 4 Dec 2026"
-  - _bmad-output/planning-artifacts/#4_Client Meeting Notes_2026.12.04.md # 4 Dec 2026 transcript
+  - _bmad-output/planning-artifacts/#6_Client Meeting Pres_2026.12.04.pdf # Invoices slides approved at the 4 Dec 2026 client meeting; cited as "client meeting #4, 4 Dec 2026"
+  - _bmad-output/planning-artifacts/#6_Client Meeting Notes_2026.12.04.md # 4 Dec 2026 transcript
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/EXPERIENCE.md # module-4 team spec; screens and flows kept are listed under Foundation
