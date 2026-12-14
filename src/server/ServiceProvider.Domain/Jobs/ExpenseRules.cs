@@ -23,5 +23,6 @@ public static class ExpenseRules
     /// Whether an amount is more than 0 and up to <see cref="AmountMax"/>, with at most <see cref="AmountDecimals"/>
     /// decimal places by value (<c>80.250</c> is fine, <c>80.255</c> is not).
     /// </summary>
-    public static bool IsValidAmount(decimal amount) => throw new NotImplementedException();
+    public static bool IsValidAmount(decimal amount) =>
+        amount is > 0m and <= AmountMax && decimal.Round(amount, AmountDecimals) == amount;
 }

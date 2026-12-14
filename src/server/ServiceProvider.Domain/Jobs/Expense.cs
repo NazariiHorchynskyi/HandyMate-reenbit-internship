@@ -26,4 +26,18 @@ public sealed class Expense
 
     /// <summary>The order the Expense was added in, 0 for the first; the Job read lists the Expenses in this order.</summary>
     public int Position { get; private set; }
+
+    /// <summary>
+    /// Makes an Expense of <paramref name="jobId"/> from values <see cref="Job.AddExpense"/> has already checked.
+    /// <paramref name="id"/> is a new version 7 GUID.
+    /// </summary>
+    internal static Expense Create(Guid id, Guid jobId, int position, string name, decimal amount) =>
+        new()
+        {
+            Id = id,
+            JobId = jobId,
+            Position = position,
+            Name = name,
+            Amount = amount,
+        };
 }
