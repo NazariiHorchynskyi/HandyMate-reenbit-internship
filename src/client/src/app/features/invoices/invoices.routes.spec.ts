@@ -1,6 +1,5 @@
 import { DocumentFormPage } from '../../shared/documents/document-form-page/document-form-page';
 import { KIND_DATA_KEY } from '../../shared/documents/document-views';
-import { InvoiceEditPage } from './invoice-edit-page/invoice-edit-page';
 import { InvoicePage } from './invoice-page/invoice-page';
 import { INVOICES_ROUTES } from './invoices.routes';
 
@@ -26,12 +25,19 @@ describe('INVOICES_ROUTES', () => {
     expect(await invoice!.loadComponent!()).toBe(InvoicePage);
   });
 
-  it('\':id/edit\' is the Edit invoice stub (5.3-T2, decision 5), titled "Edit invoice", with the tab bar', async () => {
+  // Design Note 5.7/5.8-T2: the stub of 5.3-T2 is replaced by the shared document form in its Edit invoice mode.
+  it("':id/edit' is the full-screen Edit invoice form: the title \"Edit invoice\" and the kind 'invoice'", async () => {
     const route = INVOICES_ROUTES.find((candidate) => candidate.path === ':id/edit');
 
     expect(route).toBeDefined();
     expect(route!.title).toBe('Edit invoice');
-    expect(route!.data?.['fullScreen']).toBeFalsy();
-    expect(await route!.loadComponent!()).toBe(InvoiceEditPage);
+    expect(route!.data).toEqual({ fullScreen: true, [KIND_DATA_KEY]: 'invoice' });
+    expect(await route!.loadComponent!()).toBe(DocumentFormPage);
+  });
+
+  it("':id/edit' comes before ':id'", () => {
+    const paths = INVOICES_ROUTES.map((route) => route.path);
+
+    expect(paths.indexOf(':id/edit')).toBeLessThan(paths.indexOf(':id'));
   });
 });

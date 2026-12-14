@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Estimates;
-using ServiceProvider.Application.Jobs;
 using ServiceProvider.Infrastructure.Persistence;
 
 namespace ServiceProvider.Api.Tests.Controllers;

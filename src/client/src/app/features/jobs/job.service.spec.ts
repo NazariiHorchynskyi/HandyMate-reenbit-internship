@@ -429,4 +429,33 @@ describe('JobService', () => {
       await expect(offline, call.name).rejects.not.toHaveProperty('code');
     }
   });
+
+  // Design Note 5.7/5.8-T2: Add invoice on a Job whose Estimate is Approved and whose Invoice was deleted.
+  it('addInvoiceFromEstimate sends POST /api/jobs/{id}/invoices/from-estimate with no body and answers with the Invoice', async () => {
+    const invoice = { id: 'i-2', jobId: 'job-1', number: 'I-0002', status: 'Pending' };
+    const answer = firstValueFrom(service.addInvoiceFromEstimate('job-1'));
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1/invoices/from-estimate`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body ?? null).toBeNull();
+    request.flush(new Blob([JSON.stringify(invoice)]), { status: 201, statusText: 'Created' });
+
+    expect(await answer).toMatchObject(invoice);
+  });
+
+  it('addInvoiceFromEstimate fails with the problem body of a 409 invoice.already_exists as it is', async () => {
+    const exists = {
+      type: 'about:blank',
+      title: 'x',
+      status: 409,
+      code: ApiProblemDetailsCode.Invoice_already_exists,
+    };
+    const answer = firstValueFrom(service.addInvoiceFromEstimate('job-1'));
+
+    backend
+      .expectOne(`${API}/api/jobs/job-1/invoices/from-estimate`)
+      .flush(new Blob([JSON.stringify(exists)]), { status: 409, statusText: 'Conflict' });
+
+    await expect(answer).rejects.toMatchObject(exists);
+  });
 });

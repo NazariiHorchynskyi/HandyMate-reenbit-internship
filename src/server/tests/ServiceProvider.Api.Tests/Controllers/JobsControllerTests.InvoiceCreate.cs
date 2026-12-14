@@ -8,7 +8,6 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
-using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence;

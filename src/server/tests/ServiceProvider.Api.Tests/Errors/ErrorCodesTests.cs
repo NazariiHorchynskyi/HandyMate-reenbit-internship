@@ -137,10 +137,10 @@ public sealed partial class ErrorCodesTests
         Assert.Equal(InvoiceErrorCodes.EstimateExists, ErrorCodes.InvoiceEstimateExists);
         Assert.Equal(InvoiceErrorCodes.AlreadyExists, ErrorCodes.InvoiceAlreadyExists);
         Assert.Equal(InvoiceErrorCodes.NotPending, ErrorCodes.InvoiceNotPending);
+        Assert.Equal(InvoiceErrorCodes.EstimateNotApproved, ErrorCodes.InvoiceEstimateNotApproved);
         Assert.Equal(InvoiceErrorCodes.LinkExpired, ErrorCodes.InvoiceLinkExpired);
         Assert.Equal(InvoiceErrorCodes.Canceled, ErrorCodes.InvoiceCanceled);
         Assert.Equal(InvoiceErrorCodes.AlreadyAnswered, ErrorCodes.InvoiceAlreadyAnswered);
-        Assert.Equal(InvoiceErrorCodes.EstimateNotApproved, ErrorCodes.InvoiceEstimateNotApproved);
         Assert.Equal(InvoiceErrorCodes.CommentRequired, ErrorCodes.InvoiceCommentRequired);
         Assert.Equal(InvoiceErrorCodes.CommentTooLong, ErrorCodes.InvoiceCommentTooLong);
         Assert.Equal(InvoiceErrorCodes.NotRevisable, ErrorCodes.InvoiceNotRevisable);

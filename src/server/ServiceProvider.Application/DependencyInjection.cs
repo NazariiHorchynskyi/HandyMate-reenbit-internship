@@ -132,11 +132,11 @@ public static class DependencyInjection
         services.AddScoped<ListInvoicesQueryHandler>();
         services.AddScoped<CreateInvoiceCommandHandler>();
         services.AddScoped<GenerateInvoiceLinkCommandHandler>();
-        services.AddScoped<PayInvoiceInCashCommandHandler>();
         services.AddScoped<UpdateInvoiceCommandHandler>();
         services.AddScoped<ReviseInvoiceCommandHandler>();
         services.AddScoped<DeleteInvoiceCommandHandler>();
         services.AddScoped<CreateInvoiceFromEstimateCommandHandler>();
+        services.AddScoped<PayInvoiceInCashCommandHandler>();
         services.AddScoped<UpdateJobCommandHandler>();
         services.AddScoped<DeleteJobCommandHandler>();
         services.AddScoped<ListVisitsOnDateQueryHandler>();

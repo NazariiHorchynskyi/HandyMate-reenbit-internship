@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Domain.Invoices;
-using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;

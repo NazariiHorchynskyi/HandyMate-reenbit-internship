@@ -5947,10 +5947,10 @@
               "estimate.item_quantity_out_of_range",
               "invoice.estimate_exists",
               "invoice.already_exists",
+              "invoice.estimate_not_approved",
               "invoice.link_expired",
               "invoice.canceled",
               "invoice.already_answered",
-              "invoice.estimate_not_approved",
               "invoice.comment_required",
               "invoice.comment_too_long",
               "invoice.not_revisable"
@@ -6113,10 +6113,10 @@
               "estimate.item_quantity_out_of_range",
               "invoice.estimate_exists",
               "invoice.already_exists",
+              "invoice.estimate_not_approved",
               "invoice.link_expired",
               "invoice.canceled",
               "invoice.already_answered",
-              "invoice.estimate_not_approved",
               "invoice.comment_required",
               "invoice.comment_too_long",
               "invoice.not_revisable"

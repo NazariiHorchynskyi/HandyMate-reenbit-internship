@@ -337,6 +337,9 @@ internal static class ErrorCodes
     /// <summary>A new Invoice, or Add again, on a Job that already has an Invoice, or a second tap on the same Job (409, Stories 5.2 and 5.8).</summary>
     public const string InvoiceAlreadyExists = InvoiceErrorCodes.AlreadyExists;
 
+    /// <summary>Add again of a Job's Invoice when the Job has no Estimate or its Estimate is not Approved (field error on <c>jobId</c>, Story 5.8).</summary>
+    public const string InvoiceEstimateNotApproved = InvoiceErrorCodes.EstimateNotApproved;
+
     /// <summary>The Customer's link does not work: unknown token, deleted Invoice or an expired or missing link time on a Pending one (404, Story 5.9).</summary>
     public const string InvoiceLinkExpired = InvoiceErrorCodes.LinkExpired;
 
@@ -345,9 +348,6 @@ internal static class ErrorCodes
 
     /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (409, Story 5.9); <c>answer</c> holds the saved answer.</summary>
     public const string InvoiceAlreadyAnswered = InvoiceErrorCodes.AlreadyAnswered;
-
-    /// <summary>Add again of a Job's Invoice when the Job has no Estimate or its Estimate is not Approved (field error on <c>jobId</c>, Story 5.8).</summary>
-    public const string InvoiceEstimateNotApproved = InvoiceErrorCodes.EstimateNotApproved;
 
     /// <summary>The comment of the Customer's rejection of an Invoice is missing or blank (field error on <c>comment</c>, Story 5.10).</summary>
     public const string InvoiceCommentRequired = InvoiceErrorCodes.CommentRequired;
