@@ -285,18 +285,17 @@ describe('Sheet', () => {
       return el('[role="dialog"]').style.transform;
     }
 
-    it('has the handle, a centred title and the content height only when asked for', async () => {
+    it('has a centred title and the content height only when asked for, and no grab handle', async () => {
       await openCompact();
       expect(el('app-sheet').classList.contains('compact')).toBe(true);
-      expect(el('.handle')).not.toBeNull();
-      expect(el('.top .handle')).not.toBeNull();
+      expect(el('.handle')).toBeNull();
       expect(el('.top .header h2')?.textContent?.trim()).toBe('New thing');
+      expect(el('.top').firstElementChild).toBe(el('.header'));
     });
 
-    it('is unchanged by default: no handle and no gesture', async () => {
+    it('is unchanged by default: no gesture', async () => {
       await openCompact(false);
       expect(el('app-sheet').classList.contains('compact')).toBe(false);
-      expect(el('.handle')).toBeNull();
 
       pointer(el('h2'), 'pointerdown', 100);
       pointer(document, 'pointermove', 250);
@@ -305,10 +304,10 @@ describe('Sheet', () => {
       expect(fixture.componentInstance.requests).toBe(0);
     });
 
-    it('follows the finger down from the handle and closes past a third of its height', async () => {
+    it('follows the finger down from the title bar and closes past a third of its height', async () => {
       await openCompact();
 
-      pointer(el('.handle'), 'pointerdown', 100);
+      pointer(el('h2'), 'pointerdown', 100);
       await settle();
       expect(el('[role="dialog"]').classList.contains('dragging')).toBe(true);
       pointer(document, 'pointermove', 160);
@@ -323,18 +322,10 @@ describe('Sheet', () => {
       expect(el('[role="dialog"]').classList.contains('dragging')).toBe(false);
     });
 
-    it('starts from the title bar too', async () => {
-      await openCompact();
-
-      swipe(el('h2'), 200, 2000);
-
-      expect(fixture.componentInstance.requests).toBe(1);
-    });
-
     it('slides back after a short, slow swipe and emits nothing', async () => {
       await openCompact();
 
-      pointer(el('.handle'), 'pointerdown', 100);
+      pointer(el('h2'), 'pointerdown', 100);
       vi.advanceTimersByTime(2000);
       pointer(document, 'pointermove', 150);
       await settle();
@@ -349,7 +340,7 @@ describe('Sheet', () => {
     it('closes on a fast flick even when it is short', async () => {
       await openCompact();
 
-      swipe(el('.handle'), 40, 50);
+      swipe(el('h2'), 40, 50);
 
       expect(fixture.componentInstance.requests).toBe(1);
     });
@@ -357,7 +348,7 @@ describe('Sheet', () => {
     it('does not count a few pixels of finger jitter as a flick', async () => {
       await openCompact();
 
-      swipe(el('.handle'), 5, 1);
+      swipe(el('h2'), 5, 1);
 
       expect(fixture.componentInstance.requests).toBe(0);
     });
@@ -366,7 +357,7 @@ describe('Sheet', () => {
       await openCompact();
 
       const remove = vi.spyOn(document, 'removeEventListener');
-      pointer(el('.handle'), 'pointerdown', 100);
+      pointer(el('h2'), 'pointerdown', 100);
       fixture.componentInstance.open.set(false);
       await settle();
 
@@ -390,8 +381,8 @@ describe('Sheet', () => {
         );
 
       // The first finger goes down and its end is lost; a second one swipes.
-      touch(el('.handle'), 'pointerdown', 7, 100);
-      touch(el('.handle'), 'pointerdown', 8, 100);
+      touch(el('h2'), 'pointerdown', 7, 100);
+      touch(el('h2'), 'pointerdown', 8, 100);
       vi.advanceTimersByTime(2000);
       touch(document, 'pointermove', 8, 100 + DIALOG_HEIGHT);
       touch(document, 'pointerup', 8, 100 + DIALOG_HEIGHT);
@@ -404,17 +395,17 @@ describe('Sheet', () => {
     it('slides back after a close swipe when the parent keeps the sheet open', async () => {
       await openCompact();
 
-      swipe(el('.handle'), 200, 2000);
+      swipe(el('h2'), 200, 2000);
       await settle();
 
       expect(fixture.componentInstance.requests).toBe(1);
       expect(offset()).toBe('');
     });
 
-    it('does not close on a tap on the handle', async () => {
+    it('does not close on a tap on the title bar', async () => {
       await openCompact();
 
-      pointer(el('.handle'), 'pointerdown', 100);
+      pointer(el('h2'), 'pointerdown', 100);
       pointer(document, 'pointerup', 100);
 
       expect(fixture.componentInstance.requests).toBe(0);
@@ -423,7 +414,7 @@ describe('Sheet', () => {
     it('stays put on a swipe up', async () => {
       await openCompact();
 
-      pointer(el('.handle'), 'pointerdown', 100);
+      pointer(el('h2'), 'pointerdown', 100);
       pointer(document, 'pointermove', 20);
       await settle();
       expect(offset()).toBe('');
@@ -436,7 +427,7 @@ describe('Sheet', () => {
     it('ignores a mouse', async () => {
       await openCompact();
 
-      swipe(el('.handle'), 250, 2000, 'mouse');
+      swipe(el('h2'), 250, 2000, 'mouse');
       await settle();
 
       expect(offset()).toBe('');
@@ -457,7 +448,7 @@ describe('Sheet', () => {
     it('stops when the browser cancels the touch', async () => {
       await openCompact();
 
-      pointer(el('.handle'), 'pointerdown', 100);
+      pointer(el('h2'), 'pointerdown', 100);
       pointer(document, 'pointermove', 180);
       pointer(document, 'pointercancel', 180);
       await settle();
@@ -475,7 +466,7 @@ describe('Sheet', () => {
       });
       await openCompact();
 
-      swipe(el('.handle'), 250, 2000);
+      swipe(el('h2'), 250, 2000);
       await settle();
 
       expect(offset()).toBe('');

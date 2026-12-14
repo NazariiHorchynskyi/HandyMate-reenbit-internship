@@ -215,34 +215,18 @@ h3 {
   list-style: none;
 }
 
-// Two placeholder rows stand for no Line items, drawn like a grey Line item (layouts/invoice-form/invoice_new_empty_360,
-// estimate-form/estimate_new_empty_360): an empty circle where the badge is, "Item" over "$0.00 × 0", "$0.00" right.
+// Two grey rows stand for no Line items, as on a blank printed form (layouts/invoice-form/invoice_new_empty_360,
+// estimate-form/estimate_new_empty_360): "Item" over "$0.00 × 0", nothing else (BUG-016).
 .empty-row {
   box-sizing: border-box;
   display: flex;
-  gap: var(--spacing-3);
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   min-height: rem(72px);
   padding: var(--spacing-3) var(--spacing-4);
   border-radius: var(--rounded-lg);
   color: var(--color-ink-disabled);
   background-color: var(--color-surface-sunken);
-}
-
-.empty-circle {
-  flex: none;
-  box-sizing: border-box;
-  width: rem(34px);
-  height: rem(34px);
-  border: rem(2px) solid var(--color-ink-disabled);
-  border-radius: var(--rounded-full);
-}
-
-.empty-main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
 }
 
 .empty-name {
@@ -251,12 +235,6 @@ h3 {
 
 .empty-price {
   @include typography('meta');
-}
-
-.empty-amount {
-  @include typography('body');
-
-  align-self: flex-start;
 }
 
 // Choose items: the primary button; inactive at 20 rows (the look of the inactive Save).

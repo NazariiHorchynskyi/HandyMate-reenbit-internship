@@ -1,9 +1,10 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
+@use 'functions' as *;
 @use 'tab-page' as *;
 
-// A white bar with a bottom border on every screen (account_360, state_*_360): Back (below a tab), the title, then
-// the Notifications bell at the right end (or the screen's own action, see `ScreenHeaderService`).
+// A white bar with a bottom border on every screen (account_360, state_*_360): the worded back (below a tab), the
+// title, then the Notifications bell at the right end (or the screen's own action, see `ScreenHeaderService`).
 :host {
   display: block;
 }
@@ -14,11 +15,15 @@
 }
 
 // Lined up with the page column of the screen below.
+// `--bar-column-gap` is the one-row gap in both states: `ScreenHeader` measures with it, and the two-row bar sets only
+// its own `gap` to 0.
 .bar {
   @include page-column;
 
+  --bar-column-gap: var(--spacing-2);
+
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--bar-column-gap);
   align-items: center;
   min-height: var(--spacing-row-min-height);
 
@@ -27,8 +32,8 @@
   }
 }
 
-// A 24 px icon in a 48 × 48 px target, pulled 8 px into the page margin so the icon sits close to the page column.
-// The 8 px of margin left over still hold the two-tone focus ring (5 px), so the screen edge never cuts it.
+// A 24 px icon (the bell, …) in a 48 × 48 px target, pulled 8 px into the page margin so the icon sits close to the
+// page column. The 8 px of margin left over still hold the two-tone focus ring (5 px), so the screen edge never cuts it.
 .icon-button {
   box-sizing: border-box;
   display: grid;
@@ -48,10 +53,6 @@
   &:active {
     background-color: var(--color-surface-sunken);
   }
-}
-
-.back {
-  margin-inline-start: calc(var(--spacing-2) * -1);
 }
 
 .bell,
@@ -83,7 +84,8 @@
   max-width: 100%;
 }
 
-// A worded back ("‹ Home", "‹ Jobs"): a blue chevron and word in a 48 px target, pulled into the page margin like ←.
+// The worded back ("‹ More", "‹ Home", "‹ Jobs"), the only back in the header: a blue chevron and word in a 48 px
+// target, pulled 8 px into the page margin.
 .worded-back {
   @include text-action;
 
@@ -96,7 +98,8 @@
   padding-inline: 0 var(--spacing-1);
   white-space: nowrap;
 
-  // At large text on a narrow screen the word gives way ("Ho…") before the title does.
+  // Beside the title the word is whole: when it no longer fits there the title moves to the next row (`wrapped`). Only
+  // on a row of its own narrower than the word (very large text) does it give way ("Ho…").
   span {
     min-width: 0;
     overflow: hidden;
@@ -106,7 +109,7 @@
 
 // With a worded back the title sits in the middle of the bar (the BA's Job screen mockup of 30 Nov): three columns,
 // the two sides as wide as each other, so the title stays centred whatever is at the right. The sides can shrink, so
-// at large text on a narrow screen nothing overflows.
+// nothing overflows; when the whole back no longer fits its side, the bar is `wrapped` (below).
 .centred {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -124,18 +127,22 @@
   }
 }
 
-.header {
-  container-type: inline-size;
-}
-
-// The worded back on a row of its own, the title under it on the left: at large text on a phone (the bar narrower
-// than 20rem, so it moves with the text size), when the worded back and the title no longer fit on one row
-// (layouts/estimate-form/estimate_large_text_360, Design Note 4.1-T2 build), and at any width for a `stacked` back
-// (layouts/estimate-tax/tax_settings_from_estimate_360, Design Note 4.3-T2 build). The word is shown whole.
-@mixin stacked-bar {
+// The worded back on a row of its own, the title centred under it (BUG-018): when the whole back no longer fits beside
+// the centred title (`wrapped`, measured by `ScreenHeader` at any width and text size), and at any width for a
+// `stacked` back (the Estimate screen opened from the list, Tax & Time zone opened from the form). The space above the
+// word, between the word and the title and under the title looks the same, about 16 px each at 360 px (measured on
+// the text): no gap between the rows, the title pulled 8 px up into the back's 48 px target (the back stays on top,
+// so all of its target still takes the tap), and 10 px under the title.
+// No column gap: with no right side (bell off) the empty column takes no width, so the back's row is the whole bar; a
+// right side keeps its 8 px from the back through its own margin.
+@mixin two-row-bar {
   grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  padding-block: 0 rem(10px);
 
   .worded-back {
+    position: relative;
+    z-index: 1;
     grid-row: 1;
     grid-column: 1;
   }
@@ -143,7 +150,8 @@
   .title {
     grid-row: 2;
     grid-column: 1 / -1;
-    text-align: start;
+    margin-block-start: calc(var(--spacing-2) * -1);
+    text-align: center;
   }
 
   .bell,
@@ -151,15 +159,11 @@
   .action {
     grid-row: 1;
     grid-column: 2;
+    margin-inline-start: var(--spacing-2);
   }
 }
 
-.centred.stacked {
-  @include stacked-bar;
-}
-
-@container (width < 20rem) {
-  .centred {
-    @include stacked-bar;
-  }
+.centred.stacked,
+.centred.wrapped {
+  @include two-row-bar;
 }

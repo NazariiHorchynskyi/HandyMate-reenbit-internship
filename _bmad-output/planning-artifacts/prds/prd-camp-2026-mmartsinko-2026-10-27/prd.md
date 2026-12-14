@@ -2,8 +2,8 @@
 title: 'PRD: HandyMate'
 status: draft
 created: '2026-10-27'
-updated: '2026-12-07'
-version: 12
+updated: '2026-12-13'
+version: 13
 inputDocuments:
   - 'docs/tnovik-module-4/PRD.md' # module-4 team PRD from the same 26 Oct 2026 workshop; cited as "TN Q-n"
   - '_bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md'
@@ -26,8 +26,9 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/stories/My Items_Stories_2026.11.19.md' # Stories 2.4–2.5 approved by the client 2026-11-19 (PDF My Items_2026.11.19.pdf); cited as "MI19 2.x §n"; its "Note for Estimates and Invoices" is cited as "MI19 Note"
   - '_bmad-output/planning-artifacts/MVP Scope_2026.11.20.md' # MVP Scope v1.1, agreed with the client on 20 Nov 2026; cited as "MVP Scope v1.1 <feature or section>"
   - '_bmad-output/planning-artifacts/Meeting with client_MVP_2026.11.21.md' # 20 Nov 2026 client meeting transcript; cited as "M20 mm:ss"
-  - '_bmad-output/planning-artifacts/#4_Client Meeting Pres_2026.12.04.pdf' # Invoices slides approved on 4 Dec 2026; cited as "client meeting #4, 4 Dec 2026, slide n"
-  - '_bmad-output/planning-artifacts/#4_Client Meeting Notes_2026.12.04.md' # 4 Dec 2026 client meeting transcript
+  - '_bmad-output/planning-artifacts/#6_Client Meeting Pres_2026.12.04.pdf' # Invoices slides approved on 4 Dec 2026; cited as "client meeting #4, 4 Dec 2026, slide n"
+  - '_bmad-output/planning-artifacts/#6_Client Meeting Notes_2026.12.04.md' # 4 Dec 2026 client meeting transcript
+  - '_bmad-output/planning-artifacts/stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md' # Epic 6 user stories, 11 Dec 2026, from the plan reviewed with the client on 10 Dec 2026; cited as "Epic 6 stories, 11 Dec 2026"
 ---
 
 # PRD: HandyMate
@@ -54,7 +55,8 @@ This PRD is the main input for the UX specification, the architecture and the ba
 - **"M12 D4"**, **"M12 slide 6"** and **"M12 00:15:44"** come from the 12 Nov 2026 client meeting: a decision in `#3_Decisions_meeting_2026.11.12.md`, a slide in `#3_Client Meeting Pres_2026.11.12.pdf` (the client accepted the Customer slides 5–7, M12 D7), or a transcript timestamp in `#3_Client Meeting Notes_2026.11.12.md`. **"EM13 §1"** is a section of `Updated error messages_2026.11.13.md`. Version 7 added these.
 - **"M20 7:13"** is a timestamp in the 20 Nov 2026 client meeting transcript (`Meeting with client_MVP_2026.11.21.md`). **"MVP Scope v1.1 Job card"** is a feature row or section of MVP Scope v1.1 (`MVP Scope_2026.11.20.md`), agreed with the client on 20 Nov 2026. **"MI19 Note"** is the "Note for Estimates and Invoices" in `My Items_Stories_2026.11.19.md`. Version 9 added these.
 - **"(client decision, 24 Nov 2026)"** is a decision the client made on 24 Nov 2026: the Customer's phone isn't required, a Job has up to 5 Visits, and the Estimates and Invoices button is removed from the Jobs screen. **"(BA decision, 24 Nov 2026)"** is a rule from the Jobs stories agreed on 24 Nov 2026 (Epic 3), including sentence case for UI texts on the Provider's screens. Version 10 added these.
-- **"(client meeting #4, 4 Dec 2026, slide 6)"** is a slide of the Invoices presentation the client approved on 4 Dec 2026 (`#4_Client Meeting Pres_2026.12.04.pdf`). **"(BA decision, 7 Dec 2026)"** is a detail of the Invoice and Estimate rules agreed on 7 Dec 2026 after that meeting. Version 12 added these.
+- **"(client meeting #4, 4 Dec 2026, slide 6)"** is a slide of the Invoices presentation the client approved on 4 Dec 2026 (`#6_Client Meeting Pres_2026.12.04.pdf`). **"(BA decision, 7 Dec 2026)"** is a detail of the Invoice and Estimate rules agreed on 7 Dec 2026 after that meeting. Version 12 added these.
+- **"(Epic 6 stories, 11 Dec 2026)"** is a rule of the Epic 6 user stories (Expenses, Job Profit and notifications), written from the plan reviewed with the client on 10 Dec 2026 and the BA decisions of 9–11 Dec 2026 (`stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md`). **"(client remark, 10 Dec 2026)"** is the client's comment on that plan: the Profit comes from the Invoice only. Version 13 added these.
 - **Release 2** marks a feature that MVP Scope v1.1 postpones; **Out of the MVP** marks a feature that MVP Scope v1.1 leaves out. Both keep their FR IDs. **`[OPEN — OQ-n]`** marks a point where MVP Scope v1.1 changed the requirement but the details are still open in §11.
 - **`[ASSUMPTION]`** marks a default written by the AI agent while drafting the documents; the client did **not** state it. Design can proceed on it, but the client or the named owner must confirm it. Every tag is indexed in §12.
 - **`[OQ-n]`** links to an open question in §11. "List #n" is its number in the team's [open-questions.md](open-questions.md).
@@ -173,12 +175,12 @@ Many providers are older and not comfortable with technology, so the design targ
 - **Persona and context:** Frank, on the sofa on Friday, phone in hand (T 36:35).
 - **Entry state:** signed in.
 - **Path:**
-  1. During the week he logged Expenses on Linda's Job, each a title and an amount: the part ($38) and fuel ($12) (FR-57; MVP Scope v1.1 Expenses on job).
-  2. He opens Linda's Job: Invoiced $150.00, Expenses $50.00, **Profit $100.00**. Profit is the Invoice total before tax minus Expenses, with no Payment fee and no "Expected" label (FR-58; MVP Scope v1.1 Job profit; M20 11:33).
+  1. During the week he logged Expenses on Linda's Job, each an Expense name and an amount: the part ($38) and fuel ($12) (FR-57; MVP Scope v1.1 Expenses on job).
+  2. He opens Linda's Job: Invoice (before tax) $150.00, Expenses $50.00, **Profit $100.00**. Profit is the Invoice total before tax minus Expenses, with no Payment fee and no "Expected" label (FR-58; MVP Scope v1.1 Job profit; M20 11:33).
   3. The Profit overview for this week and this month is out of the MVP (FR-59).
 - **Climax:** he opens his gutter-cleaning Job and sees it made $8.
 - **Resolution:** he raises the "Gutter cleaning" price in My Items (FR-16).
-- **Edge case:** a Job where he spent $22.00 on fuel for an Estimate visit, and the Estimate was rejected, has no Invoice. The Profit isn't calculated; the Job shows "Add an invoice to see the profit of this job." (FR-58; BA decision, 24 Nov 2026).
+- **Edge case:** a Job where he spent $22.00 on fuel for an Estimate visit, and the Estimate was rejected, has no Invoice. The Profit isn't calculated; the Job shows "The profit shows once this job has an invoice." (FR-58; client remark, 10 Dec 2026). If he cancels that Job, it shows "Profit isn't counted for a canceled job." (Epic 6 stories, 11 Dec 2026).
 
 **UJ-7. Frank's Trial ends, and later he cancels.**
 - **Persona and context:** Frank, two weeks after sign-up.
@@ -207,7 +209,7 @@ Many providers are older and not comfortable with technology, so the design targ
 - **Invoice** — A request for payment after the work. Belongs to exactly one Job. Photos are out of the MVP (MVP Scope v1.1 Invoice card).
 - **Job** — The central record of one piece of work for one Customer (T 1:57:01). It is created with **Add job** and links Visits, one Estimate, one Invoice and Expenses (MVP Scope v1.1 Job card, Job actions; M20 1:57). It has a description, an optional address and 1 to 5 Visits, and its status is Active, Completed or Canceled (client decision, 24 Nov 2026; BA decision, 24 Nov 2026).
 - **Visit** — A scheduled trip on a Job: a date, a time window (start and end time) and a purpose (MVP Scope v1.1 Job card; M20 1:57). A Visit uses the Job's address and has no address of its own. A Job has at least 1 and up to 5 Visits (client decision, 24 Nov 2026; BA decision, 24 Nov 2026).
-- **Expense** — A cost the Provider paid for a Job, for example a part, filter or fuel (T 1:16:52): a title and an amount (MVP Scope v1.1 Expenses on job).
+- **Expense** — A cost the Provider paid for a Job, for example a part, filter or fuel (T 1:16:52): an Expense name and an amount (MVP Scope v1.1 Expenses on job; Epic 6 stories, 11 Dec 2026)
 - **Photo** — An image on an Invoice, labelled Before or After. Out of the MVP (MVP Scope v1.1 Invoice card).
 - **Customer link** — A unique, unguessable URL that the Provider generates, copies and shares outside the app, bound to one Version of one Document; it works for 7 days (MVP Scope v1.1 Send an estimate, Non-functional requirements; M20 7:13).
 - **Payment** — Payment of an Invoice: by the Customer on the simulated Payment page, or recorded by the Provider as cash (MVP Scope v1.1 Getting paid (simulated), Invoice status). Real card payment through the Payment gateway (T 57:49, T 1:38:39) is Release 2.
@@ -215,8 +217,8 @@ Many providers are older and not comfortable with technology, so the design targ
 - **Payment gateway** — The third-party service that takes online payments, pays the Provider and sends receipts (T 58:21). Release 2 (MVP Scope v1.1 Postponed Functionality).
 - **Payout account** — The Provider's own account at the Payment gateway, where online Payments are paid out `[ASSUMPTION — OQ-8]`. Release 2 (MVP Scope v1.1 Postponed Functionality).
 - **Payment fee** — The fee the Payment gateway charges on an online Payment, paid by the Provider (T 1:09:19). Release 2 (MVP Scope v1.1 Postponed Functionality).
-- **Profit** — For a Job: Invoiced (before tax) minus Expenses (MVP Scope v1.1 Job profit; M20 11:33). The client calls it "revenue per job" (T 1:14:48).
-- **Notification** — A message to the Provider about an event, sent by email. An in-app list is a Could, pending the team's confirmation (MVP Scope v1.1 Notifications to the Provider). `[OPEN — OQ-59]`
+- **Profit** — For a Job: the Invoice total before tax minus all the Job's Expenses (MVP Scope v1.1 Job profit; M20 11:33). It comes from the Invoice only, never from the Estimate, and a Canceled Job has none (client remark, 10 Dec 2026; Epic 6 stories, 11 Dec 2026). The client calls it "revenue per job" (T 1:14:48).
+- **Notification** — A message to the Provider about a Customer's action, sent by email and shown in the app's Notifications list, opened from the bell (MVP Scope v1.1 Email notifications, In-app notifications; Epic 6 stories, 11 Dec 2026).
 - **Home** — The first screen after opening the app: scheduled Visits for today, tomorrow and the day after tomorrow, in the Provider's time zone (MVP Scope v1.1 Main page; BA decision, 30 Nov 2026).
 - **Subscription** — The Provider's paid access to the product: one plan. Release 2 (MVP Scope v1.1 Postponed Functionality).
 - **Trial** — The first 14 days after sign-up, with full access (T 35:17). `[OPEN — OQ-55]`
@@ -434,7 +436,7 @@ A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (
 - Rows have no **…** button: the Provider opens the Job to change or delete it. Each row is at least 64 px tall.
 - Empty tabs: "No active jobs yet." and "Tap Add job to create one."; "No completed jobs yet." and "Paid jobs show up here."; "No canceled jobs yet." ("yet": BA decision, 1 Dec 2026). Nothing found: "No jobs found for '{text}'." (no "Check the spelling.": BA decision, 1 Dec 2026)
 - The status of the linked Estimate and Invoice isn't shown on the Job row: Release 2 (MVP Scope v1.1 Postponed Functionality).
-- The Jobs screen has no New Job button. There's no notification bell (FR-68; Story 1.6). The Estimates and Invoices screen (FR-36) is no longer opened from it (client decision, 24 Nov 2026); it is in More → **Estimates & Invoices** (E4S 4.13; closes OQ-79).
+- The Jobs screen has no New Job button. The notification bell in the header comes with FR-56 (Epic 6 stories, 11 Dec 2026; was: no bell, Story 1.6). The Estimates and Invoices screen (FR-36) is no longer opened from it (client decision, 24 Nov 2026); it is in More → **Estimates & Invoices** (E4S 4.13; closes OQ-79).
 
 #### FR-25: Delete a Job
 A Provider can delete a Job only if its Estimate and Invoice, if any, are Pending (MVP Scope v1.1 Job actions; M20 5:43; Estimate and Invoice statuses: E4S, 1 Dec 2026; client meeting #4, 4 Dec 2026). This deletes its Visits, draft Documents and Expenses, after a confirmation. Whether a Draft whose link was generated still counts as a Draft here is open `[OPEN — OQ-50]`.
@@ -627,8 +629,10 @@ A Provider can see every Payment and refund in a list with date, Customer, Invoi
 **Description:** the Provider must learn about what happens on Customer links. The client left the channel to the team: "see what the technology allows" (T 1:01:54).
 
 #### FR-56: Provider Notifications
-The Provider gets an **email** when an Estimate is approved or rejected (with the comment), when an Invoice is rejected (with the comment) and when an Invoice is paid (MVP Scope v1.1 Email notifications; M20 13:37, 15:25–15:58; client meeting #4, 4 Dec 2026, slides 7, 8). Realises UJ-1, UJ-2 and UJ-4.
-- **In-app** notifications for the same events, in the app's notification list with an unread badge, are a Could. The team confirms in 2–3 weeks, once the basic notification system is built (MVP Scope v1.1 In-app notifications; M20 14:04–15:22) `[OPEN — OQ-59]`.
+The Provider gets an **email** and an **in-app notification** when the Customer approves or rejects an Estimate (with the comment), rejects an Invoice (with the comment) or pays an Invoice through the link (MVP Scope v1.1 Email notifications, In-app notifications; M20 13:37, 14:04–15:58; client meeting #4, 4 Dec 2026, slides 7, 8; Epic 6 stories, 11 Dec 2026). Realises UJ-1, UJ-2 and UJ-4.
+- **The email** comes from "HandyMate" to the account email. Its subject names the Customer and the Document, for example "Linda Brown approved estimate E-0001"; the text has "Hello,", one sentence on what happened, a box with the Job, Customer, Total and date (and the comment for a rejection), what to do next with one plain link **Open the job in HandyMate**, and the sign-off "Thanks, The HandyMate team". The link opens that Job, after sign-in if needed, and holds no sign-in token (Epic 6 stories, 11 Dec 2026).
+- **In-app:** the bell in the header of the tab screens shows a red badge with the unread count ("9+" above 9) and opens the Notifications list, newest first; unread rows are bold with a blue dot; a tap marks the row read and opens the Estimate or Invoice (or the Job if it was deleted) (Epic 6 stories, 11 Dec 2026). Was: a Could `[OPEN — OQ-59]`.
+- No email and no notification for the Provider's own actions (Paid in cash, Cancel job, Delete, Revise). If the email can't be sent, the Customer's action is still saved and the in-app notification is still created (Epic 6 stories, 11 Dec 2026).
 - The other triggers (refund, dispute or possible duplicate payment, Payout account restricted, Subscription renewal failed) are Release 2. The bounce trigger no longer applies: the app sends no emails to Customers (MVP Scope v1.1 Postponed Functionality, Send an estimate).
 - **Push notifications** are sent as well, but only when the Provider has added the app to their phone's home screen and allowed notifications. Email remains the guaranteed channel, and installing as a PWA stays the developers' option (NFR-2) `[ASSUMPTION]` (TN A-12). Whether push is in the MVP is open `[OPEN — OQ-61]`.
 
@@ -637,22 +641,23 @@ The Provider gets an **email** when an Estimate is approved or rejected (with th
 **Description:** this is the product's main reason to exist next to Invoice Simple (T 16:35, T 20:32, T 1:14:48). The Provider logs what a Job cost and sees its Profit. The weekly and monthly overview (FR-59) is out of the MVP. Profit is visible only to the Provider (T 1:16:40; MVP Scope v1.1 Job profit). Realises UJ-6.
 
 #### FR-57: Log Expenses
-A Provider can add, edit and delete Expenses on a Job (T 1:16:52, T 1:57:01). Each has a title and an amount in USD (> $0); a Job can have up to 20 Expenses (MVP Scope v1.1 Expenses on job; M20 11:33). Dates live in the Job, not on the Expense. Realises UJ-6.
-- On the Job screen, the Expenses part shows each Expense with its title and amount, the Total of all Expenses, and **Add expense** below; with no Expenses it shows "No expenses yet." and **Add expense**. **Add expense** is shown whether the Job is Active, Completed or Canceled, and Expenses are added only after the Job is created (BA decision, 24 Nov 2026).
+A Provider can add, edit and delete Expenses on a Job (T 1:16:52, T 1:57:01). Each has an **Expense name** (one line, up to 100 characters) and an **Amount** in USD, more than $0 and up to $999,999.99; a Job can have up to 20 Expenses (MVP Scope v1.1 Expenses on job; M20 11:33). Dates live in the Job, not on the Expense. Realises UJ-6.
+- On the Job screen, the Expenses part comes after the Invoice: each Expense is a row with its name and amount, the newest at the bottom, then the **Total** of all Expenses; with more than 3 Expenses only the 3 newest show, with "Show all N expenses" to open the rest in place. **Add expense** is a text link under the card, as **Add visit**; with no Expenses the card reads "No expenses yet.". At 20 Expenses **Add expense** disappears. Expenses can be added, edited and deleted whether the Job is Active, Completed or Canceled (Epic 6 stories, 11 Dec 2026).
+- Add and Edit expense are bottom sheets with **Expense name \*** and **Amount \*** (grey hints on Add: "What you paid for, like mulch or fuel." and "The amount you paid, including tax."). Errors show after Save, as in My Items, in red with ⓘ in the hint's place: "Add an expense name.", "This is too long. Please shorten it." (typing isn't cut off), "Keep the expense name on one line.", "Enter an amount more than $0."; a failed save shows the red "Couldn't save…" banner with **Try again**. **Delete** asks "Delete this expense?" / "It will be removed from this job." with **Keep expense** and **Delete** (Epic 6 stories, 11 Dec 2026).
 - **Not in v1:** receipt photos, categories, and Expenses not tied to a Job (MVP Scope v1.1 Expenses on job; M20 11:33).
 - Expenses belong to a Job (MVP Scope v1.1 Expenses on job; OQ-32 closed).
 
 #### FR-58: Job Profit
-The Job screen shows:
-- Invoiced (the Invoice total before tax);
-- total Expenses;
-- **Profit** = Invoiced − Expenses (MVP Scope v1.1 Job profit; M20 11:33).
+Once the Job has an Invoice in any status (Pending, Rejected or Paid), the Job screen shows:
+- Invoice (before tax): the Invoice total without the sales tax;
+- Expenses: the Total of all the Job's Expenses, $0.00 when there are none;
+- **Profit** = Invoice (before tax) − Expenses (MVP Scope v1.1 Job profit; M20 11:33).
 
-They're recalculated on every change. Profit is visible only to the Provider. There's no profit forecast (MVP Scope v1.1 Job profit). Realises UJ-5 and UJ-6.
-- **Without an Invoice**, the Profit isn't calculated; it is shown only after an Invoice is added. With no Invoice and no Expenses the Profit part shows "Add an invoice and your expenses to see the profit of this job."; with Expenses but no Invoice, "Add an invoice to see the profit of this job." (BA decision, 24 Nov 2026).
-- With an Invoice, the Profit part shows "Invoiced (before tax)", "Expenses" with their Total, and the Profit in large green, with a lock icon and "Only you see the profit." below (BA decision, 25 Nov 2026). When the Expenses are larger than the Invoice total before tax, the result is shown as a Loss in red, with the word and the minus sign, for example "Loss −$20.00" (BA decision, 24 Nov 2026).
-- The Profit is recalculated after each change, also on a Completed or Canceled Job, and a Canceled Job still shows it (BA decision, 24 Nov 2026). On a Canceled Job it is calculated as usual, using the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (BA decision, 25 Nov 2026).
-- Profit counts the Invoice whether paid or not. It's always labelled "Profit", with no "Expected" label (MVP Scope v1.1 Job profit).
+They're recalculated on every change, also after the Invoice is Paid. Profit is visible only to the Provider. There's no profit forecast (MVP Scope v1.1 Job profit). Realises UJ-5 and UJ-6.
+- **From the Invoice only.** An Estimate is never used, because it may never become an Invoice (client remark, 10 Dec 2026; was: from the Estimate while there's no Invoice, BA decision, 4 Dec 2026). With no Invoice, the Profit part shows only "The profit shows once this job has an invoice." (Epic 6 stories, 11 Dec 2026).
+- With an Invoice, the Profit part shows "Invoice (before tax)", "Expenses" and the Profit in large green, with a lock icon and "Only you see the profit." below (BA decision, 25 Nov 2026). When the Expenses are larger than the Invoice total before tax, the result is a Loss in red, with the word and the minus sign, for example "Loss −$20.00" (BA decision, 24 Nov 2026). With no Expenses, the Profit is the whole Invoice before tax.
+- **A Canceled Job has no Profit**: the part shows only "Profit isn't counted for a canceled job."; its Expenses stay and can be changed. When the Job is moved back to Active, the Profit is counted again from the Invoice; if the Invoice is deleted to change the Estimate, the hint shows until a new Invoice is created (Epic 6 stories, 11 Dec 2026). Was: calculated from the canceled Invoice (BA decision, 25 Nov 2026).
+- It's always labelled "Profit" or "Loss", with no "Expected" label (MVP Scope v1.1 Job profit).
 
 #### FR-59: Profit overview
 **Out of the MVP.** MVP Scope v1.1 has only Job profit (FR-58).
@@ -734,7 +739,7 @@ Large labelled tabs at the bottom on a phone, and a side bar on a computer:
 - More has two groups: Work (Estimates & Invoices, My Items) and Settings (Company profile, Tax & time zone, Account);
 - a Job can be created only from Add job;
 - tabs appear as their screens are delivered;
-- the header shows the title, and one level down "‹ <previous screen>"; there is no notification bell, hamburger menu, side drawer or Calendar tab (Story 1.6, 1 Dec 2026).
+- the header shows the title, and one level down "‹ <previous screen>"; there is no hamburger menu, side drawer or Calendar tab (Story 1.6, 1 Dec 2026); the tab screens have the notification bell for FR-56 (Epic 6 stories, 11 Dec 2026; was: no bell, Story 1.6).
 
 (MVP Scope v1.1 App navigation; M20 1:57.) The label is "Add job", and the item is a blue pill button in the middle of the bar that opens the New Job form (FR-18) (BA decision, 24 Nov 2026; OQ-70 closed). UI texts on the Provider's screens use sentence case; only the tab and status names Active, Completed and Canceled always start with a capital, as in "Move to Active" (BA decision, 24 Nov 2026). The Estimates and Invoices screen (FR-36): it is in More → **Estimates & Invoices** (E4S 4.13; closes OQ-79). The look of other new screens isn't in the sources `[OPEN — OQ-62]`.
 
@@ -890,7 +895,7 @@ The client ruled these out:
 The MVP is defined by MVP Scope v1.1, agreed with the client on 20 Nov 2026. MVP Scope v1.1 marks Account, Company profile and Customers as done, and the rest as planned.
 
 - **In the MVP:** FR-1–FR-4, FR-11–FR-13, FR-15–FR-18, FR-20–FR-22, FR-23, FR-24–FR-32, FR-34–FR-38, FR-40, FR-41, FR-43–FR-48, FR-51, FR-56 (email), FR-57, FR-58, FR-66, FR-68.
-- **Could:** FR-56 in-app notifications, FR-67.
+- **Could:** FR-67. FR-56 in-app notifications are now in the MVP (Epic 6 stories, 11 Dec 2026).
 - **Open (§11):** FR-5 (OQ-55), FR-33 and FR-42 (OQ-48), FR-52 (OQ-51), FR-65 (OQ-54).
 - **Release 2:** FR-6–FR-10, FR-49, FR-50, FR-53, FR-54, FR-60–FR-64.
 - **Out of the MVP:** FR-39, FR-55, FR-59, and copying Estimates and Invoices (FR-26, FR-36, FR-45).
@@ -1048,7 +1053,7 @@ SM-1, SM-2 and SM-C1 depend on the Subscription and can be measured only from Re
 | OQ-56 | **Open.** What is blocked before the email is verified, and before the business name and phone are set? The rule was "can't send", and there's no Send now. Options: (a) block Generate link; (b) block nothing and show the banner only. | Flow | Client | FR-1, FR-2, NFR-25 | — |
 | OQ-57 | **Open.** Customer block and header on Documents. MVP Scope v1.1: Customer info "name, address, phone" and header "provider name, phone number, address". The PRD has the Customer's email, and the Provider's logo and email. Is the Customer's email dropped from Documents? Do the Provider's logo and email stay in the header? | Flow | Client | FR-4, FR-30, Glossary "Version" | — |
 | OQ-58 | **Open.** Is the "Your password was changed" email also sent after a change under More › Account, or only after a reset? | Config | Client + Team | FR-1 | — |
-| OQ-59 | **Changed on 2026-12-01** (Story 1.6): there's no notification bell in the MVP. **Open.** In-app notifications are a Could; the team answers in 2–3 weeks (M20 14:04–15:22). Until then, are the notification list, badge and bell kept as a separate Could item? | Flow | Team | FR-56, FR-68 | — |
+| OQ-59 | **Closed on 2026-12-11** (Epic 6 stories, Story 6.7): in-app notifications are in the MVP, with the bell in the header of the tab screens, a red unread badge and the Notifications list. Was: no bell in the MVP (Story 1.6, 1 Dec 2026), in-app a Could (M20 14:04–15:22). | Flow | Team | FR-56, FR-68 | — |
 | OQ-60 | **Closed on 2026-12-01** (agreed 30 Nov 2026; E4S 4.5): no Invoice directly while the Estimate is Pending or Rejected; no Estimate once the Job has an Invoice. **Open.** Invoice created directly in a Job against the Draft Invoice created on approval (one Invoice per Job). Can the Provider create an Invoice directly while the Estimate is a Draft or Not approved? If an Invoice already exists and the Estimate is approved later, what happens? | Data model | Client | FR-37, FR-38 | — |
 | OQ-61 | **Open.** PWA install hint and push. The hint was shown "after the first sent Estimate", and there's no Sent now. Options: (a) after the first generated link; (b) drop the hint. Is push in the MVP at all? | Later | Team | FR-56, NFR-2 | — |
 | OQ-62 | New visual specs and texts that aren't in the sources: the Add job item in the bar, the Home Visit list, the Job group headings, the Generate link and Copy link control and its "link copied" message, the Payment page, Mark as paid in cash, the Home first-run and empty texts, the tax-missing prompt, the expired-link page, the Job cancel confirmation. Options: (a) the team proposes them and the client approves; (b) leave them as TBD. **Partly answered on 2026-11-24** (BA decision, 24 Nov 2026): the Add job item is a blue pill button in the middle of the bar; the Job group headings are Today, Tomorrow, Later this week, Next week, Upcoming and Not paid; the Job cancel confirmation is "Cancel this job?" and "Its estimate and invoice will be canceled too.", with **Keep job** and **Cancel job**. **Also answered on 2026-11-30** (BA decision, 30 Nov 2026): the Home Visit list and the Home first-run and empty texts (FR-66). **Also answered on 2026-12-07** (client meeting #4, 4 Dec 2026, slides 4, 6, 10): the Generate link and Copy link control, its "Link copied." message and "The link works until MM/DD/YYYY.", Paid in cash and its pop-up, and the expired-link page "This link has expired." for Invoices. **Still open:** the rest, including the Payment page. | Config | Client + Team | FR-66 to FR-68, FR-27, FR-28, FR-47, FR-51 | — |

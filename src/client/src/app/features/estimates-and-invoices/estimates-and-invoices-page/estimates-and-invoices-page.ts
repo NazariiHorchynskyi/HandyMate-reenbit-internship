@@ -245,7 +245,7 @@ export class EstimatesAndInvoicesPage {
   }
 
   constructor() {
-    // The header is the shell's default: no worded back and the bell (Design Note 4.14-T1).
+    // The header is the shell's default: the tab's "‹ More" (BUG-019) and the bell (Design Note 4.14-T1).
     this.destroyRef.onDestroy(() => this.header.clear());
     // The first value is the tab the page opened on, not a change.
     this.tab$.pipe(skip(1), takeUntilDestroyed()).subscribe(() => this.tabChanges++);

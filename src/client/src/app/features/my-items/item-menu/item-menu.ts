@@ -5,7 +5,7 @@ import { CatalogItem } from '../../../shared/items/catalog-item';
 /**
  * The ⋮ menu of a catalog item (Design Note 2.4-T4b, section 4.1; built in 2.4-T4c after
  * `layouts/my-items/my_items_menu_360.png`): a compact sheet titled with the Item name, with **Edit** and
- * **Delete item**. The scrim, Esc, ✕ and a swipe down on the handle emit `closed`; the page closes the menu.
+ * **Delete item**. The scrim, Esc, ✕ and a swipe down on the title bar emit `closed`; the page closes the menu.
  */
 @Component({
   selector: 'app-item-menu',

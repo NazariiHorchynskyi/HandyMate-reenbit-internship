@@ -44,7 +44,7 @@ import {
 /*
  * Tax and totals on the new Estimate form (Design Note 4.3-T2 tests, section 4.3; layouts `estimate_tax_line`,
  * `estimate_no_taxable`, `estimate_tax_not_set`, `tax_settings_from_estimate`, `estimate_back_from_settings`), with the
- * app's own routes and the real shell, so the header ("‹ Estimate", ← Back), Tax & Time zone and the Job screen are
+ * app's own routes and the real shell, so the header ("‹ Estimate", ‹ More), Tax & Time zone and the Job screen are
  * the real ones. The server is stubbed at `EstimateService`, `JobService`, `ProvidersClient` (Tax & Time zone) and
  * `MeClient`; the profile both read is the same `stored` one, so a rate saved in Settings is what the form reads on
  * return. Line items come through the Estimate sheet's `items` model, as in 4.1-T2 (the Line item UI is 4.2-T3's).
@@ -366,7 +366,7 @@ describe('DocumentFormPage: tax and totals', () => {
     expect(whole).not.toContain(SAVE_ERROR);
   });
 
-  it('Go to Settings opens Tax & Time zone with "‹ Estimate" in place of ← Back, and no "Discard changes?"', async () => {
+  it('Go to Settings opens Tax & Time zone with "‹ Estimate" in place of ‹ More, and no "Discard changes?"', async () => {
     await openPopUp();
 
     await tap(button('Go to Settings', popUp()!), 'Go to Settings');
@@ -375,7 +375,7 @@ describe('DocumentFormPage: tax and totals', () => {
     expect(root().querySelector('app-tax-and-time-zone-page')).not.toBeNull();
     expect(headerBack(root(), 'Estimate'), '"‹ Estimate"').not.toBeNull();
     expect(controlsNamed(root(), 'Back to Estimate')).toHaveLength(1);
-    expect(controlsNamed(root(), 'Back')).toHaveLength(0);
+    expect(controlsNamed(root(), 'Back to More')).toHaveLength(0);
     expect(dialogNamed('Discard changes?')).toBeNull();
     expect(create).not.toHaveBeenCalled();
   });
@@ -428,10 +428,10 @@ describe('DocumentFormPage: tax and totals', () => {
     expect(url()).toBe(FORM_URL);
   });
 
-  it('Tax & Time zone opened from More keeps ← Back with no "‹ Estimate", also after a trip from the Estimate', async () => {
+  it('Tax & Time zone opened from More keeps ‹ More with no "‹ Estimate", also after a trip from the Estimate', async () => {
     await harness.navigateByUrl(SETTINGS_URL);
     await settle();
-    expect(controlsNamed(root(), 'Back')).toHaveLength(1);
+    expect(controlsNamed(root(), 'Back to More')).toHaveLength(1);
     expect(headerBack(root(), 'Estimate')).toBeNull();
 
     await openPopUp();
@@ -443,7 +443,7 @@ describe('DocumentFormPage: tax and totals', () => {
     await harness.navigateByUrl(SETTINGS_URL);
     await settle();
 
-    expect(controlsNamed(root(), 'Back')).toHaveLength(1);
+    expect(controlsNamed(root(), 'Back to More')).toHaveLength(1);
     expect(headerBack(root(), 'Estimate')).toBeNull();
   });
   it('Back with the pop-up open closes it, with no "Discard changes?", and stays on the form', async () => {

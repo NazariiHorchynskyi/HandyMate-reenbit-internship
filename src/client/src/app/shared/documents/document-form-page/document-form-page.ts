@@ -85,11 +85,11 @@ import {
   DocumentKind,
   ESTIMATE_DELETE_ERROR_MESSAGE,
   DocumentLineItem,
-  INVOICE_ITEMS_LIMIT_MESSAGE,
   JOB_TAKEN_MESSAGE,
   estimateUrlOf,
   invoiceUrlOf,
   isRowOf,
+  itemsLimitMessageOf,
   kindOf,
   lineItemOf,
   listOriginOf,
@@ -97,6 +97,7 @@ import {
   REVISE_DATA_KEY,
   requestItemsOf,
   sameItems,
+  taxChanged,
 } from '../document-views';
 import { JobChoice, jobChoiceFromJob } from '../job-choice';
 
@@ -235,7 +236,9 @@ function unhandledMode(mode: never): never {
  *
  * Edit mode (Design Note 4.4-T2): the route `:id/edit` has an `id`. The sheet is filled from `GET /api/estimates/{id}`
  * and the profile (read together), with the saved number and Created date and the saved items (new local row ids).
- * "Changed" means the rows differ from the saved ones; Save sends `PUT` once with the `version` as read. Save,
+ * "Changed" means the rows differ from the saved ones, or (edit only) a Taxable row meets a tax rate or name in
+ * Settings that is not the saved one (BUG-021, `taxChanged`: Save is active, so the new rate can be saved). Save sends
+ * `PUT` once with the `version` as read. Save,
  * Cancel, Discard and `estimate.not_draft` leave with `AppHistoryService.backTo(estimateUrl)`, so the history stays
  * Job → Estimate; the Reload of the conflict banner reads both again and drops what was typed. **Delete** (above the
  * footer) asks "Delete this estimate?" in the shared danger dialog, sends `DELETE ?version=N` and, on `204` or
@@ -426,6 +429,11 @@ export class DocumentFormPage {
       .filter((item) => rows.some((row) => isRowOf(row, item)))
       .map((item) => item.id);
   });
+  /**
+   * The row limit in this document's words (BUG-022): the picker shows it after a refused tap, as the sheet does under
+   * an inactive Choose items.
+   */
+  protected readonly itemsLimitText = itemsLimitMessageOf(this.kind);
   /** How many more rows the form takes: the picker's `roomLeft`. */
   protected readonly roomLeft = computed(() => ESTIMATE_ITEMS_MAX - this.items().length);
   /** Save is on its way (with the reads that follow a failure). */
@@ -557,10 +565,16 @@ export class DocumentFormPage {
     };
   });
 
-  /** New: the form has Line items (or, from the Estimates list, a chosen Job). Edit: the rows differ from the saved ones. */
+  /**
+   * New: the form has Line items (or, from the Estimates list, a chosen Job). Edit: the rows differ from the saved
+   * ones, or the tax rate or name in Settings differs from the saved one (the server copies them again at each edit).
+   */
   protected readonly dirty = computed(() =>
     this.editsEstimate()
-      ? !sameItems(this.items(), this.savedItems())
+      ? !sameItems(this.items(), this.savedItems()) ||
+        // Revise is always saveable and starts from its own rows, so only the edit counts a Settings change.
+        (this.mode === 'edit' &&
+          taxChanged(this.items(), this.estimate(), this.view()?.taxSettings))
       : this.items().length > 0 || this.chosenJob() !== null,
   );
   protected readonly busy = computed(() => this.saving() || this.reloading() || this.deleting());
@@ -1224,8 +1238,8 @@ export class DocumentFormPage {
     if (refusal) {
       // The row limit in the Invoice's words; every other refusal of the rows reads the same on both documents.
       this.refusedText.set(
-        this.kind === 'invoice' && refusal === ApiProblemDetailsCode.Estimate_too_many_items
-          ? INVOICE_ITEMS_LIMIT_MESSAGE
+        refusal === ApiProblemDetailsCode.Estimate_too_many_items
+          ? this.itemsLimitText
           : errorMessageFor(refusal),
       );
       this.failure.set('refused');

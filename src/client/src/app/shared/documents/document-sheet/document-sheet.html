@@ -88,16 +88,12 @@
         }
       </ul>
     } @else if (editable()) {
-      <!-- Two placeholder rows drawn like a grey Line item (Design Note 5.2-T2, decision 6); decorative. -->
+      <!-- Two grey rows of a blank printed form, "Item" over "$0.00 × 0" (Story 4.1 AC5, BUG-016); decorative. -->
       <div class="rows" aria-hidden="true">
         @for (row of emptyRows; track row) {
           <div class="empty-row">
-            <span class="empty-circle"></span>
-            <span class="empty-main">
-              <span class="empty-name">Item</span>
-              <span class="empty-price">{{ zero }} × 0</span>
-            </span>
-            <span class="empty-amount">{{ zero }}</span>
+            <span class="empty-name">Item</span>
+            <span class="empty-price">{{ zero }} × 0</span>
           </div>
         }
       </div>

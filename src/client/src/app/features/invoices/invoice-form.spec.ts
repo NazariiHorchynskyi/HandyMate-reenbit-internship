@@ -338,13 +338,9 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(rows).toHaveLength(2);
       for (const row of rows) {
         expect(row.closest('[aria-hidden="true"]')).not.toBeNull();
-        // The texts of the row, in order: its elements with no element inside.
+        // Its elements with no element inside, in order: the two texts and nothing else (BUG-016).
         const leaves = [...row.querySelectorAll('*')].filter((leaf) => leaf.children.length === 0);
-        expect(leaves.map((leaf) => text(leaf)).filter(Boolean)).toEqual([
-          'Item',
-          '$0.00 × 0',
-          '$0.00',
-        ]);
+        expect(leaves.map((leaf) => text(leaf))).toEqual(['Item', '$0.00 × 0']);
       }
       const whole = text(root());
       expect(whole).toMatch(total('Subtotal', '$0.00'));
@@ -498,6 +494,24 @@ describe('DocumentFormPage: the new Invoice form', () => {
 
       expect(isInactive(button('Choose items')!)).toBe(true);
       expect(text(root())).toContain('An invoice can have up to 20 items.');
+    });
+
+    it('with 18 rows the picker refuses a third tick with "An invoice can have up to 20 items." (BUG-022)', async () => {
+      await openForm();
+      await giveItems(
+        Array.from({ length: 18 }, (_, index) => ({ ...LINE_ITEMS[0], id: `r-${index}` })),
+      );
+      await tap(button('Choose items'), 'Choose items');
+
+      await tap(pickerRow('Hedge trimming'), 'Hedge trimming');
+      await tap(pickerRow('Supply line'), 'Supply line');
+      await tap(pickerRow('Mulch, 2 cubic yards'), 'Mulch');
+
+      expect(pickerRow('Mulch, 2 cubic yards').getAttribute('aria-checked')).toBe('false');
+      const shown = text(picker()!);
+      expect(shown).toContain('An invoice can have up to 20 items.');
+      expect(shown).not.toContain('An estimate can have up to 20 items.');
+      expect(shown).not.toContain('You can add');
     });
   });
 

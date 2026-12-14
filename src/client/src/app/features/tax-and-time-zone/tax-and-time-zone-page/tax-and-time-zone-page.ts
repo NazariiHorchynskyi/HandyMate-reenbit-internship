@@ -111,7 +111,7 @@ function sameValues(a: TaxAndTimeZoneModel, b: TaxAndTimeZoneModel): boolean {
  *
  * Opened from another screen with a return target in the router state (the new Estimate form's Go to Settings, Design
  * Note 4.3-T2 build, decision 5), the header shows its worded back ("‹ Estimate") on a row of its own, going back
- * through the history; opened from More, a link or a reload with no target, it keeps ← Back.
+ * through the history; opened from More, a link or a reload with no target, it has the tab's "‹ More" (BUG-019).
  */
 @Component({
   selector: 'app-tax-and-time-zone-page',

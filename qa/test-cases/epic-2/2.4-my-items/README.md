@@ -6,7 +6,7 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 - AC numbers follow the order of the criteria in `epics.md`: AC1 the empty list, AC2 the list and its rows, AC3 search, AC4 the Add new item form, AC5 Save, AC6 tap a row, AC7 the ⋮ menu, AC8 the Edit item form, AC9 the Delete confirm, AC10 documents keep the old line, AC11 "Discard changes?", AC12 one catalog per Provider, AC13 "Couldn't save" and "changed on another device", AC14 another Provider's item.
 - **Test accounts:** `qa+mi1@[domain]`, a new account with no items, for TC-2.4-01. Password `Plumber2026`.
 - **Test data** (test plan §4.3: a taxable service, a non-taxable material, a price with cents): `AC repair`, Service, Taxable, $150.00; `Copper pipe 1/2"`, Material, Not taxable, $12.49.
-- **Not tested here:** from AC10, that documents keep the old line (needs Epic 4) and that a deleted item leaves the Item picker (Story 2.5); that it leaves My Items is checked in TC-2.4-10; AC14 (another Provider's item returns not-found) is an API check.
+- **Not tested here:** AC14 (another Provider's item returns not-found) is an API check. AC10 (documents keep the old line, a deleted item leaves the Item picker) was waiting for Epic 4 and is checked in TC-2.4-14 (2026-12-14).
 
 | ID | Title | Covers | Priority |
 |---|---|---|---|
@@ -23,6 +23,7 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 | [TC-2.4-11](TC-2.4-11.md) | "Discard changes?" asks before changes are lost; Keep editing keeps them | AC11 | Medium |
 | [TC-2.4-12](TC-2.4-12.md) | Without a connection, Save keeps what was typed, and Try again saves it | AC13 | High |
 | [TC-2.4-13](TC-2.4-13.md) | Saving over a change made on the other phone asks to reload | AC13 | Medium |
+| [TC-2.4-14](TC-2.4-14.md) | A document keeps its Line item after the item is edited or deleted in My Items; a deleted item leaves the Item picker | AC10 | High |
 
 ## Test run notes
 
@@ -36,4 +37,5 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 - **The list doesn't update by itself.** Items added on one phone show on the other only after the page is reloaded (seen on both phones). The AC doesn't ask for live updates, so not a bug; worth knowing when testing on two phones.
 - **TC-2.4-08 to TC-2.4-12:** Run on iPhone first, then on Android with other items, because the iPhone run had already changed or deleted its items (each case's pre-conditions name the item per phone). The typos `Cooper` and `Drain cleaning.` were fixed in TC-2.4-08 and TC-2.4-09.
 - **Note for developers (not a bug):** on iPhone a long press on an item row selects its text and shows Copy / Look Up / Translate. Tappable rows usually turn text selection off. The AC says nothing about it.
+- **TC-2.4-14:** Run on 2026-12-14 on the iPhone only (Android not run), after Epic 4 made Estimates. Passed.
 - **Run in one sitting** where possible: the staging database pauses after 15 minutes without activity and has a monthly free limit.

@@ -37,6 +37,19 @@ public sealed class JobTests
         Assert.Equal(0, job.Version);
     }
 
+    // BUG-020: the Jobs list orders by the creation time in the id, so every Job must get a version-7 id made at its
+    // creation. This test fails if Create stops making one.
+    [Fact]
+    public void Create_makes_a_version_7_id_that_carries_the_moment_of_creation()
+    {
+        var createdAt = UtcNow.AddMilliseconds(345);
+
+        var job = Job.Create(ProviderId, CustomerId, createdAt, Chicago, null, "Fix kitchen sink", [FirstVisit]);
+
+        Assert.Equal(7, job.Id.Version);
+        Assert.Equal(createdAt, GuidV7.TimeOf(job.Id));
+    }
+
     [Fact]
     public void Create_adds_every_Visit_with_its_trimmed_purpose()
     {
