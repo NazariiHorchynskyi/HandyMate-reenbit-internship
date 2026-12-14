@@ -268,6 +268,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t1-edit-and-delete-job-endpoints.md`
   summary: Epics 4–6 must replace the constant `false` of `hasDraftDocuments` and `hasExpenses` in `JobRepository.GetAsync` and extend `JobRules.CanBeDeleted` with the documents' statuses, and add their rows to the Job delete.
   evidence: Real (high once documents or Expenses exist): the 3.6-T2 delete dialog names what a delete also removes from these two flags; left as they are, a delete removes Drafts or Expenses without the Provider being told. Marked with a TODO in `JobRepository.GetAsync` (bmad-review of 3.6-T1, adversarial finding 5).
+  closed: `hasDraftDocuments` was made real in 5.1-T1 (a Draft Estimate and a Pending Invoice, removed with their Job). `hasExpenses` is made real in 6.1-T1 (`spec-6-1-t1-expense-model-and-add-api.md`): `JobRepository` reads it as "the Job has at least one Expense" and the `TODO(Epic 6)` is gone; the Expenses go with their Job by the cascade of `FK_Expenses_Jobs_JobId`. `JobRules.CanBeDeleted` stays as it is on purpose: Expenses never stop a delete (FR25, Design Note 6.1-T1, decision B).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
   summary: The `shared/history/` entry in `.claude/rules/client.md` should list the Job page (Visit sheet and Edit job) among the `OverlayHistory` users.
@@ -577,3 +578,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t2-invoice-form-and-add-invoice-on-the-job-screen.md`
   summary: Together with the mode table above, replace the document form's lifecycle flags (`saving`, `reloading`, `deleting`, `awayFailed` signals and the plain `sending` and `leaving` fields, with about 40 guards such as `if (this.sending || this.leaving || this.reloading)`) by one `phase` signal: a union with a `kind` (`loading`, `editing` with its failure, `saving`, `reloading`, `deleting`, `leaving` with the toast to show after it, `loadFailed`) and one `transition(event)` with a `switch` that must cover every phase. The overlays (tax prompt, Discard, Delete, Item picker, Choose job) keep their own small state. No state machine library. Estimate: about 150–200 more changed lines.
   evidence: PR #519 review discussion: the flags allow combinations that must never happen (saving and reloading at once, a toast after `leaving` was reset), which is where the 5.2-T2 reviews found bugs (a saved Invoice whose screen did not open left an active Save; toasts over a form that had not left). The five Estimate form specs and the Invoice form spec test behaviour, not flags, so they cover the refactor.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t1-expense-model-and-add-api.md`
+  summary: Add an over-the-top amount (`1000000.00`) to the CHECK theory of `AddExpensesMigrationTests`, so the upper bound of `CK_Expenses_Amount` is tested.
+  evidence: Real (low): the test refuses only 0 and -1, so a CHECK without `<= 999999.99` passes every test while `decimal(9,2)` still holds 1,000,000.00. Left because 6.1-T1 does not change its committed tests (bmad-review of 6.1-T1, verification gap).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t1-expense-model-and-add-api.md`
+  summary: Raise the local `dotnet-ef` tool in `dotnet-tools.json` to EF Core's 10.0.16 and the versions in `.claude/rules/server.md`.
+  evidence: Real (low): EF Core is 10.0.16 since 530c59de, the tool is 10.0.14 and warns on every migration; the `AddExpenses` snapshot already carries ProductVersion 10.0.16.
