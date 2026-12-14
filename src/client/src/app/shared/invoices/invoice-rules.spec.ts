@@ -50,6 +50,10 @@ describe('canAddInvoice with the Estimate status', () => {
     expect(canAddInvoice(JobStatus.Completed, true, false, EstimateStatus.Approved)).toBe(false);
   });
 
+  it('is false for a Job with an Estimate and no Invoice when the status is left out, as Choose job and Add invoice of the Invoices list pass it (Design Note 5.6-T1)', () => {
+    expect(canAddInvoice(JobStatus.Active, true, false)).toBe(false);
+  });
+
   it('with no Estimate stays as before: true for an Active Job with no Invoice', () => {
     expect(canAddInvoice(JobStatus.Active, false, false, undefined)).toBe(true);
   });

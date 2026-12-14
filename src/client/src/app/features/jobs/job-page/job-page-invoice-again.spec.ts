@@ -15,6 +15,7 @@ import {
   InvoiceSummaryResponse,
   JobResponse,
   JobStatus,
+  SwaggerException,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
@@ -23,7 +24,8 @@ import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
-import { accessibleName, text } from '../jobs.testing';
+import { accessibleName, findDialogIn, text } from '../jobs.testing';
+import { JobPage } from './job-page';
 
 /*
  * Add invoice again on the Job screen (Design Note 5.7/5.8-T2, decisions 1 and 4; layouts `job_after_delete` and
@@ -128,6 +130,7 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
   let harness: RouterTestingHarness;
   let get: ReturnType<typeof vi.fn<(id: string) => Observable<JobResponse>>>;
   let addAgain: ReturnType<typeof vi.fn<(jobId: string) => Observable<InvoiceResponse>>>;
+  let cancel: ReturnType<typeof vi.fn<(id: string, version: number) => Observable<JobResponse>>>;
 
   const jobsRoutes: Routes = JOBS_ROUTES.map((route) =>
     route.path === '' ? { path: '', title: 'Jobs', component: Other } : route,
@@ -136,6 +139,7 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
   beforeEach(async () => {
     get = vi.fn(() => of(job()));
     addAgain = vi.fn(() => of(newInvoice()));
+    cancel = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -159,7 +163,7 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
             ],
           },
         ]),
-        { provide: JobService, useValue: { get, addInvoiceFromEstimate: addAgain } },
+        { provide: JobService, useValue: { get, cancel, addInvoiceFromEstimate: addAgain } },
         { provide: VISIT_NOW, useValue: () => NOW },
       ],
     });
@@ -193,11 +197,34 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
     );
   }
 
+  /** The control in `scope` named exactly `name`. */
+  function named(scope: ParentNode | null, name: string): HTMLElement | null {
+    return (
+      [...(scope?.querySelectorAll<HTMLElement>('a, button') ?? [])].find(
+        (candidate) => accessibleName(candidate) === name,
+      ) ?? null
+    );
+  }
+
+  /** Taps the control; a missing one fails here, by name, not with a TypeError. */
+  async function tap(element: HTMLElement | null, name: string): Promise<void> {
+    expect(element, name).not.toBeNull();
+    element!.click();
+    await settle();
+  }
+
   /** **Add invoice**: a missing one fails the test on an assertion, not on a null. */
   function addInvoice(): HTMLElement {
     const found = controls('Add invoice');
     expect(found, 'Add invoice').toHaveLength(1);
     return found[0];
+  }
+
+  /** The Job screen, for a read of the Job that no control on it starts. */
+  function page(): { job: { reload(): boolean } } {
+    return harness.fixture.debugElement.query(By.directive(JobPage)).componentInstance as {
+      job: { reload(): boolean };
+    };
   }
 
   /** The toast of the host, which stands in for the shell and outlives the Job screen. */
@@ -286,6 +313,7 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
       'resource.not_found (404)',
       { type: 't', title: 'x', status: 404, code: ApiProblemDetailsCode.Resource_not_found },
     ],
+    ['a bare 400 (no problem body)', new SwaggerException('x', 400, '', {}, null)],
   ])(
     'a refusal with %s reads the Job again and stays on it, with no Invoice screen',
     async (_, refusal) => {
@@ -302,6 +330,113 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
       expect(controls('Invoice I-0002')).toHaveLength(1);
     },
   );
+
+  it('with no signal shows "Couldn\'t save" with Try again, as Cancel job does, and stays; Try again sends again and opens the new Invoice', async () => {
+    addAgain
+      .mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)))
+      .mockReturnValueOnce(of(newInvoice()));
+    await open();
+    const reads = get.mock.calls.length;
+
+    addInvoice().click();
+    await settle();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).toContain("Couldn't save. Check your signal and try again.");
+    expect(get.mock.calls.length).toBe(reads);
+    expect(controls('Add invoice')).toHaveLength(1);
+
+    const tryAgain = controls('Try again');
+    expect(tryAgain).toHaveLength(1);
+    tryAgain[0].click();
+    await settle();
+
+    expect(addAgain).toHaveBeenCalledTimes(2);
+    expect(url()).toBe(`${JOB_URL}/invoices/i-2`);
+  });
+
+  // Review of #569: Try again must not do nothing (and keep the banner) when the Job read meanwhile takes no Add
+  // invoice again, nor open the empty form when its Estimate is gone.
+  it.each([
+    ['now has its Invoice', job({ invoice: NEW_INVOICE_SUMMARY })],
+    ['now has no Estimate', job({ estimate: undefined })],
+  ])(
+    'Try again when the Job read again meanwhile %s: the banner goes, the Job is read again, nothing is sent and no form opens',
+    async (_, readAgain) => {
+      addAgain.mockReturnValue(throwError(() => new SwaggerException('x', 0, '', {}, null)));
+      await open();
+      addInvoice().click();
+      await settle();
+      expect(text(root())).toContain("Couldn't save.");
+
+      // A read of the Job that keeps the banner, as after a Visit answered with `404`.
+      get.mockReturnValue(of(readAgain));
+      page().job.reload();
+      await settle();
+      const reads = get.mock.calls.length;
+
+      const tryAgain = controls('Try again');
+      expect(tryAgain).toHaveLength(1);
+      tryAgain[0].click();
+      await settle();
+
+      expect(text(root())).not.toContain("Couldn't save.");
+      expect(addAgain).toHaveBeenCalledOnce();
+      expect(get.mock.calls.length).toBeGreaterThan(reads);
+      expect(url()).toBe(JOB_URL);
+    },
+  );
+
+  // Review of #569: Add invoice shows that it works while from-estimate is on its way, as the banners' buttons do.
+  it('while from-estimate is on its way Add invoice has aria-busy and a spinner; after the answer neither', async () => {
+    const answer = new Subject<InvoiceResponse>();
+    addAgain.mockReturnValue(answer);
+    await open();
+    expect(addInvoice().getAttribute('aria-busy')).toBeNull();
+    expect(addInvoice().querySelector('app-spinner')).toBeNull();
+
+    addInvoice().click();
+    harness.detectChanges();
+
+    expect(addInvoice().getAttribute('aria-busy')).toBe('true');
+    expect(addInvoice().querySelector('app-spinner')).not.toBeNull();
+
+    answer.error(new SwaggerException('x', 0, '', {}, null));
+    await settle();
+
+    expect(addInvoice().getAttribute('aria-busy')).toBeNull();
+    expect(addInvoice().querySelector('app-spinner')).toBeNull();
+  });
+
+  // Review of #569: the spinner is Add invoice's own; another Job action on its way does not show it.
+  it('Try again after Cancel job failed with no signal: while the cancel is on its way Add invoice has no spinner and no aria-busy', async () => {
+    const retried = new Subject<JobResponse>();
+    cancel
+      .mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)))
+      .mockReturnValueOnce(retried);
+    await open();
+
+    const header = root().querySelector<HTMLElement>('app-screen-header');
+    await tap(named(header, 'More actions'), 'More actions');
+    await tap(
+      named(findDialogIn(document, job().description), 'Cancel job'),
+      'Cancel job in the menu',
+    );
+    await tap(
+      named(document.querySelector('[role="alertdialog"]'), 'Cancel job'),
+      'Cancel job in the dialog',
+    );
+    expect(text(root())).toContain("Couldn't save.");
+
+    await tap(named(root(), 'Try again'), 'Try again');
+
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(addInvoice().getAttribute('aria-busy')).toBeNull();
+    expect(addInvoice().querySelector('app-spinner')).toBeNull();
+
+    retried.error(new SwaggerException('x', 0, '', {}, null));
+    await settle();
+  });
 
   it('a Job with no Estimate still opens the new Invoice form and never calls from-estimate', async () => {
     get.mockReturnValue(of(job({ estimate: undefined })));
