@@ -338,6 +338,29 @@ public sealed partial class JobsControllerTests
     }
 
     [Fact]
+    public async Task A_revised_Invoice_can_be_Paid_in_cash_with_the_kept_comment_and_the_Job_is_Completed_and_the_comment_is_no_longer_shown()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var rejected = await RejectedInvoiceAsync(client, provider);
+        using (var revise = await ReviseInvoiceAsync(client, provider, rejected.Id, 1, EstimateItem("Valve", 40m, "Material", true, 2)))
+        {
+            Assert.Equal(HttpStatusCode.OK, revise.StatusCode);
+        }
+
+        // The comment stays stored after the Revise, so the row that becomes Paid has a comment and no RejectedOn: CK_Invoices_Rejection allows it.
+        using var paid = await SendAsync(client, provider, HttpMethod.Post, $"{InvoiceUrl(rejected.Id)}/paid-in-cash", new { version = 2 });
+
+        var invoice = await AssertOkNoStoreAsync(paid);
+        Assert.Equal(("Paid", "Cash", 3), (invoice.GetProperty("status").GetString(), invoice.GetProperty("paymentMethod").GetString(), invoice.GetProperty("version").GetInt32()));
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (invoice.GetProperty("rejectedOn").ValueKind, invoice.GetProperty("customerComment").ValueKind));
+        Assert.Equal(InvoiceComment, await StoredInvoiceCommentAsync(factory, rejected.Id));
+        var job = await GetJobAsync(client, provider, rejected.JobId);
+        Assert.Equal(("Completed", "Paid"), (job.GetProperty("status").GetString(), job.GetProperty("invoice").GetProperty("status").GetString()));
+    }
+
+    [Fact]
     public async Task Edit_and_Delete_of_a_Rejected_Invoice_are_400_not_pending_and_change_nothing()
     {
         using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
