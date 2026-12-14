@@ -1,16 +1,17 @@
 import { ROWS, TODAY, estimateRow } from './estimates-and-invoices.testing';
-import { groupEstimates, searchEstimates } from './estimate-groups';
+import { groupDocuments, searchDocuments } from './document-groups';
+import { INVOICE_ROWS, invoiceRow } from './invoices.testing';
 
 /*
- * The two pure functions of the Estimates tab (Design Note 4.13-T2, section 4.2; the card's "groupEstimates" and
- * "searchEstimates"). Red by design until the build (step C).
+ * The two pure functions of both tabs of Estimates & Invoices (Design Note 4.13-T2, section 4.2; shared for the
+ * Invoices tab in Design Note 5.5-T2, decision 2): the cases of the Estimates tab, then the same on Invoice rows.
  */
 
-describe('groupEstimates', () => {
+describe('groupDocuments', () => {
   function shape(items = ROWS, today = TODAY): [string, string[]][] {
-    return groupEstimates(items, today).map((group) => [
+    return groupDocuments(items, today).map((group) => [
       group.title,
-      group.estimates.map((estimate) => estimate.number),
+      group.items.map((row) => row.number),
     ]);
   }
 
@@ -23,12 +24,12 @@ describe('groupEstimates', () => {
   });
 
   it('keys each group by its created date', () => {
-    expect(groupEstimates(ROWS, TODAY).map((group) => group.key)).toEqual([
+    expect(groupDocuments(ROWS, TODAY).map((group) => group.key)).toEqual([
       '2026-11-30',
       '2026-11-29',
       '2026-11-25',
     ]);
-    expect(groupEstimates([], TODAY)).toEqual([]);
+    expect(groupDocuments([], TODAY)).toEqual([]);
   });
 
   it('shows the groups and the cards newest first, whatever order they come in; one day keeps the server order', () => {
@@ -56,9 +57,9 @@ describe('groupEstimates', () => {
   });
 });
 
-describe('searchEstimates', () => {
+describe('searchDocuments', () => {
   function numbers(text: string): string[] {
-    return searchEstimates(ROWS, text).map((estimate) => estimate.number);
+    return searchDocuments(ROWS, text).map((row) => row.number);
   }
 
   it("finds a card by words of the Job title and the Customer's name together, in any order", () => {
@@ -91,5 +92,57 @@ describe('searchEstimates', () => {
   it('keeps every card for an empty text or spaces only', () => {
     expect(numbers('')).toEqual(ROWS.map((row) => row.number));
     expect(numbers('   ')).toEqual(ROWS.map((row) => row.number));
+  });
+});
+
+// Added in 5.5-T2: the same functions on the Invoices of the layouts (Design Note 5.5-T2, section 4.6).
+describe('groupDocuments and searchDocuments on Invoices', () => {
+  function shape(items = INVOICE_ROWS): [string, string[]][] {
+    return groupDocuments(items, TODAY).map((group) => [
+      group.title,
+      group.items.map((row) => row.number),
+    ]);
+  }
+
+  function numbers(text: string): string[] {
+    return searchDocuments(INVOICE_ROWS, text).map((row) => row.number);
+  }
+
+  it('groups the Invoices under "Today", "Yesterday" and "Wed, Nov 25", newest first, whatever order they come in', () => {
+    expect(shape()).toEqual([
+      ['Today', ['I-0003']],
+      ['Yesterday', ['I-0002']],
+      ['Wed, Nov 25', ['I-0001']],
+    ]);
+    expect(shape([INVOICE_ROWS[2], INVOICE_ROWS[0], INVOICE_ROWS[1]])).toEqual([
+      ['Today', ['I-0003']],
+      ['Yesterday', ['I-0002']],
+      ['Wed, Nov 25', ['I-0001']],
+    ]);
+  });
+
+  it('keeps the server order inside one day', () => {
+    const rows = [
+      invoiceRow({ id: 'a', number: 'I-0005' }),
+      invoiceRow({ id: 'b', number: 'I-0004' }),
+    ];
+
+    expect(shape(rows)).toEqual([['Today', ['I-0005', 'I-0004']]]);
+  });
+
+  it("finds an Invoice by words of the Job title and the Customer's name, in any order, ignoring case and accents", () => {
+    expect(numbers('duct')).toEqual(['I-0001']);
+    expect(numbers('rosa DUCT')).toEqual(['I-0001']);
+    expect(numbers('pena')).toEqual(['I-0001']);
+    expect(numbers('tune marcus')).toEqual(['I-0002']);
+    expect(numbers('gazebo')).toEqual([]);
+  });
+
+  it('does not search the number', () => {
+    expect(numbers('I-0003')).toEqual([]);
+  });
+
+  it('keeps every Invoice when the search is cleared', () => {
+    expect(numbers('')).toEqual(['I-0003', 'I-0002', 'I-0001']);
   });
 });

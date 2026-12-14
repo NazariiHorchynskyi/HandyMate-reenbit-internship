@@ -196,10 +196,10 @@ describe('ArchivedCustomersPage', () => {
     await search(' Lin ');
     expect(rowNames()).toEqual([]);
     expect(counter()).toBe('0 customers found');
-    expect(query('.no-match-title')?.textContent?.trim()).toBe(
+    expect(query('app-no-match h2')?.textContent?.trim()).toBe(
       "No archived customer called 'Lin'.",
     );
-    expect(root().querySelectorAll('.no-match button')).toHaveLength(0);
+    expect(root().querySelectorAll('app-no-match button')).toHaveLength(0);
     expect(query('.note')).toBeNull();
     expect(listCustomers).toHaveBeenCalledTimes(1);
   });

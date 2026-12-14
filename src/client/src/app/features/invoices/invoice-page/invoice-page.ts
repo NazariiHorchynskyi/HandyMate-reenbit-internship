@@ -34,6 +34,7 @@ import {
   invoiceUrlOf,
 } from '../../../shared/documents/document-views';
 import { worksUntilOf } from '../../../shared/documents/link-time';
+import { documentBackOf } from '../../../shared/history/document-back';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { originOf, returnStateOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
@@ -245,13 +246,11 @@ export class InvoicePage {
 
   constructor() {
     this.header.setBell(false);
-    const jobUrl = jobUrlOf(this.jobId);
-    this.header.setBack({
-      label: this.origin.label,
-      url: this.origin.url,
-      // Any return target but the Job puts the worded back on a row of its own (layout `invoice_from_list`).
-      ...(this.origin.url === jobUrl ? {} : { stacked: true }),
-    });
+    const { back, activeTab } = documentBackOf(this.origin, jobUrlOf(this.jobId));
+    this.header.setBack(back);
+    if (activeTab) {
+      this.header.setActiveTab(activeTab);
+    }
     effect(() => {
       const invoice = this.invoice.hasValue() ? this.invoice.value() : undefined;
       this.header.set(

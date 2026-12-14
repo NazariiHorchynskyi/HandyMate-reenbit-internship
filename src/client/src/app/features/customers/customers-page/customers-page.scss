@@ -23,21 +23,7 @@
   @include text-action;
 }
 
-// No match (customers_list_no_findings_360): a centred heading, then the button to add the Customer.
-.no-match {
-  padding-block: var(--spacing-6);
-  text-align: center;
-}
-
-.no-match-title {
-  @include typography('title');
-
-  margin: 0 0 var(--spacing-4);
-  color: var(--color-ink-primary);
-  overflow-wrap: anywhere;
-}
-
-// A secondary button: white with a blue border and blue text, as wide as its words.
+// A secondary button, under the no-match line (customers_list_no_findings_360): white with a blue border and blue text, as wide as its words.
 .add {
   @include typography('button');
 

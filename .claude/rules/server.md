@@ -161,6 +161,7 @@ src/server/
 │   │   └── EstimateDetails.cs, EstimateSummary.cs, EstimateItemInput.cs, EstimateError.cs, EstimateErrorCodes.cs, EstimateItemErrorCodes.cs  # Read models, input and codes (too_many_items and the Line item codes are published in the Api)
 │   ├── Invoices/
 │   │   ├── GetInvoice/               # GetInvoiceQuery + handler (Story 5.1)
+│   │   ├── ListInvoices/             # ListInvoicesQuery + handler (the signed-in Provider required), IInvoiceListReader port, InvoiceListItem (Story 5.5: list row of number, status, day made, stored total, Job id and live title, Customer name and address copies; id-only ToString, no Line items)
 │   │   ├── CreateInvoice/            # Command + handler + result (Story 5.2): makes the Pending Invoice of a Job directly; the checks in this order: not found, Canceled (job.locked), Completed (job.completed_locked), has an Estimate (invoice.estimate_exists), has an Invoice (409 invoice.already_exists), the Line items and the tax rate (the Estimate validator and codes), then Invoice.Create, one save with the Provider's new number and the Job's Version checked; a lost save reads the Job again (not found, job.locked, job.completed_locked, invoice.estimate_exists, invoice.already_exists) or is changed elsewhere, with no repeat
 │   │   ├── GenerateInvoiceLink/      # Command + handler + result (Story 5.3), as GenerateEstimateLink: not found, the clock read once, GenerateLink (invoice.not_pending on id); saves only when it changed; a lost save is the working link read back (a double tap), not found, or changed elsewhere
 │   │   ├── PublicInvoices/           # The Customer's Invoice link (Story 5.9), the Invoice twin of PublicEstimates: PublicInvoiceQueryHandler (document and version; one place for the 404 invoice.link_expired and 410 invoice.canceled, order: token shape, find, Canceled, Paid or Rejected, Pending needs a working link), IPublicInvoiceReader port, PublicInvoiceView and the state models, PublicInvoiceResult;
@@ -175,7 +176,7 @@ src/server/
 │   ├── Jobs/
 │   │   ├── CreateJob/, GetJob/, UpdateJob/, DeleteJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/
 │   │   │                             # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
-│   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit) and HasEstimate (the Job has an Estimate, any status), JobList (today + rows)
+│   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit), HasEstimate and HasInvoice (the Job has an Estimate, or an Invoice, in any status), JobList (today + rows)
 │   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
 │   │   ├── JobStatusRuleErrors.cs, JobRuleErrors.cs  # A broken status rule, or a broken edit or delete rule (public), to its code on id
 │   │   ├── JobChange.cs              # The shared save and read back of an edit or a status change (a Job deleted meanwhile is not found)
@@ -203,7 +204,7 @@ src/server/
 │   │   │                             # Global query filter and write guard for IProviderOwned entities
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
-│   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, HasEstimate, newest creation day first
+│   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, HasEstimate and HasInvoice, newest creation day first
 │   │   ├── HomeReader.cs             # Home: business name and hasJobs in one small query; the Visits of Active Jobs in the next 3 days that are not over, in one projection
 │   │   ├── VisitSql.cs               # The shared "Visit is not over" expression, used by JobListReader and HomeReader
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
@@ -220,6 +221,7 @@ src/server/
 │   │   ├── InvoiceReader.cs          # Reads an Invoice with its Line items by Position through the isolation filter (Story 5.1) and the full Customer link while it works (Story 5.3)
 │   │   ├── EstimateAnswerEmailOutbox.cs  # The answer events as an email outbox: one-statement claim (UPDLOCK, READPAST, lease), one read ignoring the filter with every join on the event's ProviderId (to the account email),
 │   │   │                             #   marks that set only the four Email* shadow columns by id and try; no tracked writes
+│   │   ├── InvoiceListReader.cs      # The Invoices list in one no-tracking query: Invoices joined to Jobs (live title), newest day first, then number descending (number length, then text order: right for any number of digits)
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   ├── InvoiceRepository.cs      # Adds an Invoice and saves it with the Provider's new number and the Job's Version check in one save; a second Invoice for a Job, a repeated number, a lost Provider or Job version and a Job gone after the lookup are told apart (AlreadyExists or ChangedElsewhere); finds an Invoice (tracked, with Line items) for Generate link (Story 5.3), where a lost Version or LinkToken (both concurrency tokens) is ChangedElsewhere; finds its Job (tracked) and the Provider's time zone for Paid in cash (Story 5.9), where a lost Version of the Invoice or the Job is ChangedElsewhere
 │   │   ├── SaveFailure.cs            # Reads a failed save: a unique key violation (the index named in the message) and a deadlock victim (SQL error 1205, a lost save in the Estimate and Invoice creates); shared by the Estimate, public Estimate and Invoice repositories
@@ -239,7 +241,7 @@ src/server/
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # PublicEstimatesController (anonymous, GET /api/public/estimates/{token}[/version], POST .../approve and .../reject; headers middleware before the rate limiter in UsePresentation), PublicInvoicesController (anonymous, GET /api/public/invoices/{token}[/version] and POST .../pay; the same rate limit policy, so one counter with the Estimate routes), AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
-│   │                                 #   EstimatesController, InvoicesController (GET /api/invoices/{id}, POST /api/jobs/{jobId}/invoices, POST /api/invoices/{id}/link, POST /api/invoices/{id}/paid-in-cash), HomeController, VisitsController (GET /api/visits?date=), StatusController
+│   │                                 #   EstimatesController, InvoicesController (GET /api/invoices, GET /api/invoices/{id}, POST /api/jobs/{jobId}/invoices, POST /api/invoices/{id}/link, POST /api/invoices/{id}/paid-in-cash), HomeController, VisitsController (GET /api/visits?date=), StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers in bodies and int query parameters as plain integers, the Estimate and Invoice request limits from EstimateRules, no null among the values of an enum used only as a nullable property), OverSizeLimitFieldErrorAttribute (the field error of a body over its [RequestSizeLimit]: the logo upload, the comment of a reject from the link)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token; always null under /api/public), JwtBearerOptionsSetup, UserClaims

@@ -40,6 +40,7 @@ using ServiceProvider.Application.Invoices.GetInvoice;
 using ServiceProvider.Application.Invoices.PayInvoiceInCash;
 using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
+using ServiceProvider.Application.Invoices.ListInvoices;
 using ServiceProvider.Application.Jobs.AddVisit;
 using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Jobs.CreateJob;
@@ -122,6 +123,7 @@ public static class DependencyInjection
         services.AddScoped<AnswerEstimateCommandHandler>();
         services.AddScoped<SendEstimateAnswerEmailsHandler>();
         services.AddScoped<GetInvoiceQueryHandler>();
+        services.AddScoped<ListInvoicesQueryHandler>();
         services.AddScoped<CreateInvoiceCommandHandler>();
         services.AddScoped<GenerateInvoiceLinkCommandHandler>();
         services.AddScoped<PayInvoiceInCashCommandHandler>();
