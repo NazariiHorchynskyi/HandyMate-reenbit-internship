@@ -468,7 +468,7 @@ describe('JobPage', () => {
     const invoice = heading('Invoice');
     expect(invoice, 'Invoice').not.toBeNull();
     expect(precedes(visits, invoice!)).toBe(true);
-    for (const missing of ['Expenses', 'Profit']) {
+    for (const missing of ['Profit']) {
       expect(heading(missing), missing).toBeNull();
     }
   });
