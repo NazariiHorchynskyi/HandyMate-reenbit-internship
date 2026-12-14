@@ -591,3 +591,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t1-expense-model-and-add-api.md`
   summary: `ChangePasswordTests.Logs_contain_no_email_or_password` fails now and then in a full `dotnet test` run with "Cannot access a disposed object" while writing to a logger.
   evidence: Real (low, flaky): it failed once in the full Release run of 6.1-T1 (`System.AggregateException: An error occurred while writing to logger(s)`) and passed 3 of 3 runs on its own; not related to the Expenses. A logger that outlives its test host is the likely cause; it can fail CI at random.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
+  summary: The Add expense sheet's Enter block and read-only fields while saving have no test (also untested in job-form and visit-sheet).
+  evidence: Removing the `(keydown.enter)` bindings or `readonly(...)` in expense-sheet leaves every test green.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
+  summary: The Expenses part's Total row is an `<li>` in the same list as the expenses, so a screen reader counts it as one more expense.
+  evidence: `expenses-part.html` puts Total in the `<ul>`; the committed part and page specs read rows through `li` incl. Total, so a fix needs a test change.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
+  summary: `.claude/rules/client.md` does not say the Job page owns the Add expense sheet, its history entry, the merge with `version` + 1 and the reload.
+  evidence: The 6.1-T2 rules entry names the new files and `addExpense` only.
