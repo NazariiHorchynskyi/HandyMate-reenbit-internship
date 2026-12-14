@@ -67,7 +67,7 @@ const COMING_SOON_MESSAGE = 'Coming soon';
  *
  * A Pending Invoice has **Edit** on the right of the header, which opens the Edit invoice form `…/edit` (5.7/5.8-T2) as a new
  * entry with the return target this screen was opened with; **Paid in cash** at the end of the sheet, under Total,
- * which shows "Coming soon" and sends nothing (until 8.9); and the footer. Rejected, Paid and Canceled have none.
+ * which shows "Coming soon" and sends nothing (until 5.10-T2); and the footer. Rejected, Paid and Canceled have none.
  *
  * The footer: **Generate link** sends `POST /api/invoices/{id}/link` once and shows the answer (no second read); when
  * the Invoice is no longer Pending, changed elsewhere or is gone it is read again, with no banner; any other failure
@@ -322,7 +322,7 @@ export class InvoicePage {
     }
   }
 
-  /** **Paid in cash**: a placeholder until Story 8.9; nothing is sent. */
+  /** **Paid in cash**: a placeholder until 5.10-T2; nothing is sent. */
   protected paidInCash(): void {
     this.toast.show(COMING_SOON_MESSAGE, { icon: false });
   }

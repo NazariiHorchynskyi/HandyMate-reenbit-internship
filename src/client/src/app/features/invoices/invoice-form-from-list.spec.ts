@@ -18,7 +18,6 @@ import {
 import { CurrentUserService } from '../../auth/current-user.service';
 import { PROVIDER_ROUTES } from '../../layout/provider-shell/provider-routes';
 import { DocumentDraftService } from '../../shared/documents/document-draft.service';
-import { isFromList } from '../../shared/documents/document-form-page/document-form-page';
 import { DocumentFormService } from '../../shared/documents/document-form.service';
 import { DocumentSheet } from '../../shared/documents/document-sheet/document-sheet';
 import { DocumentLineItem } from '../../shared/documents/document-views';
@@ -119,16 +118,6 @@ function refusedOnItems(code: string): unknown {
     errors: [{ field: 'items', code }],
   };
 }
-
-describe('isFromList', () => {
-  it('is true for the form from the Estimates list and for the form from the Invoices list only', () => {
-    expect(isFromList('fromList')).toBe(true);
-    expect(isFromList('invoiceFromList')).toBe(true);
-    for (const mode of ['new', 'edit', 'revise', 'newInvoice'] as const) {
-      expect(isFromList(mode), mode).toBe(false);
-    }
-  });
-});
 
 describe('DocumentFormPage from the Invoices list', () => {
   let harness: RouterTestingHarness;

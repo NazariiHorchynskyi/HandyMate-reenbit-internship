@@ -318,15 +318,6 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
   },
 };
 
-/**
- * The form has no Job in its URL and chooses one with Choose job: from the Estimates list or from the Invoices list
- * (Design Note 5.6-T1, decision A1). It reads the mode's `choosesJob`, the one test of "no Job in the URL" the form
- * uses, so no place is forgotten for the Invoice.
- */
-export function isFromList(mode: FormMode): boolean {
-  return MODES[mode].choosesJob;
-}
-
 /** The mode of the route the form is opened on. */
 function formModeOf(route: ActivatedRouteSnapshot): FormMode {
   // `fromList` first: the route of the Invoices list has `kind` 'invoice' too, and is no Job's Invoice form.

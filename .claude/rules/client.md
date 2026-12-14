@@ -160,7 +160,7 @@ src/client/
         │   │                         #   estimates-and-invoices.testing.ts and invoices.testing.ts (spec rows), estimates-and-invoices.routes.ts
         │   ├── invoices/             # Invoices of a Job (Story 5.1), at /jobs/:jobId/invoices: invoices.routes.ts (`new`: the shared document form
         │   │                         #   as the new Invoice form, title "New invoice", `data` fullScreen and kind 'invoice', 5.2-T2; `:id`), invoice-page/ (`:id`, the Invoice screen, 5.3-T2:
-        │   │                         #   the status chip, the sheet as an Invoice, Paid in cash in the sheet's end slot ("Coming soon" until 8.9), Generate link and Copy link
+        │   │                         #   the status chip, the sheet as an Invoice, Paid in cash in the sheet's end slot ("Coming soon" until 5.10-T2), Generate link and Copy link
         │   │                         #   in the shared footer, Edit for a Pending Invoice; "‹ Job" or another return target on its own row, from the Invoices tab "‹ Invoices" stacked with More active (documentBackOf)), `:id/edit` (the shared document form
         │   │                         #   as the Edit invoice form, `data` fullScreen and kind 'invoice', 5.7/5.8-T2), invoice.service.ts (get, generateLink), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoice-form-from-list.spec.ts (the new Invoice form from the Invoices list, 5.6, mounting PROVIDER_ROUTES), invoice-edit-form.spec.ts (the Edit invoice form and its Delete), invoices.testing.ts (InvoicesHost, header finders,
         │   │                         #   the Customer's page data publicInvoice and INVOICE_TOKEN);
@@ -228,7 +228,7 @@ src/client/
             │                         #   Choose job filter the Jobs list with it), estimate-urls.ts (ESTIMATES_LIST_URL, NEW_ESTIMATE_FROM_LIST_URL, INVOICES_LIST_URL, NEW_INVOICE_FROM_LIST_URL)
             ├── documents/            # The Estimate and Invoice form and its parts, shared by the Estimates and Invoices features (5.2-T2): document-form-page/
             │                         #   (DocumentFormPage, the one routed page in shared/: the new, edit and revise Estimate form, the new Estimate form from the Estimates list
-            │                         #   (route `data.fromList`, Choose job), the new Invoice form from the Invoices list (5.6: route `data.fromList` with `kind` 'invoice', mode `invoiceFromList`; `isFromList(mode)` reads the mode's `choosesJob`, the one "no Job in the URL" test) and the new Invoice form (route `data` key `KIND_DATA_KEY` 'invoice', 5.2-T2: canAddInvoice its gate,
+            │                         #   (route `data.fromList`, Choose job), the new Invoice form from the Invoices list (5.6: route `data.fromList` with `kind` 'invoice', mode `invoiceFromList`; the mode's `choosesJob` is the one "no Job in the URL" test) and the new Invoice form (route `data` key `KIND_DATA_KEY` 'invoice', 5.2-T2: canAddInvoice its gate,
             │                         #   Save opens the Invoice in place of the form, invoice.estimate_exists and invoice.already_exists go back to the Job with a toast; and the Edit invoice form,
             │                         #   5.7/5.8-T2: a Pending Invoice, Delete "Delete this invoice?" with Keep invoice, invoice.not_pending back to the Invoice screen); the modes
             │                         #   are one `Record<FormMode, ModeSpec>` (MODES); "‹ Job" through `HeaderBack.run`, Cancel and Save,
