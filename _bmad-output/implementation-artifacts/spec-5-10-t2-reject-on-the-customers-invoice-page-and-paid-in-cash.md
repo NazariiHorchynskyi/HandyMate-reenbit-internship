@@ -2,7 +2,7 @@
 title: '5.10-T2 Reject on the Customer''s Invoice page, and the answers and Paid in cash on the Provider''s screens'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'f82c8f9737a6850479140b1310b713e7f6ed826e'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -93,7 +93,7 @@ Paths under `src/client/src/app/`.
 - The Estimate page's `failed(error, 'approve' | 'reject')` returns a `RejectSendResult`; Approve keeps its own `sending`/`sendFailed`. Side effect: a `400` on `comment` during Approve (no comment is sent, so not reachable) now shows "Couldn't send…" in the dialog instead of a field error the dialog never showed.
 - Paid in cash failures reuse `readsAgainAfterGenerate(error, Invoice_not_pending)`; its own `cashFailed` banner shows with or without a link.
 - Job card: CSS grid, the chip spanning both rows; "Paid …" after the chip in the DOM (`job-page-status.spec.ts:262`).
-- Review patches: focus moves to the page (`#page`, `tabindex=-1`) after Paid in cash succeeds or reads again; Generate link and Paid in cash each clear the other's banner; five Reject failure tests, banner focus and a real markup test added. Not checked by eye at 360 px / 200% text: the status stays `in-review` until that check (acceptance criterion 4) is done.
+- Review patches: focus moves to the page (`#page`, `tabindex=-1`) after Paid in cash succeeds or reads again; Generate link and Paid in cash each clear the other's banner; five Reject failure tests, banner focus and a real markup test added. Checked by hand by the developer on 15 Dec 2026 (the manual check flows, 360 px and 200% text against `layouts/customer-invoice-reject/`): no issues.
 - Verified: `npm run check` (format, lint, 212 files / 4,203 tests, build) passes (after the review patches: 212 files / 4,211 tests); `api:generate` no change; `npm audit --audit-level=high` exit 0.
 
 ## Spec Change Log
