@@ -7320,8 +7320,7 @@
       "PaymentMethod": {
         "enum": [
           "Online",
-          "Cash",
-          null
+          "Cash"
         ]
       },
       "ProviderProfileResponse": {

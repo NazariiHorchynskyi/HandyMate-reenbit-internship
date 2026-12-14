@@ -5497,7 +5497,7 @@ export interface InvoiceResponse {
     linkExpiresAt: string | undefined;
     /** The day the Invoice was paid (by the Customer through the link, or recorded by the Provider), in the Provider's time zone, e.g. `2026-12-11`; null until the Invoice is Paid (Story 5.9). */
     paidOn: string | undefined;
-    paymentMethod: PaymentMethod2 | undefined;
+    paymentMethod: PaymentMethod | undefined;
 
     [key: string]: any;
 }
@@ -6305,11 +6305,6 @@ export enum ApiProblemDetailsCode {
     Invoice_link_expired = "invoice.link_expired",
     Invoice_canceled = "invoice.canceled",
     Invoice_already_answered = "invoice.already_answered",
-}
-
-export interface PaymentMethod2 {
-
-    [key: string]: any;
 }
 
 export interface FileParameter {
