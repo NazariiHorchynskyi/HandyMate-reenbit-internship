@@ -46,6 +46,12 @@ export const routes: Routes = [
         (m) => m.CUSTOMER_ESTIMATE_ROUTES,
       ),
   },
+  // Public, no guard and outside the shell: the Customer's pages of an Invoice link, the Invoice and its Payment page (5.9-T2).
+  {
+    path: 'i',
+    loadChildren: () =>
+      import('./features/invoices/customer-invoice.routes').then((m) => m.CUSTOMER_INVOICE_ROUTES),
+  },
   // Behind the guard: every page that needs a signed-in Provider.
   {
     path: '',
