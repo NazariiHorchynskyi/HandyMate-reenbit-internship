@@ -228,7 +228,8 @@ describe('InvoicePage', () => {
     expect(root().querySelectorAll('input, textarea, select, [role="textbox"]')).toHaveLength(0);
   });
 
-  it('a Pending Invoice has Edit on the right of the header, which opens the edit page as a new entry with the return target', async () => {
+  // The form it opens (the shared document form, 5.7/5.8-T2) is tested in invoice-edit-form.spec.ts, from this Edit.
+  it('a Pending Invoice has Edit on the right of the header, which opens the edit form as a new entry with the return target', async () => {
     await open();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
 
@@ -237,7 +238,6 @@ describe('InvoicePage', () => {
     expect(navigate).toHaveBeenCalledWith(EDIT_URL, {
       state: { returnTarget: { label: 'Job', url: `/jobs/${JOB_ID}` } },
     });
-    expect(TestBed.inject(Router).url).toBe(EDIT_URL);
   });
 
   it.each([InvoiceStatus.Rejected, InvoiceStatus.Paid, InvoiceStatus.Canceled])(

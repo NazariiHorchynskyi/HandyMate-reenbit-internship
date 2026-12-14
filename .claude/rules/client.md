@@ -102,6 +102,7 @@ src/client/
         │   │                         #   search in the URL as `?tab=` and `?q=`), job-tabs/ (the tabs), job-row/ (a row, with the status chip on Completed and
         │   │                         #   Canceled), job-groups.ts (groupJobs, matchJobs, tabOf: pure, with the server's `today`), jobs.routes.ts;
         │   │                         #   job.service.ts (JobsClient: list, createJob, get, visits, cancel, moveToActive, updateJob as `update`, deleteJob as `delete`;
+        │   │                         #   InvoicesClient.createInvoiceFromEstimate as `addInvoiceFromEstimate`, Add invoice again, 5.7/5.8-T2;
         │   │                         #   `visitsOn`: VisitsClient.listVisits, the Visits of the day before, that day and the next day);
         │   │                         #   job-form/ (JobForm: the New job sheet, opened by Add job in the bar over the live screen with no route, and Edit job with `job`
         │   │                         #   (no Customer or Visits part; `saved`, `reloadRequested`; the Job screen renders it):
@@ -120,7 +121,8 @@ src/client/
         │   │                         #   choose-customer-row/ (name, email, phone, ›); estimate-part/ (the Job screen's Estimate part after
         │   │                         #   Visits: "No estimate yet." with Add estimate when `canAdd` (from canAddEstimate), "No estimate." with no button when `invoiced`, or the Estimate's row;
         │   │                         #   `add`, `opened`); invoice-part/ (the Invoice part after the Estimate part, always drawn: the row "Invoice I-0001", Created date, Total and status chip, ›,
-        │   │                         #   or "No invoice yet." with Add invoice when `canAdd` (from canAddInvoice, 5.2-T2), which opens `invoices/new`; `add`, `opened`)
+        │   │                         #   or "No invoice yet." with Add invoice when `canAdd` (from canAddInvoice with the Estimate's status); `add`, `opened`; job-page/ answers `add`:
+        │   │                         #   `invoices/new` for a Job with no Estimate (5.2-T2), else `from-estimate` once and the new Invoice's screen with "‹ Job" (5.7/5.8-T2))
         │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimates.routes.ts loads the shared document form
         │   │                         #   (shared/documents/document-form-page/) as the new Estimate form at `new`, the edit form at `:id/edit` and the revise form
         │   │                         #   at `:id/revise` (route `data` key `REVISE_DATA_KEY`); estimate-form-page/ holds only the five Estimate form specs, which mount ESTIMATES_ROUTES;
@@ -157,8 +159,8 @@ src/client/
         │   ├── invoices/             # Invoices of a Job (Story 5.1), at /jobs/:jobId/invoices: invoices.routes.ts (`new`: the shared document form
         │   │                         #   as the new Invoice form, title "New invoice", `data` fullScreen and kind 'invoice', 5.2-T2; `:id`), invoice-page/ (`:id`, the Invoice screen, 5.3-T2:
         │   │                         #   the status chip, the sheet as an Invoice, Paid in cash in the sheet's end slot ("Coming soon" until 8.9), Generate link and Copy link
-        │   │                         #   in the shared footer, Edit for a Pending Invoice; "‹ Job" or another return target on its own row, from the Invoices tab "‹ Invoices" stacked with More active (documentBackOf)), invoice-edit-page/ (`:id/edit`, a stub
-        │   │                         #   with "Edit invoice" and "‹ Invoice" until 5.7), invoice.service.ts (get, generateLink), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoice-form-from-list.spec.ts (the new Invoice form from the Invoices list, 5.6, mounting PROVIDER_ROUTES), invoices.testing.ts (InvoicesHost, header finders)
+        │   │                         #   in the shared footer, Edit for a Pending Invoice; "‹ Job" or another return target on its own row, from the Invoices tab "‹ Invoices" stacked with More active (documentBackOf)), `:id/edit` (the shared document form
+        │   │                         #   as the Edit invoice form, `data` fullScreen and kind 'invoice', 5.7/5.8-T2), invoice.service.ts (get, generateLink), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoice-form-from-list.spec.ts (the new Invoice form from the Invoices list, 5.6, mounting PROVIDER_ROUTES), invoice-edit-form.spec.ts (the Edit invoice form and its Delete), invoices.testing.ts (InvoicesHost, header finders)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
         │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
@@ -179,7 +181,7 @@ src/client/
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
         │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features and the shared document form; ProviderShell also provides ScreenHeaderService as SCREEN_HEADER), viewport.service.ts (1024 px signal); a route with
-        │                             #   `data.fullScreen` (the document form: the new, edit and revise Estimate form, from a Job or from the Estimates list, and the new Invoice form) shows no tab bar and no rail; screen-header.testing.ts (spec helpers: headerBack, headerTitle, headerBell)
+        │                             #   `data.fullScreen` (the document form: the new, edit and revise Estimate form, from a Job or from the Estimates list, and the new and edit Invoice form) shows no tab bar and no rail; screen-header.testing.ts (spec helpers: headerBack, headerTitle, headerBell)
         │
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone; formatVisitDay (Today, Tomorrow, "Mon, Nov 23"; for the Home card and the day headings of the Estimates and Invoices tabs), formatWeekdayDate;
@@ -208,8 +210,10 @@ src/client/
             │                         #   Choose job filter the Jobs list with it), estimate-urls.ts (ESTIMATES_LIST_URL, NEW_ESTIMATE_FROM_LIST_URL, INVOICES_LIST_URL, NEW_INVOICE_FROM_LIST_URL)
             ├── documents/            # The Estimate and Invoice form and its parts, shared by the Estimates and Invoices features (5.2-T2): document-form-page/
             │                         #   (DocumentFormPage, the one routed page in shared/: the new, edit and revise Estimate form, the new Estimate form from the Estimates list
-            │                         #   (route `data.fromList`, Choose job), the new Invoice form from the Invoices list (5.6: route `data.fromList` with `kind` 'invoice', mode `invoiceFromList`; `isFromList(mode)` is the one "no Job in the URL" test) and the new Invoice form (route `data` key `KIND_DATA_KEY` 'invoice', 5.2-T2: canAddInvoice its gate,
-            │                         #   Save opens the Invoice in place of the form, invoice.estimate_exists and invoice.already_exists go back to the Job with a toast); "‹ Job" through `HeaderBack.run`, Cancel and Save,
+            │                         #   (route `data.fromList`, Choose job), the new Invoice form from the Invoices list (5.6: route `data.fromList` with `kind` 'invoice', mode `invoiceFromList`; `isFromList(mode)` reads the mode's `choosesJob`, the one "no Job in the URL" test) and the new Invoice form (route `data` key `KIND_DATA_KEY` 'invoice', 5.2-T2: canAddInvoice its gate,
+            │                         #   Save opens the Invoice in place of the form, invoice.estimate_exists and invoice.already_exists go back to the Job with a toast; and the Edit invoice form,
+            │                         #   5.7/5.8-T2: a Pending Invoice, Delete "Delete this invoice?" with Keep invoice, invoice.not_pending back to the Invoice screen); the modes
+            │                         #   are one `Record<FormMode, ModeSpec>` (MODES); "‹ Job" through `HeaderBack.run`, Cancel and Save,
             │                         #   "Discard changes?", the save, conflict and refused banners, "Set up tax rate"), document-sheet/ (the printed form of the form, the Estimate
             │                         #   screen and the Customer's page; `kind` ('estimate' or 'invoice') for its words; `items` model; `callablePhones`; `emptyCustomerText`; two placeholder rows with no items;
             │                         #   an end slot `[appSheetEnd]` after the totals),
@@ -221,7 +225,7 @@ src/client/
             │                         #   half-up as the server; formatRate), document-views.ts (DocumentKind, KIND_DATA_KEY with kindData and kindOf, DocumentLineItem and the row helpers, the form's texts, estimateUrlOf, invoiceUrlOf, REVISE_DATA_KEY),
             │                         #   document-draft.service.ts (DocumentDraftService: the form's Line items, and from the list the chosen Job, kept over the trip to Tax & Time zone, each draft
             │                         #   with its `kind` and its DRAFT_KEYS mark; provided by the shell), document-form.service.ts (the form's calls: create, get, update, revise and delete of
-            │                         #   an Estimate, createInvoice, the Job, the profile),
+            │                         #   an Estimate, createInvoice, getInvoice, updateInvoice and deleteInvoice, the Job, the profile),
             │                         #   choose-job/ (Choose job, a sheet over the form: reads the Jobs on each opening, only those its `kind` (estimate by default, invoice, 5.6) allows by canAddEstimate or canAddInvoice, search), choose-job-card/,
             │                         #   job-choice.ts (JobChoice, jobsToChoose(items, kind), searchJobs, jobChoiceOf, jobChoiceFromJob: pure), documents.testing.ts (document fixtures for specs; the shell stand-ins
             │                         #   with the real header are EstimatesHost and InvoicesHost in the features' testing files)
@@ -229,8 +233,8 @@ src/client/
             │                         #   ScreenHeaderService as it, as it provides APP_HISTORY, so shared/ never imports the shell)
             ├── testing/              # dom.testing.ts (text, textOfIds, accessibleName: spec finders by visible text and accessible name)
             ├── invoices/             # invoice-statuses.ts (INVOICE_STATUSES, invoiceStatusLook: Pending, Rejected, Paid, Canceled with their word and chip family, and "Status unavailable" for any other value; no API),
-            │                         #   invoice-rules.ts (canAddInvoice(status, hasEstimate, hasInvoice): an Active Job with no Estimate and no Invoice; the Job screen's
-            │                         #   invoice-part takes canAdd from it and the new Invoice form uses it as its only gate)
+            │                         #   invoice-rules.ts (canAddInvoice(status, hasEstimate, hasInvoice, estimateStatus?): an Active Job with no Invoice and no Estimate or an Approved one
+            │                         #   (5.7/5.8-T2); the Job screen's invoice-part takes canAdd from it; the new Invoice form uses it with no Estimate status as its only gate)
             ├── jobs/                 # Job code shared by every screen that shows a Job: job-url.ts (jobUrlOf), job-statuses.ts (JOB_STATUSES, jobStatusLook:
             │                         #   the three statuses with their word and chip family, in one place, and "Status unavailable" for any other value); job-list.service.ts (JobListService.list:
             │                         #   GET /api/jobs, the one read of the Jobs list shared by Add estimate and Add invoice on the Estimates & Invoices tabs and Choose job); jobs.testing.ts (jobListItem, jobListVisit for specs)
