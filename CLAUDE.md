@@ -36,7 +36,7 @@ camp-2026-mmartsinko/
 │   ├── server/              # ASP.NET Core Web API, Clean Architecture (Domain, Application, Infrastructure, Api) + tests
 │   └── client/              # Angular SPA; the typed API client is generated from the server's openapi.json
 ├── infrastructure/          # Azure staging environment as Bicep (Container Apps, SQL, Email, Key Vault, Storage)
-├── .github/workflows/       # CI/CD pipeline: checks, smoke test, image publishing, staging deployment
+├── .github/workflows/       # CI/CD pipeline: checks, smoke test, image publishing, staging deployment; PR assignees
 ├── docker-compose.yml       # Full local stack: sqlserver, migrator, mailpit, azurite, storage-init, api, web
 ├── .env.example             # Template for the git-ignored .env used by Docker Compose
 ├── docs/
@@ -66,6 +66,7 @@ camp-2026-mmartsinko/
 
 - **Never write real people's names in the project except the names of the developers in design notes.**.
 - Avoid using identifiers like P-00 in design notes, as they don't communicate what the subject is about. Use descriptive titles instead.
+- **Link every new branch to its GitHub issue.** Whenever a task needs a new branch (a task branch, each branch of a PR stack, a fix branch), create it on GitHub already linked to the task's issue: `gh issue develop <issue> --name <branch> --base <base>`, then push the local commits onto it. `gh` links a branch only when it creates it, so never create the branch with a first `git push`. When the task has more than one issue, create the branch from the first one and tell the developer which others to link in the PR's Development section by hand (GitHub has no API for that).
 
 ## Flow
 
@@ -77,7 +78,14 @@ Follow these steps for every task, in order. Don't move to the next step until t
 4. **Review the build.** When step 3 is finished, run the `bmad-review` skill (`/bmad-review`) on the changes. If the common approach was chosen in step 3, first ask whether to run the `bmad-code-review` skill (`/bmad-code-review`) before it; `bmad-build` already runs its own code review.
 5. **Suggest manual check flows.** When the review is done, if the task has behaviour a person can check (a screen, an endpoint, a browser or device flow), suggest minimal manual check flows: one short line per check, with the action and the expected result, and no setup steps beyond what is new. If nothing can be checked by hand, say so.
 6. **After the task is completed, update the Tech Stack and Project Structure.** Compare them with what the task changed: packages or versions added, removed or upgraded, and folders, projects or key files added, moved or removed. If anything is different, update the Tech Stack and Project Structure sections here and in the matching `.claude/rules/` file. If nothing changed, say so and leave the sections as they are.
-7. **Offer to prepare the PR description.** Once the task is done and the docs are up to date, suggest writing the pull request description with the `pr-description` skill (`/pr-description <task or issue link>`). Start only when the developer agrees.
+7. **Offer to prepare balanced branches for a stack of PRs.** Once the docs are up to date, suggest splitting the task's commits into a stack of branches, one PR each, and show the plan as a table (PR, branch, base, commits, approximate lines) before creating anything. Start only when the developer agrees.
+   - **Order:** follow the repository's order: design note and layouts, then any refactor the task needs, then the failing tests, then the build, then the review fixes.
+   - **Balance:** keep each PR under about 1,000 changed lines, not counting generated files (`openapi.json`, `api-client.ts`, migration `Designer` and snapshot files) or images; split a larger part along a natural seam (for example the tests of each page), and join small neighbouring parts.
+   - **Bases:** first rebase the task's commits onto the latest story branch (`feature/<story>`), or onto the top branch of an earlier task's stack that is still open; the first branch of the stack is based on it, and each next branch on the one before.
+   - **Names:** `task/<short-task-name>-<part>-#<issue>`, for example `task/customer-invoice-page-tests-#554`; each branch is created linked to the task's issue (see Core requirements), with the branch before it as `--base`.
+   - **Checks:** after a rebase, confirm the files are unchanged or run the checks again; say which PR fails CI on purpose (the failing tests) and must not be merged before the build.
+   - Never push or open the PRs until the developer says yes.
+8. **Offer to prepare the PR description.** Once the task is done and the docs are up to date, suggest writing the pull request description with the `pr-description` skill (`/pr-description <task or issue link>`), one for each PR of the stack. Start only when the developer agrees.
 
 ## Commands
 

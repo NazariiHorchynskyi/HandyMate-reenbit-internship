@@ -1,0 +1,36 @@
+name: PR assignees
+
+# Every pull request gets the team as its assignees, so it shows in each member's list, stacked PRs into task branches
+# included. The GitHub logins are kept in the repository variable PR_ASSIGNEES (comma-separated, for example
+# "login-one,login-two"), not in the code; while the variable is unset or empty, nothing happens. A login without access
+# to the repository is ignored by GitHub. Pull requests from forks are skipped: their token can't edit assignees.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  assign:
+    name: Assign the team
+    runs-on: ubuntu-latest
+    if: vars.PR_ASSIGNEES != '' && github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Add the assignees
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ASSIGNEES: ${{ vars.PR_ASSIGNEES }}
+        run: |
+          args=()
+          IFS=',' read -ra logins <<< "$ASSIGNEES"
+          for login in "${logins[@]}"; do
+            login="$(echo "$login" | xargs)"
+            if [ -n "$login" ]; then args+=(-f "assignees[]=$login"); fi
+          done
+          if [ "${#args[@]}" -eq 0 ]; then echo "PR_ASSIGNEES has no logins"; exit 0; fi
+          # The REST call adds to the assignees already there and never removes one.
+          gh api --method POST "repos/$REPO/issues/$PR_NUMBER/assignees" "${args[@]}" --jq '[.assignees[].login] | join(", ")'

@@ -17,10 +17,10 @@ Writes the pull request description for the changes on the current branch.
 
 ```markdown
 ## Task
-Closes <Task ID> <Issue Title> #<Issue Number>
+Closes #<Issue Number>
 
 ## Commit Rationale
-Summarize the changes and their purpose:
+Summarize the changes and their purpose (do not refer to the commits hash):
 - **What:** General description of the implemented changes.
 - **Why:** The problem addressed or requirement fulfilled.
 - **Scope:** Affected features, modules, application layers, or infrastructure.
@@ -39,10 +39,10 @@ Describe the verification performed and its results.
 Describe how AI tools contributed to the implementation.
 
 **AI-assisted work:**
-- <Tasks performed or code generated with AI assistance>.
+- <Tasks performed or code generated with AI assistance (short list of actions in the past)>.
 
 **Manual work:**
-- <Tasks implemented, reviewed, modified, or verified manually>.
+- <Tasks implemented, reviewed, modified, or verified manually (short list of actions in the past)>.
 
 ## Impact and Risks
 

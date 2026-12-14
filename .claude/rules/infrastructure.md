@@ -58,7 +58,8 @@ infrastructure/
     └── budget.bicep          # Monthly cost budget on the resource group
 
 .github/workflows/
-└── ci-cd.yml                 # Jobs: .NET, Angular, Bicep, smoke test, web image check, publish images, deploy to staging
+├── ci-cd.yml                 # Jobs: .NET, Angular, Bicep, smoke test, web image check, publish images, deploy to staging
+└── pr-assignees.yml          # Adds the logins of the repository variable PR_ASSIGNEES (comma-separated) as assignees of every PR
 
 docker-compose.yml            # Local stack: sqlserver → migrator; api waits for migrator and mailpit; web waits for api
 .env.example                  # Template for .env (ports, SQL password, JWT signing key); .env is git-ignored
