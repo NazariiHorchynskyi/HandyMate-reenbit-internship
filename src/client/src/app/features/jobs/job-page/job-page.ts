@@ -227,6 +227,11 @@ export class JobPage {
   /** A status change or a delete is on its way (and stays so once the Job is deleted: the page is about to go). */
   protected readonly actionSaving = signal(false);
   /**
+   * Add invoice again is on its way (`from-estimate`, then the opening of the new Invoice): only this shows Add
+   * invoice's spinner and `aria-busy`, so another Job action on its way (Try again of Cancel job) does not.
+   */
+  protected readonly addingInvoice = signal(false);
+  /**
    * The Job on screen is being read again (a Reload, or the read after Edit job or a refused action): it stays on
    * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer.
    */
@@ -239,7 +244,7 @@ export class JobPage {
    * about to change.
    */
   protected readonly busy = computed(
-    () => this.actionSaving() || this.saving() || this.job.isLoading(),
+    () => this.actionSaving() || this.addingInvoice() || this.saving() || this.job.isLoading(),
   );
   /** The last Job action failed and shows a banner. */
   protected readonly failure = signal<JobFailure | null>(null);
@@ -373,7 +378,7 @@ export class JobPage {
   }
 
   protected addVisit(): void {
-    if (this.saving() || this.job.isLoading() || this.actionSaving()) {
+    if (this.busy()) {
       return;
     }
     this.openSheet(null);
@@ -381,12 +386,7 @@ export class JobPage {
 
   /** A Visit card was tapped: the sheet opens for the Visit at `index` in the Job's `visits`. */
   protected openVisit(index: number): void {
-    if (
-      this.saving() ||
-      this.job.isLoading() ||
-      this.actionSaving() ||
-      this.job.value()?.visits[index] === undefined
-    ) {
+    if (this.busy() || this.job.value()?.visits[index] === undefined) {
       return;
     }
     this.openSheet(index);
@@ -672,13 +672,13 @@ export class JobPage {
       void this.router.navigate(['invoices', 'new'], { relativeTo: this.route });
       return;
     }
-    this.actionSaving.set(true);
+    this.addingInvoice.set(true);
     let invoiceId: string;
     try {
       invoiceId = (await firstValueFrom(this.jobs.addInvoiceFromEstimate(job.id))).id;
     } catch (error: unknown) {
       if (!this.destroyRef.destroyed) {
-        this.actionSaving.set(false);
+        this.addingInvoice.set(false);
         this.onAddInvoiceFailed(error);
       }
       return;
@@ -691,7 +691,7 @@ export class JobPage {
     // only be refused (`invoice.already_exists`). When that navigation does not happen, the Job is read again.
     const went = await this.openDocument('invoices', invoiceId).catch(() => false);
     if (!went && !this.destroyRef.destroyed) {
-      this.actionSaving.set(false);
+      this.addingInvoice.set(false);
       this.job.reload();
     }
   }

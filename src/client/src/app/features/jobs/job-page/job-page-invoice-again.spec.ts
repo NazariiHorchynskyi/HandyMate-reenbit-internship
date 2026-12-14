@@ -24,7 +24,7 @@ import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
-import { accessibleName, text } from '../jobs.testing';
+import { accessibleName, findDialogIn, text } from '../jobs.testing';
 import { JobPage } from './job-page';
 
 /*
@@ -130,6 +130,7 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
   let harness: RouterTestingHarness;
   let get: ReturnType<typeof vi.fn<(id: string) => Observable<JobResponse>>>;
   let addAgain: ReturnType<typeof vi.fn<(jobId: string) => Observable<InvoiceResponse>>>;
+  let cancel: ReturnType<typeof vi.fn<(id: string, version: number) => Observable<JobResponse>>>;
 
   const jobsRoutes: Routes = JOBS_ROUTES.map((route) =>
     route.path === '' ? { path: '', title: 'Jobs', component: Other } : route,
@@ -138,6 +139,7 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
   beforeEach(async () => {
     get = vi.fn(() => of(job()));
     addAgain = vi.fn(() => of(newInvoice()));
+    cancel = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -161,7 +163,7 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
             ],
           },
         ]),
-        { provide: JobService, useValue: { get, addInvoiceFromEstimate: addAgain } },
+        { provide: JobService, useValue: { get, cancel, addInvoiceFromEstimate: addAgain } },
         { provide: VISIT_NOW, useValue: () => NOW },
       ],
     });
@@ -193,6 +195,22 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
     return [...root().querySelectorAll<HTMLElement>('a, button')].filter((candidate) =>
       accessibleName(candidate).startsWith(name),
     );
+  }
+
+  /** The control in `scope` named exactly `name`. */
+  function named(scope: ParentNode | null, name: string): HTMLElement | null {
+    return (
+      [...(scope?.querySelectorAll<HTMLElement>('a, button') ?? [])].find(
+        (candidate) => accessibleName(candidate) === name,
+      ) ?? null
+    );
+  }
+
+  /** Taps the control; a missing one fails here, by name, not with a TypeError. */
+  async function tap(element: HTMLElement | null, name: string): Promise<void> {
+    expect(element, name).not.toBeNull();
+    element!.click();
+    await settle();
   }
 
   /** **Add invoice**: a missing one fails the test on an assertion, not on a null. */
@@ -388,6 +406,36 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
 
     expect(addInvoice().getAttribute('aria-busy')).toBeNull();
     expect(addInvoice().querySelector('app-spinner')).toBeNull();
+  });
+
+  // Review of #569: the spinner is Add invoice's own; another Job action on its way does not show it.
+  it('Try again after Cancel job failed with no signal: while the cancel is on its way Add invoice has no spinner and no aria-busy', async () => {
+    const retried = new Subject<JobResponse>();
+    cancel
+      .mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)))
+      .mockReturnValueOnce(retried);
+    await open();
+
+    const header = root().querySelector<HTMLElement>('app-screen-header');
+    await tap(named(header, 'More actions'), 'More actions');
+    await tap(
+      named(findDialogIn(document, job().description), 'Cancel job'),
+      'Cancel job in the menu',
+    );
+    await tap(
+      named(document.querySelector('[role="alertdialog"]'), 'Cancel job'),
+      'Cancel job in the dialog',
+    );
+    expect(text(root())).toContain("Couldn't save.");
+
+    await tap(named(root(), 'Try again'), 'Try again');
+
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(addInvoice().getAttribute('aria-busy')).toBeNull();
+    expect(addInvoice().querySelector('app-spinner')).toBeNull();
+
+    retried.error(new SwaggerException('x', 0, '', {}, null));
+    await settle();
   });
 
   it('a Job with no Estimate still opens the new Invoice form and never calls from-estimate', async () => {
