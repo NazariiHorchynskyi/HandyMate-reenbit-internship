@@ -79,5 +79,9 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             visits.Property(visit => visit.Version).IsConcurrencyToken().HasDefaultValue(0).ValueGeneratedNever();
         });
         builder.Navigation(job => job.Visits).HasField("_visits").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // TODO(6.1-T1): a stub. The Expenses are not mapped until the code of 6.1-T1 maps them as an owned collection with
+        // its migration; until then the model must not change, or every database test sees a pending model change.
+        builder.Ignore(job => job.Expenses);
     }
 }

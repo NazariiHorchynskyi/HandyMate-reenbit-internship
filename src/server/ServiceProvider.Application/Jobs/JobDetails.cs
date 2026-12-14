@@ -35,7 +35,14 @@ public sealed record JobDetails(
     bool HasDraftDocuments,
     bool HasExpenses,
     EstimateSummary? Estimate,
-    InvoiceSummary? Invoice = null);
+    InvoiceSummary? Invoice = null)
+{
+    /// <summary>The Expenses (Story 6.1) in the order they were added; empty when there are none.</summary>
+    public IReadOnlyList<ExpenseDetails> Expenses { get; init; } = [];
+
+    /// <summary>The sum of <see cref="Expenses"/>; 0 when there are none.</summary>
+    public decimal ExpensesTotal { get; init; }
+}
 
 /// <summary>The Customer of a Job: contact details only, never the private notes.</summary>
 /// <param name="Id">The Customer id.</param>

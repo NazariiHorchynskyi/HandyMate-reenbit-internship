@@ -14,6 +14,7 @@ namespace ServiceProvider.Domain.Jobs;
 public sealed class Job : IProviderOwned
 {
     private readonly List<Visit> _visits = [];
+    private readonly List<Expense> _expenses = [];
 
     // Used by EF Core to materialize rows; application code uses Create.
     private Job()
@@ -61,6 +62,12 @@ public sealed class Job : IProviderOwned
     /// means the next day (decision F).
     /// </summary>
     public IReadOnlyList<Visit> Visits => _visits;
+
+    /// <summary>
+    /// The Expenses (Story 6.1), each with <see cref="Expense.JobId"/> set to <see cref="Id"/>, at most
+    /// <see cref="ExpenseRules.MaxExpenses"/>; <see cref="Expense.Position"/> is the order they were added in.
+    /// </summary>
+    public IReadOnlyList<Expense> Expenses => _expenses;
 
     /// <summary>
     /// The Job's one Estimate (Story 4.1), or null. Set by <see cref="Estimates.Estimate.Create"/>; <see cref="Cancel"/> and
@@ -252,7 +259,20 @@ public sealed class Job : IProviderOwned
     }
 
     /// <summary>
-    /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
+    /// Adds an Expense after the others in the added order (<see cref="Expense.Position"/> one above the highest) and raises
+    /// <see cref="Version"/> by 1, so a second device that read the Job before cannot add a 21st Expense (Story 6.1, Design
+    /// Note 6.1-T1, decision A). The Job's status is not checked: an Active, a Completed and a Canceled Job all take one.
+    /// </summary>
+    /// <param name="name">Required; trimmed, one line, up to 100 characters.</param>
+    /// <param name="amount">More than 0 and up to 999,999.99, with at most 2 decimals (<see cref="ExpenseRules.IsValidAmount"/>).</param>
+    /// <param name="utcNow">The current time: the new Expense's id is a version 7 GUID made from it.</param>
+    /// <returns>The new Expense, with its own id and <see cref="Expense.JobId"/> set to <see cref="Id"/>.</returns>
+    /// <exception cref="ArgumentException">A value breaks a rule; checked before the limit.</exception>
+    /// <exception cref="ExpenseRuleException"><see cref="ExpenseRule.TooManyExpenses"/>: the Job already has 20 Expenses.</exception>
+    public Expense AddExpense(string name, decimal amount, DateTimeOffset utcNow) => throw new NotImplementedException();
+
+    /// <summary>
+    /// Cancels an Active Job:<see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
     /// <see cref="Version"/> rises by 1; its Estimate, in any status, becomes Canceled (<see cref="Estimate.Cancel"/>). The Visits
     /// are not touched.
     /// </summary>
