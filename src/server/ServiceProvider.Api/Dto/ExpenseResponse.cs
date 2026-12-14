@@ -1,4 +1,6 @@
-﻿using ServiceProvider.Application.Jobs;
+﻿using System.Text.Json.Serialization;
+
+using ServiceProvider.Application.Jobs;
 
 namespace ServiceProvider.Api.Dto;
 
@@ -6,7 +8,15 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Id">The Expense id.</param>
 /// <param name="Name">What the Provider paid for, trimmed.</param>
 /// <param name="Amount">The amount paid in USD.</param>
-public sealed record ExpenseResponse(Guid Id, string Name, decimal Amount)
+public sealed record ExpenseResponse(
+    Guid Id,
+    string Name,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Amount)
 {
-    public static ExpenseResponse From(ExpenseDetails expense) => throw new NotImplementedException();
+    public static ExpenseResponse From(ExpenseDetails expense)
+    {
+        ArgumentNullException.ThrowIfNull(expense);
+
+        return new ExpenseResponse(expense.Id, expense.Name, expense.Amount);
+    }
 }
