@@ -46,14 +46,28 @@ public sealed class PublicInvoiceQueryHandler(IPublicInvoiceReader reader, TimeP
             return PublicInvoiceResult.LinkExpired<T>();
         }
 
-        if (found.Status == InvoiceStatus.Canceled)
+        return CheckLink(found.Status, found.LinkExpiresAt, now) switch
         {
-            return PublicInvoiceResult.Canceled<T>();
+            PublicInvoiceOutcome.Canceled => PublicInvoiceResult.Canceled<T>(),
+            PublicInvoiceOutcome.LinkExpired => PublicInvoiceResult.LinkExpired<T>(),
+            _ => PublicInvoiceResult.Found(found.Value),
+        };
+    }
+
+    /// <summary>
+    /// The checks of an Invoice found by its token, shared with the Customer's Pay: Canceled first, then Paid or Rejected is open
+    /// whatever the expiry says; only a Pending one needs a working link.
+    /// </summary>
+    internal static PublicInvoiceOutcome CheckLink(InvoiceStatus status, DateTimeOffset? linkExpiresAt, DateTimeOffset now)
+    {
+        if (status == InvoiceStatus.Canceled)
+        {
+            return PublicInvoiceOutcome.Canceled;
         }
 
-        return found.Status == InvoiceStatus.Pending && !DocumentRules.IsLinkWorking(found.LinkExpiresAt, now)
-            ? PublicInvoiceResult.LinkExpired<T>()
-            : PublicInvoiceResult.Found(found.Value);
+        return status == InvoiceStatus.Pending && !DocumentRules.IsLinkWorking(linkExpiresAt, now)
+            ? PublicInvoiceOutcome.LinkExpired
+            : PublicInvoiceOutcome.Found;
     }
 
     private sealed record Found<T>(InvoiceStatus Status, DateTimeOffset? LinkExpiresAt, T Value);
