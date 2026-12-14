@@ -28,7 +28,7 @@ public sealed class PublicInvoiceRepositoryTests
             var repository = new PublicInvoiceRepository(dbContext);
             var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
             Assert.Equal((invoice.Id, "America/Chicago"), (target.Invoice.Id, target.TimeZoneId));
-            var job = (await repository.FindJobAsync(target.Invoice, CancellationToken.None))!;
+            var job = (await new JobRepository(dbContext).FindToCompleteAsync(target.Invoice.JobId, CancellationToken.None))!;
             repository.AddEvent(target.Invoice.Pay(now, target.TimeZoneId));
             job.Complete(target.Invoice.PaidOn!.Value);
             Assert.Equal(InvoiceSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
@@ -56,8 +56,8 @@ public sealed class PublicInvoiceRepositoryTests
         var secondRepository = new PublicInvoiceRepository(second);
         var firstTarget = (await firstRepository.FindByTokenAsync(token, CancellationToken.None))!;
         var secondTarget = (await secondRepository.FindByTokenAsync(token, CancellationToken.None))!;
-        await PayAsync(firstRepository, firstTarget);
-        await PayAsync(secondRepository, secondTarget);
+        await PayAsync(first, firstRepository, firstTarget);
+        await PayAsync(second, secondRepository, secondTarget);
 
         Assert.Equal(InvoiceSaveResult.Saved, await firstRepository.SaveChangesAsync(CancellationToken.None));
         Assert.Equal(InvoiceSaveResult.ChangedElsewhere, await secondRepository.SaveChangesAsync(CancellationToken.None));
@@ -74,7 +74,7 @@ public sealed class PublicInvoiceRepositoryTests
         await using var dbContext = await CreateContextAsync(currentProviderId: null);
         var repository = new PublicInvoiceRepository(dbContext);
         var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
-        await PayAsync(repository, target);
+        await PayAsync(dbContext, repository, target);
         await ExecuteAsync($"UPDATE Jobs SET Version = Version + 1 WHERE Id = {seed.JobId}");
 
         Assert.Equal(InvoiceSaveResult.ChangedElsewhere, await repository.SaveChangesAsync(CancellationToken.None));
@@ -92,7 +92,7 @@ public sealed class PublicInvoiceRepositoryTests
         await using var dbContext = await CreateContextAsync(currentProviderId: null);
         var repository = new PublicInvoiceRepository(dbContext);
         var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
-        await PayAsync(repository, target);
+        await PayAsync(dbContext, repository, target);
         await ExecuteAsync($"UPDATE Invoices SET Version = Version + 1 WHERE Id = {invoice.Id}");
 
         Assert.Equal(InvoiceSaveResult.ChangedElsewhere, await repository.SaveChangesAsync(CancellationToken.None));
@@ -108,7 +108,7 @@ public sealed class PublicInvoiceRepositoryTests
         await using var dbContext = await CreateContextAsync(currentProviderId: null);
         var repository = new PublicInvoiceRepository(dbContext);
         var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
-        await PayAsync(repository, target);
+        await PayAsync(dbContext, repository, target);
         await ExecuteAsync($"DELETE FROM InvoiceLineItems WHERE InvoiceId = {invoice.Id}");
         await ExecuteAsync($"DELETE FROM Invoices WHERE Id = {invoice.Id}");
 
@@ -148,14 +148,32 @@ public sealed class PublicInvoiceRepositoryTests
         Assert.Null(await repository.FindByTokenAsync(DocumentLinkToken.New(), CancellationToken.None));
 
         var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
-        Assert.Null(await new InvoiceRepositoryProbe(dbContext).FindJobAsync(other.JobId));
-        Assert.NotNull(await repository.FindJobAsync(target.Invoice, CancellationToken.None));
+        Assert.Null(await new JobRepository(dbContext).FindToCompleteAsync(other.JobId, CancellationToken.None));
+        Assert.NotNull(await new JobRepository(dbContext).FindToCompleteAsync(target.Invoice.JobId, CancellationToken.None));
+    }
+
+    // The tracked Invoice keeps the values read before: Forget makes the next find read the row as it is now.
+    [Fact]
+    public async Task Forget_makes_the_next_find_read_the_Invoice_as_it_is_now()
+    {
+        var (_, invoice, token) = await LinkedInvoiceAsync();
+        await using var dbContext = await CreateContextAsync(currentProviderId: null);
+        var repository = new PublicInvoiceRepository(dbContext);
+        var first = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
+        await ExecuteAsync($"UPDATE Invoices SET Status = 'Canceled', Version = Version + 1 WHERE Id = {invoice.Id}");
+
+        Assert.Equal(InvoiceStatus.Pending, (await repository.FindByTokenAsync(token, CancellationToken.None))!.Invoice.Status);
+
+        repository.Forget();
+        var again = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
+        Assert.Equal(InvoiceStatus.Canceled, again.Invoice.Status);
+        Assert.NotSame(first.Invoice, again.Invoice);
     }
 
     // Pays in memory (the Invoice, the Job and the event are tracked); the caller saves.
-    private static async Task PayAsync(PublicInvoiceRepository repository, Application.Invoices.PublicInvoices.PublicInvoiceTarget target)
+    private static async Task PayAsync(AppDbContext dbContext, PublicInvoiceRepository repository, Application.Invoices.PublicInvoices.PublicInvoiceTarget target)
     {
-        var job = (await repository.FindJobAsync(target.Invoice, CancellationToken.None))!;
+        var job = (await new JobRepository(dbContext).FindToCompleteAsync(target.Invoice.JobId, CancellationToken.None))!;
         repository.AddEvent(target.Invoice.Pay(DateTimeOffset.UtcNow, target.TimeZoneId));
         job.Complete(target.Invoice.PaidOn!.Value);
     }
@@ -190,12 +208,6 @@ public sealed class PublicInvoiceRepositoryTests
         return await dbContext.Database
             .SqlQuery<EventRow>($"SELECT Type, ProviderId, OccurredAt, [On] FROM InvoiceEvents WHERE InvoiceId = {invoiceId}")
             .ToListAsync();
-    }
-
-    // Reads a Job through the context's filter, to show the acting Provider's filter hides another Provider's Job.
-    private sealed class InvoiceRepositoryProbe(AppDbContext dbContext)
-    {
-        public Task<Job?> FindJobAsync(Guid jobId) => dbContext.Jobs.SingleOrDefaultAsync(job => job.Id == jobId);
     }
 
     private sealed record EventRow(string Type, Guid ProviderId, DateTimeOffset OccurredAt, DateOnly On);

@@ -4,6 +4,7 @@ using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
+using ServiceProvider.Application.Jobs;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -27,12 +28,13 @@ public sealed class PayInvoiceCommandHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 12, 6, 7, 30, 0, TimeSpan.Zero);
 
     private readonly IPublicInvoiceRepository _repository = Substitute.For<IPublicInvoiceRepository>();
+    private readonly IJobRepository _jobs = Substitute.For<IJobRepository>();
     private readonly IPublicInvoiceReader _reader = Substitute.For<IPublicInvoiceReader>();
     private readonly PayInvoiceCommandHandler _handler;
 
     public PayInvoiceCommandHandlerTests()
     {
-        _handler = new PayInvoiceCommandHandler(_repository, _reader, new FixedClock(Now));
+        _handler = new PayInvoiceCommandHandler(_repository, _jobs, _reader, new FixedClock(Now));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.Saved);
         _reader.FindAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceRecord(InvoiceStatus.Paid, null, View()));
     }
@@ -176,12 +178,13 @@ public sealed class PayInvoiceCommandHandlerTests
     public async Task A_Job_that_is_not_Active_or_gone_saves_nothing_and_the_row_as_it_is_decides()
     {
         var (invoice, _) = StoredUntil(Now.AddDays(1));
-        _repository.FindJobAsync(invoice, Arg.Any<CancellationToken>()).Returns((Job?)null);
+        _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns((Job?)null);
 
         var result = await HandleAsync(invoice.Version);
 
         Assert.Equal(PayInvoiceOutcome.ChangedElsewhere, result.Outcome);
         Assert.Equal(InvoiceStatus.Pending, invoice.Status);
+        _repository.Received(1).Forget(); // the tracked Invoice is forgotten before the re-read, so it is read as it is now
         await AssertNotSavedAsync();
     }
 
@@ -209,8 +212,8 @@ public sealed class PayInvoiceCommandHandlerTests
         var (again, againJob) = NewInvoice(Now.AddDays(1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
             .Returns(new PublicInvoiceTarget(first, LosAngeles), new PublicInvoiceTarget(again, LosAngeles));
-        _repository.FindJobAsync(first, Arg.Any<CancellationToken>()).Returns(NewInvoice(Now).Job);
-        _repository.FindJobAsync(again, Arg.Any<CancellationToken>()).Returns(againJob);
+        _jobs.FindToCompleteAsync(first.JobId, Arg.Any<CancellationToken>()).Returns(NewInvoice(Now).Job);
+        _jobs.FindToCompleteAsync(again.JobId, Arg.Any<CancellationToken>()).Returns(againJob);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere, InvoiceSaveResult.Saved);
 
         var result = await HandleAsync(first.Version);
@@ -228,7 +231,7 @@ public sealed class PayInvoiceCommandHandlerTests
         for (var load = 0; load <= PayInvoiceCommandHandler.MaxSaveAttempts; load++)
         {
             var (invoice, job) = NewInvoice(Now.AddDays(1));
-            _repository.FindJobAsync(invoice, Arg.Any<CancellationToken>()).Returns(job);
+            _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns(job);
             targets.Add(new PublicInvoiceTarget(invoice, LosAngeles));
         }
 
@@ -297,7 +300,7 @@ public sealed class PayInvoiceCommandHandlerTests
     {
         var (invoice, job) = NewInvoice(expiresAt);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceTarget(invoice, LosAngeles));
-        _repository.FindJobAsync(invoice, Arg.Any<CancellationToken>()).Returns(job);
+        _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns(job);
         return (invoice, job);
     }
 

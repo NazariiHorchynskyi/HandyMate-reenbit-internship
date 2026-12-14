@@ -16,12 +16,6 @@ public interface IInvoiceRepository
     /// <summary>The Invoice with its Line items, tracked, through the isolation filter; null when missing or another Provider's.</summary>
     Task<Invoice?> FindAsync(Guid invoiceId, CancellationToken cancellationToken);
 
-    /// <summary>The Job of a found <paramref name="invoice"/>, tracked, through the isolation filter; null when the Job is gone (Paid in cash completes it with the Invoice, Story 5.9).</summary>
-    Task<Job?> FindJobAsync(Invoice invoice, CancellationToken cancellationToken);
-
-    /// <summary>The time zone of the Provider of a found <paramref name="invoice"/> (the day of the payment), through the isolation filter; null when it is not the signed-in Provider's.</summary>
-    Task<string?> FindTimeZoneAsync(Invoice invoice, CancellationToken cancellationToken);
-
     /// <summary>
     /// Saves everything tracked. On <see cref="InvoiceSaveResult.ChangedElsewhere"/> (the Provider's or the Job's version changed after it
     /// was loaded, the same number was taken twice, the Job is gone, the Invoice's version or link token changed after it was loaded,

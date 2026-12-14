@@ -3,6 +3,8 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.PayInvoiceInCash;
+using ServiceProvider.Application.Jobs;
+using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -25,15 +27,17 @@ public sealed class PayInvoiceInCashCommandHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 12, 6, 7, 30, 0, TimeSpan.Zero);
 
     private readonly IInvoiceRepository _repository = Substitute.For<IInvoiceRepository>();
+    private readonly IJobRepository _jobs = Substitute.For<IJobRepository>();
+    private readonly IProviderReader _providers = Substitute.For<IProviderReader>();
     private readonly IInvoiceReader _reader = Substitute.For<IInvoiceReader>();
     private readonly PayInvoiceInCashCommandHandler _handler;
     private readonly InvoiceDetails _readBack = Details();
 
     public PayInvoiceInCashCommandHandlerTests()
     {
-        _handler = new PayInvoiceInCashCommandHandler(_repository, _reader, new FixedTimeProvider(Now));
+        _handler = new PayInvoiceInCashCommandHandler(_repository, _jobs, _providers, _reader, new FixedTimeProvider(Now));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.Saved);
-        _repository.FindTimeZoneAsync(Arg.Any<Invoice>(), Arg.Any<CancellationToken>()).Returns(LosAngeles);
+        _providers.FindTimeZoneAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(LosAngeles);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_readBack);
     }
 
@@ -101,11 +105,11 @@ public sealed class PayInvoiceInCashCommandHandlerTests
     public async Task A_Job_that_is_gone_is_not_found_and_one_that_is_not_Active_is_changed_elsewhere_and_nothing_is_saved()
     {
         var (invoice, job) = Stored();
-        _repository.FindJobAsync(invoice, Arg.Any<CancellationToken>()).Returns((Job?)null);
+        _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns((Job?)null);
 
         var gone = await _handler.HandleAsync(new PayInvoiceInCashCommand(invoice.Id, invoice.Version), CancellationToken.None);
 
-        _repository.FindJobAsync(invoice, Arg.Any<CancellationToken>()).Returns(job);
+        _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns(job);
         job.Cancel(new DateOnly(2026, 12, 1));
         Set(invoice, nameof(Invoice.Status), InvoiceStatus.Pending);
         var notActive = await _handler.HandleAsync(new PayInvoiceInCashCommand(invoice.Id, invoice.Version), CancellationToken.None);
@@ -159,7 +163,7 @@ public sealed class PayInvoiceInCashCommandHandlerTests
         }
 
         _repository.FindAsync(invoice.Id, Arg.Any<CancellationToken>()).Returns(invoice);
-        _repository.FindJobAsync(invoice, Arg.Any<CancellationToken>()).Returns(job);
+        _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns(job);
         return (invoice, job);
     }
 

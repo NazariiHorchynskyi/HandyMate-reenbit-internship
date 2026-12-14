@@ -505,10 +505,6 @@ public sealed partial class JobsControllerTests
 
         public Task<Invoice?> FindAsync(Guid invoiceId, CancellationToken cancellationToken) => inner.FindAsync(invoiceId, cancellationToken);
 
-        public Task<Domain.Jobs.Job?> FindJobAsync(Invoice invoice, CancellationToken cancellationToken) => inner.FindJobAsync(invoice, cancellationToken);
-
-        public Task<string?> FindTimeZoneAsync(Invoice invoice, CancellationToken cancellationToken) => inner.FindTimeZoneAsync(invoice, cancellationToken);
-
         public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
         {
             await races.RunBeforeSaveAsync();

@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Domain.Invoices;
-using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
@@ -13,7 +12,7 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// The Invoice's writer without a signed-in Provider (Story 5.9, Design Note 5.9-T1, decision 12), the twin of
 /// <see cref="PublicEstimateRepository"/>: finds the Invoice by its exact link token, ignoring the isolation filter, then makes the
 /// context act as that Invoice's Provider (<see cref="AppDbContext.ActAsProvider"/>), so the isolation guard checks the save of the
-/// payment, the Job and the event. The Job is read through the filter as that Provider.
+/// payment, the Job and the event. The Job is loaded by <c>IJobRepository.FindToCompleteAsync</c> after that, through the filter as that Provider.
 /// </summary>
 internal sealed class PublicInvoiceRepository(AppDbContext dbContext) : IPublicInvoiceRepository
 {
@@ -41,13 +40,8 @@ internal sealed class PublicInvoiceRepository(AppDbContext dbContext) : IPublicI
         return new PublicInvoiceTarget(found.Invoice, found.TimeZoneId);
     }
 
-    // Tracked, through the isolation filter, which acts as the Invoice's Provider since FindByTokenAsync: no IgnoreQueryFilters here.
-    public Task<Job?> FindJobAsync(Invoice invoice, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(invoice);
-
-        return dbContext.Jobs.SingleOrDefaultAsync(each => each.Id == invoice.JobId, cancellationToken);
-    }
+    // Forgets everything tracked, so the next find reads the rows as they are now, not the instances loaded before.
+    public void Forget() => dbContext.ChangeTracker.Clear();
 
     public void AddEvent(InvoiceEvent invoiceEvent) => dbContext.InvoiceEvents.Add(invoiceEvent);
 

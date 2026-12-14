@@ -1,4 +1,6 @@
-﻿using ServiceProvider.Domain.Invoices;
+﻿using ServiceProvider.Application.Jobs;
+using ServiceProvider.Application.Providers.GetProvider;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Invoices.PayInvoiceInCash;
@@ -9,7 +11,12 @@ namespace ServiceProvider.Application.Invoices.PayInvoiceInCash;
 /// on <c>id</c>), a stale version. Then one save of <see cref="Invoice.PayInCash"/> and <see cref="Job.Complete"/> with the same day,
 /// with no event and no email. A lost save is changed elsewhere with no repeat (a Customer's Pay that won, or an edit).
 /// </summary>
-public sealed class PayInvoiceInCashCommandHandler(IInvoiceRepository repository, IInvoiceReader reader, TimeProvider timeProvider)
+public sealed class PayInvoiceInCashCommandHandler(
+    IInvoiceRepository repository,
+    IJobRepository jobRepository,
+    IProviderReader providerReader,
+    IInvoiceReader reader,
+    TimeProvider timeProvider)
 {
     /// <summary>The Invoice named in the route.</summary>
     private const string IdField = "id";
@@ -36,7 +43,7 @@ public sealed class PayInvoiceInCashCommandHandler(IInvoiceRepository repository
             return PayInvoiceInCashResult.ChangedElsewhere();
         }
 
-        var job = await repository.FindJobAsync(invoice, cancellationToken);
+        var job = await jobRepository.FindToCompleteAsync(invoice.JobId, cancellationToken);
         if (job is null)
         {
             return PayInvoiceInCashResult.NotFound();
@@ -48,7 +55,7 @@ public sealed class PayInvoiceInCashCommandHandler(IInvoiceRepository repository
             return PayInvoiceInCashResult.ChangedElsewhere();
         }
 
-        var timeZoneId = await repository.FindTimeZoneAsync(invoice, cancellationToken)
+        var timeZoneId = await providerReader.FindTimeZoneAsync(invoice.ProviderId, cancellationToken)
             ?? throw new InvalidOperationException("The Provider of the Invoice was not found.");
 
         // The clock is read once: the day of the Invoice, of the Job and the read back use the same moment.

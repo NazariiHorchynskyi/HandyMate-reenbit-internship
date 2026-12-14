@@ -1,5 +1,4 @@
 ﻿using ServiceProvider.Domain.Invoices;
-using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Invoices.PublicInvoices;
 
@@ -13,8 +12,11 @@ public interface IPublicInvoiceRepository
     /// <summary>The Invoice with that exact token, tracked, with its Provider's time zone; null when none has it (also a deleted one).</summary>
     Task<PublicInvoiceTarget?> FindByTokenAsync(string token, CancellationToken cancellationToken);
 
-    /// <summary>The Job of a found <paramref name="invoice"/>, tracked, read through the isolation filter as the Invoice's Provider; null when the Job is gone.</summary>
-    Task<Job?> FindJobAsync(Invoice invoice, CancellationToken cancellationToken);
+    /// <summary>
+    /// Forgets everything tracked, so the next <see cref="FindByTokenAsync"/> reads the rows as they are now. Used when a decision is made
+    /// without a save: a tracked Invoice would otherwise come back with the values loaded before.
+    /// </summary>
+    void Forget();
 
     /// <summary>Adds the event of a payment; the next save writes it with the Invoice and the Job in one transaction.</summary>
     void AddEvent(InvoiceEvent invoiceEvent);

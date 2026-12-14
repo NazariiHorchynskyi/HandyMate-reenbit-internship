@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Estimates;
+﻿using ServiceProvider.Application.Jobs;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 
@@ -10,7 +11,11 @@ namespace ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
 /// Canceled, already answered (Paid or Rejected, whatever the version and the link time), a Pending one needs a working link, a stale
 /// version. Then one save: <see cref="Invoice.Pay"/>, <see cref="Job.Complete"/> and the event.
 /// </summary>
-public sealed class PayInvoiceCommandHandler(IPublicInvoiceRepository repository, IPublicInvoiceReader reader, TimeProvider timeProvider)
+public sealed class PayInvoiceCommandHandler(
+    IPublicInvoiceRepository repository,
+    IJobRepository jobRepository,
+    IPublicInvoiceReader reader,
+    TimeProvider timeProvider)
 {
     /// <summary>How many times the payment is tried when another save got in between, as the Estimate's answer.</summary>
     public const int MaxSaveAttempts = 3;
@@ -49,7 +54,9 @@ public sealed class PayInvoiceCommandHandler(IPublicInvoiceRepository repository
                 return PayInvoiceResult.ChangedElsewhere();
             }
 
-            var job = await repository.FindJobAsync(invoice, cancellationToken);
+            // FindByTokenAsync has already made the shared context act as the Invoice's Provider, so this read goes through the
+            // isolation filter as that Provider and the Job is saved in the same transaction as the Invoice.
+            var job = await jobRepository.FindToCompleteAsync(invoice.JobId, cancellationToken);
             if (job is null || job.Status != JobStatus.Active)
             {
                 // The Job is gone or no longer Active after the lookup: nothing is saved, and the row as it is now decides.
@@ -77,24 +84,29 @@ public sealed class PayInvoiceCommandHandler(IPublicInvoiceRepository repository
     // The checks of section 2 that give an answer before the version: null when the Invoice is Pending with a working link.
     private static PayInvoiceResult? Refuse(Invoice invoice, DateTimeOffset now)
     {
-        if (invoice.Status == InvoiceStatus.Canceled)
+        // The same checks as the read: Canceled, then a Pending Invoice needs a working link (Paid and Rejected are open whatever the expiry).
+        var outcome = PublicInvoiceQueryHandler.CheckLink(invoice.Status, invoice.LinkExpiresAt, now);
+        if (outcome == PublicInvoiceOutcome.Canceled)
         {
             return PayInvoiceResult.Canceled();
         }
 
-        // Before the version: a payment raises it, so a second tap with the old version still hears "already answered".
-        if (invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Rejected)
+        if (outcome == PublicInvoiceOutcome.LinkExpired)
         {
-            return PayInvoiceResult.AlreadyAnswered(AnswerOf(invoice));
+            return PayInvoiceResult.LinkExpired();
         }
 
-        return DocumentRules.IsLinkWorking(invoice.LinkExpiresAt, now) ? null : PayInvoiceResult.LinkExpired();
+        // Before the version: a payment raises it, so a second tap with the old version still hears "already answered".
+        return invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Rejected ? PayInvoiceResult.AlreadyAnswered(AnswerOf(invoice)) : null;
     }
 
     // Another save won (a payment, an edit, a Cancel or a move back to Active): the row as it is now decides, with the same checks
     // as the read, so the Customer is not sent to reload a page that is gone; only a Pending Invoice whose link works is reloaded.
     private async Task<PayInvoiceResult> LostSaveAsync(string token, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        // The Invoice found before is still tracked with the values read then (a branch that saved nothing never cleared the tracker),
+        // so forget it: the lookup must read the row as it is now.
+        repository.Forget();
         var current = await repository.FindByTokenAsync(token, cancellationToken);
         if (current is null)
         {

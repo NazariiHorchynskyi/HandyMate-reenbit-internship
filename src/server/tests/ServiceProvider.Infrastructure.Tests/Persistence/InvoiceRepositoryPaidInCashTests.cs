@@ -10,8 +10,7 @@ using static ServiceProvider.Infrastructure.Tests.Persistence.DirectInvoiceTestD
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// Paid in cash on SQL Server (Story 5.9, Design Note 5.9-T1, decision 20): the signed-in repository finds the Invoice's Job and the
-/// Provider's time zone, saves the Invoice (Paid, Cash) and the Job (Completed) in one save with no event, and a lost Version of
+/// Paid in cash on SQL Server (Story 5.9, Design Note 5.9-T1, decision 20): the signed-in handler finds the Job with <c>FindToCompleteAsync</c>, saves the Invoice (Paid, Cash) and the Job (Completed) in one save with no event, and a lost Version of
 /// either saves nothing. Another Provider's Invoice and Job are never found.
 /// </summary>
 public sealed class InvoiceRepositoryPaidInCashTests
@@ -26,10 +25,8 @@ public sealed class InvoiceRepositoryPaidInCashTests
         {
             var repository = new InvoiceRepository(dbContext);
             var tracked = (await repository.FindAsync(invoice.Id, CancellationToken.None))!;
-            var timeZoneId = (await repository.FindTimeZoneAsync(tracked, CancellationToken.None))!;
-            var job = (await repository.FindJobAsync(tracked, CancellationToken.None))!;
-            Assert.Equal("America/Chicago", timeZoneId);
-            tracked.PayInCash(now, timeZoneId);
+            var job = (await new JobRepository(dbContext).FindToCompleteAsync(tracked.JobId, CancellationToken.None))!;
+            tracked.PayInCash(now, "America/Chicago");
             job.Complete(tracked.PaidOn!.Value);
             Assert.Equal(InvoiceSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
         }
@@ -49,7 +46,7 @@ public sealed class InvoiceRepositoryPaidInCashTests
         var (seed, invoice) = await PendingInvoiceAsync();
         await using var dbContext = await CreateContextAsync(seed.ProviderId);
         var repository = new InvoiceRepository(dbContext);
-        await PayInMemoryAsync(repository, invoice.Id);
+        await PayInMemoryAsync(dbContext, repository, invoice.Id);
         await using (var plain = await CreateContextAsync(currentProviderId: null))
         {
             await plain.Database.ExecuteSqlAsync($"UPDATE Jobs SET Version = Version + 1 WHERE Id = {seed.JobId}");
@@ -69,7 +66,7 @@ public sealed class InvoiceRepositoryPaidInCashTests
         var (seed, invoice) = await PendingInvoiceAsync();
         await using var dbContext = await CreateContextAsync(seed.ProviderId);
         var repository = new InvoiceRepository(dbContext);
-        await PayInMemoryAsync(repository, invoice.Id);
+        await PayInMemoryAsync(dbContext, repository, invoice.Id);
         await using (var plain = await CreateContextAsync(currentProviderId: null))
         {
             await plain.Database.ExecuteSqlAsync($"UPDATE Invoices SET Status = 'Paid', PaymentMethod = 'Online', Version = Version + 1 WHERE Id = {invoice.Id}");
@@ -93,16 +90,14 @@ public sealed class InvoiceRepositoryPaidInCashTests
         Assert.Null(await repository.FindAsync(invoice.Id, CancellationToken.None));
         await using var owner = await CreateContextAsync(invoice.ProviderId);
         var tracked = (await new InvoiceRepository(owner).FindAsync(invoice.Id, CancellationToken.None))!;
-        Assert.Null(await repository.FindJobAsync(tracked, CancellationToken.None));
-        Assert.Null(await repository.FindTimeZoneAsync(tracked, CancellationToken.None));
+        Assert.Null(await new JobRepository(dbContext).FindToCompleteAsync(tracked.JobId, CancellationToken.None));
     }
 
-    private static async Task PayInMemoryAsync(InvoiceRepository repository, Guid invoiceId)
+    private static async Task PayInMemoryAsync(AppDbContext dbContext, InvoiceRepository repository, Guid invoiceId)
     {
         var tracked = (await repository.FindAsync(invoiceId, CancellationToken.None))!;
-        var timeZoneId = (await repository.FindTimeZoneAsync(tracked, CancellationToken.None))!;
-        var job = (await repository.FindJobAsync(tracked, CancellationToken.None))!;
-        tracked.PayInCash(DateTimeOffset.UtcNow, timeZoneId);
+        var job = (await new JobRepository(dbContext).FindToCompleteAsync(tracked.JobId, CancellationToken.None))!;
+        tracked.PayInCash(DateTimeOffset.UtcNow, "America/Chicago");
         job.Complete(tracked.PaidOn!.Value);
     }
 
