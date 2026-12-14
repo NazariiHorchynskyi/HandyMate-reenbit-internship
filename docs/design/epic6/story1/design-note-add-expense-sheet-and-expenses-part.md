@@ -207,6 +207,8 @@ The input has no `maxlength`, so typing and pasting are never cut off. Enter doe
    - **Mitigation:** `overflow-wrap: anywhere` on the name and a wrapping row, checked in the 200% layouts and in the browser.
 8. **Look differences on the Job screen:** the empty Expenses card differs from the grey text of the Estimate and Invoice parts. The sheet has a line under the title although the story's criterion says "no line". Both are deliberate (decisions 5 and 6).
 9. **Security and isolation:** nothing new on the client. Another Provider's Job returns `404`, which closes the sheet and leads to "This job no longer exists.". No expense data is shown on any Customer page.
+10. **A duplicate Expense after a lost answer:** `POST /expenses` carries no id from the client. If the server saves the Expense but its answer is lost, **Try again** (which the card requires) adds the same Expense a second time. Add visit has the same gap today. Reading the Job again before **Try again** does not help, because two equal expenses are allowed, so a match cannot tell a lost save from a real second expense.
+    - **Mitigation:** Save is busy while the request is on its way, so a double tap sends one request. The real fix is an id from the client (an idempotency key) for every create, which is a separate task.
 
 ## 6. Technologies
 - Angular – 22.2.4 (standalone components, `OnPush`, signal `input()`, `output()`, `viewChild()`, `@if` and `@for`, Signal Forms), TypeScript – 6.0.3.
