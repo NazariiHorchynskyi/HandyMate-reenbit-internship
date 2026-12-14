@@ -8,7 +8,8 @@ namespace ServiceProvider.Domain.Invoices;
 /// <summary>
 /// The Invoice of a <see cref="Job"/> (Story 5.1, Design Note 5.1-T1): a number in the Provider's own Invoice sequence, a status,
 /// the day it was made in the Provider's time zone, and a copy of the approved Estimate (the Customer's name and phone, the Job's
-/// address, the tax name and rate, the subtotal, tax and total, the Line items), never worked out again. A Job has at most one. It
+/// address, the tax name and rate, the subtotal, tax and total, the Line items). Only an Edit of a Pending Invoice
+/// (<see cref="Update"/>, Story 5.7) replaces the Line items and works the money out again. A Job has at most one. It
 /// belongs to exactly one Provider: <see cref="ProviderId"/> is set once, by <see cref="CreateFromEstimate"/> or, with no Estimate, by <see cref="Create"/> (Story 5.2).
 /// </summary>
 public sealed class Invoice : IProviderOwned
@@ -65,6 +66,12 @@ public sealed class Invoice : IProviderOwned
 
     /// <summary>The edit-conflict version: 0 for a new Invoice.</summary>
     public int Version { get; private set; }
+
+    /// <summary>The secret part of the Invoice's link (<see cref="EstimateLinkToken"/>, shared with the Estimate); null until the first <see cref="GenerateLink"/>, then kept, so an Invoice has one link.</summary>
+    public string? LinkToken { get; private set; }
+
+    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> (now + 7 days); null before the first one.</summary>
+    public DateTimeOffset? LinkExpiresAt { get; private set; }
 
     /// <summary>The Line items in the order they were entered in.</summary>
     public IReadOnlyList<InvoiceLineItem> Items => [.. _items.OrderBy(item => item.Position)];
@@ -146,15 +153,17 @@ public sealed class Invoice : IProviderOwned
     }
 
     /// <summary>
-    /// Makes the Pending Invoice of <paramref name="job"/> from its approved <paramref name="estimate"/> (Story 5.1) with
-    /// <see cref="Version"/> 0, takes the Provider's next Invoice number (<see cref="Provider.TakeNextInvoiceNumber"/>, which raises
-    /// the Provider's version too) and attaches it to the Job (<see cref="Job.Invoice"/>). Every check runs before the number is
-    /// taken, so a refused Invoice does not use one.
+    /// Makes the Pending Invoice of <paramref name="job"/> from its approved <paramref name="estimate"/> (Story 5.1, and again after
+    /// a delete, Story 5.8) with <see cref="Version"/> 0, dated <paramref name="utcNow"/>'s day in the Provider's time zone (Design
+    /// Note 5.7/5.8-T1: on approval that is the approval day, on Add again today), takes the Provider's next Invoice number
+    /// (<see cref="Provider.TakeNextInvoiceNumber"/>, which raises the Provider's version too) and attaches it to the Job
+    /// (<see cref="Job.Invoice"/>). The items, the tax and the money are the Estimate's, never the current Settings. Every check
+    /// runs before the number is taken, so a refused Invoice does not use one.
     /// </summary>
-    /// <param name="provider">The Estimate's Provider, whose next Invoice number it takes.</param>
+    /// <param name="provider">The Estimate's Provider, whose next Invoice number it takes and whose time zone gives <see cref="CreatedOn"/>.</param>
     /// <param name="job">The Estimate's Job, without an Invoice.</param>
-    /// <param name="estimate">An Approved Estimate of <paramref name="job"/>; its approval day is <see cref="CreatedOn"/>.</param>
-    /// <param name="utcNow">The approval time, with a zero offset.</param>
+    /// <param name="estimate">An Approved Estimate of <paramref name="job"/>.</param>
+    /// <param name="utcNow">The approval time, or the time of Add again, with a zero offset.</param>
     /// <exception cref="ArgumentException">The Job, the Estimate and the Provider don't belong together.</exception>
     /// <exception cref="InvalidOperationException">The Estimate is not Approved, or the Job already has an Invoice.</exception>
     public static Invoice CreateFromEstimate(Provider provider, Job job, Estimate estimate, DateTimeOffset utcNow)
@@ -168,8 +177,7 @@ public sealed class Invoice : IProviderOwned
             throw new ArgumentException("The Job and the Estimate must be the Provider's own, and the Estimate the Job's.", nameof(job));
         }
 
-        // The approval day, already in the Provider's time zone, so the Invoice and the answer always show the same day.
-        if (estimate is not { Status: EstimateStatus.Approved, ApprovedOn: { } approvedOn })
+        if (estimate.Status != EstimateStatus.Approved)
         {
             throw new InvalidOperationException("An Invoice is made only from an Approved Estimate.");
         }
@@ -188,7 +196,8 @@ public sealed class Invoice : IProviderOwned
             JobId = job.Id,
             Number = provider.TakeNextInvoiceNumber(),
             Status = InvoiceStatus.Pending,
-            CreatedOn = approvedOn,
+            // On approval utcNow is the approval time, so the Invoice and the answer show the same day; on Add again it is today.
+            CreatedOn = JobRules.TodayIn(utcNow, provider.TimeZoneId),
             CustomerName = estimate.CustomerName,
             CustomerPhone = estimate.CustomerPhone,
             Address = estimate.Address,
@@ -204,5 +213,119 @@ public sealed class Invoice : IProviderOwned
             InvoiceLineItem.CopyOf(Guid.CreateVersion7(utcNow), invoice.Id, item)));
         job.AttachInvoice(invoice);
         return invoice;
+    }
+
+    /// <summary>
+    /// Gives a Pending Invoice its link (Story 5.3, Design Note 5.3-T1), as <see cref="Estimate.GenerateLink"/> does for a Draft:
+    /// with no token, a new one; with a token whose link doesn't work (expired, or no time after Move to Active), the same token.
+    /// Either way <see cref="LinkExpiresAt"/> becomes <paramref name="utcNow"/> + <see cref="EstimateRules.LinkLifetime"/>. While the
+    /// link works nothing changes. The number, the status, the Line items and <see cref="Version"/> never change.
+    /// </summary>
+    /// <param name="utcNow">The time of Generate link, with a zero offset.</param>
+    /// <returns>True when the token or its expiry changed; false when the link already worked.</returns>
+    /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="GuardPending"/>); nothing changes.</exception>
+    public bool GenerateLink(DateTimeOffset utcNow)
+    {
+        GuardPending();
+
+        if (EstimateRules.IsLinkWorking(LinkExpiresAt, utcNow))
+        {
+            return false;
+        }
+
+        // One link per Invoice: a token is made once and kept, as the Estimate's.
+        LinkToken ??= EstimateLinkToken.New();
+        LinkExpiresAt = utcNow + EstimateRules.LinkLifetime;
+        return true;
+    }
+
+    /// <summary>
+    /// Cancels the Invoice with its Job (Story 5.4, Design Note 5.4-T1); called only by the Job's status cascade. A Pending or
+    /// Rejected Invoice becomes Canceled, its link stops at once (<see cref="LinkExpiresAt"/> null, the token kept) and
+    /// <see cref="Version"/> rises by 1. A Paid or Canceled Invoice is left as it is. The number and the Line items never change.
+    /// </summary>
+    public void Cancel()
+    {
+        // A Paid Invoice stays as it was paid (Story 5.4). Paying completes its Job (Epic 8), which can't be canceled, so a Paid
+        // Invoice should never get here; if Epic 8 ever pays without completing the Job, it is still left as it was.
+        if (Status is InvoiceStatus.Paid or InvoiceStatus.Canceled)
+        {
+            return;
+        }
+
+        Status = InvoiceStatus.Canceled;
+        LinkExpiresAt = null;
+        Version++;
+    }
+
+    /// <summary>
+    /// Brings a Canceled Invoice back to Pending when its Job moves back to Active (Story 5.4, Design Note 5.4-T1); called only by
+    /// the Job's status cascade. The link stays stopped (<see cref="LinkExpiresAt"/> null) until <see cref="GenerateLink"/>, which
+    /// keeps the token; <see cref="Version"/> rises by 1. Any other status is left as it is. Every Canceled Invoice comes back, as
+    /// only the Job cancels one today: a later story that lets the Provider cancel an Invoice on its own must tell the two apart
+    /// here, and the one that stores the Customer's rejection (date, comment) must clear it here, as Estimate.Reactivate does.
+    /// </summary>
+    public void Reactivate()
+    {
+        if (Status != InvoiceStatus.Canceled)
+        {
+            return;
+        }
+
+        // A Rejected Invoice comes back Pending too: the status before the cancel is not kept, as for the Estimate's answer.
+        Status = InvoiceStatus.Pending;
+        LinkExpiresAt = null;
+        Version++;
+    }
+
+    /// <summary>
+    /// Replaces the Line items of a Pending Invoice (Story 5.7, Design Note 5.7/5.8-T1), as <see cref="Estimate.Update"/> does for a
+    /// Draft: new ids, the order sent, the Provider's current tax name and rate (decided before the note: tax as on Estimates), the
+    /// money worked out again by the shared <see cref="PricedLineItems.Prepare"/>, and <see cref="Version"/> raised by 1. The number,
+    /// <see cref="CreatedOn"/>, the Customer and Job copies, the status and the link stay, so the Customer's link shows the new
+    /// version. Every check runs before anything changes, so a refused edit keeps the old Line items.
+    /// </summary>
+    /// <param name="provider">The signed-in Provider, who owns the Invoice; its Tax settings are the current ones.</param>
+    /// <param name="utcNow">The edit time, with a zero offset; it makes the new Line item ids.</param>
+    /// <param name="items">The same rules as <see cref="Create"/>.</param>
+    /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="GuardPending"/>); checked first.</exception>
+    /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the tax rate is 0, or the Provider is not the owner.</exception>
+    public void Update(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(items);
+
+        GuardPending();
+
+        if (provider.Id != ProviderId)
+        {
+            throw new ArgumentException("The Invoice must be the Provider's own.", nameof(provider));
+        }
+
+        var state = PricedLineItems.Prepare(provider, items);
+
+        // The new list is built first, so nothing below can leave a half-changed Invoice.
+        var newItems = state.Items.Select((item, position) =>
+            // A version 7 GUID, made from the time of the change.
+            InvoiceLineItem.Create(Guid.CreateVersion7(utcNow), Id, position, item)).ToList();
+
+        TaxName = state.TaxName;
+        TaxRate = state.TaxRate;
+        Subtotal = state.Subtotal;
+        Tax = state.Tax;
+        Total = state.Total;
+        _items.Clear();
+        _items.AddRange(newItems);
+        Version++;
+    }
+
+    /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>
+    /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="InvoiceRule.NotPending"/>).</exception>
+    public void GuardPending()
+    {
+        if (Status != InvoiceStatus.Pending)
+        {
+            throw new InvoiceRuleException(InvoiceRule.NotPending);
+        }
     }
 }

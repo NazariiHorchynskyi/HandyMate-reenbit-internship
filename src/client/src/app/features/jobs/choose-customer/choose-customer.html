@@ -70,12 +70,11 @@
             }
           </ul>
         } @else {
-          <div class="no-match">
-            <h3 class="no-match-title">No one called '{{ search() }}'.</h3>
+          <app-no-match class="no-match" [headingLevel]="3" [text]="`No one called '${search()}'.`">
             <button #addButton class="add" type="button" (click)="openForm('add', search())">
               Add '{{ search() }}' as a new customer
             </button>
-          </div>
+          </app-no-match>
         }
       </ng-template>
     </app-screen-state>

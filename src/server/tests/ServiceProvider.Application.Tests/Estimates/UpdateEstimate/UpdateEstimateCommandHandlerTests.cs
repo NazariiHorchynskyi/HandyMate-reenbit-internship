@@ -286,5 +286,6 @@ public sealed class UpdateEstimateCommandHandlerTests
         null,
         null,
         null,
-        null);
+        null,
+        false);
 }

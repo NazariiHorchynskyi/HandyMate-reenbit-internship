@@ -61,30 +61,30 @@ describe('DocumentDraftService', () => {
     };
 
     it('gives the Line items and the chosen Job back once to the entry with its mark', () => {
-      const id = drafts.keepChosen(CHOSEN, LINE_ITEMS);
+      const id = drafts.keepChosen(CHOSEN, LINE_ITEMS, 'estimate');
 
-      expect(drafts.takeChosen(id)).toEqual({ items: LINE_ITEMS, job: CHOSEN });
-      expect(drafts.takeChosen(id)).toBeNull();
+      expect(drafts.takeChosen(id, 'estimate')).toEqual({ items: LINE_ITEMS, job: CHOSEN });
+      expect(drafts.takeChosen(id, 'estimate')).toBeNull();
     });
 
     it('drops the draft when the form opens with no mark or an older one', () => {
-      const old = drafts.keepChosen(CHOSEN, LINE_ITEMS);
-      expect(drafts.takeChosen(undefined)).toBeNull();
-      expect(drafts.takeChosen(old)).toBeNull();
+      const old = drafts.keepChosen(CHOSEN, LINE_ITEMS, 'estimate');
+      expect(drafts.takeChosen(undefined, 'estimate')).toBeNull();
+      expect(drafts.takeChosen(old, 'estimate')).toBeNull();
 
-      const first = drafts.keepChosen(CHOSEN, LINE_ITEMS);
-      const id = drafts.keepChosen(null, LINE_ITEMS);
-      expect(drafts.takeChosen(first)).toBeNull();
-      expect(drafts.takeChosen(id)).toBeNull();
+      const first = drafts.keepChosen(CHOSEN, LINE_ITEMS, 'estimate');
+      const id = drafts.keepChosen(null, LINE_ITEMS, 'estimate');
+      expect(drafts.takeChosen(first, 'estimate')).toBeNull();
+      expect(drafts.takeChosen(id, 'estimate')).toBeNull();
     });
 
     it("never gives a list draft to a Job's form, nor a Job's draft to the list form", () => {
-      const listDraft = drafts.keepChosen(CHOSEN, LINE_ITEMS);
+      const listDraft = drafts.keepChosen(CHOSEN, LINE_ITEMS, 'estimate');
       expect(drafts.take(CHOSEN.id, listDraft, 'estimate')).toBeNull();
       expect(drafts.take('', listDraft, 'estimate')).toBeNull();
 
       const jobDraft = drafts.keep(JOB_ID, LINE_ITEMS, 'estimate');
-      expect(drafts.takeChosen(jobDraft)).toBeNull();
+      expect(drafts.takeChosen(jobDraft, 'estimate')).toBeNull();
       expect(drafts.take(JOB_ID, jobDraft, 'estimate')).toBeNull();
     });
   });
@@ -114,9 +114,64 @@ describe('DocumentDraftService', () => {
     expect(drafts.take(JOB_ID, id, 'estimate')).toBeNull();
   });
 
-  it('takeChosen gives nothing for a kept draft that is not an Estimate draft', () => {
+  it('takeChosen gives nothing for a kept draft that is not a list draft of its kind', () => {
     const id = drafts.keep(JOB_ID, LINE_ITEMS, 'invoice');
 
-    expect(drafts.takeChosen(id)).toBeNull();
+    expect(drafts.takeChosen(id, 'estimate')).toBeNull();
+    expect(drafts.takeChosen(id, 'invoice')).toBeNull();
+  });
+
+  // Design Note 5.6-T1, decision F1: the form from the Invoices list keeps its draft as an Invoice draft.
+  describe('the form from the Invoices list', () => {
+    const CHOSEN = {
+      id: 'j-ducts',
+      description: 'Duct cleaning, upstairs unit',
+      customerName: 'Dana Pryor',
+      address: '14 Oak St, Austin, TX 78701',
+      firstPhone: '5125550187',
+    };
+
+    it('gives the Line items and the chosen Job back once to the Invoice form with the mark', () => {
+      const id = drafts.keepChosen(CHOSEN, LINE_ITEMS, 'invoice');
+
+      expect(drafts.takeChosen(id, 'invoice')).toEqual({ items: LINE_ITEMS, job: CHOSEN });
+      expect(drafts.takeChosen(id, 'invoice')).toBeNull();
+    });
+
+    it('keeps no Job when none was chosen, and brings the Line items back', () => {
+      const id = drafts.keepChosen(null, LINE_ITEMS, 'invoice');
+
+      expect(drafts.takeChosen(id, 'invoice')).toEqual({ items: LINE_ITEMS, job: null });
+    });
+
+    it('never gives an Invoice list draft to the Estimate list form', () => {
+      const id = drafts.keepChosen(CHOSEN, LINE_ITEMS, 'invoice');
+
+      expect(drafts.takeChosen(id, 'estimate')).toBeNull();
+      expect(drafts.takeChosen(id, 'invoice')).toBeNull();
+    });
+
+    it('never gives an Estimate list draft to the Invoice list form', () => {
+      const id = drafts.keepChosen(CHOSEN, LINE_ITEMS, 'estimate');
+
+      expect(drafts.takeChosen(id, 'invoice')).toBeNull();
+      expect(drafts.takeChosen(id, 'estimate')).toBeNull();
+    });
+
+    it("never gives a list draft to a Job's Invoice form, nor a Job's Invoice draft to the list form", () => {
+      const listDraft = drafts.keepChosen(CHOSEN, LINE_ITEMS, 'invoice');
+      expect(drafts.take(CHOSEN.id, listDraft, 'invoice')).toBeNull();
+      expect(drafts.take('', listDraft, 'invoice')).toBeNull();
+
+      const jobDraft = drafts.keep(JOB_ID, LINE_ITEMS, 'invoice');
+      expect(drafts.takeChosen(jobDraft, 'invoice')).toBeNull();
+      expect(drafts.take(JOB_ID, jobDraft, 'invoice')).toBeNull();
+    });
+
+    it('drops the draft when the form opens with no mark or an older one', () => {
+      const old = drafts.keepChosen(CHOSEN, LINE_ITEMS, 'invoice');
+      expect(drafts.takeChosen(undefined, 'invoice')).toBeNull();
+      expect(drafts.takeChosen(old, 'invoice')).toBeNull();
+    });
   });
 });

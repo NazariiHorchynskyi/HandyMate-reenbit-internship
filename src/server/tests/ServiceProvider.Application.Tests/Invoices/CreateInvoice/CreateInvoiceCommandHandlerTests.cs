@@ -366,11 +366,13 @@ public sealed class CreateInvoiceCommandHandlerTests
         "Read back",
         null,
         null,
+        "Fix kitchen sink",
         90m,
         "Sales tax",
         8.875m,
         7.99m,
         97.99m,
         0,
-        []);
+        [],
+        new EstimateCompany(null, "Acme Plumbing", ["5551112222"], null));
 }

@@ -23,7 +23,7 @@ public sealed class JobListResponseTests
         var id = Guid.NewGuid();
         var lastVisit = new JobListVisit(new DateOnly(2026, 11, 20), new TimeOnly(22, 0), new TimeOnly(1, 0), "Emergency call");
         var row = JobListItemResponse.From(
-            new JobListItem(id, "Fix kitchen sink", JobStatus.Canceled, "12 Main St", "Zorvan Pellicott", ["5552345678", "5553456789"], null, lastVisit, null, new DateOnly(2026, 11, 27), true));
+            new JobListItem(id, "Fix kitchen sink", JobStatus.Canceled, "12 Main St", "Zorvan Pellicott", ["5552345678", "5553456789"], null, lastVisit, null, new DateOnly(2026, 11, 27), true, false));
 
         Assert.Equal(id, row.Id);
         Assert.Equal("Fix kitchen sink", row.Description);
@@ -36,6 +36,17 @@ public sealed class JobListResponseTests
         Assert.Null(row.PaidOn);
         Assert.Equal(new DateOnly(2026, 11, 27), row.CanceledOn);
         Assert.True(row.HasEstimate);
+        Assert.False(row.HasInvoice);
+    }
+
+    [Fact]
+    public void From_maps_HasEstimate_and_HasInvoice_each_to_its_own_field()
+    {
+        var invoiced = JobListItemResponse.From(
+            new JobListItem(Guid.NewGuid(), "Fix kitchen sink", JobStatus.Active, null, "Zorvan Pellicott", [], null, null, null, null, false, true));
+
+        Assert.False(invoiced.HasEstimate);
+        Assert.True(invoiced.HasInvoice);
     }
 
     [Fact]
@@ -64,5 +75,5 @@ public sealed class JobListResponseTests
     }
 
     private static JobListItem Item(Guid id) =>
-        new(id, "Fix kitchen sink", JobStatus.Active, "12 Main St", "Zorvan Pellicott", ["5552345678"], NextVisit, null, null, null, false);
+        new(id, "Fix kitchen sink", JobStatus.Active, "12 Main St", "Zorvan Pellicott", ["5552345678"], NextVisit, null, null, null, false, true);
 }

@@ -577,3 +577,39 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t2-invoice-form-and-add-invoice-on-the-job-screen.md`
   summary: Together with the mode table above, replace the document form's lifecycle flags (`saving`, `reloading`, `deleting`, `awayFailed` signals and the plain `sending` and `leaving` fields, with about 40 guards such as `if (this.sending || this.leaving || this.reloading)`) by one `phase` signal: a union with a `kind` (`loading`, `editing` with its failure, `saving`, `reloading`, `deleting`, `leaving` with the toast to show after it, `loadFailed`) and one `transition(event)` with a `switch` that must cover every phase. The overlays (tax prompt, Discard, Delete, Item picker, Choose job) keep their own small state. No state machine library. Estimate: about 150–200 more changed lines.
   evidence: PR #519 review discussion: the flags allow combinations that must never happen (saving and reloading at once, a toast after `leaving` was reset), which is where the 5.2-T2 reviews found bugs (a saved Invoice whose screen did not open left an active Save; toasts over a form that had not left). The five Estimate form specs and the Invoice form spec test behaviour, not flags, so they cover the refactor.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-5-t2-invoices-tab.md`
+  summary: When 5.6 makes **Add invoice** check the Jobs before it opens the new Invoice form or the no-Job message (as Add estimate does today), widen the tab guard of `checkJobsAndOpen` in `estimates-and-invoices-page.ts`: it now goes on only when the open tab is `'estimates'`; make it go on only on the tab where the Add was tapped, keeping the tab-change count check (`tabChanges`). Add the Invoices copies of the Add estimate tab-switch tests in `estimates-and-invoices-page.spec.ts`: Add invoice, then a switch to Estimates: no form and no message; a switch to Estimates and back during the check: still no form and no message; a failed check after a switch: the jobs banner on Estimates; Try again on Estimates that works: the banner goes and no Invoice form opens.
+  evidence: 5.5-T2 (developer's question after PR #541): today Add invoice only shows the "Coming soon" toast at once, with no read and nothing to open, so a tab switch cannot interrupt it and a test would only pin a toast that 5.6 replaces. Once Add invoice reads the Jobs, the same race as Add estimate exists: a check that answers after a switch must not open the form.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-6-t1-add-an-invoice-from-the-invoices-list.md`
+  summary: When `canAddEstimate` and `canAddInvoice` give different answers for a Jobs list item, add a form test that fails if `[kind]` is dropped from `<app-choose-job>` in `document-form-page.html`.
+  evidence: 5.6-T1 review (triage 19): today both rules give the same answer for a list item, so no test can observe the `kind` input of Choose job on the form; the filter itself is covered by `choose-job.spec.ts` and `job-choice.spec.ts`.
+
+## Deferred from: 5.3-T1 build (invoice link API, 2026-12-08)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t1-invoice-link-api.md`
+  summary: The story that builds the Customer's Invoice page and `GET /api/public/invoices/{token}` (tracker Story 5.9, card #480; `epics.md` numbers it 5.10, Customer opens the Invoice link) must add that path (and any action under it) to the log redaction: `EstimateLinkTokenRedactor` hides only `/api/public/estimates/{token}`, so an Invoice token in a public request path would reach the request logs.
+  evidence: Design Note 5.3-T1, risk 4. No public Invoice route exists in 5.3-T1, so no token reaches a log path today; the Invoice token is stored as it is (not hashed), so a logged one would open the Customer's Invoice and Pay from 5.9/5.10.
+
+## Deferred from: 5.3-T2 build (Invoice screen, 2026-12-10)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t2-invoice-screen.md`
+  summary: `shared/documents/document-sheet/document-sheet.scss` is over the Angular component style budget (6.36 kB against the 5 kB warning limit in `angular.json`); split its sections into partials or child components, or raise the budget on purpose, before it reaches the error limit.
+  evidence: `npm run build` warns "document-sheet.scss exceeded maximum budget. Budget 5.00 kB was not met by 1.36 kB with a total of 6.36 kB." The file was already over the limit before 5.3-T2, which added about 150 bytes (the end slot). `customer-estimate-page.scss` (6.28 kB) and `company-profile-form.scss` (5.50 kB) give the same warning. A warning only: `npm run check` passes.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t2-invoice-screen.md`
+  summary: The Generate link and Copy link logic (`generate()`, `copyLink()`, the `generating`, `failed` and `copyFailed` states, and the focus moves after them) is repeated in `features/estimates/estimate-page/estimate-page.ts` and `features/invoices/invoice-page/invoice-page.ts`; move it into one shared helper in `shared/documents/` when Story 5.7 (Edit invoice) or 8.9 (Paid in cash) next changes this logic.
+  evidence: 5.3-T2 review (triage row 14): the Invoice screen was built as the Estimate screen's twin per Design Note 5.3-T2, and only `readsAgainAfterGenerate` and `worksUntilOf` were shared, so a change to the link flow must be made in both pages or they drift apart.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-t1-invoice-follows-its-job.md`
+  summary: A Job canceled while an Invoice is being made directly for it can keep a Pending Invoice: Cancel job reads the Job with no Invoice, the direct create saves its Invoice (it checks the Job's Version but does not raise it), then the cancel save passes its own Version check. Close it with the Estimate create's same window (5.2), e.g. by having the document creates raise the Job's Version or by a save-time check.
+  evidence: bmad-review of 5.4-T1 (edge-case lens). `IJobRepository.GuardVersion` checks the Job's Version without raising it, so the cancel save that read the Job before the create still succeeds; the window is the time between two taps on one phone, so it was not fixed in 5.4.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-7-5-8-t1-edit-delete-and-add-again-of-an-invoice-server.md`
+  summary: Edit and Delete of an Invoice check only that the Invoice is Pending, not the Job's status, so if Epic 8 lets a Job be completed while its Invoice is still Pending, the Invoice could be edited, or deleted with no way back (Add again refuses a Completed Job).
+  evidence: maybe-false, unverified medium (5.7/5.8-T1 review rows 1–2): `Job.Complete` has no caller outside tests today; settle it when Epic 8 decides whether Complete needs a Paid Invoice.
+  
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t2-invoice-screen.md`
+  summary: When the Job is deleted in another tab, its Pending Invoice (or Draft Estimate) goes with it: Generate link gets `404`, the read again gets `404` too, and the screen shows "Couldn't load. Check your signal and try again." with a Try again that can never work. Fix it in both screens (Invoice and Estimate) together with the shared link-flow helper above: check `isNotFound` and show a text of its own, or go to the Jobs list, since the Job is gone as well. The text and where to go are the BA's decision.
+  evidence: Mentor's review comment on PR #533. Both pages turn every failed read into the generic load error; `isNotFound` (`api/api-errors.ts`) is not checked there. Not a blocker; recorded rather than fixed in 5.3-T2.

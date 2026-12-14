@@ -101,6 +101,9 @@ let nextId = 1;
  *
  * `kind` (Design Note 5.2-T2, decision 1) sets the words: an Invoice has the heading "Invoice" over "Number and date
  * after Save · Due on receipt", and once saved "Invoice I-0001" over "Created MM/DD/YYYY · Due on receipt".
+ *
+ * The end slot (`[appSheetEnd]`, Design Note 5.3-T2, decision 3) shows what the page puts there inside the sheet, after
+ * the totals: Paid in cash on the Invoice screen. The Customer's page leaves it empty.
  */
 @Component({
   selector: 'app-document-sheet',

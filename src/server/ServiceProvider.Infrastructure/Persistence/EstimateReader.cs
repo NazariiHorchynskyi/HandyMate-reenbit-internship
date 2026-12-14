@@ -54,6 +54,9 @@ internal sealed class EstimateReader(
                 // The comment stays stored after a revise; it is shown only while NotApprovedOn is set, which a revise clears and a
                 // Cancel keeps (Design Note 4.11-T1, the human's decision of 2026-12-07).
                 CustomerComment = estimate.NotApprovedOn != null ? estimate.CustomerComment : null,
+                // The Job has an Invoice in any status (Story 5.4, Design Note 5.4-T1), read through the Invoice's own filter: the same
+                // check as EstimateRepository.JobHasInvoiceAsync, which refuses Edit, Delete and Revise, so the screen never differs.
+                HasInvoice = dbContext.Invoices.Any(invoice => invoice.JobId == estimate.JobId),
                 Items = estimate.Items
                     .OrderBy(item => item.Position)
                     .Select(item => new EstimateItemDetails(
@@ -105,6 +108,7 @@ internal sealed class EstimateReader(
             row.LinkExpiresAt,
             row.ApprovedOn,
             row.NotApprovedOn,
-            row.CustomerComment);
+            row.CustomerComment,
+            row.HasInvoice);
     }
 }

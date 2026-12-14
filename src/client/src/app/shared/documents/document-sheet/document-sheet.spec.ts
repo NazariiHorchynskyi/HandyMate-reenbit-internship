@@ -541,3 +541,75 @@ describe('DocumentSheet with emptyCustomerText', () => {
     expect(text(root())).toMatch(/Number and date after Save\s*Duct cleaning, upstairs unit\s*For/);
   });
 });
+
+@Component({
+  selector: 'app-document-sheet-end-host',
+  imports: [DocumentSheet],
+  template: `
+    <app-document-sheet
+      kind="invoice"
+      [company]="company"
+      [heading]="{ number: 'I-0001', createdOn: '2026-12-10' }"
+      title="Spring cleanup, mulch beds and weekly mowing"
+      [customer]="{ name: 'Maple Grove Townhomes' }"
+      [items]="items"
+      [stored]="{ subtotal: 275, total: 275 }"
+    >
+      @if (withEnd()) {
+        <button appSheetEnd type="button">Paid in cash</button>
+      }
+    </app-document-sheet>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class EndHost {
+  readonly company = COMPANY;
+  readonly items = LINE_ITEMS;
+  readonly withEnd = signal(true);
+}
+
+/*
+ * The end slot of the sheet (Design Note 5.3-T2, decision 3, option C1): what a page puts in `[appSheetEnd]` shows
+ * inside the white sheet, after the totals; the Invoice screen puts Paid in cash there, the Customer's page nothing.
+ *
+ * Red by design until the build (5.3-T2, step 3).
+ */
+describe('DocumentSheet end slot (5.3-T2)', () => {
+  let fixture: ComponentFixture<EndHost>;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(EndHost);
+  });
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  async function render(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  it('shows what the page puts in the slot inside the sheet, after Total', async () => {
+    await render();
+
+    const paid = controlsNamed(root(), 'Paid in cash')[0];
+    expect(paid, 'Paid in cash').toBeTruthy();
+    expect(paid.closest('app-document-sheet article'), 'inside the sheet').not.toBeNull();
+    const totals = root().querySelector('app-document-totals')!;
+    expect(
+      totals.compareDocumentPosition(paid) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'after the totals',
+    ).toBeTruthy();
+    expect(text(root())).toMatch(/Total\s*\$275\.00\s*Paid in cash/);
+  });
+
+  it('shows nothing after Total when the slot is empty', async () => {
+    fixture.componentInstance.withEnd.set(false);
+    await render();
+
+    expect(controlsNamed(root(), 'Paid in cash')).toHaveLength(0);
+    expect(text(root())).toMatch(/Total\s*\$275\.00\s*$/);
+  });
+});
