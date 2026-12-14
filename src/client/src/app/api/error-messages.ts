@@ -184,7 +184,7 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // is refused too (Story 4.1); the client reloads on it (3.6-T2).
   [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",
   // Add expense (Story 6.1, Design Note 6.1-T1, decision D): name and amount on their fields, the limit of 20 on expenses.
-  // The too_many text is proposed, for the BA to confirm; the screen hides Add expense at 20 (Story 6.3).
+  // The too_many text is confirmed by the BA, 14 Dec 2026; the screen hides Add expense at 20 (Story 6.3).
   [ApiProblemDetailsCode.Expense_name_required]: 'Add an expense name.',
   [ApiProblemDetailsCode.Expense_name_too_long]: 'This is too long. Please shorten it.',
   [ApiProblemDetailsCode.Expense_name_one_line]: 'Keep the expense name on one line.',
