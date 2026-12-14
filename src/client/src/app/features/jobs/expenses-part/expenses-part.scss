@@ -1,0 +1,80 @@
+@use 'fields' as *;
+
+// Layouts: layouts/add-expense/job_no_expenses_360, job_with_expenses_360 and job_with_expenses_large_text_360. The
+// heading and Add expense look as in invoice-part.scss and visits-part.scss.
+
+:host {
+  display: block;
+}
+
+// The grey heading over a part, as "Visits".
+.label {
+  @include typography('label');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-secondary);
+}
+
+// The white card of the empty part and of the list.
+.card {
+  box-sizing: border-box;
+  margin: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.empty {
+  @include typography('body');
+
+  padding: var(--spacing-3) var(--spacing-4);
+  color: var(--color-ink-primary);
+}
+
+.list {
+  padding: 0;
+  list-style: none;
+}
+
+// The name on the left, the amount on the right; at large text the row wraps and the amount goes under the name, still
+// on the right (job_with_expenses_large_text_360).
+.row {
+  @include typography('body');
+
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-3);
+  align-items: baseline;
+  min-height: var(--spacing-control-height);
+  padding: var(--spacing-3) var(--spacing-4);
+  color: var(--color-ink-primary);
+
+  & + & {
+    border-block-start: 1px solid var(--color-border-default);
+  }
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.total {
+  font-weight: 700;
+}
+
+.add {
+  @include text-action;
+
+  // Left-aligned under the card, as a text link (Add visit).
+  margin-block-start: var(--spacing-2);
+  margin-inline-start: calc(var(--spacing-1) * -1);
+}

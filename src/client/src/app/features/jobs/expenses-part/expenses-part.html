@@ -1,0 +1,23 @@
+<!-- `&ngsp;` keeps a space between the words of the part in its text, as copied or read out (Angular drops plain ones). -->
+<section class="part">
+  <h2 class="label">Expenses</h2>
+  &ngsp;
+  @if (rows().length > 0) {
+    <ul class="card list">
+      @for (row of rows(); track row.id) {
+        <li class="row">
+          <span class="name">{{ row.name }}</span
+          >&ngsp;<span class="amount">{{ row.amount }}</span>
+        </li>
+      }
+      <li class="row total">
+        <span class="name">Total</span>&ngsp;<span class="amount">{{ totalText() }}</span>
+      </li>
+    </ul>
+    &ngsp;
+  } @else {
+    <p class="card empty">No expenses yet.</p>
+    &ngsp;
+  }
+  <button #addButton class="add" type="button" (click)="add.emit()">Add expense</button>
+</section>
