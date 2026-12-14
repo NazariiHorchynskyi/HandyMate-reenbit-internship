@@ -597,6 +597,10 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-t1-invoice-follows-its-job.md`
   summary: A Job canceled while an Invoice is being made directly for it can keep a Pending Invoice: Cancel job reads the Job with no Invoice, the direct create saves its Invoice (it checks the Job's Version but does not raise it), then the cancel save passes its own Version check. Close it with the Estimate create's same window (5.2), e.g. by having the document creates raise the Job's Version or by a save-time check.
   evidence: bmad-review of 5.4-T1 (edge-case lens). `IJobRepository.GuardVersion` checks the Job's Version without raising it, so the cancel save that read the Job before the create still succeeds; the window is the time between two taps on one phone, so it was not fixed in 5.4.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-7-5-8-t1-edit-delete-and-add-again-of-an-invoice-server.md`
+  summary: Edit and Delete of an Invoice check only that the Invoice is Pending, not the Job's status, so if Epic 8 lets a Job be completed while its Invoice is still Pending, the Invoice could be edited, or deleted with no way back (Add again refuses a Completed Job).
+  evidence: maybe-false, unverified medium (5.7/5.8-T1 review rows 1–2): `Job.Complete` has no caller outside tests today; settle it when Epic 8 decides whether Complete needs a Paid Invoice.
   
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t2-invoice-screen.md`
   summary: When the Job is deleted in another tab, its Pending Invoice (or Draft Estimate) goes with it: Generate link gets `404`, the read again gets `404` too, and the screen shows "Couldn't load. Check your signal and try again." with a Try again that can never work. Fix it in both screens (Invoice and Estimate) together with the shared link-flow helper above: check `isNotFound` and show a text of its own, or go to the Jobs list, since the Job is gone as well. The text and where to go are the BA's decision.
@@ -613,10 +617,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-5-t2-invoices-tab.md`
   summary: When 5.6 makes **Add invoice** check the Jobs before it opens the new Invoice form or the no-Job message (as Add estimate does today), widen the tab guard of `checkJobsAndOpen` in `estimates-and-invoices-page.ts`: it now goes on only when the open tab is `'estimates'`; make it go on only on the tab where the Add was tapped, keeping the tab-change count check (`tabChanges`). Add the Invoices copies of the Add estimate tab-switch tests in `estimates-and-invoices-page.spec.ts`: Add invoice, then a switch to Estimates: no form and no message; a switch to Estimates and back during the check: still no form and no message; a failed check after a switch: the jobs banner on Estimates; Try again on Estimates that works: the banner goes and no Invoice form opens.
   evidence: 5.5-T2 (developer's question after PR #541): today Add invoice only shows the "Coming soon" toast at once, with no read and nothing to open, so a tab switch cannot interrupt it and a test would only pin a toast that 5.6 replaces. Once Add invoice reads the Jobs, the same race as Add estimate exists: a check that answers after a switch must not open the form.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-5-6-t1-add-an-invoice-from-the-invoices-list.md`
-  summary: When the Invoice delete endpoint exists (5.7/5.8), replace the raw-SQL delete in `JobListReaderTests.HasInvoice_is_false_again_once_the_Invoice_is_deleted` with an API test: DELETE the Invoice, then `GET /api/jobs` shows `hasInvoice` false again.
-  evidence: 5.6-T1 PR review: the test removes the Invoice through the `Invoices` and `InvoiceLineItems` table names, because the API had no Invoice DELETE yet; a table rename would break it at run time, and it does not cover the real path.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-6-t1-add-an-invoice-from-the-invoices-list.md`
   summary: When `canAddEstimate` and `canAddInvoice` give different answers for a Jobs list item, add a form test that fails if `[kind]` is dropped from `<app-choose-job>` in `document-form-page.html`.

@@ -157,7 +157,7 @@ src/client/
         │   ├── invoices/             # Invoices of a Job (Story 5.1), at /jobs/:jobId/invoices: invoices.routes.ts (`new`: the shared document form
         │   │                         #   as the new Invoice form, title "New invoice", `data` fullScreen and kind 'invoice', 5.2-T2; `:id`), invoice-page/ (`:id`, the Invoice screen, 5.3-T2:
         │   │                         #   the status chip, the sheet as an Invoice, Paid in cash in the sheet's end slot ("Coming soon" until 8.9), Generate link and Copy link
-        │   │                         #   in the shared footer, Edit for a Pending Invoice; "‹ Job", or another return target on its own row with More active from the Invoices tab (documentBackOf)), invoice-edit-page/ (`:id/edit`, a stub
+        │   │                         #   in the shared footer, Edit for a Pending Invoice; "‹ Job" or another return target on its own row, from the Invoices tab "‹ Invoices" stacked with More active (documentBackOf)), invoice-edit-page/ (`:id/edit`, a stub
         │   │                         #   with "Edit invoice" and "‹ Invoice" until 5.7), invoice.service.ts (get, generateLink), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoice-form-from-list.spec.ts (the new Invoice form from the Invoices list, 5.6, mounting PROVIDER_ROUTES), invoices.testing.ts (InvoicesHost, header finders)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles

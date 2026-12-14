@@ -62,7 +62,8 @@ const COMING_SOON_MESSAGE = 'Coming soon';
  * Invoice twin of the Estimate screen: read-only, the worded back of the return target ("‹ Job", or any other target
  * such as "‹ Invoices" on a row of its own) and "Invoice I-0001" centred, no bell. Under the header: the status chip,
  * the shared sheet as an Invoice ("Created MM/DD/YYYY · Due on receipt"), then the link footer in the sticky action
- * bar above the tab bar. Jobs stays the active tab (the URL's).
+ * bar above the tab bar. Jobs stays the active tab (the URL's), except from the Invoices tab of Estimates & Invoices,
+ * where the tab bar marks More (`documentBackOf`, Design Note 5.5-T2, decision 4).
  *
  * A Pending Invoice has **Edit** on the right of the header, which opens the stub `…/edit` (until Story 5.7) as a new
  * entry with the return target this screen was opened with; **Paid in cash** at the end of the sheet, under Total,

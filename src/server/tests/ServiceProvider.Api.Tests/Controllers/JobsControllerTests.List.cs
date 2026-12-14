@@ -144,6 +144,32 @@ public sealed partial class JobsControllerTests
     }
 
     [Fact]
+    public async Task List_returns_hasInvoice_false_again_once_the_Invoice_is_deleted()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (jobId, invoiceId) = await DirectInvoiceOfJobAsync(client, provider);
+
+        using (var before = await SendAsync(client, provider, HttpMethod.Get, JobsUrl))
+        {
+            var row = Assert.Single((await AssertOkNoStoreAsync(before)).GetProperty("items").EnumerateArray());
+            Assert.True(row.GetProperty("hasInvoice").GetBoolean());
+        }
+
+        using (var delete = await SendAsync(client, provider, HttpMethod.Delete, InvoiceDeleteUrl(invoiceId, 0)))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        }
+
+        using var after = await SendAsync(client, provider, HttpMethod.Get, JobsUrl);
+
+        var rowAfter = Assert.Single((await AssertOkNoStoreAsync(after)).GetProperty("items").EnumerateArray());
+        Assert.Equal(jobId, rowAfter.GetProperty("id").GetGuid());
+        Assert.False(rowAfter.GetProperty("hasInvoice").GetBoolean());
+    }
+
+    [Fact]
     public async Task List_never_counts_another_Providers_Invoice()
     {
         var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);

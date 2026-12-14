@@ -4,12 +4,12 @@ import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
-import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import {
   InvoiceResponse,
   InvoiceStatus,
   SwaggerException,
 } from '../../../api/generated/api-client';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { headerBell } from '../../../layout/provider-shell/screen-header/screen-header.testing';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import {

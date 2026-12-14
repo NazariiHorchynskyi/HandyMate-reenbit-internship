@@ -178,11 +178,17 @@ describe('Customer card texts (Story 2.1)', () => {
   });
 });
 
-// Invoice made directly in a Job (Story 5.2, Design Note 5.2-T1, section 1).
+// Invoice made directly in a Job (Story 5.2, Design Note 5.2-T1, section 1); edit, delete and add again (Design Note
+// 5.7/5.8-T1): one text for invoice.not_pending, also after a refused Generate link.
 describe('Invoice texts', () => {
   it.each([
     [ApiProblemDetailsCode.Invoice_estimate_exists, 'This job already has an estimate.'],
     [ApiProblemDetailsCode.Invoice_already_exists, 'This job already has an invoice.'],
+    [ApiProblemDetailsCode.Invoice_not_pending, "This invoice can't be changed any more."],
+    [
+      ApiProblemDetailsCode.Invoice_estimate_not_approved,
+      "This job's estimate isn't approved yet.",
+    ],
   ])('uses the agreed text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);
   });
@@ -194,7 +200,6 @@ describe('Estimate texts', () => {
     [ApiProblemDetailsCode.Estimate_too_many_items, 'An estimate can have up to 20 items.'],
     [ApiProblemDetailsCode.Estimate_tax_rate_required, 'Set up your tax rate in Settings.'],
     [ApiProblemDetailsCode.Estimate_not_draft, "This estimate can't be changed any more."],
-    [ApiProblemDetailsCode.Invoice_not_pending, 'Only a pending invoice can get a link.'],
     [
       ApiProblemDetailsCode.Estimate_invoiced,
       "This job has an invoice, so the estimate can't be changed.",
