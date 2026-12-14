@@ -104,7 +104,8 @@ public sealed class AddExpensesMigrationTests
     [Theory]
     [InlineData("0")]
     [InlineData("-1.00")]
-    public async Task An_amount_of_0_or_less_is_refused_by_the_CHECK(string amount)
+    [InlineData("1000000.00")]
+    public async Task An_amount_of_0_or_less_or_over_999999_99_is_refused_by_the_CHECK(string amount)
     {
         await using var dbContext = await CreateContextAsync();
         await using var transaction = await dbContext.Database.BeginTransactionAsync();

@@ -582,7 +582,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t1-expense-model-and-add-api.md`
   summary: Add an over-the-top amount (`1000000.00`) to the CHECK theory of `AddExpensesMigrationTests`, so the upper bound of `CK_Expenses_Amount` is tested.
   evidence: Real (low): the test refuses only 0 and -1, so a CHECK without `<= 999999.99` passes every test while `decimal(9,2)` still holds 1,000,000.00. Left because 6.1-T1 does not change its committed tests (bmad-review of 6.1-T1, verification gap).
+  closed: done in 6.1-T1 at the developer's request: the theory, renamed `An_amount_of_0_or_less_or_over_999999_99_is_refused_by_the_CHECK`, also refuses `1000000.00`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t1-expense-model-and-add-api.md`
   summary: Raise the local `dotnet-ef` tool in `dotnet-tools.json` to EF Core's 10.0.16 and the versions in `.claude/rules/server.md`.
   evidence: Real (low): EF Core is 10.0.16 since 530c59de, the tool is 10.0.14 and warns on every migration; the `AddExpenses` snapshot already carries ProductVersion 10.0.16.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t1-expense-model-and-add-api.md`
+  summary: `ChangePasswordTests.Logs_contain_no_email_or_password` fails now and then in a full `dotnet test` run with "Cannot access a disposed object" while writing to a logger.
+  evidence: Real (low, flaky): it failed once in the full Release run of 6.1-T1 (`System.AggregateException: An error occurred while writing to logger(s)`) and passed 3 of 3 runs on its own; not related to the Expenses. A logger that outlives its test host is the likely cause; it can fail CI at random.
