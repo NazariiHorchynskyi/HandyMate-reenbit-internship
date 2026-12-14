@@ -84,7 +84,7 @@ public sealed class AddInvoicePaymentMigrationTests
             .SqlQuery<string>($"SELECT CHECK_CLAUSE AS Value FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS WHERE CONSTRAINT_NAME = 'CK_InvoiceEvents_Type'")
             .SingleAsync();
         var foreignKeys = await dbContext.Database
-            .SqlQuery<string>($"SELECT name AS Value FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID('InvoiceEvents') AND delete_referential_action = 0")
+            .SqlQuery<string>($"SELECT name AS Value FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID('InvoiceEvents') ")
             .ToListAsync();
         var invoiceIndex = await dbContext.Database
             .SqlQuery<int>($"SELECT COUNT(*) AS Value FROM sys.indexes WHERE name = 'IX_InvoiceEvents_InvoiceId'")
