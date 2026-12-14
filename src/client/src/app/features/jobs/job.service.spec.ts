@@ -8,6 +8,7 @@ import {
   ApiProblemDetailsCode,
   CreateJobRequest,
   DayVisitResponse,
+  ExpenseResponse,
   JobListResponse,
   JobResponse,
   JobStatus,
@@ -263,6 +264,20 @@ describe('JobService', () => {
     request.flush(new Blob([JSON.stringify(changed)]), { status: 200, statusText: 'OK' });
 
     expect(await answer).toEqual(changed);
+  });
+
+  // Design Note 6.1-T2: Add expense of the Job screen.
+  it('addExpense sends POST /api/jobs/{id}/expenses with the name and the amount and answers with the Expense', async () => {
+    const body = { name: 'Dumpster rental', amount: 1240 };
+    const added: ExpenseResponse = { id: 'x-1', ...body };
+    const answer = firstValueFrom(service.addExpense('job-1', body));
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1/expenses`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual(body);
+    request.flush(new Blob([JSON.stringify(added)]), { status: 201, statusText: 'Created' });
+
+    expect(await answer).toEqual(added);
   });
 
   it('deleteVisit sends DELETE /api/jobs/{id}/visits/{visitId} with no body and completes on 204', async () => {
