@@ -71,7 +71,7 @@ The input has no `maxlength`, so typing and pasting are never cut off. Enter doe
   - If the read fails, the expense is saved but the screen shows the old Job or the load error. The Provider may add it again.
 
 ### B. Where the save request is sent
-#### Option A: the sheet sends it through `JobService`, as the shared item form does with `CatalogItemService`; the page only merges the answer
+#### Option A: the sheet sends it through `JobService`, as the Item, Edit job and Customer forms send theirs; the page only merges the answer
 - **Pros:**
   - `job-page.ts` (about 900 lines) gets only the open and close state, the merge and the reload. The saving state, the Try again attempt and the error mapping live in the sheet, where they are tested.
   - The banners and field errors are the sheet's own, with no `error` input passed back down.
@@ -126,8 +126,8 @@ The input has no `maxlength`, so typing and pasting are never cut off. Enter doe
 ## 4. Chosen approach and why
 1. **After Save: Option A, merge the answer** (developer decision). The new expense goes at the end of `expenses`, `expensesTotal` is added in whole cents (`(round(total × 100) + round(amount × 100)) / 100`), `hasExpenses` becomes true and `version` goes up by 1.  
    **Reason:** the row and Total change at once, as the story asks, with no failed read after a saved expense. The server raises `version` by exactly 1 for an add, so the Job on screen matches it. The pattern is Add visit's. On the next read the Total comes from the server's `expensesTotal`.
-2. **The request: Option A, the sheet sends it through `JobService.addExpense`.**  
-   **Reason:** it keeps the saving and failure logic out of the large `job-page`, and the item form already works this way. The sheet emits `saved` (the answer), `closed`, and `reloadRequested` (for Reload of the 409 banner, `404` and `expense.too_many`). The page does the merge and the read.
+2. **The request: Option A, the sheet sends it through `JobService.addExpense`** (developer decision).  
+   **Reason:** it keeps the saving and failure logic out of the large `job-page`, and the Item, Edit job and Customer forms already send their own requests this way. The sheet emits `saved` (the answer), `closed`, and `reloadRequested` (for Reload of the 409 banner, `404` and `expense.too_many`). The page does the merge and the read.
 3. **`409` and `404`: as Add visit** (our decision; the card does not name them).
    - `409 resource.changed_elsewhere`: the amber banner "This was changed on another device. Reload to see the latest." with **Reload**: the sheet closes and the Job is read again (what was typed is lost, as in Add visit).
    - `404`: the sheet closes and the Job is read again.
