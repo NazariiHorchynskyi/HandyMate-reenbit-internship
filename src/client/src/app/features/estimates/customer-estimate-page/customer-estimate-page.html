@@ -66,53 +66,12 @@
         </app-confirm-dialog>
       }
       @if (rejecting()) {
-        <app-sheet
-          heading="What would you like changed?"
-          [compact]="true"
-          [titleAtStart]="true"
+        <app-customer-reject-sheet
+          [send]="sendReject"
+          [(comment)]="comment"
           (closeRequested)="closeReject()"
-        >
-          <div class="field">
-            <label class="visually-hidden" for="reject-comment">What would you like changed?</label>
-            <textarea
-              id="reject-comment"
-              class="input comment"
-              rows="4"
-              data-sheet-initial-focus
-              [formField]="commentForm.comment"
-              [attr.aria-invalid]="commentError() ? 'true' : null"
-              [attr.aria-describedby]="
-                commentError() ? commentHintId + ' ' + commentErrorId : commentHintId
-              "
-              (input)="commentEdited()"
-            ></textarea>
-            @if (commentError(); as message) {
-              <app-field-error [errorId]="commentErrorId" [messages]="[message]" />
-            }
-            <p class="hint" [id]="commentHintId">{{ commentHint }}</p>
-          </div>
-          <div appSheetFooter class="sheet-footer">
-            @if (sendFailed()) {
-              <p class="send-failed" role="alert">
-                <app-icon name="alert" />
-                <span>{{ sendFailedText }}</span>
-              </p>
-            }
-            <button
-              class="primary"
-              type="button"
-              [disabled]="!canSend()"
-              [attr.aria-disabled]="sending() ? 'true' : null"
-              [attr.aria-busy]="sending() ? 'true' : null"
-              (click)="sendReject()"
-            >
-              @if (sending()) {
-                <app-spinner />
-              }
-              {{ sendFailed() ? 'Try again' : 'Send' }}
-            </button>
-          </div>
-        </app-sheet>
+          (finished)="rejectFinished()"
+        />
       }
     }
   }
