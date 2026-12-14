@@ -1,0 +1,78 @@
+<form [formRoot]="form">
+  <app-sheet
+    heading="Add expense"
+    [dirty]="dirty() || saving()"
+    (closeRequested)="footer.requestClose($event)"
+  >
+    <div class="column">
+      @if (banner(); as message) {
+        <app-banner
+          #formMessage
+          [variant]="message.variant"
+          announce="alert"
+          [actionLabel]="bannerActionLabel()"
+          [busy]="saving()"
+          (action)="runBannerAction()"
+          >{{ message.text }}</app-banner
+        >
+      }
+
+      <div>
+        <label class="label" for="expense-name"
+          >Expense name <span aria-hidden="true">*</span></label
+        >
+        <input
+          id="expense-name"
+          class="input"
+          type="text"
+          [formField]="form.name"
+          autocomplete="off"
+          autocapitalize="sentences"
+          data-sheet-initial-focus
+          [attr.aria-invalid]="nameErrors().length > 0 ? 'true' : null"
+          [attr.aria-describedby]="
+            nameErrors().length > 0 ? 'expense-name-error' : 'expense-name-hint'
+          "
+          (keydown.enter)="blockEnter($event)"
+        />
+        @if (nameErrors().length > 0) {
+          <app-field-error errorId="expense-name-error" [messages]="nameErrors()" />
+        } @else {
+          <p id="expense-name-hint" class="hint">What you paid for, like mulch or fuel.</p>
+        }
+      </div>
+
+      <div>
+        <label class="label" for="expense-amount">Amount <span aria-hidden="true">*</span></label>
+        <app-money-field
+          [formField]="form.amount"
+          inputId="expense-amount"
+          [hintId]="amountErrors().length > 0 ? undefined : 'expense-amount-hint'"
+          errorId="expense-amount-error"
+          [errorShown]="amountErrors().length > 0"
+          (keydown.enter)="blockEnter($event)"
+        />
+        @if (amountErrors().length > 0) {
+          <app-field-error errorId="expense-amount-error" [messages]="amountErrors()" />
+        } @else {
+          <p id="expense-amount-hint" class="hint">The amount you paid, including tax.</p>
+        }
+      </div>
+
+      <p class="visually-hidden" role="status">
+        @if (saving()) {
+          Saving the expense…
+        }
+      </p>
+    </div>
+
+    <app-form-footer
+      #footer
+      appSheetFooter
+      [dirty]="dirty()"
+      [busy]="saving()"
+      [saving]="saving()"
+      (closed)="closed.emit()"
+    />
+  </app-sheet>
+</form>

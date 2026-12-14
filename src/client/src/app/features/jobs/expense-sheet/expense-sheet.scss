@@ -1,0 +1,27 @@
+@use 'fields' as *;
+
+// Layouts: layouts/add-expense/ (add_expense_360, add_expense_errors_360, add_expense_errors_large_text_360,
+// add_expense_save_error_360, add_expense_discard_360). The sheet, the money field and the footer are the shared ones,
+// as in the Add visit sheet.
+
+:host {
+  display: contents;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+
+.label {
+  @include field-label;
+}
+
+.input {
+  @include field-input;
+}
+
+.hint {
+  @include field-hint;
+}
