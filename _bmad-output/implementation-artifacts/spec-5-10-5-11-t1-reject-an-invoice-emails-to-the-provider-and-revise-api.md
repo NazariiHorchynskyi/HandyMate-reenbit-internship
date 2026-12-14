@@ -2,7 +2,7 @@
 title: '5.10/5.11-T1 Reject an Invoice from the link, emails to the Provider, and Revise (server)'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '08d14e35ff2fcab1ac7ad2b167f648c6cccc5f7c'
@@ -64,16 +64,16 @@ context:
 ## Tasks & Acceptance
 
 **Execution (phase 1, tests):**
-- [ ] Rename the Estimate answer-email pieces and their tests as in the Code Map, with no behaviour change; build and run the existing tests -- own commit
+- [x] Rename the Estimate answer-email pieces and their tests as in the Code Map, with no behaviour change; build and run the existing tests -- own commit
 - [x] Domain stubs: `InvoiceEventType.InvoiceRejected`, `InvoiceEvent.For` with a comment, `InvoiceRule.NotRevisable`, `Invoice.Reject`, `Invoice.Revise`, `GuardRevisable` (throw); Application stubs: three codes in `InvoiceErrorCodes` (real strings), comment validator, `RejectInvoice/` and `ReviseInvoice/` (command, result, handler throw), `InvoiceDetails.RejectedOn` and `CustomerComment` (reader passes null), `InvoiceAnswerEmail.Create` and the Invoice outbox port implementation (throw), DI; Api stubs: `reject` and `revise` routes (`501`), the two request DTOs, `InvoiceResponse` fields, `ErrorCodes` -- compiling stubs
 - [x] `tests/*` per design note table 4.12 and the matrix: Domain (Reject, Revise, Reactivate, event), Application (Reject and Revise handlers, comment validator, email text and handler for both kinds), Infrastructure (repository races and lost save, `CK_Invoices_Rejection`, migration tests `AddInvoiceRejection` and `AddInvoiceEventEmail` with backfill, Invoice outbox: claim, lease, two workers, owner's email only), Api (`PublicInvoicesControllerTests.Reject.cs`, `InvoicesControllerTests` Revise, emails through the API, 429, `{redacted}` log, `ErrorCodesTests`, Job summary, Provider's `GET`) -- failing tests
 - [x] STOP: report which tests fail and which pass, and wait for the developer to say "continue"
 
 **Execution (phase 2, implementation, only on the developer's word):**
-- [ ] Domain: `Invoice.Reject`, `Revise`, `GuardRevisable`, `Reactivate` clears the rejection, `InvoiceEvent` comment; storage: `CK_Invoices_Rejection`, event type CHECK, `Email*` columns and index, migrations `AddInvoiceRejection` and `AddInvoiceEventEmail` (backfill), snapshot
-- [ ] Application and Infrastructure: `RejectInvoiceCommandHandler`, `ReviseInvoiceCommandHandler` (shared item step with `Update`), `InvoiceAnswerEmail`, the Invoice outbox, the second pass in the worker, `InvoiceReader` fields, DI and architecture allowances
-- [ ] Api: routes, DTO limits, `ApiProblems`; `error-messages.ts`, `openapi.json`, regenerated client; `server.md`, `epic-5-context.md`, XML docs of `LinkExpiresAt` and `GenerateLink`
-- [ ] Run the checks of CLAUDE.md "Commands" (format, Release build, tests, vulnerable packages, `npm run api:generate`, `npm run check`)
+- [x] Domain: `Invoice.Reject`, `Revise`, `GuardRevisable`, `Reactivate` clears the rejection, `InvoiceEvent` comment; storage: `CK_Invoices_Rejection`, event type CHECK, `Email*` columns and index, migrations `AddInvoiceRejection` and `AddInvoiceEventEmail` (backfill), snapshot
+- [x] Application and Infrastructure: `RejectInvoiceCommandHandler`, `ReviseInvoiceCommandHandler` (shared item step with `Update`), `InvoiceAnswerEmail`, the Invoice outbox, the second pass in the worker, `InvoiceReader` fields, DI and architecture allowances
+- [x] Api: routes, DTO limits, `ApiProblems`; `error-messages.ts`, `openapi.json`, regenerated client; `server.md`, `epic-5-context.md`, XML docs of `LinkExpiresAt` and `GenerateLink`
+- [x] Run the checks of CLAUDE.md "Commands" (format, Release build, tests, vulnerable packages, `npm run api:generate`, `npm run check`)
 
 **Acceptance Criteria:**
 - Given phase 1 is done, when the solution is built in Release, then it has 0 warnings, `dotnet format --verify-no-changes` passes, every existing test passes, and only the new tests fail (plus those true today).
@@ -85,10 +85,34 @@ context:
 - Phase 1 (2026-12-14), done by a subagent, checked against the diff since `baseline_commit`: the Estimate answer-email pieces moved to `Application/AnswerEmails/` (`AnswerEmailPolicy`, `IAnswerEmailOutbox` with `AnswerEmailKind` and `ClaimedAnswerEvent`, `AnswerEmailToSend`, `AnswerEmailText`, `SendAnswerEmailsHandler`) and `AnswerEmailWorker`/`AnswerEmailOptions` (section `AnswerEmail`); Estimate log names kept, 2304 is now `AnswerEmailPassFailed`. Compiling stubs for Reject, Revise, `InvoiceAnswerEmail` and `InvoiceAnswerEmailOutbox`; the two routes answer 501; `InvoiceEvent.For` takes a comment (a real change).
 - Phase 1 verification: Release build 0 warnings, `dotnet format` clean, `openapi.json` unchanged. `dotnet test -c Release` failing: Domain 33, Application 66, Infrastructure 28, Api 42, Architecture 1 (`IgnoreQueryFiltersTests`, which already expects `InvoiceAnswerEmailOutbox`). All are new tests except two failures not caused by this task (the `Europe/Kyiv` time zone is missing on this machine: `JobTests.CreatedOn_...` and `ProvidersControllerTests.Each_Provider_reads_its_own_profile`).
 - Phase 2 must: remove the interim filter of `InvoiceRejected` in `InvoiceEventConfiguration.TypeCheckSql` together with migration `AddInvoiceRejection`; add per-kind log delegates to `SendAnswerEmailsHandler` (the Invoice log names, ids 2311–2316, are only constants now); make the worker loop over both outboxes (`GetServices<IAnswerEmailOutbox>()`, one handler per outbox, drop the plain `AddScoped<SendAnswerEmailsHandler>()`) and update the Estimate worker and outbox tests to that shape; commit the `openapi.json` the build rewrites; some assertions never run against working code (races, 11:30 PM, emails) may need small fixes. The failing email-through-the-API tests wait about 15 s each.
+- Phase 2 (2026-12-14), done by a subagent, checked against the diff since `baseline_commit`: `Invoice.Reject`, `Revise`, `GuardRevisable` (Update and Revise share one private item step), `Reactivate` clears the rejection, migrations `AddInvoiceRejection` and `AddInvoiceEventEmail` (with the backfill), per-kind log delegates, the worker loops over both outboxes, routes, `error-messages.ts`, `openapi.json`, client, `server.md`, `epic-5-context.md`. Six Phase 1 test setups got a day and comment for `Rejected` rows (the new CHECK); two test bugs fixed (a reused version, a read through the Provider's reader).
+- Phase 2 verification: format clean, Release build 0 warnings, `dotnet test -c Release` (Docker): Domain 770/771, Application 1091/1091, Architecture 22/22, Infrastructure 621/623 (2 skipped), Api 1031/1041 (9 skipped); the two failures are the missing `Europe/Kyiv` time zone on this machine. Client `npm run check` passes. Review patches: two tests added (worker isolation of the two outboxes, over-size body of the Invoice reject), run alone and green; one deferred item (`server.md` typo).
 
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|---|
+| 1 | verification-gap | No test that a failing Estimate pass does not skip the Invoice pass in one tick (`AnswerEmailWorker`) | medium | Both outboxes were registered only in a success-only test; the isolation the class comment promises was unpinned | patch (new `AnswerEmailWorkerTests` case) |
+| 2 | blind | Over-size body of the Invoice reject is not tested; the test comment says `ApiExceptionHandlerTests` covers it, but it only had the Estimate route | medium | Verified in `ApiExceptionHandlerTests`: one reject case, `api/public/estimates/{token}/reject` | patch (new case for `api/public/invoices/{token}/reject`) |
+| 3 | edge | `InvoiceAnswerEmailOutbox.FindAsync` reads `Total` live, so a revise before the send changes the total in the rejection email | low | Design note 2: the handler "reads the Invoice"; the Estimate email does the same; fixing means a snapshot column | rejected (low) |
+| 4 | edge | `InvoiceAnswerEmail.Create` treats any non-Rejected type as "paid" | low | The enum has two values; a future one would need its own text anyway | rejected (low) |
+| 5 | edge, blind | `AddInvoiceRejection.Down` fails once an `InvoiceRejected` event exists | low | Down of a CHECK over data is the same for earlier migrations; a Down that deletes events is destructive | rejected (low) |
+| 6 | edge | `AddInvoiceRejection.Up` fails on legacy Rejected rows with no day or comment | false | Nothing could set `Rejected` before this task (no Reject code); decision 5 says existing rows pass | rejected (false) |
+| 7 | edge | `Create` throwing inside `FindAsync` writes no mark | low | Attempts are counted at claim and the claim stops at `MaxTries`, so the event is not retried forever; building the text fails only on bad data | rejected (low) |
+| 8 | blind | Pass-failure log does not name the kind | low | Estimate and Invoice passes log the exception type under 2304; per-kind names exist for the sends | rejected (low) |
+| 9 | blind | Rate-limit test named "61st" uses limit 3 | low | Same name and setup as the existing Pay test | rejected (low) |
+| 10 | blind | Log key and config section renamed without a bridge | false | Design note risks 2 and 3 decide it; no override exists in the repository | rejected (false) |
+| 11 | blind | Shared handler keeps Estimate-named constants; per-kind copies of outbox, text and handler | false | Design note decisions A-A and B-A choose exactly this | rejected (false) |
+| 12 | blind | Revise keeps a comment nobody can read; Reactivate clears it | false | Design note decisions 3, 7 and 8 | rejected (false) |
+| 13 | blind | Reject never reads the Job; no test with a Completed Job | false | Only Pay completes a Job, which makes the Invoice Paid (409); a Canceled Job cancels the Invoice (410) | rejected (false) |
+| 14 | blind | 409 "already answered" when the Invoice vanishes right after the save | low | Needs a delete between save and read; the comment explains it | rejected (low) |
+| 15 | blind | Comment limit counts UTF-16 units | low | Same unit as the Estimate and `nvarchar(1000)` | rejected (low) |
+| 16 | blind | Spec file is stale | false | Fix would edit this build's spec; the notes are updated by the workflow | rejected |
+| 17 | blind | Typo and tree break in the `server.md` Invoice lines | low | Real: "…a Pay of a Canceled one) already answered…" has no separator; the file is an agent rule file | defer |
+| 18 | blind | Generated files absent from the reviewed patch | false | They were left out of the review file on purpose; the migration tests check `HasPendingModelChanges` | rejected (false) |
+| 19 | blind | No comment on `Invoice_not_revisable`; `AnswerEmailText.Encode` undocumented | low | Cosmetic | rejected (low) |
 
 ## Design Notes
 

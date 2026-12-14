@@ -218,7 +218,10 @@ public sealed class InvoiceListReaderTests
         if (status != InvoiceStatus.Pending)
         {
             await using var plain = await CreateContextAsync(currentProviderId: null);
-            await plain.Database.ExecuteSqlAsync($"UPDATE Invoices SET Status = {status.ToString()} WHERE Id = {invoice.Id}");
+            // A Rejected Invoice needs its day and comment (CK_Invoices_Rejection).
+            DateOnly? rejectedOn = status == InvoiceStatus.Rejected ? new DateOnly(2026, 12, 4) : null;
+            string? comment = status == InvoiceStatus.Rejected ? "Too high" : null;
+            await plain.Database.ExecuteSqlAsync($"UPDATE Invoices SET Status = {status.ToString()}, RejectedOn = {rejectedOn}, CustomerComment = {comment} WHERE Id = {invoice.Id}");
         }
 
         return invoice;

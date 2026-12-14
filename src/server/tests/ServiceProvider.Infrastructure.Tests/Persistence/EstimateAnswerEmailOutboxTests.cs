@@ -228,7 +228,6 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         var services = new ServiceCollection()
             .AddScoped(_ => CreateContext())
             .AddScoped<IAnswerEmailOutbox>(provider => new EstimateAnswerEmailOutbox(provider.GetRequiredService<AppDbContext>()))
-            .AddScoped<SendAnswerEmailsHandler>()
             .AddSingleton<IEmailSender>(_sender)
             .AddSingleton(TimeProvider.System)
             .AddSingleton<ILogger<SendAnswerEmailsHandler>>(_logger)

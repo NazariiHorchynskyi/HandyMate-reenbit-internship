@@ -9,6 +9,7 @@ using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
+using ServiceProvider.Application.Invoices.PublicInvoices.RejectInvoice;
 
 namespace ServiceProvider.Api.Controllers;
 
@@ -22,10 +23,17 @@ namespace ServiceProvider.Api.Controllers;
 [AllowAnonymous]
 [EnableRateLimiting(PublicEstimateRateLimitSettings.PolicyName)]
 [Route("api/public/invoices/{token}")]
-public sealed class PublicInvoicesController(PublicInvoiceQueryHandler handler, PayInvoiceCommandHandler payHandler) : ControllerBase
+public sealed class PublicInvoicesController(
+    PublicInvoiceQueryHandler handler,
+    PayInvoiceCommandHandler payHandler,
+    RejectInvoiceCommandHandler rejectHandler) : ControllerBase
 {
     // A valid body is a few bytes: { "version": n }. 16 KB, as the Estimate's answers, refuses anything larger before it is read.
     private const long PayRequestSizeLimit = 16 * 1024;
+
+    // A valid reject is at most about 6 KB: a 1,000-character comment sent fully as \uXXXX escapes, plus the version and the keys.
+    // 16 KB leaves room for whitespace; a body over it is refused before it is read, with invoice.comment_too_long on comment.
+    private const long RejectRequestSizeLimit = 16 * 1024;
 
     // The remarks stay on one line on purpose: a line break in them reaches openapi.json as CRLF on Windows
     // and as LF on Linux, so the committed file would never match the CI build.
@@ -89,8 +97,10 @@ public sealed class PublicInvoicesController(PublicInvoiceQueryHandler handler, 
     }
 
     /// <summary>The Customer rejects the Invoice from its link with a comment (Story 5.10).</summary>
-    /// <remarks>Not built yet: answers <c>501</c> until the implementation of Design Note 5.10/5.11-T1.</remarks>
+    /// <remarks>No sign-in; an access token sent along is ignored. The body is <c>{ version, comment }</c>. The checks run in this order: a badly shaped or unknown token, or a deleted Invoice, is <c>404 invoice.link_expired</c> (the same body as the read); a Canceled Invoice is <c>410 invoice.canceled</c>; an Invoice already Paid or Rejected is <c>409 invoice.already_answered</c> with the saved answer in <c>invoiceAnswer</c> (<c>paidOn</c>, <c>rejectedOn</c>, <c>customerComment</c>), whatever the version and the link time; a Pending Invoice whose link has expired, or has no link time, is the same <c>404</c>; another <c>version</c> is <c>409 resource.changed_elsewhere</c> (the Provider changed the Invoice: reload it); then, last, the comment: missing, empty or spaces only is <c>400 validation.failed</c> with <c>invoice.comment_required</c> on <c>comment</c>, and over 1,000 characters after trimming, or a body over 16 KB, the same with <c>invoice.comment_too_long</c>. The comment is stored trimmed, line breaks inside kept, as plain text. The answer is <c>200</c> with the Customer's view, as the read, with <c>rejectedOn</c> the Provider's day, <c>customerComment</c> and <c>version</c> raised by 1. The Invoice becomes Rejected and one <c>InvoiceRejected</c> event is saved, in one transaction; its Job is not changed. Of two answers at once one is saved and the other is <c>409 invoice.already_answered</c>; a change of the Invoice at the same moment makes the rejection <c>409 resource.changed_elsewhere</c>, and nothing is stored. The same rate limit (one counter with the Estimate routes) and headers as the reads.</remarks>
     [HttpPost("reject", Name = "RejectPublicInvoice")]
+    [RequestSizeLimit(RejectRequestSizeLimit)]
+    [OverSizeLimitFieldError(InvoiceCommentValidator.CommentField, ErrorCodes.InvoiceCommentTooLong)]
     [ProducesResponseType<PublicInvoiceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
@@ -98,8 +108,24 @@ public sealed class PublicInvoicesController(PublicInvoiceQueryHandler handler, 
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status410Gone, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status429TooManyRequests, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public ActionResult<PublicInvoiceResponse> RejectAsync(string token, RejectInvoiceRequest request) =>
-        StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<ActionResult<PublicInvoiceResponse>> RejectAsync(string token, RejectInvoiceRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var result = await rejectHandler.HandleAsync(new RejectInvoiceCommand(token, request.Version, request.Comment), cancellationToken);
+
+        return result.Outcome switch
+        {
+            RejectInvoiceOutcome.Rejected => PublicInvoiceResponse.From(result.View!),
+            RejectInvoiceOutcome.Canceled => ToProblem(PublicInvoiceOutcome.Canceled),
+            RejectInvoiceOutcome.AlreadyAnswered => ApiProblems.ToResult(ApiProblems.InvoiceAlreadyAnswered(
+                new ApiInvoiceAnswer(result.Answer!.PaidOn, result.Answer.RejectedOn, result.Answer.CustomerComment))),
+            RejectInvoiceOutcome.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            RejectInvoiceOutcome.Invalid => ApiProblems.ToResult(ApiProblems.ValidationFailed([.. result.Errors.Select(error => new ApiFieldError(error.Field, error.Code))])),
+            RejectInvoiceOutcome.LinkExpired => ToProblem(PublicInvoiceOutcome.LinkExpired),
+            _ => throw new UnreachableException($"Unknown reject outcome {result.Outcome}."),
+        };
+    }
 
     // The one place of the two answers of a link that gives no Invoice, for every route.
     private static ObjectResult ToProblem(PublicInvoiceOutcome outcome) =>

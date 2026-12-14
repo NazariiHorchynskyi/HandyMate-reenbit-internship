@@ -40,12 +40,13 @@ public sealed partial class PublicInvoicesControllerTests
         await WaitForAsync(sender, rejectedOwner);
         await WaitForAsync(sender, paidOwner);
 
-        // The worker also sends the answers of other tests in the shared database: only these accounts' emails count.
-        var rejection = Assert.Single(sender.Sent, message => message.To == rejectedOwner);
+        // The worker also sends the answers of other tests in the shared database, and the sign-up's "Confirm your email" goes
+        // through the same sender: only the invoice answers to these accounts count.
+        var rejection = Assert.Single(sender.Sent, message => IsInvoiceAnswerTo(message, rejectedOwner));
         Assert.Equal("Test Customer rejected invoice I-0001", rejection.Subject);
         Assert.Contains("Comment: “Can you do $150?”", rejection.PlainTextBody, StringComparison.Ordinal);
         Assert.DoesNotContain("http", rejection.PlainTextBody, StringComparison.OrdinalIgnoreCase);
-        var payment = Assert.Single(sender.Sent, message => message.To == paidOwner);
+        var payment = Assert.Single(sender.Sent, message => IsInvoiceAnswerTo(message, paidOwner));
         Assert.Equal("Test Customer paid invoice I-0001, $90.00", payment.Subject);
         Assert.EndsWith("Total: $90.00.", payment.PlainTextBody, StringComparison.Ordinal);
     }
@@ -75,7 +76,7 @@ public sealed partial class PublicInvoicesControllerTests
         await WaitForAsync(sender, sentinelOwner);
         await Task.Delay(TimeSpan.FromSeconds(1));
 
-        Assert.DoesNotContain(sender.Sent, message => message.To == cashOwner);
+        Assert.DoesNotContain(sender.Sent, message => IsInvoiceAnswerTo(message, cashOwner));
     }
 
     private static async Task<ApiFactory> EmailFactoryAsync(RecordingEmailSender sender) => new(
@@ -90,13 +91,17 @@ public sealed partial class PublicInvoicesControllerTests
     private static async Task WaitForAsync(RecordingEmailSender sender, string to)
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);
-        while (!sender.Sent.Any(message => message.To == to) && DateTime.UtcNow < deadline)
+        while (!sender.Sent.Any(message => IsInvoiceAnswerTo(message, to)) && DateTime.UtcNow < deadline)
         {
             await Task.Delay(100);
         }
 
-        Assert.Contains(sender.Sent, message => message.To == to);
+        Assert.Contains(sender.Sent, message => IsInvoiceAnswerTo(message, to));
     }
+
+    // The sign-up's confirmation email goes to the same address through the same sender; an answer's subject has "invoice I-".
+    private static bool IsInvoiceAnswerTo(ServiceProvider.Application.Email.EmailMessage message, string to) =>
+        message.To == to && message.Subject.Contains(" invoice I-", StringComparison.Ordinal);
 
     private static async Task<string> AccountEmailAsync(ApiFactory factory, Guid invoiceId)
     {

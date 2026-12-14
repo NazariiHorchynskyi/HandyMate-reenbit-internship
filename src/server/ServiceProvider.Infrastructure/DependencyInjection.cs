@@ -214,7 +214,7 @@ public static class DependencyInjection
                 $"{AnswerEmailOptions.SectionName}__{nameof(AnswerEmailOptions.PollInterval)} must be greater than zero.")
             .ValidateOnStart();
         services.AddScoped<IAnswerEmailOutbox, EstimateAnswerEmailOutbox>();
-        services.AddScoped<InvoiceAnswerEmailOutbox>();
+        services.AddScoped<IAnswerEmailOutbox, InvoiceAnswerEmailOutbox>();
 
         // Not during build-time openapi.json generation: it starts the host without email settings (see above), and the
         // workers need the sender. Nothing is queued there, and no database to poll.

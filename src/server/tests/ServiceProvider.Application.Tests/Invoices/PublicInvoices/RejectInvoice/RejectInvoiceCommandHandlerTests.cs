@@ -102,6 +102,21 @@ public sealed class RejectInvoiceCommandHandlerTests
         await AssertNotSavedAsync();
     }
 
+    [Fact]
+    public async Task A_stored_comment_is_not_in_the_answer_of_a_Paid_Invoice_while_RejectedOn_is_not_set()
+    {
+        // Reject, Revise and Pay leave a Paid Invoice with the old comment (Revise keeps it) and no RejectedOn.
+        var (invoice, _) = StoredUntil(Now.AddDays(1));
+        invoice.Pay(Now, LosAngeles);
+        Set(invoice, nameof(Invoice.CustomerComment), "Old comment");
+
+        var result = await HandleAsync(invoice.Version, Comment);
+
+        Assert.Equal(RejectInvoiceOutcome.AlreadyAnswered, result.Outcome);
+        Assert.Equal(new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), null, null), result.Answer);
+        await AssertNotSavedAsync();
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -279,8 +294,11 @@ public sealed class RejectInvoiceCommandHandlerTests
                 new PublicInvoiceTarget(expired, LosAngeles));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere);
 
-        var gone = await HandleAsync(invoice.Version, Comment);
-        var noLink = await HandleAsync(invoice.Version, Comment);
+        // Read before the first call: a rejected attempt changes the Invoice in memory, as a lost save never reaches the row.
+        var version = invoice.Version;
+
+        var gone = await HandleAsync(version, Comment);
+        var noLink = await HandleAsync(version, Comment);
 
         Assert.Equal((RejectInvoiceOutcome.LinkExpired, RejectInvoiceOutcome.LinkExpired), (gone.Outcome, noLink.Outcome));
     }

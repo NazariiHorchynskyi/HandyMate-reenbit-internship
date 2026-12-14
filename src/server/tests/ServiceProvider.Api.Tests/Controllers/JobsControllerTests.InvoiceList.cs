@@ -91,7 +91,7 @@ public sealed partial class JobsControllerTests
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var database = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database;
-            await database.ExecuteSqlAsync($"UPDATE Invoices SET Status = 'Rejected' WHERE Id = {invoices[1].GetProperty("id").GetGuid()}");
+            await database.ExecuteSqlAsync($"UPDATE Invoices SET Status = 'Rejected', RejectedOn = '2026-12-04', CustomerComment = 'Too high' WHERE Id = {invoices[1].GetProperty("id").GetGuid()}");
             await database.ExecuteSqlAsync($"UPDATE Invoices SET Status = 'Paid' WHERE Id = {invoices[2].GetProperty("id").GetGuid()}");
             await database.ExecuteSqlAsync($"UPDATE Invoices SET Status = 'Canceled', Address = NULL WHERE Id = {invoices[3].GetProperty("id").GetGuid()}");
         }

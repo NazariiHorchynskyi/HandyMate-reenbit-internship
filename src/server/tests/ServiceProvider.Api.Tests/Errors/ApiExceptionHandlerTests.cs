@@ -65,6 +65,18 @@ public sealed class ApiExceptionHandlerTests
         Assert.Equal(("comment", ErrorCodes.EstimateCommentTooLong), (error.GetProperty("field").GetString(), error.GetProperty("code").GetString()));
     }
 
+    [Fact]
+    public async Task A_body_over_the_size_limit_of_the_Invoice_reject_is_invoice_comment_too_long_on_comment()
+    {
+        using var factory = new ApiFactory();
+
+        var json = await HandleOverSizeAsync(factory, "api/public/invoices/{token}/reject", 16 * 1024 + 1);
+
+        Assert.Equal(ErrorCodes.ValidationFailed, json.RootElement.GetProperty("code").GetString());
+        var error = Assert.Single(json.RootElement.GetProperty("errors").EnumerateArray());
+        Assert.Equal(("comment", ErrorCodes.InvoiceCommentTooLong), (error.GetProperty("field").GetString(), error.GetProperty("code").GetString()));
+    }
+
     [Theory]
     [InlineData("api/public/estimates/{token}/approve")]
     [InlineData("api/public/estimates/{token}")]

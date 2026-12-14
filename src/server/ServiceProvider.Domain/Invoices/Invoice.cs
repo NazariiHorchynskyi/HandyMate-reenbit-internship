@@ -70,7 +70,7 @@ public sealed class Invoice : IProviderOwned
     /// <summary>The secret part of the Invoice's link (<see cref="DocumentLinkToken"/>, shared with the Estimate); null until the first <see cref="GenerateLink"/>, then kept, so an Invoice has one link.</summary>
     public string? LinkToken { get; private set; }
 
-    /// <summary>When the link stops working (<see cref="DocumentRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> (now + 7 days); null before the first one.</summary>
+    /// <summary>When the link stops working (<see cref="DocumentRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> and <see cref="Revise"/> (now + 7 days); null before the first one.</summary>
     public DateTimeOffset? LinkExpiresAt { get; private set; }
 
     /// <summary>The day the Invoice was paid, in the Provider's time zone (written by <see cref="Pay"/> and <see cref="PayInCash"/>); null until then.</summary>
@@ -82,10 +82,10 @@ public sealed class Invoice : IProviderOwned
     /// <summary>How the Invoice was paid (written with <see cref="PaidOn"/> by <see cref="Pay"/> (Online) and <see cref="PayInCash"/> (Cash)); null until Paid.</summary>
     public PaymentMethod? PaymentMethod { get; private set; }
 
-    /// <summary>The day the Customer rejected the Invoice, in the Provider's time zone (Story 5.10 writes it, Story 5.11 clears it on Revise); null otherwise. Nothing writes it yet.</summary>
+    /// <summary>The day the Customer rejected the Invoice, in the Provider's time zone (written by <see cref="Reject"/>, cleared by <see cref="Revise"/> and <see cref="Reactivate"/>, kept by <see cref="Cancel"/>); null otherwise.</summary>
     public DateOnly? RejectedOn { get; private set; }
 
-    /// <summary>The Customer's comment with a rejection (Story 5.10 writes it); kept after a Revise and shown only while <see cref="RejectedOn"/> is set. Nothing writes it yet.</summary>
+    /// <summary>The Customer's comment with a rejection (written by <see cref="Reject"/>, trimmed); kept after a <see cref="Revise"/>, cleared by <see cref="Reactivate"/> and shown only while <see cref="RejectedOn"/> is set.</summary>
     public string? CustomerComment { get; private set; }
 
     /// <summary>The Line items in the order they were entered in.</summary>
@@ -234,7 +234,8 @@ public sealed class Invoice : IProviderOwned
     /// Gives a Pending Invoice its link (Story 5.3, Design Note 5.3-T1), as <see cref="Estimate.GenerateLink"/> does for a Draft:
     /// with no token, a new one; with a token whose link doesn't work (expired, or no time after Move to Active), the same token.
     /// Either way <see cref="LinkExpiresAt"/> becomes <paramref name="utcNow"/> + <see cref="DocumentRules.LinkLifetime"/>. While the
-    /// link works nothing changes. The number, the status, the Line items and <see cref="Version"/> never change.
+    /// link works nothing changes. The number, the status, the Line items and <see cref="Version"/> never change. It is not the only
+    /// writer of <see cref="LinkExpiresAt"/>: <see cref="Revise"/> sets it too, to a new 7 days even while the old link works.
     /// </summary>
     /// <param name="utcNow">The time of Generate link, with a zero offset.</param>
     /// <returns>True when the token or its expiry changed; false when the link already worked.</returns>
@@ -285,8 +286,32 @@ public sealed class Invoice : IProviderOwned
     /// <returns>The <see cref="InvoiceEventType.InvoiceRejected"/> event, with the comment, to save with the Invoice.</returns>
     /// <exception cref="InvoiceRuleException">Paid or Rejected (<see cref="InvoiceRule.AlreadyAnswered"/>) or Canceled (<see cref="InvoiceRule.NotPending"/>); checked first; nothing changes.</exception>
     /// <exception cref="ArgumentException">The comment is blank or too long; nothing changes.</exception>
-    public InvoiceEvent Reject(string? comment, DateTimeOffset utcNow, string timeZoneId) =>
-        throw new NotImplementedException("Story 5.10: Invoice.Reject.");
+    public InvoiceEvent Reject(string? comment, DateTimeOffset utcNow, string timeZoneId)
+    {
+        // The state first, so the Customer hears "answered" or "expired" before a comment error.
+        if (Status is InvoiceStatus.Paid or InvoiceStatus.Rejected)
+        {
+            throw new InvoiceRuleException(InvoiceRule.AlreadyAnswered);
+        }
+
+        GuardPending();
+
+        var clean = DocumentRules.CleanComment(comment)
+            ?? throw new ArgumentException("A comment is required.", nameof(comment));
+
+        if (clean.Length > DocumentRules.CommentMaxLength)
+        {
+            throw new ArgumentException($"A comment must be at most {DocumentRules.CommentMaxLength} characters.", nameof(comment));
+        }
+
+        var today = JobRules.TodayIn(utcNow, timeZoneId);
+
+        Status = InvoiceStatus.Rejected;
+        RejectedOn = today;
+        CustomerComment = clean;
+        Version++;
+        return InvoiceEvent.For(this, InvoiceEventType.InvoiceRejected, utcNow, today, clean);
+    }
 
     /// <summary>
     /// Revises a Rejected Invoice (Story 5.11, Design Note 5.10/5.11-T1, decision 3): replaces its Line items as <see cref="Update"/>
@@ -299,13 +324,34 @@ public sealed class Invoice : IProviderOwned
     /// <param name="items">The same rules as <see cref="Create"/>.</param>
     /// <exception cref="InvoiceRuleException">The Invoice is not Rejected (<see cref="GuardRevisable"/>); checked first.</exception>
     /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the tax rate is 0, or the Provider is not the owner.</exception>
-    public void Revise(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items) =>
-        throw new NotImplementedException("Story 5.11: Invoice.Revise.");
+    public void Revise(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(items);
+
+        GuardRevisable();
+
+        var state = PreparePricing(provider, items);
+        var linkExpiresAt = utcNow + DocumentRules.LinkLifetime;
+
+        ApplyItems(state, utcNow);
+        Status = InvoiceStatus.Pending;
+        RejectedOn = null;
+        // A link time never exists without a token.
+        LinkToken ??= DocumentLinkToken.New();
+        LinkExpiresAt = linkExpiresAt;
+        Version++;
+    }
 
     /// <summary>Refuses any Invoice that is not Rejected (<see cref="InvoiceRule.NotRevisable"/>): only a rejected Invoice can be revised.</summary>
     /// <exception cref="InvoiceRuleException">The Invoice is Pending, Paid or Canceled.</exception>
-    public void GuardRevisable() =>
-        throw new NotImplementedException("Story 5.11: Invoice.GuardRevisable.");
+    public void GuardRevisable()
+    {
+        if (Status != InvoiceStatus.Rejected)
+        {
+            throw new InvoiceRuleException(InvoiceRule.NotRevisable);
+        }
+    }
 
     /// <summary>
     /// The Provider records a payment in cash or by check (Story 5.9, Design Note 5.9-T1, decision 20): the same Paid step as
@@ -343,7 +389,8 @@ public sealed class Invoice : IProviderOwned
     /// the Job's status cascade. The link stays stopped (<see cref="LinkExpiresAt"/> null) until <see cref="GenerateLink"/>, which
     /// keeps the token; <see cref="Version"/> rises by 1. Any other status is left as it is. Every Canceled Invoice comes back, as
     /// only the Job cancels one today: a later story that lets the Provider cancel an Invoice on its own must tell the two apart
-    /// here, and the one that stores the Customer's rejection (date, comment) must clear it here, as Estimate.Reactivate does.
+    /// here. A Rejected one that was canceled comes back Pending with <see cref="RejectedOn"/> and <see cref="CustomerComment"/> cleared
+    /// (Story 5.10, Design Note 5.10/5.11-T1, decision 7), as <see cref="Estimate.Reactivate"/> does; <see cref="Cancel"/> keeps them.
     /// </summary>
     public void Reactivate()
     {
@@ -353,8 +400,11 @@ public sealed class Invoice : IProviderOwned
         }
 
         // A Rejected Invoice comes back Pending too: the status before the cancel is not kept, as for the Estimate's answer.
+        // A Pending Invoice never shows a rejection: the date and the comment go.
         Status = InvoiceStatus.Pending;
         LinkExpiresAt = null;
+        RejectedOn = null;
+        CustomerComment = null;
         Version++;
     }
 
@@ -392,13 +442,26 @@ public sealed class Invoice : IProviderOwned
 
         GuardPending();
 
+        var state = PreparePricing(provider, items);
+
+        ApplyItems(state, utcNow);
+        Version++;
+    }
+
+    // The one item step of Update and Revise, so the two cannot drift: the owner check and every item and tax check, before anything changes.
+    private PricedLineItems PreparePricing(Provider provider, IReadOnlyList<EstimateLineItemInput> items)
+    {
         if (provider.Id != ProviderId)
         {
             throw new ArgumentException("The Invoice must be the Provider's own.", nameof(provider));
         }
 
-        var state = PricedLineItems.Prepare(provider, items);
+        return PricedLineItems.Prepare(provider, items);
+    }
 
+    // Sets the tax copy, the money and the new Line items from checked values.
+    private void ApplyItems(PricedLineItems state, DateTimeOffset utcNow)
+    {
         // The new list is built first, so nothing below can leave a half-changed Invoice.
         var newItems = state.Items.Select((item, position) =>
             // A version 7 GUID, made from the time of the change.
@@ -411,7 +474,6 @@ public sealed class Invoice : IProviderOwned
         Total = state.Total;
         _items.Clear();
         _items.AddRange(newItems);
-        Version++;
     }
 
     /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>

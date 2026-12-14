@@ -697,7 +697,7 @@ public sealed partial class JobsControllerTests
                 await ChangeInvoiceAsync(factory, invoiceId, "Status = 'Paid'");
                 return 0;
             default:
-                await ChangeInvoiceAsync(factory, invoiceId, "Status = 'Rejected'");
+                await ChangeInvoiceAsync(factory, invoiceId, "Status = 'Rejected', RejectedOn = '2026-12-04', CustomerComment = 'Too high'");
                 return 0;
         }
     }

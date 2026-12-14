@@ -159,6 +159,7 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_not_draft]: "This estimate can't be changed any more.",
   // A revise of an Estimate that is not Not approved, on id (Story 4.11, Design Note 4.11-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_not_revisable]: "This estimate can't be revised any more.",
+  [ApiProblemDetailsCode.Invoice_not_revisable]: "This invoice can't be revised any more.",
   // Generate link, Edit or Delete of an Invoice that is not Pending (Rejected, Paid or Canceled), on id (Design Notes 5.3-T1
   // and 5.7/5.8-T1): one text for the code; the screen reads the Invoice again.
   [ApiProblemDetailsCode.Invoice_not_pending]: "This invoice can't be changed any more.",
@@ -180,6 +181,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_already_answered]: 'You have already answered this estimate.',
   [ApiProblemDetailsCode.Estimate_comment_required]: 'Please tell us what to change.',
   [ApiProblemDetailsCode.Estimate_comment_too_long]: 'This is too long. Please shorten it.',
+  // The same for an Invoice's rejection (Story 5.10, Design Note 5.10/5.11-T1): field errors on `comment`.
+  [ApiProblemDetailsCode.Invoice_comment_required]: 'Please tell us what to change.',
+  [ApiProblemDetailsCode.Invoice_comment_too_long]: 'This is too long. Please shorten it.',
   // A Job with an Invoice takes no Estimate (Design Note 4.5-T1, from Epic 5): shown as a toast when the new Estimate
   // form goes back to the Job.
   [ApiProblemDetailsCode.Job_invoiced]: 'This job already has an invoice.',

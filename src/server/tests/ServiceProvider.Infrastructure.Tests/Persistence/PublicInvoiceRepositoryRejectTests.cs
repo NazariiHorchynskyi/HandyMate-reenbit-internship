@@ -138,8 +138,10 @@ public sealed class PublicInvoiceRepositoryRejectTests
             Assert.Equal(InvoiceSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
         }
 
+        // The comment is kept in storage; the read shows it only while RejectedOn is set (Design Note 5.10/5.11-T1, decision 8).
         var read = (await ReadInvoiceAsync(seed.ProviderId, invoice.Id))!;
-        Assert.Equal((InvoiceStatus.Pending, null, Comment, 2), (read.Status, read.RejectedOn, read.CustomerComment, read.Version));
+        Assert.Equal((InvoiceStatus.Pending, null, null, 2), (read.Status, read.RejectedOn, read.CustomerComment, read.Version));
+        Assert.Equal(Comment, await StoredCommentAsync(invoice.Id));
         Assert.Equal(2, await CountInvoiceLineItemsAsync(invoice.Id));
     }
 
@@ -159,6 +161,14 @@ public sealed class PublicInvoiceRepositoryRejectTests
     {
         await using var dbContext = await CreateContextAsync(currentProviderId: null);
         await dbContext.Database.ExecuteSqlAsync(sql);
+    }
+
+    private static async Task<string?> StoredCommentAsync(Guid invoiceId)
+    {
+        await using var dbContext = await CreateContextAsync(currentProviderId: null);
+        return await dbContext.Database
+            .SqlQuery<string?>($"SELECT CustomerComment AS [Value] FROM Invoices WHERE Id = {invoiceId}")
+            .SingleAsync();
     }
 
     private static async Task<List<EventRow>> EventsAsync(Guid invoiceId)

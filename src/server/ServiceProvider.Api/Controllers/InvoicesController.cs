@@ -12,6 +12,7 @@ using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Application.Invoices.GetInvoice;
 using ServiceProvider.Application.Invoices.ListInvoices;
 using ServiceProvider.Application.Invoices.PayInvoiceInCash;
+using ServiceProvider.Application.Invoices.ReviseInvoice;
 using ServiceProvider.Application.Invoices.UpdateInvoice;
 
 namespace ServiceProvider.Api.Controllers;
@@ -29,6 +30,7 @@ public sealed class InvoicesController(
     GenerateInvoiceLinkCommandHandler generateInvoiceLinkHandler,
     PayInvoiceInCashCommandHandler payInvoiceInCashHandler,
     UpdateInvoiceCommandHandler updateInvoiceHandler,
+    ReviseInvoiceCommandHandler reviseInvoiceHandler,
     DeleteInvoiceCommandHandler deleteInvoiceHandler,
     CreateInvoiceFromEstimateCommandHandler createInvoiceFromEstimateHandler) : ControllerBase
 {
@@ -145,16 +147,35 @@ public sealed class InvoicesController(
     }
 
     /// <summary>Revises a Rejected Invoice of the signed-in Provider: replaces its Line items and makes it Pending with a working link again (Story 5.11).</summary>
-    /// <remarks>Not built yet: answers <c>501</c> until the implementation of Design Note 5.10/5.11-T1.</remarks>
+    /// <remarks>Send the full list of <c>items</c> and the <c>version</c> last read. The answer is <c>200</c> with the Invoice read back (the same body as the read): <c>status</c> <c>Pending</c>, the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), <c>subtotal</c>, <c>tax</c> and <c>total</c> worked out as for an edit, <c>version</c> raised by 1, <c>rejectedOn</c> and <c>customerComment</c> null (the comment stays stored until the next rejection); the number, <c>createdOn</c>, the Customer's name and phone, the address, the Job and the link token do not change, and <c>linkExpiresAt</c> is 7 × 24 hours from now, even if the old link had expired, so the same link works again. The checks run in this order: a missing or another Provider's Invoice is <c>404 resource.not_found</c>; a <c>version</c> that is not the Invoice's is <c>409 resource.changed_elsewhere</c>; an Invoice that is not Rejected (Pending, Paid or Canceled) is <c>400 validation.failed</c> with <c>invoice.not_revisable</c> on <c>id</c>; then the item and tax checks of an edit (<c>PUT /api/invoices/{id}</c>): <c>estimate.items_required</c> or <c>estimate.too_many_items</c> on <c>items</c>, every bad Line item field on <c>items[i].field</c>, and last <c>estimate.tax_rate_required</c> on <c>items</c>. The same items as before are allowed. Nothing is saved on an error. A save that lost a race with another change of the Invoice is <c>409 resource.changed_elsewhere</c> and is not repeated; an Invoice deleted right after the save is <c>404 resource.not_found</c>. A body without <c>version</c>, or with it as text, is <c>400 validation.failed</c> without field errors.</remarks>
     [HttpPost("api/invoices/{id:guid}/revise", Name = "ReviseInvoice")]
+    [RequestSizeLimit(CreateRequestSizeLimit)]
     [ProducesResponseType<InvoiceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public ActionResult<InvoiceResponse> ReviseAsync(Guid id, ReviseInvoiceRequest request) =>
-        StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<ActionResult<InvoiceResponse>> ReviseAsync(Guid id, ReviseInvoiceRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await reviseInvoiceHandler.HandleAsync(
+            new ReviseInvoiceCommand(id, LineItemRequest.ToInputs(request.Items), request.Version),
+            cancellationToken);
+
+        return result.Status switch
+        {
+            ReviseInvoiceStatus.Changed => InvoiceResponse.From(result.Invoice!),
+            // The handler already uses the field names the client sent (items, items[0].name, id).
+            ReviseInvoiceStatus.Invalid => ValidationFailed(result.Errors),
+            ReviseInvoiceStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            ReviseInvoiceStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(ReviseInvoiceStatus)}: {result.Status}."),
+        };
+    }
 
     /// <summary>Deletes a Pending Invoice of the signed-in Provider with its Line items, for good (Story 5.8).</summary>
     /// <remarks>Send the <c>version</c> last read as a query parameter; a missing or non-numeric one is <c>400 validation.failed</c> without field errors. The answer is <c>204</c>; the Invoice and its Line items are deleted in one save, the Job reads <c>invoice: null</c> and its Estimate, if any, is no longer refused with <c>estimate.invoiced</c>, and the Invoice number is never used again (for example the next one is <c>I-0002</c>). A <c>version</c> that is not the Invoice's is <c>409 resource.changed_elsewhere</c>, answered before the status; an Invoice that is not Pending (Rejected, Paid or Canceled) is <c>400 validation.failed</c> with <c>invoice.not_pending</c> on <c>id</c>; nothing is deleted. A save that lost a race with another change returns <c>409 resource.changed_elsewhere</c>, unless the Invoice is gone by then (<c>204</c>); a repeated DELETE after success is <c>404</c>. An Invoice that does not exist, was already deleted, or belongs to another Provider returns the same <c>404 resource.not_found</c>. Its link then finds no Invoice.</remarks>

@@ -92,6 +92,16 @@ public sealed class InvoiceAnswerEmailTests
     }
 
     [Fact]
+    public void An_event_type_with_no_email_is_refused_and_never_sent_as_a_payment()
+    {
+        var data = Data((InvoiceEventType)999);
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => InvoiceAnswerEmail.Create(data));
+
+        Assert.Equal("data", exception.ParamName);
+    }
+
+    [Fact]
     public void The_money_and_the_date_do_not_follow_the_server_culture()
     {
         var before = CultureInfo.CurrentCulture;

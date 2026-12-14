@@ -127,7 +127,7 @@ public static class DependencyInjection
         services.AddScoped<PayInvoiceCommandHandler>();
         services.AddScoped<RejectInvoiceCommandHandler>();
         services.AddScoped<AnswerEstimateCommandHandler>();
-        services.AddScoped<SendAnswerEmailsHandler>();
+        // SendAnswerEmailsHandler is not registered: the worker makes one per IAnswerEmailOutbox (Estimate and Invoice).
         services.AddScoped<GetInvoiceQueryHandler>();
         services.AddScoped<ListInvoicesQueryHandler>();
         services.AddScoped<CreateInvoiceCommandHandler>();

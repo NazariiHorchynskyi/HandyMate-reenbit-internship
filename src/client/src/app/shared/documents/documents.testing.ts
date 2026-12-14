@@ -206,6 +206,8 @@ export function savedInvoice(id = 'i-1'): InvoiceResponse {
     linkExpiresAt: undefined,
     paidOn: undefined,
     paymentMethod: undefined,
+    rejectedOn: undefined,
+    customerComment: undefined,
     items: ITEMS.map(
       (item, index) =>
         ({ ...item, id: `ii-${index}` }) as unknown as InvoiceResponse['items'][number],

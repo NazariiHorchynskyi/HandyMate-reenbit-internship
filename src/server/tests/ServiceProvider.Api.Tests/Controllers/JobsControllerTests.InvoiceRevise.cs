@@ -1,7 +1,10 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -354,6 +357,117 @@ public sealed partial class JobsControllerTests
 
         var read = await GetOkAsync(client, provider, InvoiceUrl(rejected.Id));
         Assert.Equal(("Rejected", 1), (read.GetProperty("status").GetString(), read.GetProperty("version").GetInt32()));
+    }
+
+    [Fact]
+    public async Task DeleteInvoice_of_an_Invoice_that_was_rejected_and_revised_is_204_and_its_events_go_with_it()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var rejected = await RejectedInvoiceAsync(client, provider);
+        using (var revise = await ReviseInvoiceAsync(client, provider, rejected.Id, 1, EstimateItem("Valve", 40m, "Material", true, 2)))
+        {
+            Assert.Equal(HttpStatusCode.OK, revise.StatusCode);
+        }
+
+        Assert.Equal(1, await CountInvoiceEventsAsync(factory, rejected.Id));
+        using (var delete = await SendAsync(client, provider, HttpMethod.Delete, InvoiceDeleteUrl(rejected.Id, 2)))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        }
+
+        using (var gone = await SendAsync(client, provider, HttpMethod.Get, InvoiceUrl(rejected.Id)))
+        {
+            await AssertNotFoundProblemAsync(gone);
+        }
+
+        Assert.Equal(0, await CountInvoiceEventsAsync(factory, rejected.Id));
+        Assert.Equal(JsonValueKind.Null, (await GetJobAsync(client, provider, rejected.JobId)).GetProperty("invoice").ValueKind);
+    }
+
+    [Fact]
+    public async Task DeleteInvoice_of_a_rejected_Invoice_that_was_canceled_and_moved_back_to_Active_is_204_and_its_events_go_with_it()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var rejected = await RejectedInvoiceAsync(client, provider);
+        using (var canceled = await SendAsync(client, provider, HttpMethod.Post, CancelUrl(rejected.JobId), new { version = 0 }))
+        {
+            Assert.Equal(HttpStatusCode.OK, canceled.StatusCode);
+        }
+
+        using (var moved = await SendAsync(client, provider, HttpMethod.Post, MoveToActiveUrl(rejected.JobId), new { version = 1 }))
+        {
+            Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
+        }
+
+        var pending = await GetOkAsync(client, provider, InvoiceUrl(rejected.Id));
+        Assert.Equal(("Pending", 3), (pending.GetProperty("status").GetString(), pending.GetProperty("version").GetInt32()));
+        Assert.Equal(1, await CountInvoiceEventsAsync(factory, rejected.Id));
+
+        using (var delete = await SendAsync(client, provider, HttpMethod.Delete, InvoiceDeleteUrl(rejected.Id, 3)))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        }
+
+        Assert.Equal(0, await CountInvoiceEventsAsync(factory, rejected.Id));
+        Assert.Equal(JsonValueKind.Null, (await GetJobAsync(client, provider, rejected.JobId)).GetProperty("invoice").ValueKind);
+    }
+
+    [Fact]
+    public async Task Deleting_the_Job_of_a_rejected_and_revised_Invoice_deletes_the_Invoice_and_its_events()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var rejected = await RejectedInvoiceAsync(client, provider);
+        using (var revise = await ReviseInvoiceAsync(client, provider, rejected.Id, 1, EstimateItem("Valve", 40m, "Material", true, 2)))
+        {
+            Assert.Equal(HttpStatusCode.OK, revise.StatusCode);
+        }
+
+        using (var delete = await SendAsync(client, provider, HttpMethod.Delete, JobUrl(rejected.JobId)))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        }
+
+        Assert.Equal(0, await CountInvoiceEventsAsync(factory, rejected.Id));
+        using var gone = await SendAsync(client, provider, HttpMethod.Get, InvoiceUrl(rejected.Id));
+        await AssertNotFoundProblemAsync(gone);
+    }
+
+    [Theory]
+    [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":true,"quantity":1}]}""")]
+    [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":true,"quantity":1}],"version":"1"}""")]
+    [InlineData("null")]
+    public async Task ReviseInvoice_without_a_number_version_is_unreadable_and_changes_nothing(string body)
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var rejected = await RejectedInvoiceAsync(client, provider);
+        using var request = new HttpRequestMessage(HttpMethod.Post, ReviseInvoiceUrl(rejected.Id)) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", provider.AccessToken);
+
+        using var response = await client.SendAsync(request);
+
+        await AssertUnreadableBodyAsync(response);
+        var read = await GetOkAsync(client, provider, InvoiceUrl(rejected.Id));
+        Assert.Equal(rejected.Invoice.ToString(), read.ToString());
+    }
+
+    [Fact]
+    public void ReviseInvoice_has_the_request_size_limit_of_the_edit()
+    {
+        // The test server does not enforce the limit (Kestrel does), so the limit is checked as endpoint metadata.
+        using var factory = new ApiFactory();
+        var endpoint = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Single(candidate => candidate.RoutePattern.RawText == "api/invoices/{id:guid}/revise");
+
+        Assert.Equal(64 * 1024, endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>()!.MaxRequestBodySize);
     }
 
     private static string ReviseInvoiceUrl(Guid invoiceId) => $"{InvoiceUrl(invoiceId)}/revise";

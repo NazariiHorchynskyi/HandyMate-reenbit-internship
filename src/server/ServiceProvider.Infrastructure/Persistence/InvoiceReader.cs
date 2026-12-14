@@ -54,6 +54,10 @@ internal sealed class InvoiceReader(
                 invoice.LinkExpiresAt,
                 invoice.PaidOn,
                 invoice.PaymentMethod,
+                invoice.RejectedOn,
+                // The comment stays stored after a Revise; it is shown only while RejectedOn is set, which a Revise and Move to Active
+                // clear and a Cancel keeps (Design Note 5.10/5.11-T1, decision 8).
+                CustomerComment = invoice.RejectedOn != null ? invoice.CustomerComment : null,
                 Items = invoice.Items
                     .OrderBy(item => item.Position)
                     .Select(item => new InvoiceItemDetails(
@@ -104,6 +108,8 @@ internal sealed class InvoiceReader(
             link,
             row.LinkExpiresAt,
             row.PaidOn,
-            row.PaymentMethod);
+            row.PaymentMethod,
+            row.RejectedOn,
+            row.CustomerComment);
     }
 }
