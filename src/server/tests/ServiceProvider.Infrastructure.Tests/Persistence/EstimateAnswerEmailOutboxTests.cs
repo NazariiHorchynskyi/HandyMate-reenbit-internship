@@ -3,8 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Email;
-using ServiceProvider.Application.Estimates.AnswerEmails;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Email;
@@ -28,7 +28,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
 
     private readonly Clock _clock = new(new DateTimeOffset(2026, 11, 21, 18, 0, 0, TimeSpan.Zero));
     private readonly ScriptedSender _sender = new();
-    private readonly ListLogger<SendEstimateAnswerEmailsHandler> _logger = new();
+    private readonly ListLogger<SendAnswerEmailsHandler> _logger = new();
 
     public async Task InitializeAsync()
     {
@@ -95,7 +95,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         var claimed = await ClaimAsync(_clock.GetUtcNow());
 
         Assert.Equal(
-            seeds.Take(EstimateAnswerEmailPolicy.BatchSize).Select(seed => seed.EventId),
+            seeds.Take(AnswerEmailPolicy.BatchSize).Select(seed => seed.EventId),
             claimed.Select(claim => claim.EventId));
     }
 
@@ -187,10 +187,10 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         Assert.Equal(claimed.Count, claimed.Distinct().Count());
         claimed.AddRange((await ClaimAsync(now)).Select(claim => claim.EventId));
         Assert.Equal(seeds.Select(seed => seed.EventId).Order(), claimed.Order());
-        Assert.Empty(await ClaimAsync(now.Add(EstimateAnswerEmailPolicy.Lease).AddSeconds(-1)));
-        var again = await ClaimAsync(now.Add(EstimateAnswerEmailPolicy.Lease));
+        Assert.Empty(await ClaimAsync(now.Add(AnswerEmailPolicy.Lease).AddSeconds(-1)));
+        var again = await ClaimAsync(now.Add(AnswerEmailPolicy.Lease));
         // Six events are more than one batch, so the claim after the lease takes a full batch of them.
-        Assert.Equal(EstimateAnswerEmailPolicy.BatchSize, again.Count);
+        Assert.Equal(AnswerEmailPolicy.BatchSize, again.Count);
         Assert.All(again, claim => Assert.Equal(2, claim.Attempt));
     }
 
@@ -200,7 +200,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         var seed = await SeedAsync(approved: true);
         var now = _clock.GetUtcNow();
         var stale = Assert.Single(await ClaimAsync(now));
-        var current = Assert.Single(await ClaimAsync(now.Add(EstimateAnswerEmailPolicy.Lease)));
+        var current = Assert.Single(await ClaimAsync(now.Add(AnswerEmailPolicy.Lease)));
 
         await using (var dbContext = CreateContext())
         {
@@ -212,7 +212,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
 
         Assert.Equal(new EmailState(2, false, false), await StateAsync(seed.EventId));
         // The stale retry did not cut the current claim's lease short.
-        Assert.Empty(await ClaimAsync(now.Add(EstimateAnswerEmailPolicy.Lease).Add(EstimateAnswerEmailPolicy.Lease).AddSeconds(-1)));
+        Assert.Empty(await ClaimAsync(now.Add(AnswerEmailPolicy.Lease).Add(AnswerEmailPolicy.Lease).AddSeconds(-1)));
         await using (var dbContext = CreateContext())
         {
             await new EstimateAnswerEmailOutbox(dbContext).MarkSentAsync(current, now, CancellationToken.None);
@@ -227,19 +227,19 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         var seed = await SeedAsync(approved: true);
         var services = new ServiceCollection()
             .AddScoped(_ => CreateContext())
-            .AddScoped<IEstimateAnswerEmailOutbox>(provider => new EstimateAnswerEmailOutbox(provider.GetRequiredService<AppDbContext>()))
-            .AddScoped<SendEstimateAnswerEmailsHandler>()
+            .AddScoped<IAnswerEmailOutbox>(provider => new EstimateAnswerEmailOutbox(provider.GetRequiredService<AppDbContext>()))
+            .AddScoped<SendAnswerEmailsHandler>()
             .AddSingleton<IEmailSender>(_sender)
             .AddSingleton(TimeProvider.System)
-            .AddSingleton<ILogger<SendEstimateAnswerEmailsHandler>>(_logger)
+            .AddSingleton<ILogger<SendAnswerEmailsHandler>>(_logger)
             .BuildServiceProvider();
         await using (services)
         {
-            using var worker = new EstimateAnswerEmailWorker(
+            using var worker = new AnswerEmailWorker(
                 services.GetRequiredService<IServiceScopeFactory>(),
                 TimeProvider.System,
-                Options.Create(new EstimateAnswerEmailOptions { PollInterval = TimeSpan.FromHours(1) }),
-                new ListLogger<EstimateAnswerEmailWorker>());
+                Options.Create(new AnswerEmailOptions { PollInterval = TimeSpan.FromHours(1) }),
+                new ListLogger<AnswerEmailWorker>());
 
             await worker.StartAsync(CancellationToken.None);
             await _sender.WaitForAsync(1);
@@ -253,11 +253,11 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
     {
         _clock.Advance(after ?? TimeSpan.Zero);
         await using var dbContext = CreateContext();
-        var handler = new SendEstimateAnswerEmailsHandler(new EstimateAnswerEmailOutbox(dbContext), _sender, _clock, _logger);
+        var handler = new SendAnswerEmailsHandler(new EstimateAnswerEmailOutbox(dbContext), _sender, _clock, _logger);
         await handler.HandleAsync(CancellationToken.None);
     }
 
-    private async Task<IReadOnlyList<ClaimedEstimateEvent>> ClaimAsync(DateTimeOffset now)
+    private async Task<IReadOnlyList<ClaimedAnswerEvent>> ClaimAsync(DateTimeOffset now)
     {
         await using var dbContext = CreateContext();
         return await new EstimateAnswerEmailOutbox(dbContext).ClaimDueAsync(now, CancellationToken.None);

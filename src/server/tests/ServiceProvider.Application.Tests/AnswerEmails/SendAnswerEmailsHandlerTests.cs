@@ -1,24 +1,24 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Email;
-using ServiceProvider.Application.Estimates.AnswerEmails;
 using ServiceProvider.Application.Tests.Email;
 using ServiceProvider.Domain.Estimates;
 
-namespace ServiceProvider.Application.Tests.Estimates.AnswerEmails;
+namespace ServiceProvider.Application.Tests.AnswerEmails;
 
 /// <summary>
 /// One pass of the email to the Provider when the Customer answers (Design Note 4.10-T1, decisions 2, 4 and 7), with a fake
 /// outbox, a fake sender and a fixed clock: the marks after a send, a failed try and the last try, and logs with ids only.
 /// </summary>
-public sealed class SendEstimateAnswerEmailsHandlerTests
+public sealed class SendAnswerEmailsHandlerTests
 {
     private const string Owner = "owner@example.com";
     private const string Comment = "Too much, sorry";
     private static readonly DateTimeOffset Now = new(2026, 11, 21, 18, 0, 0, TimeSpan.Zero);
 
-    private readonly IEstimateAnswerEmailOutbox _outbox = Substitute.For<IEstimateAnswerEmailOutbox>();
-    private readonly ListLogger<SendEstimateAnswerEmailsHandler> _logger = new();
+    private readonly IAnswerEmailOutbox _outbox = Substitute.For<IAnswerEmailOutbox>();
+    private readonly ListLogger<SendAnswerEmailsHandler> _logger = new();
     private readonly List<EmailMessage> _sent = [];
 
     [Fact]
@@ -118,9 +118,9 @@ public sealed class SendEstimateAnswerEmailsHandlerTests
     [Fact]
     public async Task An_event_gone_with_its_Estimate_is_neither_sent_nor_marked()
     {
-        var claimed = new ClaimedEstimateEvent(Guid.NewGuid(), 1);
+        var claimed = new ClaimedAnswerEvent(Guid.NewGuid(), 1);
         _outbox.ClaimDueAsync(Now, Arg.Any<CancellationToken>()).Returns([claimed]);
-        _outbox.FindAsync(claimed.EventId, Arg.Any<CancellationToken>()).Returns((EstimateAnswerEmailData?)null);
+        _outbox.FindAsync(claimed.EventId, Arg.Any<CancellationToken>()).Returns((AnswerEmailToSend?)null);
 
         Assert.Equal(1, await Handler(_ => null).HandleAsync(CancellationToken.None));
 
@@ -162,7 +162,7 @@ public sealed class SendEstimateAnswerEmailsHandlerTests
         sender.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(call => Task.Delay(Timeout.Infinite, call.Arg<CancellationToken>()));
 
-        await new SendEstimateAnswerEmailsHandler(_outbox, sender, new ImmediateTimersTimeProvider(Now), _logger)
+        await new SendAnswerEmailsHandler(_outbox, sender, new ImmediateTimersTimeProvider(Now), _logger)
             .HandleAsync(CancellationToken.None);
 
         await _outbox.Received(1).MarkRetryAsync(claimed, Now.AddSeconds(30), Arg.Any<CancellationToken>());
@@ -184,7 +184,7 @@ public sealed class SendEstimateAnswerEmailsHandlerTests
         });
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new SendEstimateAnswerEmailsHandler(_outbox, sender, new FixedTimeProvider(Now), _logger).HandleAsync(stopping.Token));
+            new SendAnswerEmailsHandler(_outbox, sender, new FixedTimeProvider(Now), _logger).HandleAsync(stopping.Token));
 
         await AssertNoOtherMarkAsync(sent: 0, retry: 0, failed: 0);
     }
@@ -192,8 +192,8 @@ public sealed class SendEstimateAnswerEmailsHandlerTests
     [Fact]
     public void A_whole_batch_of_sends_fits_in_the_lease()
     {
-        Assert.True(EstimateAnswerEmailPolicy.SendTimeout < EstimateAnswerEmailPolicy.Lease);
-        Assert.True(EstimateAnswerEmailPolicy.BatchSize * EstimateAnswerEmailPolicy.SendTimeout < EstimateAnswerEmailPolicy.Lease);
+        Assert.True(AnswerEmailPolicy.SendTimeout < AnswerEmailPolicy.Lease);
+        Assert.True(AnswerEmailPolicy.BatchSize * AnswerEmailPolicy.SendTimeout < AnswerEmailPolicy.Lease);
     }
 
     [Theory]
@@ -201,19 +201,20 @@ public sealed class SendEstimateAnswerEmailsHandlerTests
     [InlineData(2, 120)]
     public void The_wait_grows_after_each_failed_try(int attempt, int seconds)
     {
-        Assert.Equal(TimeSpan.FromSeconds(seconds), EstimateAnswerEmailPolicy.WaitAfter(attempt));
+        Assert.Equal(TimeSpan.FromSeconds(seconds), AnswerEmailPolicy.WaitAfter(attempt));
     }
 
-    private (ClaimedEstimateEvent Claimed, EstimateAnswerEmailData Data) Claim(int attempt, EstimateEventType type, string to = Owner)
+    private (ClaimedAnswerEvent Claimed, EstimateAnswerEmailData Data) Claim(int attempt, EstimateEventType type, string to = Owner)
     {
         var data = EstimateAnswerEmailTests.Data(type, type == EstimateEventType.EstimateNotApproved ? Comment : null, to: to);
-        var claimed = new ClaimedEstimateEvent(data.EventId, attempt);
+        var claimed = new ClaimedAnswerEvent(data.EventId, attempt);
         _outbox.ClaimDueAsync(Now, Arg.Any<CancellationToken>()).Returns([claimed]);
-        _outbox.FindAsync(data.EventId, Arg.Any<CancellationToken>()).Returns(data);
+        _outbox.FindAsync(data.EventId, Arg.Any<CancellationToken>())
+            .Returns(new AnswerEmailToSend { EventId = data.EventId, DocumentId = data.EstimateId, Message = EstimateAnswerEmail.Create(data) });
         return (claimed, data);
     }
 
-    private SendEstimateAnswerEmailsHandler Handler(Func<EmailMessage, Exception?> fail, Action<CancellationToken>? onSend = null)
+    private SendAnswerEmailsHandler Handler(Func<EmailMessage, Exception?> fail, Action<CancellationToken>? onSend = null)
     {
         var sender = Substitute.For<IEmailSender>();
         sender.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -228,14 +229,14 @@ public sealed class SendEstimateAnswerEmailsHandlerTests
             _sent.Add(message);
             return Task.CompletedTask;
         });
-        return new SendEstimateAnswerEmailsHandler(_outbox, sender, new FixedTimeProvider(Now), _logger);
+        return new SendAnswerEmailsHandler(_outbox, sender, new FixedTimeProvider(Now), _logger);
     }
 
     private async Task AssertNoOtherMarkAsync(int sent, int retry, int failed)
     {
-        await _outbox.Received(sent).MarkSentAsync(Arg.Any<ClaimedEstimateEvent>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
-        await _outbox.Received(retry).MarkRetryAsync(Arg.Any<ClaimedEstimateEvent>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
-        await _outbox.Received(failed).MarkFailedAsync(Arg.Any<ClaimedEstimateEvent>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await _outbox.Received(sent).MarkSentAsync(Arg.Any<ClaimedAnswerEvent>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await _outbox.Received(retry).MarkRetryAsync(Arg.Any<ClaimedAnswerEvent>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await _outbox.Received(failed).MarkFailedAsync(Arg.Any<ClaimedAnswerEvent>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
     // "Now" stays fixed, while every timer (so the send timeout) fires at once.

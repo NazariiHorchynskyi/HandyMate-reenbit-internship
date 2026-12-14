@@ -72,12 +72,13 @@ public sealed class AddInvoicePaymentMigrationTests
     }
 
     [Fact]
+    // The Email* columns come with AddInvoiceEventEmail (5.10/5.11-T1) and are checked by its own test.
     public async Task The_InvoiceEvents_table_has_its_columns_the_Invoice_foreign_key_and_the_type_CHECK()
     {
         await using var dbContext = CreateContext(await SqlServerTestDatabase.GetConnectionStringAsync());
 
         var columns = await dbContext.Database
-            .SqlQuery<string>($"SELECT COLUMN_NAME AS Value FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'InvoiceEvents' ORDER BY COLUMN_NAME")
+            .SqlQuery<string>($"SELECT COLUMN_NAME AS Value FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'InvoiceEvents' AND COLUMN_NAME NOT LIKE 'Email%' ORDER BY COLUMN_NAME")
             .ToListAsync();
         var check = await dbContext.Database
             .SqlQuery<string>($"SELECT CHECK_CLAUSE AS Value FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS WHERE CONSTRAINT_NAME = 'CK_InvoiceEvents_Type'")

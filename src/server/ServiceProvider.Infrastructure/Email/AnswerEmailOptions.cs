@@ -1,9 +1,9 @@
 ﻿namespace ServiceProvider.Infrastructure.Email;
 
-/// <summary>Settings of <see cref="EstimateAnswerEmailWorker"/>, bound from the <c>EstimateAnswerEmail</c> section (Design Note 4.10-T1, decision 1).</summary>
-public sealed class EstimateAnswerEmailOptions
+/// <summary>Settings of <see cref="AnswerEmailWorker"/>, bound from the <c>AnswerEmail</c> section (Design Notes 4.10-T1 and 5.10/5.11-T1; it was <c>EstimateAnswerEmail</c> before the Invoice emails).</summary>
+public sealed class AnswerEmailOptions
 {
-    public const string SectionName = "EstimateAnswerEmail";
+    public const string SectionName = "AnswerEmail";
 
     /// <summary>Off only in tests that share a database with other hosts. Default: on.</summary>
     public bool Enabled { get; set; } = true;

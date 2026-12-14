@@ -25,7 +25,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 public sealed partial class JobsControllerTests
 {
     private static readonly string[] DirectInvoicePropertyNames =
-        ["address", "company", "createdOn", "customerName", "customerPhone", "id", "items", "jobDescription", "jobId", "link", "linkExpiresAt", "number", "paidOn", "paymentMethod", "status", "subtotal", "tax", "taxName", "taxRate", "total", "version"];
+        ["address", "company", "createdOn", "customerComment", "customerName", "customerPhone", "id", "items", "jobDescription", "jobId", "link", "linkExpiresAt", "number", "paidOn", "paymentMethod", "rejectedOn", "status", "subtotal", "tax", "taxName", "taxRate", "total", "version"];
 
     [Fact]
     public async Task CreateInvoice_returns_201_with_the_Pending_Invoice_its_Location_and_the_read_returns_the_same_Invoice()

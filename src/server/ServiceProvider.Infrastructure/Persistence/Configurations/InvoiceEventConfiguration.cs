@@ -21,8 +21,10 @@ internal sealed class InvoiceEventConfiguration : IEntityTypeConfiguration<Invoi
     // Named so the public repository can tell "the Invoice was deleted after the lookup" from any other database error.
     internal const string InvoiceForeignKeyName = "FK_InvoiceEvents_Invoices_InvoiceId";
 
+    // Until the migration AddInvoiceRejection (Design Note 5.10/5.11-T1, decision 10) exists, InvoiceRejected is left out, so the model
+    // still equals the last migration; that migration removes this filter.
     private static readonly string TypeCheckSql =
-        $"[Type] IN ({string.Join(", ", Enum.GetNames<InvoiceEventType>().Select(name => $"N'{name}'"))})";
+        $"[Type] IN ({string.Join(", ", Enum.GetNames<InvoiceEventType>().Where(name => name != nameof(InvoiceEventType.InvoiceRejected)).Select(name => $"N'{name}'"))})";
 
     public void Configure(EntityTypeBuilder<InvoiceEvent> builder)
     {

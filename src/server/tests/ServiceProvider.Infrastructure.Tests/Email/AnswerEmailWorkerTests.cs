@@ -4,8 +4,8 @@ using Microsoft.Extensions.Options;
 
 using NSubstitute;
 
+using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Email;
-using ServiceProvider.Application.Estimates.AnswerEmails;
 using ServiceProvider.Infrastructure.Email;
 
 namespace ServiceProvider.Infrastructure.Tests.Email;
@@ -15,12 +15,12 @@ namespace ServiceProvider.Infrastructure.Tests.Email;
 /// outbox: it runs a pass every poll interval, a pass that throws is logged by its type only and the next one still runs, and
 /// it does nothing when turned off. The sending itself is tested on SQL Server in <c>EstimateAnswerEmailOutboxTests</c>.
 /// </summary>
-public sealed class EstimateAnswerEmailWorkerTests
+public sealed class AnswerEmailWorkerTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
-    private readonly IEstimateAnswerEmailOutbox _outbox = Substitute.For<IEstimateAnswerEmailOutbox>();
-    private readonly ListLogger<EstimateAnswerEmailWorker> _logger = new();
+    private readonly IAnswerEmailOutbox _outbox = Substitute.For<IAnswerEmailOutbox>();
+    private readonly ListLogger<AnswerEmailWorker> _logger = new();
 
     [Fact]
     public async Task A_pass_that_throws_is_logged_by_its_type_only_and_the_next_pass_still_runs()
@@ -35,7 +35,7 @@ public sealed class EstimateAnswerEmailWorkerTests
             }
 
             secondPass.TrySetResult();
-            return Task.FromResult<IReadOnlyList<ClaimedEstimateEvent>>([]);
+            return Task.FromResult<IReadOnlyList<ClaimedAnswerEvent>>([]);
         });
         using var services = Services();
         using var worker = Worker(services, enabled: true);
@@ -74,7 +74,7 @@ public sealed class EstimateAnswerEmailWorkerTests
                 thirdPass.TrySetResult();
             }
 
-            return Task.FromResult<IReadOnlyList<ClaimedEstimateEvent>>([]);
+            return Task.FromResult<IReadOnlyList<ClaimedAnswerEvent>>([]);
         });
         using var services = Services();
         using var worker = Worker(services, enabled: true);
@@ -88,13 +88,13 @@ public sealed class EstimateAnswerEmailWorkerTests
         .AddSingleton(_outbox)
         .AddSingleton(Substitute.For<IEmailSender>())
         .AddSingleton(TimeProvider.System)
-        .AddSingleton<ILogger<SendEstimateAnswerEmailsHandler>>(new ListLogger<SendEstimateAnswerEmailsHandler>())
-        .AddScoped<SendEstimateAnswerEmailsHandler>()
+        .AddSingleton<ILogger<SendAnswerEmailsHandler>>(new ListLogger<SendAnswerEmailsHandler>())
+        .AddScoped<SendAnswerEmailsHandler>()
         .BuildServiceProvider();
 
-    private EstimateAnswerEmailWorker Worker(IServiceProvider services, bool enabled) => new(
+    private AnswerEmailWorker Worker(IServiceProvider services, bool enabled) => new(
         services.GetRequiredService<IServiceScopeFactory>(),
         TimeProvider.System,
-        Options.Create(new EstimateAnswerEmailOptions { Enabled = enabled, PollInterval = TimeSpan.FromMilliseconds(50) }),
+        Options.Create(new AnswerEmailOptions { Enabled = enabled, PollInterval = TimeSpan.FromMilliseconds(50) }),
         _logger);
 }

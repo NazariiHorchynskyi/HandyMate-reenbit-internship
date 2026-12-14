@@ -88,6 +88,19 @@ public sealed class PublicInvoicesController(PublicInvoiceQueryHandler handler, 
         };
     }
 
+    /// <summary>The Customer rejects the Invoice from its link with a comment (Story 5.10).</summary>
+    /// <remarks>Not built yet: answers <c>501</c> until the implementation of Design Note 5.10/5.11-T1.</remarks>
+    [HttpPost("reject", Name = "RejectPublicInvoice")]
+    [ProducesResponseType<PublicInvoiceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status410Gone, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status429TooManyRequests, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public ActionResult<PublicInvoiceResponse> RejectAsync(string token, RejectInvoiceRequest request) =>
+        StatusCode(StatusCodes.Status501NotImplemented);
+
     // The one place of the two answers of a link that gives no Invoice, for every route.
     private static ObjectResult ToProblem(PublicInvoiceOutcome outcome) =>
         ApiProblems.ToResult(outcome == PublicInvoiceOutcome.Canceled ? ApiProblems.InvoiceCanceled() : ApiProblems.InvoiceLinkExpired());

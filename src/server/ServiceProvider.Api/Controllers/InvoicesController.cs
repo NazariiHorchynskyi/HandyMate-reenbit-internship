@@ -144,6 +144,18 @@ public sealed class InvoicesController(
         };
     }
 
+    /// <summary>Revises a Rejected Invoice of the signed-in Provider: replaces its Line items and makes it Pending with a working link again (Story 5.11).</summary>
+    /// <remarks>Not built yet: answers <c>501</c> until the implementation of Design Note 5.10/5.11-T1.</remarks>
+    [HttpPost("api/invoices/{id:guid}/revise", Name = "ReviseInvoice")]
+    [ProducesResponseType<InvoiceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public ActionResult<InvoiceResponse> ReviseAsync(Guid id, ReviseInvoiceRequest request) =>
+        StatusCode(StatusCodes.Status501NotImplemented);
+
     /// <summary>Deletes a Pending Invoice of the signed-in Provider with its Line items, for good (Story 5.8).</summary>
     /// <remarks>Send the <c>version</c> last read as a query parameter; a missing or non-numeric one is <c>400 validation.failed</c> without field errors. The answer is <c>204</c>; the Invoice and its Line items are deleted in one save, the Job reads <c>invoice: null</c> and its Estimate, if any, is no longer refused with <c>estimate.invoiced</c>, and the Invoice number is never used again (for example the next one is <c>I-0002</c>). A <c>version</c> that is not the Invoice's is <c>409 resource.changed_elsewhere</c>, answered before the status; an Invoice that is not Pending (Rejected, Paid or Canceled) is <c>400 validation.failed</c> with <c>invoice.not_pending</c> on <c>id</c>; nothing is deleted. A save that lost a race with another change returns <c>409 resource.changed_elsewhere</c>, unless the Invoice is gone by then (<c>204</c>); a repeated DELETE after success is <c>404</c>. An Invoice that does not exist, was already deleted, or belongs to another Provider returns the same <c>404 resource.not_found</c>. Its link then finds no Invoice.</remarks>
     [HttpDelete("api/invoices/{id:guid}", Name = "DeleteInvoice")]

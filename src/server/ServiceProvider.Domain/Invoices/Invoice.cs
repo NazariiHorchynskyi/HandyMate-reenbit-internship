@@ -270,8 +270,42 @@ public sealed class Invoice : IProviderOwned
         }
 
         var today = MarkPaid(Domain.Invoices.PaymentMethod.Online, utcNow, timeZoneId);
-        return InvoiceEvent.For(this, InvoiceEventType.InvoicePaid, utcNow, today);
+        return InvoiceEvent.For(this, InvoiceEventType.InvoicePaid, utcNow, today, null);
     }
+
+    /// <summary>
+    /// The Customer rejects a Pending Invoice from the link with a comment (Story 5.10, Design Note 5.10/5.11-T1, decision 1): Rejected,
+    /// <see cref="RejectedOn"/> = today in the Provider's time zone, <see cref="CustomerComment"/> trimmed
+    /// (<see cref="DocumentRules.CleanComment"/>), <see cref="Version"/> raised by 1. The link fields don't change. The twin of
+    /// <see cref="Pay"/> and of <see cref="Estimate.Reject"/>.
+    /// </summary>
+    /// <param name="comment">The comment as typed: required, up to <see cref="DocumentRules.CommentMaxLength"/> characters after trimming.</param>
+    /// <param name="utcNow">The time of the answer, with a zero offset.</param>
+    /// <param name="timeZoneId">The Provider's time zone (the day of the answer).</param>
+    /// <returns>The <see cref="InvoiceEventType.InvoiceRejected"/> event, with the comment, to save with the Invoice.</returns>
+    /// <exception cref="InvoiceRuleException">Paid or Rejected (<see cref="InvoiceRule.AlreadyAnswered"/>) or Canceled (<see cref="InvoiceRule.NotPending"/>); checked first; nothing changes.</exception>
+    /// <exception cref="ArgumentException">The comment is blank or too long; nothing changes.</exception>
+    public InvoiceEvent Reject(string? comment, DateTimeOffset utcNow, string timeZoneId) =>
+        throw new NotImplementedException("Story 5.10: Invoice.Reject.");
+
+    /// <summary>
+    /// Revises a Rejected Invoice (Story 5.11, Design Note 5.10/5.11-T1, decision 3): replaces its Line items as <see cref="Update"/>
+    /// does, with the Provider's current tax, makes it Pending, clears <see cref="RejectedOn"/>, keeps <see cref="CustomerComment"/>
+    /// and <see cref="LinkToken"/> (a token is made if there is none), sets <see cref="LinkExpiresAt"/> to <paramref name="utcNow"/> +
+    /// <see cref="DocumentRules.LinkLifetime"/> and raises <see cref="Version"/> by 1. No event.
+    /// </summary>
+    /// <param name="provider">The signed-in Provider, who owns the Invoice; its Tax settings are the current ones.</param>
+    /// <param name="utcNow">The time of the revise, with a zero offset; it makes the new Line item ids and the link time.</param>
+    /// <param name="items">The same rules as <see cref="Create"/>.</param>
+    /// <exception cref="InvoiceRuleException">The Invoice is not Rejected (<see cref="GuardRevisable"/>); checked first.</exception>
+    /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the tax rate is 0, or the Provider is not the owner.</exception>
+    public void Revise(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items) =>
+        throw new NotImplementedException("Story 5.11: Invoice.Revise.");
+
+    /// <summary>Refuses any Invoice that is not Rejected (<see cref="InvoiceRule.NotRevisable"/>): only a rejected Invoice can be revised.</summary>
+    /// <exception cref="InvoiceRuleException">The Invoice is Pending, Paid or Canceled.</exception>
+    public void GuardRevisable() =>
+        throw new NotImplementedException("Story 5.11: Invoice.GuardRevisable.");
 
     /// <summary>
     /// The Provider records a payment in cash or by check (Story 5.9, Design Note 5.9-T1, decision 20): the same Paid step as
