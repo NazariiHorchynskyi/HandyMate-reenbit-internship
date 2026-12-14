@@ -65,10 +65,10 @@ public sealed class Estimate : IProviderOwned
     /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change and by each <see cref="Update"/>.</summary>
     public int Version { get; private set; }
 
-    /// <summary>The secret part of the Estimate's link (<see cref="EstimateLinkToken"/>); null until the first <see cref="GenerateLink"/>. Kept by <see cref="Update"/>, <see cref="Revise"/>, <see cref="Cancel"/> and <see cref="Reactivate"/>, so an Estimate has one link.</summary>
+    /// <summary>The secret part of the Estimate's link (<see cref="DocumentLinkToken"/>); null until the first <see cref="GenerateLink"/>. Kept by <see cref="Update"/>, <see cref="Revise"/>, <see cref="Cancel"/> and <see cref="Reactivate"/>, so an Estimate has one link.</summary>
     public string? LinkToken { get; private set; }
 
-    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> and <see cref="Revise"/> (now + 7 days); null before the first <see cref="GenerateLink"/> and after <see cref="Cancel"/> and <see cref="Reactivate"/>.</summary>
+    /// <summary>When the link stops working (<see cref="DocumentRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> and <see cref="Revise"/> (now + 7 days); null before the first <see cref="GenerateLink"/> and after <see cref="Cancel"/> and <see cref="Reactivate"/>.</summary>
     public DateTimeOffset? LinkExpiresAt { get; private set; }
 
     /// <summary>The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null otherwise.</summary>
@@ -204,7 +204,7 @@ public sealed class Estimate : IProviderOwned
     /// Revises a Not approved Estimate (Story 4.11, Design Note 4.11-T1): replaces its Line items as <see cref="Update"/> does
     /// (new ids, the order sent, the Provider's current tax name and rate, the money worked out again), makes it a Draft, clears
     /// <see cref="NotApprovedOn"/> (a Not approved Estimate has no <see cref="ApprovedOn"/>), sets <see cref="LinkExpiresAt"/> to <paramref name="utcNow"/> +
-    /// <see cref="EstimateRules.LinkLifetime"/> (a new 7 days even while the old link works) and raises <see cref="Version"/> by 1.
+    /// <see cref="DocumentRules.LinkLifetime"/> (a new 7 days even while the old link works) and raises <see cref="Version"/> by 1.
     /// <see cref="LinkToken"/>, <see cref="CustomerComment"/> (shown only while Not approved, replaced by the next rejection), the
     /// number, the day and the Customer and Job copies stay. Every check runs before anything changes, so a refused Revise changes
     /// nothing. No event: the events record the Customer's answers only.
@@ -227,7 +227,7 @@ public sealed class Estimate : IProviderOwned
         }
 
         var state = PricedLineItems.Prepare(provider, items);
-        var linkExpiresAt = utcNow + EstimateRules.LinkLifetime;
+        var linkExpiresAt = utcNow + DocumentRules.LinkLifetime;
 
         ApplyItems(state, utcNow);
         Status = EstimateStatus.Draft;
@@ -249,7 +249,7 @@ public sealed class Estimate : IProviderOwned
     /// <summary>
     /// Gives a Draft its link (Story 4.6, Design Note 4.6-T1): with no token, a new one; with a token whose link doesn't work
     /// (expired, or cleared by <see cref="Reactivate"/>), the same token. Either way <see cref="LinkExpiresAt"/> becomes
-    /// <paramref name="utcNow"/> + <see cref="EstimateRules.LinkLifetime"/>. While the link works nothing changes. The number,
+    /// <paramref name="utcNow"/> + <see cref="DocumentRules.LinkLifetime"/>. While the link works nothing changes. The number,
     /// the status, the Line items and <see cref="Version"/> never change.
     /// </summary>
     /// <param name="utcNow">The time of Generate link, with a zero offset.</param>
@@ -259,14 +259,14 @@ public sealed class Estimate : IProviderOwned
     {
         GuardDraft();
 
-        if (EstimateRules.IsLinkWorking(LinkExpiresAt, utcNow))
+        if (DocumentRules.IsLinkWorking(LinkExpiresAt, utcNow))
         {
             return false;
         }
 
         // One link per Estimate: a token is made once and kept (the BA's decision, 4 Dec 2026).
-        LinkToken ??= EstimateLinkToken.New();
-        LinkExpiresAt = utcNow + EstimateRules.LinkLifetime;
+        LinkToken ??= DocumentLinkToken.New();
+        LinkExpiresAt = utcNow + DocumentRules.LinkLifetime;
         return true;
     }
 
@@ -295,9 +295,9 @@ public sealed class Estimate : IProviderOwned
     /// <summary>
     /// The Customer rejects a Draft from the link with a comment (Story 4.9, Design Note 4.8-T1): NotApproved,
     /// <see cref="NotApprovedOn"/> = today in the Provider's time zone, <see cref="CustomerComment"/> trimmed
-    /// (<see cref="EstimateRules.CleanComment"/>), <see cref="Version"/> raised by 1. The link fields don't change.
+    /// (<see cref="DocumentRules.CleanComment"/>), <see cref="Version"/> raised by 1. The link fields don't change.
     /// </summary>
-    /// <param name="comment">The comment as typed: required, up to <see cref="EstimateRules.CommentMaxLength"/> characters after trimming.</param>
+    /// <param name="comment">The comment as typed: required, up to <see cref="DocumentRules.CommentMaxLength"/> characters after trimming.</param>
     /// <param name="utcNow">The time of the answer, with a zero offset.</param>
     /// <param name="timeZoneId">The Provider's time zone (the day of the answer).</param>
     /// <returns>The <see cref="EstimateEventType.EstimateNotApproved"/> event, with the comment, to save with the Estimate.</returns>
@@ -307,12 +307,12 @@ public sealed class Estimate : IProviderOwned
     {
         GuardAnswerable();
 
-        var clean = EstimateRules.CleanComment(comment)
+        var clean = DocumentRules.CleanComment(comment)
             ?? throw new ArgumentException("A comment is required.", nameof(comment));
 
-        if (clean.Length > EstimateRules.CommentMaxLength)
+        if (clean.Length > DocumentRules.CommentMaxLength)
         {
-            throw new ArgumentException($"A comment must be at most {EstimateRules.CommentMaxLength} characters.", nameof(comment));
+            throw new ArgumentException($"A comment must be at most {DocumentRules.CommentMaxLength} characters.", nameof(comment));
         }
 
         var today = JobRules.TodayIn(utcNow, timeZoneId);

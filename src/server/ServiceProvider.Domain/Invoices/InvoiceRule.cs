@@ -8,4 +8,7 @@ public enum InvoiceRule
 {
     /// <summary>The Invoice is not Pending (Rejected, Paid or Canceled), so it gets no link and can't be edited or deleted.</summary>
     NotPending,
+
+    /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (Story 5.9, Design Note 5.9-T1).</summary>
+    AlreadyAnswered,
 }

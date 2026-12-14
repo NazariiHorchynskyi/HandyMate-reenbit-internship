@@ -33,7 +33,7 @@ public sealed class GetEstimateQueryHandlerTests
             97.99m,
             0,
             [],
-            new EstimateCompany(null, "Acme Plumbing", ["5551112222"], null),
+            new DocumentCompany(null, "Acme Plumbing", ["5551112222"], null),
             null,
             null,
             null,

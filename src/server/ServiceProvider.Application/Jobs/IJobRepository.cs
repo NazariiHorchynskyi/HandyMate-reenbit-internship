@@ -26,6 +26,13 @@ public interface IJobRepository
     Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The Job alone (tracked), without its Visits, Estimate or Invoice, for <c>Job.Complete</c> only (Paid in cash and the Customer's
+    /// Pay, Story 5.9); null when it is missing or another Provider's. Never Cancel or MoveToActive a Job loaded this way: they change
+    /// the documents only when those are loaded (see <see cref="FindAsync"/>).
+    /// </summary>
+    Task<Job?> FindToCompleteAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Removes a Job found with <see cref="FindAsync"/>; the next <see cref="SaveChangesAsync"/> deletes it with its Visits, and its Draft
     /// Estimate with that Estimate's Line items, in one transaction. The Customer is not touched, and the Provider's last Estimate
     /// number stays, so the number is never used again.

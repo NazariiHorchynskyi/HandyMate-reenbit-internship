@@ -213,7 +213,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
     private void StubReaderWithLinkWorkingUntil(DateTimeOffset expiresAt, Func<DateTimeOffset> readClock)
     {
         EstimateDetails At(DateTimeOffset moment) =>
-            Details(EstimateStatus.Draft, EstimateRules.IsLinkWorking(expiresAt, moment) ? ReadBackLink : null);
+            Details(EstimateStatus.Draft, DocumentRules.IsLinkWorking(expiresAt, moment) ? ReadBackLink : null);
 
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => At(readClock()));
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
@@ -253,7 +253,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         80m,
         0,
         [],
-        new EstimateCompany(null, null, [], null),
+        new DocumentCompany(null, null, [], null),
         link,
         link is null ? null : UtcNow.AddDays(7),
         null,

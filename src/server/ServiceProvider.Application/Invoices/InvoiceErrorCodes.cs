@@ -17,4 +17,13 @@ public static class InvoiceErrorCodes
 
     /// <summary>Add again of a Job's Invoice when the Job has no Estimate or its Estimate is not Approved, on <c>jobId</c> (Design Note 5.7/5.8-T1).</summary>
     public const string EstimateNotApproved = "invoice.estimate_not_approved";
+
+    /// <summary>The Customer's link does not work: unknown token, deleted Invoice or an expired or missing link time on a Pending one (404, Story 5.9).</summary>
+    public const string LinkExpired = "invoice.link_expired";
+
+    /// <summary>The Customer's link opens a Canceled Invoice (410, Story 5.9).</summary>
+    public const string Canceled = "invoice.canceled";
+
+    /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (409, Story 5.9); the saved answer comes with it.</summary>
+    public const string AlreadyAnswered = "invoice.already_answered";
 }

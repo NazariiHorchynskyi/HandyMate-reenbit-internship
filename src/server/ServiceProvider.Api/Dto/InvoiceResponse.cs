@@ -25,6 +25,8 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Company">The company block, read live from the Provider's profile, as on the Estimate (Story 5.3).</param>
 /// <param name="Link">The full link of the Customer's page, e.g. <c>https://app.example.com/i/{token}</c>, while it works; null when never generated or expired (Story 5.3).</param>
 /// <param name="LinkExpiresAt">When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time (Story 5.3).</param>
+/// <param name="PaidOn">The day the Invoice was paid (by the Customer through the link, or recorded by the Provider), in the Provider's time zone, e.g. <c>2026-12-11</c>; null until the Invoice is Paid (Story 5.9).</param>
+/// <param name="PaymentMethod"><c>Online</c> (the Customer paid through the link) or <c>Cash</c> (the Provider recorded it); null until the Invoice is Paid (Story 5.9).</param>
 public sealed record InvoiceResponse(
     Guid Id,
     Guid JobId,
@@ -42,9 +44,11 @@ public sealed record InvoiceResponse(
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Total,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
     IReadOnlyList<InvoiceItemResponse> Items,
-    EstimateCompanyResponse Company,
+    DocumentCompanyResponse Company,
     string? Link,
-    DateTimeOffset? LinkExpiresAt)
+    DateTimeOffset? LinkExpiresAt,
+    DateOnly? PaidOn,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<PaymentMethod>))] PaymentMethod? PaymentMethod)
 {
     public static InvoiceResponse From(InvoiceDetails invoice)
     {
@@ -67,8 +71,10 @@ public sealed record InvoiceResponse(
             invoice.Total,
             invoice.Version,
             [.. invoice.Items.Select(InvoiceItemResponse.From)],
-            EstimateCompanyResponse.From(invoice.Company),
+            DocumentCompanyResponse.From(invoice.Company),
             invoice.Link,
-            invoice.LinkExpiresAt);
+            invoice.LinkExpiresAt,
+            invoice.PaidOn,
+            invoice.PaymentMethod);
     }
 }

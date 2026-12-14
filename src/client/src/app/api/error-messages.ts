@@ -171,6 +171,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // expired link alike, and a 410 for a canceled Estimate.
   [ApiProblemDetailsCode.Estimate_link_expired]: 'This link has expired.',
   [ApiProblemDetailsCode.Estimate_canceled]: 'This estimate was canceled.',
+  // The same two answers for the Invoice's link (Story 5.9, Design Note 5.9-T1): 404 for an unknown, deleted or expired link, 410 for a canceled Invoice.
+  [ApiProblemDetailsCode.Invoice_link_expired]: 'This link has expired.',
+  [ApiProblemDetailsCode.Invoice_canceled]: 'This invoice was canceled.',
+  [ApiProblemDetailsCode.Invoice_already_answered]: 'This invoice was already answered.',
   // The Customer's answer from the link (Stories 4.8 and 4.9, Design Note 4.8-T1). The page (4.8-T2) shows the saved
   // answer instead of this text; it is a fallback. The two comment codes come back as field errors on `comment`.
   [ApiProblemDetailsCode.Estimate_already_answered]: 'You have already answered this estimate.',
@@ -227,6 +231,13 @@ export const JOB_STATUS_SAVE_ERROR_MESSAGE = "Couldn't save. Check your signal a
  * the sheet stays with **Try again**, and the comment stays (Design Note 4.8-T2).
  */
 export const ANSWER_SEND_ERROR_MESSAGE = "Couldn't send. Check your signal and try again.";
+
+/**
+ * The Payment page when Pay cannot be sent: no signal, a timeout with no payment on the read after it, `429` or `5xx`.
+ * The bold title of its danger banner; the line under it is the load error's "Check your signal and try again."
+ * (Design Note 5.9-T2, decision 9: "Couldn't send…" reads wrong for a payment).
+ */
+export const PAY_ERROR_TITLE = "Couldn't pay.";
 
 export function errorMessageFor(code: string | undefined): string {
   const messages: Readonly<Record<string, string | undefined>> = ERROR_MESSAGES;

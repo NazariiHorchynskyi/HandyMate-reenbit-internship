@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Invoices;
 

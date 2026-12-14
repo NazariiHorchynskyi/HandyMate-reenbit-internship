@@ -613,3 +613,14 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t2-invoice-screen.md`
   summary: When the Job is deleted in another tab, its Pending Invoice (or Draft Estimate) goes with it: Generate link gets `404`, the read again gets `404` too, and the screen shows "Couldn't load. Check your signal and try again." with a Try again that can never work. Fix it in both screens (Invoice and Estimate) together with the shared link-flow helper above: check `isNotFound` and show a text of its own, or go to the Jobs list, since the Job is gone as well. The text and where to go are the BA's decision.
   evidence: Mentor's review comment on PR #533. Both pages turn every failed read into the generic load error; `isNotFound` (`api/api-errors.ts`) is not checked there. Not a blocker; recorded rather than fixed in 5.3-T2.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t1-public-invoice-endpoint.md`
+  summary: Add the tests of the Invoice's public read (`PublicInvoicesControllerTests`, `PublicInvoiceReaderTests`) that use the real Edit and Delete of an Invoice instead of fixtures once 5.7-T1 and 5.8-T1 (#546, #547) are merged: an Edit raising `Version` seen on `/version`, and a deleted Invoice's link giving the same `404`.
+  evidence: Design Note 5.9-T1, decision 9: the tests set `Version` and delete the row through the database, so a later change to how an Edit raises `Version` is caught only by 5.7/5.8-T1's own tests.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t1-public-invoice-endpoint.md`
+  summary: Tie the Invoice answer columns `PaidOn`, `RejectedOn` and `CustomerComment` to the status with a domain guard and a database CHECK, in the tasks that write them: 5.10-T1 for `RejectedOn` and the comment, 8.2 for `PaidOn`.
+  evidence: Review of 5.9-T1 found nothing stops both dates being set, a Paid Invoice with no `PaidOn`, or a comment with no `RejectedOn`. The public read only hides the comment while `RejectedOn` is null. Nothing writes these columns yet, so the writer should own the invariant rather than 5.9-T1 guessing its rules. Also for 5.10-T1: a Rejected Invoice canceled with its Job and moved back to Active becomes Pending but keeps `RejectedOn` (and the comment), so after Generate link the page would show a rejection on a Pending Invoice; the move back to Active must clear them.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t2-customer-invoice-page-and-payment-page.md`
+  summary: Add a test that `CustomerInvoiceStore` drops a read answered for a token that is no longer current.
+  evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.

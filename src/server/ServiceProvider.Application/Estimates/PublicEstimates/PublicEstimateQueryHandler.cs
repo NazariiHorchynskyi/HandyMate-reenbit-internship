@@ -34,7 +34,7 @@ public sealed class PublicEstimateQueryHandler(IPublicEstimateReader reader, Tim
         ArgumentNullException.ThrowIfNull(query);
 
         var now = timeProvider.GetUtcNow();
-        if (!EstimateLinkToken.IsWellFormed(query.Token))
+        if (!DocumentLinkToken.IsWellFormed(query.Token))
         {
             return PublicEstimateResult.LinkExpired<T>();
         }
@@ -56,7 +56,7 @@ public sealed class PublicEstimateQueryHandler(IPublicEstimateReader reader, Tim
             return PublicEstimateOutcome.Canceled;
         }
 
-        return status == EstimateStatus.Draft && !EstimateRules.IsLinkWorking(linkExpiresAt, now)
+        return status == EstimateStatus.Draft && !DocumentRules.IsLinkWorking(linkExpiresAt, now)
             ? PublicEstimateOutcome.LinkExpired
             : PublicEstimateOutcome.Found;
     }

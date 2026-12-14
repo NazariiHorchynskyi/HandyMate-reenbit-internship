@@ -67,11 +67,26 @@ public sealed class Invoice : IProviderOwned
     /// <summary>The edit-conflict version: 0 for a new Invoice.</summary>
     public int Version { get; private set; }
 
-    /// <summary>The secret part of the Invoice's link (<see cref="EstimateLinkToken"/>, shared with the Estimate); null until the first <see cref="GenerateLink"/>, then kept, so an Invoice has one link.</summary>
+    /// <summary>The secret part of the Invoice's link (<see cref="DocumentLinkToken"/>, shared with the Estimate); null until the first <see cref="GenerateLink"/>, then kept, so an Invoice has one link.</summary>
     public string? LinkToken { get; private set; }
 
-    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> (now + 7 days); null before the first one.</summary>
+    /// <summary>When the link stops working (<see cref="DocumentRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> (now + 7 days); null before the first one.</summary>
     public DateTimeOffset? LinkExpiresAt { get; private set; }
+
+    /// <summary>The day the Invoice was paid, in the Provider's time zone (written by <see cref="Pay"/> and <see cref="PayInCash"/>); null until then.</summary>
+    public DateOnly? PaidOn { get; private set; }
+
+    /// <summary>The moment the Customer paid, with a zero offset (written by <see cref="Pay"/> and <see cref="PayInCash"/>); null until then.</summary>
+    public DateTimeOffset? PaidAt { get; private set; }
+
+    /// <summary>How the Invoice was paid (written with <see cref="PaidOn"/> by <see cref="Pay"/> (Online) and <see cref="PayInCash"/> (Cash)); null until Paid.</summary>
+    public PaymentMethod? PaymentMethod { get; private set; }
+
+    /// <summary>The day the Customer rejected the Invoice, in the Provider's time zone (Story 5.10 writes it, Story 5.11 clears it on Revise); null otherwise. Nothing writes it yet.</summary>
+    public DateOnly? RejectedOn { get; private set; }
+
+    /// <summary>The Customer's comment with a rejection (Story 5.10 writes it); kept after a Revise and shown only while <see cref="RejectedOn"/> is set. Nothing writes it yet.</summary>
+    public string? CustomerComment { get; private set; }
 
     /// <summary>The Line items in the order they were entered in.</summary>
     public IReadOnlyList<InvoiceLineItem> Items => [.. _items.OrderBy(item => item.Position)];
@@ -218,7 +233,7 @@ public sealed class Invoice : IProviderOwned
     /// <summary>
     /// Gives a Pending Invoice its link (Story 5.3, Design Note 5.3-T1), as <see cref="Estimate.GenerateLink"/> does for a Draft:
     /// with no token, a new one; with a token whose link doesn't work (expired, or no time after Move to Active), the same token.
-    /// Either way <see cref="LinkExpiresAt"/> becomes <paramref name="utcNow"/> + <see cref="EstimateRules.LinkLifetime"/>. While the
+    /// Either way <see cref="LinkExpiresAt"/> becomes <paramref name="utcNow"/> + <see cref="DocumentRules.LinkLifetime"/>. While the
     /// link works nothing changes. The number, the status, the Line items and <see cref="Version"/> never change.
     /// </summary>
     /// <param name="utcNow">The time of Generate link, with a zero offset.</param>
@@ -228,16 +243,47 @@ public sealed class Invoice : IProviderOwned
     {
         GuardPending();
 
-        if (EstimateRules.IsLinkWorking(LinkExpiresAt, utcNow))
+        if (DocumentRules.IsLinkWorking(LinkExpiresAt, utcNow))
         {
             return false;
         }
 
         // One link per Invoice: a token is made once and kept, as the Estimate's.
-        LinkToken ??= EstimateLinkToken.New();
-        LinkExpiresAt = utcNow + EstimateRules.LinkLifetime;
+        LinkToken ??= DocumentLinkToken.New();
+        LinkExpiresAt = utcNow + DocumentRules.LinkLifetime;
         return true;
     }
+
+    /// <summary>
+    /// The Customer pays a Pending Invoice from the link (Story 5.9, Design Note 5.9-T1): Paid, <see cref="PaidOn"/> = today in the
+    /// Provider's time zone, <see cref="PaidAt"/> = <paramref name="utcNow"/>, <see cref="Version"/> raised by 1. The link fields don't change.
+    /// </summary>
+    /// <param name="utcNow">The time of the payment, with a zero offset.</param>
+    /// <param name="timeZoneId">The Provider's time zone (the day of the payment).</param>
+    /// <returns>The <see cref="InvoiceEventType.InvoicePaid"/> event to save with the Invoice.</returns>
+    /// <exception cref="InvoiceRuleException">Paid or Rejected (<see cref="InvoiceRule.AlreadyAnswered"/>) or Canceled (<see cref="InvoiceRule.NotPending"/>); nothing changes.</exception>
+    public InvoiceEvent Pay(DateTimeOffset utcNow, string timeZoneId)
+    {
+        if (Status is InvoiceStatus.Paid or InvoiceStatus.Rejected)
+        {
+            throw new InvoiceRuleException(InvoiceRule.AlreadyAnswered);
+        }
+
+        var today = MarkPaid(Domain.Invoices.PaymentMethod.Online, utcNow, timeZoneId);
+        return InvoiceEvent.For(this, InvoiceEventType.InvoicePaid, utcNow, today);
+    }
+
+    /// <summary>
+    /// The Provider records a payment in cash or by check (Story 5.9, Design Note 5.9-T1, decision 20): the same Paid step as
+    /// <see cref="Pay"/>, started by the Provider, so a Pending Invoice only, with or without a link. Paid, <see cref="PaidOn"/> =
+    /// today in the Provider's time zone, <see cref="PaidAt"/> = <paramref name="utcNow"/>, <see cref="PaymentMethod"/> Cash,
+    /// <see cref="Version"/> raised by 1. There is no event: the Provider did it themselves.
+    /// </summary>
+    /// <param name="utcNow">The time of the payment, with a zero offset.</param>
+    /// <param name="timeZoneId">The Provider's time zone (the day of the payment).</param>
+    /// <exception cref="InvoiceRuleException">Not Pending (<see cref="InvoiceRule.NotPending"/>: Rejected, Paid or Canceled); nothing changes.</exception>
+    public void PayInCash(DateTimeOffset utcNow, string timeZoneId) =>
+        MarkPaid(Domain.Invoices.PaymentMethod.Cash, utcNow, timeZoneId);
 
     /// <summary>
     /// Cancels the Invoice with its Job (Story 5.4, Design Note 5.4-T1); called only by the Job's status cascade. A Pending or
@@ -317,6 +363,21 @@ public sealed class Invoice : IProviderOwned
         _items.Clear();
         _items.AddRange(newItems);
         Version++;
+    }
+
+    // The one Paid step of Pay and PayInCash, so the two cannot drift: Pending only, Paid, the Provider's day, the moment, the method, Version.
+    private DateOnly MarkPaid(PaymentMethod method, DateTimeOffset utcNow, string timeZoneId)
+    {
+        GuardPending();
+
+        var today = JobRules.TodayIn(utcNow, timeZoneId);
+
+        Status = InvoiceStatus.Paid;
+        PaidOn = today;
+        PaidAt = utcNow;
+        PaymentMethod = method;
+        Version++;
+        return today;
     }
 
     /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>

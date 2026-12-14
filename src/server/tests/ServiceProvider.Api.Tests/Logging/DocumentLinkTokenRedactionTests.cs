@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Net.Http.Json;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,20 +11,20 @@ using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Api.Tests.Logging;
 
-/// <summary>The token of an Estimate's link is hidden in log text (Story 4.7, Design Note 4.7-T1, decision 6).</summary>
-public sealed class EstimateLinkTokenRedactionTests
+/// <summary>The token of a document's link is hidden in log text (Story 4.7, Design Note 4.7-T1, decision 6).</summary>
+public sealed class DocumentLinkTokenRedactionTests
 {
     [Fact]
     public void A_real_token_in_a_path_is_replaced_on_both_routes_and_the_rest_is_kept()
     {
-        var token = EstimateLinkToken.New();
+        var token = DocumentLinkToken.New();
 
         Assert.Equal(
             "Request starting HTTP/1.1 GET https://h/api/public/estimates/{redacted} - -",
-            EstimateLinkTokenRedactor.Redact($"Request starting HTTP/1.1 GET https://h/api/public/estimates/{token} - -"));
+            DocumentLinkTokenRedactor.Redact($"Request starting HTTP/1.1 GET https://h/api/public/estimates/{token} - -"));
         Assert.Equal(
             "GET /api/public/estimates/{redacted}/version?x=1",
-            EstimateLinkTokenRedactor.Redact($"GET /api/public/estimates/{token}/version?x=1"));
+            DocumentLinkTokenRedactor.Redact($"GET /api/public/estimates/{token}/version?x=1"));
     }
 
     [Theory]
@@ -31,22 +32,22 @@ public sealed class EstimateLinkTokenRedactionTests
     [InlineData("GET /api/public/estimates/")]
     [InlineData("Estimate E-0001 saved")]
     [InlineData("")]
-    public void Other_text_is_not_changed(string text) => Assert.Equal(text, EstimateLinkTokenRedactor.Redact(text));
+    public void Other_text_is_not_changed(string text) => Assert.Equal(text, DocumentLinkTokenRedactor.Redact(text));
 
     [Fact]
-    public void A_null_text_is_empty() => Assert.Equal(string.Empty, EstimateLinkTokenRedactor.Redact(null));
+    public void A_null_text_is_empty() => Assert.Equal(string.Empty, DocumentLinkTokenRedactor.Redact(null));
 
     [Theory]
     [InlineData("short")]
     [InlineData("AbCdEfGhIjKlMnOpQrSt-_")]
     [InlineData("AbCdEfGhIjKlMnOpQrSt-_AbCdEfGhIjKlMnOpQrSt-_")]
     public void A_token_is_hidden_whatever_its_length(string token) =>
-        Assert.Equal("/api/public/estimates/{redacted}/version", EstimateLinkTokenRedactor.Redact($"/api/public/estimates/{token}/version"));
+        Assert.Equal("/api/public/estimates/{redacted}/version", DocumentLinkTokenRedactor.Redact($"/api/public/estimates/{token}/version"));
 
     [Fact]
     public void The_wrapper_gives_the_inner_provider_the_redacted_message_and_scope()
     {
-        var token = EstimateLinkToken.New();
+        var token = DocumentLinkToken.New();
         var inner = new RecordingLoggerProvider();
         using var provider = new RedactingLoggerProvider(inner);
 
@@ -61,7 +62,7 @@ public sealed class EstimateLinkTokenRedactionTests
     [Fact]
     public void The_wrapper_redacts_the_text_of_a_scope_for_a_provider_that_prints_scopes()
     {
-        var token = EstimateLinkToken.New();
+        var token = DocumentLinkToken.New();
         var outer = new LoggerExternalScopeProvider();
         var inner = new ScopePrintingProvider();
         using var provider = new RedactingLoggerProvider(inner);
@@ -81,7 +82,7 @@ public sealed class EstimateLinkTokenRedactionTests
         using var factory = new ApiFactory(configureServices: services =>
         {
             services.AddSingleton<ILoggerProvider>(recorder);
-            services.AddEstimateLinkTokenRedaction();
+            services.AddDocumentLinkTokenRedaction();
         });
         using var client = factory.CreateClient();
         const string Token = "UniqueTokenValue-1234";
@@ -92,6 +93,56 @@ public sealed class EstimateLinkTokenRedactionTests
         Assert.Equal(HttpStatusCode.NotFound, document.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, version.StatusCode);
         Assert.Contains("/api/public/estimates/{redacted}", recorder.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Token, recorder.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_real_token_in_an_Invoice_path_is_replaced_on_both_routes_and_the_rest_is_kept()
+    {
+        var token = DocumentLinkToken.New();
+
+        Assert.Equal(
+            "Request starting HTTP/1.1 GET https://h/api/public/invoices/{redacted} - -",
+            DocumentLinkTokenRedactor.Redact($"Request starting HTTP/1.1 GET https://h/api/public/invoices/{token} - -"));
+        Assert.Equal(
+            "GET /api/public/invoices/{redacted}/version?x=1",
+            DocumentLinkTokenRedactor.Redact($"GET /api/public/invoices/{token}/version?x=1"));
+    }
+
+    [Theory]
+    [InlineData("GET /api/invoices/3f2a1c9e-0000-0000-0000-000000000000")]
+    [InlineData("GET /api/public/invoices/")]
+    [InlineData("Invoice I-0001 saved")]
+    public void Other_Invoice_text_is_not_changed(string text) => Assert.Equal(text, DocumentLinkTokenRedactor.Redact(text));
+
+    [Theory]
+    [InlineData("short")]
+    [InlineData("AbCdEfGhIjKlMnOpQrSt-_")]
+    [InlineData("AbCdEfGhIjKlMnOpQrSt-_AbCdEfGhIjKlMnOpQrSt-_")]
+    public void An_Invoice_token_is_hidden_whatever_its_length(string token) =>
+        Assert.Equal("/api/public/invoices/{redacted}/version", DocumentLinkTokenRedactor.Redact($"/api/public/invoices/{token}/version"));
+
+    [Fact]
+    public async Task A_request_to_a_public_Invoice_route_does_not_write_the_token_to_a_log_of_the_real_host()
+    {
+        var recorder = new RecordingLoggerProvider();
+        using var factory = new ApiFactory(configureServices: services =>
+        {
+            services.AddSingleton<ILoggerProvider>(recorder);
+            services.AddDocumentLinkTokenRedaction();
+        });
+        using var client = factory.CreateClient();
+        const string Token = "UniqueInvoiceTokenValue-1234";
+
+        using var document = await client.GetAsync($"/api/public/invoices/{Token}");
+        using var version = await client.GetAsync($"/api/public/invoices/{Token}/version");
+        using var pay = await client.PostAsJsonAsync($"/api/public/invoices/{Token}/pay", new { version = 0 });
+
+        Assert.Equal(HttpStatusCode.NotFound, document.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, version.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, pay.StatusCode);
+        Assert.Contains("/api/public/invoices/{redacted}/pay", recorder.Text, StringComparison.Ordinal);
+        Assert.Contains("/api/public/invoices/{redacted}", recorder.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(Token, recorder.Text, StringComparison.Ordinal);
     }
 

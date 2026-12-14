@@ -40,6 +40,9 @@ using ServiceProvider.Application.Invoices.DeleteInvoice;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Application.Invoices.GetInvoice;
 using ServiceProvider.Application.Invoices.ListInvoices;
+using ServiceProvider.Application.Invoices.PayInvoiceInCash;
+using ServiceProvider.Application.Invoices.PublicInvoices;
+using ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
 using ServiceProvider.Application.Invoices.UpdateInvoice;
 using ServiceProvider.Application.Jobs.AddVisit;
 using ServiceProvider.Application.Jobs.CancelJob;
@@ -118,6 +121,8 @@ public static class DependencyInjection
         services.AddScoped<ReviseEstimateCommandHandler>();
         services.AddScoped<GenerateEstimateLinkCommandHandler>();
         services.AddScoped<PublicEstimateQueryHandler>();
+        services.AddScoped<PublicInvoiceQueryHandler>();
+        services.AddScoped<PayInvoiceCommandHandler>();
         services.AddScoped<AnswerEstimateCommandHandler>();
         services.AddScoped<SendEstimateAnswerEmailsHandler>();
         services.AddScoped<GetInvoiceQueryHandler>();
@@ -127,6 +132,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateInvoiceCommandHandler>();
         services.AddScoped<DeleteInvoiceCommandHandler>();
         services.AddScoped<CreateInvoiceFromEstimateCommandHandler>();
+        services.AddScoped<PayInvoiceInCashCommandHandler>();
         services.AddScoped<UpdateJobCommandHandler>();
         services.AddScoped<DeleteJobCommandHandler>();
         services.AddScoped<ListVisitsOnDateQueryHandler>();

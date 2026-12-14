@@ -1,0 +1,9 @@
+// "This … was just updated." in bold on its own line, the next sentence under it, Refresh under both.
+:host {
+  display: block;
+  margin-block-end: var(--spacing-3);
+}
+
+.notice-title {
+  display: block;
+}

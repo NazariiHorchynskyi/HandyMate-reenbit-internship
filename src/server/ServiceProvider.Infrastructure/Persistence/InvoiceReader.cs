@@ -52,6 +52,8 @@ internal sealed class InvoiceReader(
                 invoice.Version,
                 invoice.LinkToken,
                 invoice.LinkExpiresAt,
+                invoice.PaidOn,
+                invoice.PaymentMethod,
                 Items = invoice.Items
                     .OrderBy(item => item.Position)
                     .Select(item => new InvoiceItemDetails(
@@ -77,7 +79,7 @@ internal sealed class InvoiceReader(
         var profile = await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
 
         // The full link only while it works at asOf (Design Note 5.3-T1); the time is returned as stored, also after it passed.
-        var link = row.LinkToken is not null && EstimateRules.IsLinkWorking(row.LinkExpiresAt, asOf)
+        var link = row.LinkToken is not null && DocumentRules.IsLinkWorking(row.LinkExpiresAt, asOf)
             ? linkBuilder.InvoicePageLink(row.LinkToken).AbsoluteUri
             : null;
 
@@ -98,8 +100,10 @@ internal sealed class InvoiceReader(
             row.Total,
             row.Version,
             row.Items,
-            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
+            new DocumentCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
             link,
-            row.LinkExpiresAt);
+            row.LinkExpiresAt,
+            row.PaidOn,
+            row.PaymentMethod);
     }
 }

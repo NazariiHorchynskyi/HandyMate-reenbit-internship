@@ -3,6 +3,7 @@ import {
   isAlreadyAnswered,
   isChangedElsewhere,
   isGone,
+  isInvoiceAlreadyAnswered,
   isNotFound,
   readsAgainAfterGenerate,
 } from './api-errors';
@@ -79,6 +80,33 @@ describe('isAlreadyAnswered and isChangedElsewhere (4.8-T2)', () => {
     expect(isChangedElsewhere({ cause: changed })).toBe(true);
     expect(isChangedElsewhere(answered)).toBe(false);
     expect(isChangedElsewhere(null)).toBe(false);
+  });
+});
+
+describe('isInvoiceAlreadyAnswered (5.9-T2)', () => {
+  it('recognises invoice.already_answered, also in cause, and not the Estimate code', () => {
+    const answered = {
+      status: 409,
+      code: ApiProblemDetailsCode.Invoice_already_answered,
+      invoiceAnswer: { paidOn: '2026-11-24' },
+    };
+
+    expect(isInvoiceAlreadyAnswered(answered)).toBe(true);
+    expect(isInvoiceAlreadyAnswered({ cause: answered })).toBe(true);
+    expect(
+      isInvoiceAlreadyAnswered({
+        status: 409,
+        code: ApiProblemDetailsCode.Estimate_already_answered,
+      }),
+    ).toBe(false);
+    expect(
+      isInvoiceAlreadyAnswered({
+        status: 409,
+        code: ApiProblemDetailsCode.Resource_changed_elsewhere,
+      }),
+    ).toBe(false);
+    expect(isInvoiceAlreadyAnswered(undefined)).toBe(false);
+    expect(isAlreadyAnswered(answered)).toBe(false);
   });
 });
 

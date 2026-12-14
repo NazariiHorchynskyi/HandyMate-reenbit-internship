@@ -1,0 +1,26 @@
+@use 'breakpoints' as *;
+
+// The grey page of an Invoice link: a column as tall as the screen, so each page's sticky bar sits on the bottom edge.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+// There is no tab bar here: the toast sits 16 px above the page's bar (which publishes its height), or above the
+// iPhone home indicator with no bar, in the page's column.
+app-toast-outlet {
+  inset-block-end: calc(
+    max(var(--action-bar-height, 0px), var(--safe-area-bottom, 0px)) + var(--spacing-4)
+  );
+
+  @include desktop-up {
+    inset-inline: 0;
+    inset-block-end: var(--spacing-5);
+    width: 100%;
+    max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-mobile));
+    margin-inline: auto;
+    padding-inline: var(--spacing-margin-mobile);
+  }
+}

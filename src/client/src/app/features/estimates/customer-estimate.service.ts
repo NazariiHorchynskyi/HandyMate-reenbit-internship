@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, timeout } from 'rxjs';
 import { PublicEstimateResponse, PublicEstimatesClient } from '../../api/generated/api-client';
+import { CUSTOMER_REQUEST_TIMEOUT_MS } from '../../shared/documents/customer-link/customer-request';
+
+/** Kept here too, so the Estimate specs import it as before; the Invoice link's service uses the same value. */
+export { CUSTOMER_REQUEST_TIMEOUT_MS };
 
 /**
  * The Estimate a Customer opens from its link (Design Note 4.7-T2), by the token of the link, with no session: the
@@ -12,12 +16,6 @@ import { PublicEstimateResponse, PublicEstimatesClient } from '../../api/generat
  * `410 estimate.canceled`), else a `SwaggerException` (status 0 for no connection), or a `TimeoutError` after
  * `CUSTOMER_REQUEST_TIMEOUT_MS`.
  */
-/**
- * How long one read may take before it counts as failed (a stalled request on a weak signal): the page then shows
- * "Couldn't load." with Try again, and a version check simply lets the next one run.
- */
-export const CUSTOMER_REQUEST_TIMEOUT_MS = 15_000;
-
 @Injectable({ providedIn: 'root' })
 export class CustomerEstimateService {
   private readonly estimates = inject(PublicEstimatesClient);

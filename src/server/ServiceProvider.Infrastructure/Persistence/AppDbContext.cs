@@ -70,6 +70,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     /// </summary>
     public DbSet<Invoice> Invoices => Set<Invoice>();
 
+    /// <summary>The append-only record of the Customer's answers to an Invoice (Story 5.9): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/> entity.</summary>
+    public DbSet<InvoiceEvent> InvoiceEvents => Set<InvoiceEvent>();
+
     /// <summary>Refresh tokens as SHA-256 hashes (Story 1.3).</summary>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
