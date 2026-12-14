@@ -9,6 +9,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -122,12 +123,24 @@ export class CustomerInvoicePage {
 
   private readonly endCardView = viewChild(CustomerEndCard);
 
-  /** The Reject sheet is open (it shows only while the Invoice is Pending). */
-  private readonly rejectingState = signal(false);
+  /**
+   * The Reject sheet is open (it shows only while the Invoice is Pending). It closes whenever the page stops showing
+   * an Invoice (a card, or a read for another link), so a later Invoice never opens with it.
+   */
+  private readonly rejectingState = linkedSignal({
+    source: () => this.store.state().kind === 'document',
+    computation: () => false,
+  });
   protected readonly rejecting = this.rejectingState.asReadonly();
 
-  /** The comment as typed. It lives on the page, so closing and opening the sheet again keeps it. */
-  protected readonly comment = signal('');
+  /**
+   * The comment as typed. It lives on the page, so closing and opening the sheet again keeps it; another link's token
+   * starts it empty.
+   */
+  protected readonly comment = linkedSignal({ source: this.store.token, computation: () => '' });
+
+  /** A refused Reject is reading the Invoice again: **Pay $X** is inactive and **Reject** opens nothing until it answers. */
+  private readonly readingAgain = signal(false);
 
   /** What the sheet, the answer line and the bar show, from the Invoice. */
   protected readonly view = computed(() => {
@@ -181,10 +194,13 @@ export class CustomerInvoicePage {
   });
 
   /**
-   * The Invoice shown is out of date (the "just updated" banner) or Refresh is reading it: **Pay $X** is inactive, so
-   * the Customer never pays an amount that may have changed; **Reject** still works.
+   * The Invoice shown is out of date (the "just updated" banner), or Refresh or a refused Reject is reading it:
+   * **Pay $X** is inactive, so the Customer never pays an amount that may have changed; **Reject** still works, but
+   * for the read after a refused Reject.
    */
-  protected readonly stale = computed(() => this.store.updated() || this.store.refreshing());
+  protected readonly stale = computed(
+    () => this.store.updated() || this.store.refreshing() || this.readingAgain(),
+  );
 
   /** The end state the card shows, or `null`. */
   protected readonly endKind = computed<CustomerEndKind | null>(() => {
@@ -257,6 +273,9 @@ export class CustomerInvoicePage {
 
   /** **Reject**: opens the sheet; the comment typed before is still there. Nothing is sent. */
   protected reject(): void {
+    if (this.readingAgain()) {
+      return;
+    }
     this.rejectingState.set(true);
   }
 
@@ -313,6 +332,9 @@ export class CustomerInvoicePage {
       if (fresh.kind === 'invoice' && !isPendingInvoice(fresh.invoice)) {
         return this.answered(() => this.store.show(fresh.invoice));
       }
+      if (fresh.kind === 'failed' && (isNotFound(fresh.error) || isGone(fresh.error))) {
+        return this.ended(fresh.error);
+      }
       if (answer && (answer.paidOn || answer.rejectedOn)) {
         return this.answered(() =>
           this.store.show({
@@ -333,10 +355,7 @@ export class CustomerInvoicePage {
       return DONE;
     }
     if (isNotFound(error) || isGone(error)) {
-      // The card takes the focus.
-      this.rejectingState.set(false);
-      this.store.end(error);
-      return DONE;
+      return this.ended(error);
     }
     if (error instanceof TimeoutError) {
       // The rejection may have been saved: one quiet, shorter read before offering Try again.
@@ -344,11 +363,14 @@ export class CustomerInvoicePage {
       if (fresh.kind === 'invoice' && !isPendingInvoice(fresh.invoice)) {
         return this.answered(() => this.store.show(fresh.invoice));
       }
-      if (fresh.kind === 'failed' && (isNotFound(fresh.error) || isGone(fresh.error))) {
-        const ended = fresh.error;
+      if (fresh.kind === 'invoice' && fresh.invoice.version > invoice.version) {
+        // Still Pending, but changed since it was shown: the "just updated" banner, as a 409 changed elsewhere.
         this.rejectingState.set(false);
-        this.store.end(ended);
+        this.store.markUpdated(invoice.version);
         return DONE;
+      }
+      if (fresh.kind === 'failed' && (isNotFound(fresh.error) || isGone(fresh.error))) {
+        return this.ended(fresh.error);
       }
       return FAILED;
     }
@@ -371,10 +393,25 @@ export class CustomerInvoicePage {
     return DONE;
   }
 
-  /** The sheet goes and the Invoice is read again (it shows when it comes; a `404` or `410` its card). */
+  /** `404` or `410`: the sheet goes and the card shows (it takes the focus). */
+  private ended(error: unknown): RejectSendResult {
+    this.rejectingState.set(false);
+    this.store.end(error);
+    return DONE;
+  }
+
+  /**
+   * The sheet goes and the Invoice is read again (it shows when it comes; a `404` or `410` its card). Meanwhile
+   * **Pay $X** is inactive and **Reject** opens nothing.
+   */
   private async readAgain(): Promise<RejectSendResult> {
     this.rejectingState.set(false);
-    await this.store.reload();
+    this.readingAgain.set(true);
+    try {
+      await this.store.reload();
+    } finally {
+      this.readingAgain.set(false);
+    }
     this.keepFocusAfterRender();
     return DONE;
   }

@@ -23,7 +23,7 @@ const SALES_TAX: DocumentTaxLine = { name: 'Sales tax', rate: 8.25, amount: 7.43
       [taxLine]="taxLine()"
       [approvedOn]="approvedOn()"
       [paidOn]="paidOn()"
-      [paidInCash]="paidInCash()"
+      [paidLabel]="paidLabel()"
     />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +34,7 @@ class Host {
   readonly taxLine = signal<DocumentTaxLine | null>(SALES_TAX);
   readonly approvedOn = signal<string | null>(null);
   readonly paidOn = signal<string | null>(null);
-  readonly paidInCash = signal(false);
+  readonly paidLabel = signal('Paid');
 }
 
 describe('DocumentTotals', () => {
@@ -133,9 +133,9 @@ describe('DocumentTotals', () => {
     expect(root().querySelector('.total-line.approved')).not.toBeNull();
   });
 
-  it('shows "Paid in cash" and the date under Total when it was paid in cash', async () => {
+  it('shows the label it is given ("Paid in cash") and the date under Total', async () => {
     fixture.componentInstance.paidOn.set('11/24/2026');
-    fixture.componentInstance.paidInCash.set(true);
+    fixture.componentInstance.paidLabel.set('Paid in cash');
     await show(SALES_TAX);
 
     expect(text(root())).toMatch(/Total\s*\$282\.43\s*Paid in cash\s*11\/24\/2026$/);

@@ -1145,6 +1145,108 @@ describe('CustomerInvoicePage', () => {
       expect(sheet()).toBeNull();
     });
 
+    it('a timeout whose quiet read finds a newer Pending version: the sheet closes and the banner shows', async () => {
+      rejectPublicInvoice.mockReturnValue(throwError(() => new TimeoutError()));
+      await open();
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 4 })));
+      await openSheet();
+      await typeComment(COMMENT);
+
+      await tap(sendButton(), 'Send');
+
+      expect(getPublicInvoice).toHaveBeenCalledTimes(2);
+      expect(sheet()).toBeNull();
+      expect(pageText()).toContain(UPDATED);
+      expect(controlsNamed(root(), 'Refresh')).toHaveLength(1);
+      expect(pageText()).not.toContain(SEND_FAILED);
+    });
+
+    it.each([
+      { status: 404, error: NOT_FOUND, card: EXPIRED },
+      { status: 410, error: GONE, card: CANCELED },
+    ])(
+      '409 already answered whose quiet read answers $status: only "$card", not the invoiceAnswer',
+      async ({ error, card }) => {
+        rejectPublicInvoice.mockReturnValue(
+          throwError(() => ({
+            ...problem(409, ApiProblemDetailsCode.Invoice_already_answered),
+            invoiceAnswer: { paidOn: '2026-11-22' },
+          })),
+        );
+        await open();
+        getPublicInvoice.mockReturnValue(throwError(() => error));
+        await openSheet();
+        await typeComment(COMMENT);
+
+        await tap(sendButton(), 'Send');
+
+        expect(pageText()).toBe(card);
+        expect(sheet()).toBeNull();
+      },
+    );
+
+    it('while the Invoice is read again after a refused Reject, Pay is inactive and Reject opens nothing; both work once it answers', async () => {
+      rejectPublicInvoice.mockReturnValue(
+        throwError(() => ({
+          ...problem(400, ApiProblemDetailsCode.Validation_failed),
+          errors: [{ field: 'version', code: 'x' }],
+        })),
+      );
+      await open();
+      const reread = new Subject<PublicInvoiceResponse>();
+      getPublicInvoice.mockReturnValue(reread);
+      await openSheet();
+      await typeComment(COMMENT);
+
+      await tap(sendButton(), 'Send');
+
+      expect(sheet()).toBeNull();
+      const pay = controlsNamed(root(), 'Pay $187.43')[0];
+      expect(isInactive(pay)).toBe(true);
+      await tap(pay, 'Pay $187.43');
+      expect(url()).toBe(INVOICE_URL);
+      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
+      expect(sheet()).toBeNull();
+
+      reread.next(publicInvoice({ version: 4 }));
+      reread.complete();
+      await settle();
+
+      expect(isInactive(controlsNamed(root(), 'Pay $187.43')[0])).toBe(false);
+      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
+      expect(sheet()).not.toBeNull();
+    });
+
+    it('a version check that ends the page while the sheet is open leaves only the card', async () => {
+      await open();
+      await openSheet();
+      await typeComment(COMMENT);
+      getPublicInvoiceVersion.mockReturnValue(throwError(() => NOT_FOUND));
+
+      await wait(VERSION_CHECK_INTERVAL_MS);
+
+      expect(pageText()).toBe(EXPIRED);
+      expect(sheet()).toBeNull();
+    });
+
+    it('the sheet does not come back when the page shows an Invoice again, and another link starts with no comment', async () => {
+      await open();
+      await openSheet();
+      await typeComment(COMMENT);
+      getPublicInvoiceVersion.mockReturnValue(throwError(() => NOT_FOUND));
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(pageText()).toBe(EXPIRED);
+
+      // Another link on the same page: the Invoice shows again.
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 3 }));
+      await open(`/i/${INVOICE_TOKEN}x`);
+
+      expect(pageText()).toContain('Invoice I-0001');
+      expect(sheet()).toBeNull();
+      await openSheet();
+      expect(field().value).toBe('');
+    });
+
     it('a timeout whose quiet read gets no answer within 5 seconds keeps the sheet with "Couldn\'t send…"', async () => {
       rejectPublicInvoice.mockReturnValue(throwError(() => new TimeoutError()));
       await open();

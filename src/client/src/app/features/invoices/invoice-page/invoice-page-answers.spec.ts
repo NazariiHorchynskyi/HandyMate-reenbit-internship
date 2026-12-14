@@ -105,11 +105,13 @@ describe('InvoicePage with the answers and Paid in cash', () => {
   let payInCash: ReturnType<
     typeof vi.fn<(id: string, version: number) => Observable<InvoiceResponse>>
   >;
+  let copy: ReturnType<typeof vi.fn<(text: string) => Promise<boolean>>>;
 
   beforeEach(async () => {
     get = vi.fn(() => of(invoice()));
     generateLink = vi.fn(() => of(invoice({ link: LINK, linkExpiresAt: EXPIRES_AT })));
     payInCash = vi.fn(() => of(paid(PaymentMethod.Cash)));
+    copy = vi.fn(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -124,7 +126,7 @@ describe('InvoicePage with the answers and Paid in cash', () => {
           },
         ]),
         { provide: InvoiceService, useValue: { get, generateLink, payInCash } },
-        { provide: ClipboardService, useValue: { copy: vi.fn(() => Promise.resolve(true)) } },
+        { provide: ClipboardService, useValue: { copy } },
         {
           provide: CurrentUserService,
           useValue: {
@@ -189,6 +191,19 @@ describe('InvoicePage with the answers and Paid in cash', () => {
     return found ? text(found) : '';
   }
 
+  /** The block around the status chip: it takes the focus after Paid in cash, so "Paid" is read. */
+  function statusWrapper(): HTMLElement | null {
+    return root().querySelector('app-invoice-page app-status-chip')?.parentElement ?? null;
+  }
+
+  /** Lets the screen render without waiting for a read that is held open (`settle` would wait for it). */
+  async function renderHeld(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      await new Promise<void>((resolve) => setTimeout(resolve));
+      harness.detectChanges();
+    }
+  }
+
   function dialog(): HTMLElement | null {
     return root().querySelector<HTMLElement>('[role="alertdialog"]');
   }
@@ -240,6 +255,14 @@ describe('InvoicePage with the answers and Paid in cash', () => {
       expect(generateLink).not.toHaveBeenCalled();
     });
 
+    it('shows no comment box when the comment is only spaces', async () => {
+      await open(rejected({ customerComment: '   ' }));
+
+      expect(chip()).toBe('Rejected');
+      expect(root().querySelector('app-document-comment')).toBeNull();
+      expect(screen()).not.toContain('asked:');
+    });
+
     it('shows markup in the comment as text, with its line break', async () => {
       await open(rejected({ customerComment: '<b>x</b>\nline' }));
 
@@ -271,6 +294,13 @@ describe('InvoicePage with the answers and Paid in cash', () => {
         expect(headerAction('Edit')).toBeNull();
       },
     );
+
+    it('a payment method the client does not know shows "Paid 11/24/2026"', async () => {
+      await open(paid('Check' as PaymentMethod));
+
+      expect(screen()).toMatch(/Total\s*\$282\.43\s*Paid\s*11\/24\/2026/);
+      expect(screen()).not.toContain('Paid in cash');
+    });
 
     it('a Pending Invoice has no paid row', async () => {
       await open();
@@ -359,7 +389,66 @@ describe('InvoicePage with the answers and Paid in cash', () => {
       expect(headerAction('Edit')).toBeNull();
       expect(get).toHaveBeenCalledOnce();
       expect(document.activeElement).not.toBe(document.body);
-      expect(root().querySelector('app-invoice-page')!.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement, 'the focus on the status').toBe(statusWrapper());
+    });
+
+    it('after a refused copy, a successful Paid in cash leaves no "works until", Copy link or link field', async () => {
+      copy.mockResolvedValue(false);
+      await open(invoice({ link: LINK, linkExpiresAt: EXPIRES_AT }));
+      await tap(button('Copy link'), 'Copy link');
+      expect(root().querySelector('app-document-link-field'), 'the link field').not.toBeNull();
+
+      await tap(button('Paid in cash'), 'Paid in cash');
+      await tap(button('Yes, paid', dialog()!), 'Yes, paid');
+
+      expect(chip()).toBe('Paid');
+      expect(screen()).not.toContain('works until');
+      expect(button('Copy link')).toBeNull();
+      expect(root().querySelector('app-document-link-field')).toBeNull();
+    });
+
+    it('Paid in cash is inactive while the Invoice is read again, and a tap opens no dialog', async () => {
+      generateLink.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await open();
+      const reread = new Subject<InvoiceResponse>();
+      get.mockReturnValue(reread);
+
+      button('Generate link')!.click();
+      await renderHeld();
+      expect(get).toHaveBeenCalledTimes(2);
+      const paidInCash = button('Paid in cash');
+      expect(paidInCash, 'Paid in cash while the Invoice is read again').not.toBeNull();
+      expect(isInactive(paidInCash!)).toBe(true);
+      paidInCash!.click();
+      await renderHeld();
+
+      expect(dialog()).toBeNull();
+      reread.next(invoice());
+      reread.complete();
+      await settle();
+      expect(isInactive(button('Paid in cash')!)).toBe(false);
+    });
+
+    it("Paid in cash is inactive while the banner's Try again is sending, and a tap opens no dialog", async () => {
+      payInCash.mockReturnValueOnce(throwError(() => bare(0)));
+      await openDialog();
+      await tap(button('Yes, paid', dialog()!), 'Yes, paid');
+      const answer = new Subject<InvoiceResponse>();
+      payInCash.mockReturnValue(answer);
+
+      await tap(button('Try again', root().querySelector('app-banner')!), 'Try again');
+      const paidInCash = button('Paid in cash');
+      expect(isInactive(paidInCash!)).toBe(true);
+      await tap(paidInCash, 'Paid in cash');
+
+      expect(dialog()).toBeNull();
+      expect(payInCash).toHaveBeenCalledTimes(2);
+      answer.next(paid(PaymentMethod.Cash));
+      answer.complete();
+      await settle();
+      expect(chip()).toBe('Paid');
     });
 
     it.each([
@@ -374,6 +463,13 @@ describe('InvoicePage with the answers and Paid in cash', () => {
         problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere),
       ],
       ['404', problem(404, ApiProblemDetailsCode.Resource_not_found)],
+      [
+        '400 validation.failed on version',
+        problem(400, ApiProblemDetailsCode.Validation_failed, {
+          errors: [{ field: 'version', code: 'x' }],
+        }),
+      ],
+      ['403 with no body', bare(403)],
     ])('%s: the dialog closes and the Invoice is read again, with no banner', async (_, error) => {
       payInCash.mockReturnValue(throwError(() => error));
       await openDialog();
@@ -385,11 +481,30 @@ describe('InvoicePage with the answers and Paid in cash', () => {
       expect(get).toHaveBeenCalledTimes(2);
       expect(screen()).not.toContain(SAVE_ERROR);
       expect(chip()).toBe('Paid');
+      expect(document.activeElement).not.toBe(document.body);
+      expect(root().querySelector('app-invoice-page')!.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement, 'the focus on the status').toBe(statusWrapper());
+    });
+
+    it('a read again that comes back Pending leaves the focus on Paid in cash', async () => {
+      payInCash.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openDialog();
+      get.mockReturnValue(of(invoice({ version: 1 })));
+
+      await tap(button('Yes, paid', dialog()!), 'Yes, paid');
+
+      expect(dialog()).toBeNull();
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(chip()).toBe('Pending');
+      expect(document.activeElement).toBe(button('Paid in cash'));
     });
 
     it.each([
       ['no signal, with no link', bare(0), invoice()],
       ['a 500, with no link', bare(500), invoice()],
+      ['a 408, with no link', bare(408), invoice()],
       ['no signal, with a link', bare(0), invoice({ link: LINK, linkExpiresAt: EXPIRES_AT })],
     ])(
       '%s: the dialog closes and the save banner shows with Try again, which sends again',

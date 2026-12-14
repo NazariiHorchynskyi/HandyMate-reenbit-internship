@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,18 +10,18 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
-import { readsAgainAfterGenerate } from '../../../api/api-errors';
+import { readsAgainAfterGenerate, statusOf } from '../../../api/api-errors';
 import { JOB_STATUS_SAVE_ERROR_MESSAGE } from '../../../api/error-messages';
 import {
   ApiFieldErrorCode,
   InvoiceResponse,
   InvoiceStatus,
-  PaymentMethod,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
@@ -47,6 +47,7 @@ import { openingStateOf } from '../../../shared/history/opening-state';
 import { originOf, returnStateOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
 import { invoiceStatusLook } from '../../../shared/invoices/invoice-statuses';
+import { paidLabelOf } from '../../../shared/invoices/payment-methods';
 import { jobUrlOf } from '../../../shared/jobs/job-url';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
@@ -115,7 +116,7 @@ const COMING_SOON_MESSAGE = 'Coming soon';
     StickyActionBar,
   ],
   template: `
-    <div #page class="page" tabindex="-1">
+    <div class="page">
       <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="invoice.reload()">
         <ng-template appScreenSkeleton>
           <app-skeleton class="sheet-skeleton" />
@@ -146,7 +147,7 @@ const COMING_SOON_MESSAGE = 'Coming soon';
                 >{{ saveErrorText }}</app-banner
               >
             }
-            <div class="status">
+            <div #status class="status" tabindex="-1">
               <app-status-chip [word]="v.look.word" [family]="v.look.family" />
             </div>
             @if (v.comment !== null) {
@@ -165,10 +166,16 @@ const COMING_SOON_MESSAGE = 'Coming soon';
               [items]="v.items"
               [stored]="v.stored"
               [paidOn]="v.paidOn"
-              [paidInCash]="v.paidInCash"
+              [paidLabel]="v.paidLabel"
             >
               @if (v.pending) {
-                <button appSheetEnd class="paid-in-cash" type="button" (click)="paidInCash()">
+                <button
+                  appSheetEnd
+                  class="paid-in-cash"
+                  type="button"
+                  [attr.aria-disabled]="invoice.isLoading() || paying() ? 'true' : null"
+                  (click)="paidInCash()"
+                >
                   Paid in cash
                 </button>
               }
@@ -233,7 +240,14 @@ export class InvoicePage {
 
   private readonly failureBanner = viewChild<Banner>('failureBanner');
   private readonly cashBanner = viewChild<Banner>('cashBanner');
-  private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
+  private readonly statusBlock = viewChild<ElementRef<HTMLElement>>('status');
+  private readonly document = inject(DOCUMENT);
+
+  /**
+   * Paid in cash ended in a read again: once the read has settled, the focus goes to the status, unless it is still
+   * on something there (Paid in cash, when the Invoice came back Pending).
+   */
+  private focusStatusAfterRead = false;
   private readonly footer = viewChild(DocumentFooter);
   private readonly linkField = viewChild(DocumentLinkField);
 
@@ -310,9 +324,9 @@ export class InvoicePage {
       pending: invoice.status === InvoiceStatus.Pending,
       rejected,
       // The Customer's words, shown by interpolation only (never as HTML).
-      comment: rejected ? (invoice.customerComment ?? null) : null,
+      comment: rejected ? invoice.customerComment?.trim() || null : null,
       paidOn: paid ? (invoice.paidOn ?? null) : null,
-      paidInCash: paid && invoice.paymentMethod === PaymentMethod.Cash,
+      paidLabel: paidLabelOf(invoice.paymentMethod),
       total: formatCurrency(invoice.total),
       look: invoiceStatusLook(invoice.status),
       company,
@@ -345,6 +359,17 @@ export class InvoicePage {
       );
     });
     this.destroyRef.onDestroy(() => this.header.clear());
+
+    // The read again after a failed Paid in cash has settled: the focus, if it was lost, goes to the status.
+    effect(() => {
+      // The answer and the status too: a read that settles before this runs leaves `isLoading` as it was.
+      this.invoice.status();
+      this.current();
+      if (!this.invoice.isLoading() && this.focusStatusAfterRead) {
+        this.focusStatusAfterRead = false;
+        untracked(() => this.focusStatusAfterRender());
+      }
+    });
   }
 
   /**
@@ -405,8 +430,11 @@ export class InvoicePage {
     }
   }
 
-  /** **Paid in cash**: opens the dialog; nothing is sent yet. */
+  /** **Paid in cash**: opens the dialog; nothing is sent yet. Nothing while the Invoice is read again or one is sending. */
   protected paidInCash(): void {
+    if (this.invoice.isLoading() || this.payingState()) {
+      return;
+    }
     this.confirmingState.set(true);
   }
 
@@ -424,7 +452,7 @@ export class InvoicePage {
    */
   protected async payInCash(): Promise<void> {
     const invoice = this.current();
-    if (!invoice || this.payingState()) {
+    if (!invoice || this.payingState() || this.invoice.isLoading()) {
       return;
     }
     this.payingState.set(true);
@@ -438,19 +466,19 @@ export class InvoicePage {
       this.cashFailedState.set(false);
       this.confirmingState.set(false);
       this.invoice.set(answer);
-      // Paid in cash, which had the focus, goes with the buttons: the focus waits on the page.
-      this.focusPageAfterRender();
+      // Paid in cash, which had the focus, goes with the buttons: the focus goes to the status, so "Paid" is read.
+      this.focusStatusAfterRender();
     } catch (error) {
       if (this.destroyRef.destroyed) {
         return;
       }
       this.confirmingState.set(false);
-      if (readsAgainAfterGenerate(error, ApiFieldErrorCode.Invoice_not_pending)) {
-        // The Invoice is not what the screen showed, or is gone: it is read again and shown as it is, no banner.
+      if (this.readsAgainAfterCash(error)) {
+        // The Invoice is not what the screen showed, or is gone, or the server refused it: it is read again and
+        // shown as it is, no banner.
         this.cashFailedState.set(false);
+        this.focusStatusAfterRead = true;
         this.invoice.reload();
-        // Paid in cash may go with what the read brings: the focus waits on the page.
-        this.focusPageAfterRender();
         return;
       }
       this.cashFailedState.set(true);
@@ -465,8 +493,31 @@ export class InvoicePage {
     this.toast.show(COMING_SOON_MESSAGE, { icon: false });
   }
 
-  private focusPageAfterRender(): void {
-    afterNextRender(() => this.page().nativeElement.focus(), { injector: this.injector });
+  /**
+   * A failed Paid in cash the screen answers by reading again: those of Generate link (`400 invoice.not_pending`,
+   * `409`, `404`) and any other `4xx` but `408` and `429`. No signal, `408`, `429` and `5xx` get the save banner.
+   */
+  private readsAgainAfterCash(error: unknown): boolean {
+    if (readsAgainAfterGenerate(error, ApiFieldErrorCode.Invoice_not_pending)) {
+      return true;
+    }
+    const status = statusOf(error);
+    return (
+      status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429
+    );
+  }
+
+  /** Once drawn, the focus goes to the status when it was lost (on `<body>`, or on an element that went). */
+  private focusStatusAfterRender(): void {
+    afterNextRender(
+      () => {
+        const active = this.document.activeElement;
+        if (active === null || active === this.document.body || !active.isConnected) {
+          this.statusBlock()?.nativeElement.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   /** The Invoice on screen, or `undefined` while none is. */

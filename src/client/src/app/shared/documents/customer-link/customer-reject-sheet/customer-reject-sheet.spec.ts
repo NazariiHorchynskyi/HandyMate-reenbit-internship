@@ -204,6 +204,21 @@ describe('CustomerRejectSheet', () => {
     },
   );
 
+  it('after "Couldn\'t send…", typing takes the line away and the button reads Send again', async () => {
+    host.send.mockResolvedValueOnce({ kind: 'failed' });
+    await openSheet();
+    await typeComment('Skip the hedge.');
+    await tap(sendButton());
+    expect(text(sheet()!)).toContain("Couldn't send");
+    expect(controlsNamed(sheet()!, 'Try again')).toHaveLength(1);
+
+    await typeComment('Skip the hedge, please.');
+
+    expect(text(sheet()!)).not.toContain("Couldn't send");
+    expect(controlsNamed(sheet()!, 'Try again')).toHaveLength(0);
+    expect(controlsNamed(sheet()!, 'Send')).toHaveLength(1);
+  });
+
   it('invalid: its message under the field, the sheet stays, no "Couldn\'t send"', async () => {
     host.send.mockResolvedValueOnce({ kind: 'invalid', message: 'Please tell us what to change.' });
     await openSheet();
