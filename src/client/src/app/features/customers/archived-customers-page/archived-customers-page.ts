@@ -17,6 +17,7 @@ import { returnStateOf } from '../../../shared/history/return-target';
 import { FROM_ARCHIVED, customerUrlOf } from '../../../shared/customers/customer-urls';
 import { errorMessageFor } from '../../../api/error-messages';
 import { CustomersClient } from '../../../api/generated/api-client';
+import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
@@ -68,6 +69,7 @@ interface RestoreFailure {
 @Component({
   selector: 'app-archived-customers-page',
   imports: [
+    NoMatch,
     Banner,
     Icon,
     RouterLink,

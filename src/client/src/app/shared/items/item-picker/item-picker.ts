@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NoMatch } from '../../ui/no-match/no-match';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
 import { Sheet } from '../../ui/sheet/sheet';
 import { ToastService } from '../../ui/toast/toast.service';
@@ -47,7 +48,7 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
  */
 @Component({
   selector: 'app-item-picker',
-  imports: [ItemForm, ItemRow, ScreenContent, ScreenState, SearchField, Sheet],
+  imports: [ItemForm, ItemRow, NoMatch, ScreenContent, ScreenState, SearchField, Sheet],
   templateUrl: './item-picker.html',
   styleUrl: './item-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

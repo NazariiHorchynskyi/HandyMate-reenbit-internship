@@ -1,0 +1,40 @@
+// Layouts: layouts/customer-invoice/. A grey page with no header and no tab bar: one column (the banner or the answer
+// line, then the sheet), and the sticky bar with Reject and Pay $X last, on the bottom edge. The end states are one
+// card, centred in the screen (shared/documents/customer-link/).
+
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  outline: none;
+}
+
+// The phone column, centred and capped at the content width on a wider screen.
+.column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-mobile));
+  margin-inline: auto;
+  padding: var(--spacing-3) var(--spacing-margin-mobile) var(--spacing-4);
+}
+
+// Loading: nothing for the first 300 ms (UX-DR37), then one block in the shape of the sheet.
+.loading {
+  animation: skeleton-appear 0s linear 300ms both;
+}
+
+@keyframes skeleton-appear {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+.sheet-skeleton {
+  display: block;
+  height: 24rem;
+  border-radius: var(--rounded-lg);
+}

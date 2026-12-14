@@ -3,6 +3,7 @@ import { InvoiceSummaryResponse } from '../../../api/generated/api-client';
 import { formatCurrency, formatDate } from '../../../shared/formatting/formatting';
 import { invoiceStatusLook } from '../../../shared/invoices/invoice-statuses';
 import { Icon } from '../../../shared/ui/icon/icon';
+import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { StatusChip, StatusFamily } from '../../../shared/ui/status-chip/status-chip';
 
 /** What the Invoice's row shows. */
@@ -25,7 +26,7 @@ interface InvoiceRowView {
  */
 @Component({
   selector: 'app-invoice-part',
-  imports: [Icon, StatusChip],
+  imports: [Icon, Spinner, StatusChip],
   templateUrl: './invoice-part.html',
   styleUrl: './invoice-part.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,12 +36,23 @@ export class InvoicePart {
   readonly invoice = input<InvoiceSummaryResponse | undefined | null>(undefined);
   /** Add invoice shows: an Active Job with no Estimate and no Invoice (`canAddInvoice`). */
   readonly canAdd = input(false);
+  /**
+   * Add invoice is working (the Job page's `from-estimate` is on its way): a spinner, `disabled` and `aria-busy`, as a
+   * banner's busy button, and taps send nothing.
+   */
+  readonly busy = input(false);
 
   /** Add invoice was tapped. */
   readonly add = output<void>();
 
   /** The Invoice's row was tapped. */
   readonly opened = output<void>();
+
+  protected onAdd(): void {
+    if (!this.busy()) {
+      this.add.emit();
+    }
+  }
 
   protected readonly row = computed<InvoiceRowView | null>(() => {
     const invoice = this.invoice();

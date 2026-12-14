@@ -28,6 +28,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="ApprovedOn">The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then.</param>
 /// <param name="NotApprovedOn">The day the Customer rejected the Estimate, in the Provider's time zone (Story 4.9); null until then, and again after a revise (Story 4.11).</param>
 /// <param name="CustomerComment">The Customer's comment with a rejection (Story 4.9); only while <c>notApprovedOn</c> is set (also on a Canceled Estimate), else null, so a revise hides it (Story 4.11).</param>
+/// <param name="HasInvoice">True when the Estimate's Job has an Invoice, in any status (Story 5.4): Edit, Delete and Revise are then refused with <c>estimate.invoiced</c>.</param>
 public sealed record EstimateResponse(
     Guid Id,
     Guid JobId,
@@ -45,12 +46,13 @@ public sealed record EstimateResponse(
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Total,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
     IReadOnlyList<EstimateItemResponse> Items,
-    EstimateCompanyResponse Company,
+    DocumentCompanyResponse Company,
     string? Link,
     DateTimeOffset? LinkExpiresAt,
     DateOnly? ApprovedOn,
     DateOnly? NotApprovedOn,
-    string? CustomerComment)
+    string? CustomerComment,
+    bool HasInvoice)
 {
     public static EstimateResponse From(EstimateDetails estimate)
     {
@@ -73,11 +75,12 @@ public sealed record EstimateResponse(
             estimate.Total,
             estimate.Version,
             [.. estimate.Items.Select(EstimateItemResponse.From)],
-            EstimateCompanyResponse.From(estimate.Company),
+            DocumentCompanyResponse.From(estimate.Company),
             estimate.Link,
             estimate.LinkExpiresAt,
             estimate.ApprovedOn,
             estimate.NotApprovedOn,
-            estimate.CustomerComment);
+            estimate.CustomerComment,
+            estimate.HasInvoice);
     }
 }

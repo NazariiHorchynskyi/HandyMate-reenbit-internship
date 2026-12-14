@@ -19,7 +19,7 @@ public sealed record PublicEstimateView(
     string Number,
     string JobTitle,
     DateOnly CreatedOn,
-    EstimateCompany Company,
+    DocumentCompany Company,
     string CustomerName,
     string? Address,
     string? CustomerPhone,

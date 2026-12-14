@@ -125,8 +125,8 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
         .SingleOrDefaultAsync(cancellationToken);
 
     // Tracked, through the isolation filter; the owned Visits load with their Job, and so does its Estimate (with its Line
-    // items), which Cancel and MoveToActive change in the same save (Story 4.1), and its Invoice (with its Line items), which the
-    // delete guard reads and Remove deletes (Story 5.1). A Visit added to or removed from the Job is
+    // items), which Cancel and MoveToActive change in the same save (Story 4.1), and its Invoice (with its Line items), which they
+    // change in the same save too (Story 5.4), the delete guard reads and Remove deletes (Story 5.1). A Visit added to or removed from the Job is
     // inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it. Split queries: the Visits and
     // both documents' Line items in one query would return Visits x Estimate items x Invoice items rows (review of PR #490).
     public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) =>
@@ -135,6 +135,10 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
             .Include(job => job.Invoice)
             .AsSplitQuery()
             .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
+
+    // Tracked, through the isolation filter, with nothing else loaded: Complete touches no document, so it is safe here only.
+    public Task<Job?> FindToCompleteAsync(Guid jobId, CancellationToken cancellationToken) =>
+        dbContext.Jobs.SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
 
     // Marks Version as modified with the value it has, so the UPDATE is SET Version = <same> WHERE Id = @id AND Version = <read>: the
     // concurrency token is checked, nothing changes and nothing is raised. The Job is tracked (FindAsync), so this adds no row.

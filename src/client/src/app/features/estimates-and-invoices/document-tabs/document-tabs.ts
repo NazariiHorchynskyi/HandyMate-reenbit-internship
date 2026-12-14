@@ -20,6 +20,11 @@ export function documentTabOf(value: string | null): DocumentTab {
   return value === 'invoices' ? 'invoices' : 'estimates';
 }
 
+/** The `?tab=` value of `tab`: `invoices`, or `null` (no parameter) for Estimates, the default tab. */
+export function tabParamOf(tab: DocumentTab): string | null {
+  return tab === 'estimates' ? null : tab;
+}
+
 /**
  * The tabs of Estimates & Invoices: **Estimates** and **Invoices** (layouts/estimates-list/, Design Note 4.13-T2,
  * section 4.3 item 2), with the look and keyboard rules of the Jobs tabs (3.7): underlined, equal in width, at least

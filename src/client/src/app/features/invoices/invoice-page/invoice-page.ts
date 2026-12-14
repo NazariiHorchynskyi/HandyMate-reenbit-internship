@@ -1,35 +1,336 @@
 import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom, map } from 'rxjs';
+import { readsAgainAfterGenerate } from '../../../api/api-errors';
+import { JOB_STATUS_SAVE_ERROR_MESSAGE } from '../../../api/error-messages';
+import { ApiFieldErrorCode, InvoiceStatus } from '../../../api/generated/api-client';
+import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
+import { DocumentFooter } from '../../../shared/documents/document-footer/document-footer';
+import { DocumentLinkField } from '../../../shared/documents/document-link-field/document-link-field';
+import {
+  DocumentSheet,
+  DocumentSheetCompany,
+  DocumentSheetCustomer,
+  DocumentSheetHeading,
+  DocumentStoredTotals,
+} from '../../../shared/documents/document-sheet/document-sheet';
+import {
+  DOCUMENT_LOAD_ERROR_MESSAGE,
+  invoiceUrlOf,
+} from '../../../shared/documents/document-views';
+import { worksUntilOf } from '../../../shared/documents/link-time';
+import { documentBackOf } from '../../../shared/history/document-back';
 import { openingStateOf } from '../../../shared/history/opening-state';
-import { originOf } from '../../../shared/history/return-target';
+import { originOf, returnStateOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
+import { invoiceStatusLook } from '../../../shared/invoices/invoice-statuses';
+import { jobUrlOf } from '../../../shared/jobs/job-url';
+import { Banner } from '../../../shared/ui/banner/banner';
+import {
+  ScreenContent,
+  ScreenLoadState,
+  ScreenSkeleton,
+  ScreenState,
+  screenStateOf,
+} from '../../../shared/ui/screen-state/screen-state';
+import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { InvoiceService } from '../invoice.service';
+
+/** The words of the toasts (Design Note 5.3-T2, data flow 7 and 8). */
+const LINK_COPIED_MESSAGE = 'Link copied.';
+const COMING_SOON_MESSAGE = 'Coming soon';
 
 /**
- * The Invoice screen at `/jobs/:jobId/invoices/:id`: a stub until Story 5.3 replaces it (Design Note 5.1-T2,
- * decision 3). It shows only the header: the worded back of the return target ("‹ Job") and the title "Invoice". It
- * reads no data.
+ * The saved Invoice at `/jobs/:jobId/invoices/:id` (Design Note 5.3-T2; layouts `layouts/invoice-screen/`), the
+ * Invoice twin of the Estimate screen: read-only, the worded back of the return target ("‹ Job", or any other target
+ * such as "‹ Invoices" on a row of its own) and "Invoice I-0001" centred, no bell. Under the header: the status chip,
+ * the shared sheet as an Invoice ("Created MM/DD/YYYY · Due on receipt"), then the link footer in the sticky action
+ * bar above the tab bar. Jobs stays the active tab (the URL's), except from the Invoices tab of Estimates & Invoices,
+ * where the tab bar marks More (`documentBackOf`, Design Note 5.5-T2, decision 4).
+ *
+ * A Pending Invoice has **Edit** on the right of the header, which opens the Edit invoice form `…/edit` (5.7/5.8-T2) as a new
+ * entry with the return target this screen was opened with; **Paid in cash** at the end of the sheet, under Total,
+ * which shows "Coming soon" and sends nothing (until 5.10-T2); and the footer. Rejected, Paid and Canceled have none.
+ *
+ * The footer: **Generate link** sends `POST /api/invoices/{id}/link` once and shows the answer (no second read); when
+ * the Invoice is no longer Pending, changed elsewhere or is gone it is read again, with no banner; any other failure
+ * shows "Couldn't save…" with **Try again**. **Copy link** writes the link to the clipboard: "Link copied." or, when
+ * the browser refuses, the link in a read-only field under the sheet until the screen is left. The link is never
+ * logged.
+ *
+ * States: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with **Try again**, which reads
+ * the Invoice again.
  */
 @Component({
   selector: 'app-invoice-page',
-  template: '',
+  imports: [
+    Banner,
+    DocumentFooter,
+    DocumentLinkField,
+    DocumentSheet,
+    ScreenContent,
+    ScreenSkeleton,
+    ScreenState,
+    Skeleton,
+    StatusChip,
+  ],
+  template: `
+    <div class="page">
+      <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="invoice.reload()">
+        <ng-template appScreenSkeleton>
+          <app-skeleton class="sheet-skeleton" />
+        </ng-template>
+        <ng-template appScreenContent>
+          @if (view(); as v) {
+            @if (failed() && v.pending && !v.link) {
+              <app-banner
+                #failureBanner
+                class="banner"
+                variant="danger"
+                announce="alert"
+                actionLabel="Try again"
+                [busy]="generating()"
+                (action)="generate()"
+                >{{ saveErrorText }}</app-banner
+              >
+            }
+            <div class="status">
+              <app-status-chip [word]="v.look.word" [family]="v.look.family" />
+            </div>
+            <app-document-sheet
+              kind="invoice"
+              [company]="v.company"
+              [heading]="v.heading"
+              [title]="v.title"
+              [customer]="v.customer"
+              [items]="v.items"
+              [stored]="v.stored"
+            >
+              @if (v.pending) {
+                <button appSheetEnd class="paid-in-cash" type="button" (click)="paidInCash()">
+                  Paid in cash
+                </button>
+              }
+            </app-document-sheet>
+            <!-- After a refused copy: under the sheet, so it scrolls with the page (as the Estimate screen). -->
+            @if (copyFailed() && v.pending && v.link; as link) {
+              <app-document-link-field class="link-field" [link]="link" />
+            }
+          }
+        </ng-template>
+      </app-screen-state>
+    </div>
+    @if (view(); as v) {
+      @if (v.pending) {
+        <app-document-footer
+          [link]="v.link"
+          [worksUntil]="v.worksUntil"
+          [generating]="generating() || invoice.isLoading()"
+          (generateRequested)="generate()"
+          (copyRequested)="copyLink()"
+        />
+      }
+    }
+  `,
+  styleUrl: './invoice-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvoicePage {
+  private readonly invoices = inject(InvoiceService);
+  private readonly route = inject(ActivatedRoute);
   private readonly header = inject(ScreenHeaderService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly location = inject(Location);
+  private readonly toast = inject(ToastService);
+  private readonly clipboard = inject(ClipboardService);
+  /** In the shell only: without it (outside the shell, some tests) the browser's time zone is used. */
+  private readonly currentUser = inject(CurrentUserService, { optional: true });
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly jobId = routeParam(this.route.snapshot, 'jobId');
+  /** Where the Invoice was opened from (the Job's row, or a later Invoices list). */
+  private readonly origin = originOf(openingStateOf(this.router, inject(Location)), this.jobId);
+
+  private readonly failureBanner = viewChild<Banner>('failureBanner');
+  private readonly footer = viewChild(DocumentFooter);
+  private readonly linkField = viewChild(DocumentLinkField);
+
+  protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
+  protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
+
+  /** Generate link is on its way. */
+  private readonly generatingState = signal(false);
+  protected readonly generating = this.generatingState.asReadonly();
+  /** The last Generate link failed for a reason Try again can fix. */
+  private readonly failedState = signal(false);
+  protected readonly failed = this.failedState.asReadonly();
+  /**
+   * A Copy link was refused on this screen: the link shows in a read-only field under the sheet until the screen is
+   * left.
+   */
+  private readonly copyFailedState = signal(false);
+  protected readonly copyFailed = this.copyFailedState.asReadonly();
+
+  private readonly id = toSignal(
+    this.route.paramMap.pipe(map((params) => params.get('id') ?? '')),
+    { initialValue: this.route.snapshot.paramMap.get('id') ?? '' },
+  );
+
+  protected readonly invoice = rxResource({
+    params: () => this.id() || undefined,
+    stream: ({ params }) => this.invoices.get(params),
+  });
+
+  protected readonly state = computed<ScreenLoadState>(() => screenStateOf(this.invoice));
+
+  /** What the screen shows, from the answer. */
+  protected readonly view = computed(() => {
+    const invoice = this.invoice.hasValue() ? this.invoice.value() : undefined;
+    if (!invoice) {
+      return null;
+    }
+    const company: DocumentSheetCompany = {
+      logoUrl: invoice.company.logoUrl ?? undefined,
+      businessName: invoice.company.businessName ?? undefined,
+      phones: invoice.company.phones ?? [],
+      address: invoice.company.address ?? undefined,
+    };
+    const heading: DocumentSheetHeading = {
+      number: invoice.number,
+      createdOn: invoice.createdOn,
+    };
+    const customer: DocumentSheetCustomer = {
+      name: invoice.customerName,
+      address: invoice.address ?? undefined,
+      phone: invoice.customerPhone ?? undefined,
+    };
+    // The totals the server stored, as they are: never worked out again.
+    const stored: DocumentStoredTotals = {
+      subtotal: invoice.subtotal,
+      taxName: invoice.taxName ?? undefined,
+      taxRate: invoice.taxRate ?? undefined,
+      tax: invoice.tax ?? undefined,
+      total: invoice.total,
+    };
+    const link = invoice.link || null;
+    return {
+      pending: invoice.status === InvoiceStatus.Pending,
+      look: invoiceStatusLook(invoice.status),
+      company,
+      heading,
+      customer,
+      title: invoice.jobDescription,
+      items: invoice.items,
+      stored,
+      link,
+      worksUntil: link
+        ? worksUntilOf(invoice.linkExpiresAt, this.currentUser?.timeZoneId() ?? undefined)
+        : null,
+    };
+  });
 
   constructor() {
-    const origin = originOf(
-      openingStateOf(this.router, this.location),
-      routeParam(this.route.snapshot, 'jobId'),
-    );
     this.header.setBell(false);
-    this.header.setBack({ label: origin.label, url: origin.url });
-    this.header.set('Invoice', null);
-    inject(DestroyRef).onDestroy(() => this.header.clear());
+    // Any return target but the Job puts the worded back on a row of its own (layout `invoice_from_list`); from
+    // Estimates & Invoices the tab bar marks More (Design Note 5.5-T2, decision 4).
+    const { back, activeTab } = documentBackOf(this.origin, jobUrlOf(this.jobId));
+    this.header.setBack(back);
+    if (activeTab) {
+      this.header.setActiveTab(activeTab);
+    }
+    effect(() => {
+      const invoice = this.invoice.hasValue() ? this.invoice.value() : undefined;
+      this.header.set(
+        invoice ? `Invoice ${invoice.number}` : null,
+        invoice?.status === InvoiceStatus.Pending
+          ? { label: 'Edit', run: () => this.edit(invoice.id) }
+          : null,
+      );
+    });
+    this.destroyRef.onDestroy(() => this.header.clear());
+  }
+
+  /**
+   * **Generate link** and **Try again** of its banner: one request at a time; the answer replaces the screen's
+   * Invoice.
+   */
+  protected async generate(): Promise<void> {
+    const invoice = this.invoice.hasValue() ? this.invoice.value() : undefined;
+    if (!invoice || this.generatingState()) {
+      return;
+    }
+    this.generatingState.set(true);
+    try {
+      const answer = await firstValueFrom(this.invoices.generateLink(invoice.id));
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.failedState.set(false);
+      this.invoice.set(answer);
+      // The tapped button is replaced by Copy link: the focus goes there, not to the page.
+      afterNextRender(() => this.footer()?.focusCopy(), { injector: this.injector });
+    } catch (error) {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      if (readsAgainAfterGenerate(error, ApiFieldErrorCode.Invoice_not_pending)) {
+        // The Invoice is not what the screen showed, or is gone: it is read again and shown as it is, no banner.
+        this.failedState.set(false);
+        this.invoice.reload();
+        return;
+      }
+      this.failedState.set(true);
+      afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
+    } finally {
+      this.generatingState.set(false);
+    }
+  }
+
+  /** **Copy link**: the toast, or the link in a read-only field when the browser refuses. Nothing is sent. */
+  protected async copyLink(): Promise<void> {
+    const link = this.view()?.link;
+    if (!link) {
+      return;
+    }
+    // No `await` before this call: Safari refuses the clipboard once the tap's user gesture is lost.
+    const copied = await this.clipboard.copy(link);
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    if (copied) {
+      this.toast.show(LINK_COPIED_MESSAGE);
+    } else {
+      this.copyFailedState.set(true);
+      // The hint and the field appear under the sheet: the focus goes to the field, which selects the whole link.
+      afterNextRender(() => this.linkField()?.focus(), { injector: this.injector });
+    }
+  }
+
+  /** **Paid in cash**: a placeholder until 5.10-T2; nothing is sent. */
+  protected paidInCash(): void {
+    this.toast.show(COMING_SOON_MESSAGE, { icon: false });
+  }
+
+  /** **Edit** in the header: the Edit invoice form, with this screen's return target in the state. */
+  private edit(id: string): void {
+    void this.router.navigateByUrl(`${invoiceUrlOf(this.jobId, id)}/edit`, {
+      state: returnStateOf(this.origin),
+    });
   }
 }

@@ -63,6 +63,7 @@ const ESTIMATE: EstimateResponse = {
   approvedOn: undefined,
   notApprovedOn: undefined,
   customerComment: undefined,
+  hasInvoice: false,
   items: ITEMS.map(
     (item, index) => ({ ...item, id: `i-${index}` }) as EstimateResponse['items'][0],
   ),
@@ -252,15 +253,26 @@ describe('DocumentFormService', () => {
       customerName: 'Maple Grove Townhomes',
       customerPhone: '5550134472',
       address: '418 Cedar Lane, Springfield, IL 62704',
+      jobDescription: 'Spring cleanup, mulch beds and weekly mowing',
       subtotal: 155,
       taxName: undefined,
       taxRate: undefined,
       tax: undefined,
       total: 155,
       version: 0,
+      link: undefined,
+      linkExpiresAt: undefined,
+      paidOn: undefined,
+      paymentMethod: undefined,
       items: ITEMS.map(
         (item, index) => ({ ...item, id: `ii-${index}` }) as InvoiceResponse['items'][0],
       ),
+      company: {
+        logoUrl: undefined,
+        businessName: 'Green Lawn Care',
+        phones: ['5550142290', '5550147731'],
+        address: '77 Birch Road, Springfield, IL 62704',
+      },
     };
     const answer = firstValueFrom(service.createInvoice('job-1', ITEMS));
 
@@ -286,5 +298,87 @@ describe('DocumentFormService', () => {
       .flush(blob(exists), { status: 409, statusText: 'Conflict' });
 
     await expect(answer).rejects.toMatchObject(exists);
+  });
+
+  // Design Note 5.7/5.8-T2: the Edit invoice form's read, Save and Delete (5.7/5.8-T1).
+  describe('the Edit invoice calls', () => {
+    const invoice: InvoiceResponse = {
+      id: 'i-1',
+      jobId: 'job-1',
+      number: 'I-0001',
+      status: InvoiceStatus.Pending,
+      createdOn: '2026-12-08',
+      customerName: 'Maple Grove Townhomes',
+      customerPhone: '5550134472',
+      address: '418 Cedar Lane, Springfield, IL 62704',
+      jobDescription: 'Spring cleanup, mulch beds and weekly mowing',
+      subtotal: 155,
+      taxName: 'Sales tax',
+      taxRate: 8.25,
+      tax: 7.43,
+      total: 162.43,
+      version: 3,
+      link: undefined,
+      linkExpiresAt: undefined,
+      paidOn: undefined,
+      paymentMethod: undefined,
+      items: ITEMS.map(
+        (item, index) => ({ ...item, id: `ii-${index}` }) as InvoiceResponse['items'][0],
+      ),
+      company: {
+        logoUrl: undefined,
+        businessName: 'Green Lawn Care',
+        phones: ['5550142290', '5550147731'],
+        address: '77 Birch Road, Springfield, IL 62704',
+      },
+    };
+
+    it('getInvoice sends GET /api/invoices/{id} and answers with the Invoice', async () => {
+      const answer = firstValueFrom(service.getInvoice('i-1'));
+
+      const request = backend.expectOne(`${API}/api/invoices/i-1`);
+      expect(request.request.method).toBe('GET');
+      request.flush(blob(invoice), { status: 200, statusText: 'OK' });
+
+      expect(await answer).toEqual(invoice);
+    });
+
+    it('updateInvoice sends PUT /api/invoices/{id} with the items and the version and answers with the Invoice', async () => {
+      const answer = firstValueFrom(service.updateInvoice('i-1', 3, ITEMS));
+
+      const request = backend.expectOne(`${API}/api/invoices/i-1`);
+      expect(request.request.method).toBe('PUT');
+      expect(JSON.parse(request.request.body as string)).toEqual({ items: ITEMS, version: 3 });
+      request.flush(blob({ ...invoice, version: 4 }), { status: 200, statusText: 'OK' });
+
+      expect(await answer).toEqual({ ...invoice, version: 4 });
+    });
+
+    it('deleteInvoice sends DELETE /api/invoices/{id}?version=N and completes on 204', async () => {
+      const answer = firstValueFrom(service.deleteInvoice('i-1', 3), { defaultValue: undefined });
+
+      const request = backend.expectOne(`${API}/api/invoices/i-1?version=3`);
+      expect(request.request.method).toBe('DELETE');
+      request.flush(null, { status: 204, statusText: 'No Content' });
+
+      await expect(answer).resolves.toBeFalsy();
+    });
+
+    it('updateInvoice fails with the problem body of a 400 invoice.not_pending as it is', async () => {
+      const notPending = {
+        type: 'about:blank',
+        title: 'x',
+        status: 400,
+        code: ApiProblemDetailsCode.Validation_failed,
+        errors: [{ field: 'id', code: ApiFieldErrorCode.Invoice_not_pending }],
+      };
+      const answer = firstValueFrom(service.updateInvoice('i-1', 3, ITEMS));
+
+      backend
+        .expectOne(`${API}/api/invoices/i-1`)
+        .flush(blob(notPending), { status: 400, statusText: 'Bad Request' });
+
+      await expect(answer).rejects.toMatchObject(notPending);
+    });
   });
 });

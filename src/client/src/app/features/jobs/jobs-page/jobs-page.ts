@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { IconName } from '../../../shared/ui/icon/icon';
+import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -38,7 +38,16 @@ const EMPTY_TEXTS: Readonly<Record<JobTab, { title: string; text: string }>> = {
  */
 @Component({
   selector: 'app-jobs-page',
-  imports: [JobRow, JobTabs, ScreenContent, ScreenSkeleton, ScreenState, SearchField, Skeleton],
+  imports: [
+    JobRow,
+    JobTabs,
+    NoMatch,
+    ScreenContent,
+    ScreenSkeleton,
+    ScreenState,
+    SearchField,
+    Skeleton,
+  ],
   templateUrl: './jobs-page.html',
   styleUrl: './jobs-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,20 +78,16 @@ export class JobsPage {
     return list ? groupJobs(matchJobs(list.items, this.text()), this.tab(), list.today) : [];
   });
 
+  /**
+   * `empty` only when the tab has no Jobs and there is no search. A search with no match is `content`: the template
+   * shows the shared no-match line (EXPERIENCE.md, Search with no match).
+   */
   protected readonly state = computed<ScreenLoadState>(() =>
-    screenStateOf(this.jobs, () => this.groups().length === 0),
+    screenStateOf(this.jobs, () => this.groups().length === 0 && !this.search()),
   );
 
-  /**
-   * The empty state: no match for the search, else the tab's own words. A search with no match is one line in straight
-   * quotes, with no icon (the search field has one) and no hint (EXPERIENCE.md, Search with no match).
-   */
-  protected readonly empty = computed<{ icon?: IconName; title: string; text: string }>(() => {
-    const search = this.search();
-    return search
-      ? { title: `No jobs found for '${search}'.`, text: '' }
-      : { icon: 'jobs', ...EMPTY_TEXTS[this.tab()] };
-  });
+  /** The tab's own words for the empty state. */
+  protected readonly empty = computed(() => EMPTY_TEXTS[this.tab()]);
 
   protected onSearch(value: string): void {
     this.urlSearch.type(value);
