@@ -25,7 +25,8 @@ export function isPendingInvoice(invoice: PublicInvoiceResponse): boolean {
 /**
  * The Invoice of a Customer's link, shared by the Invoice page and the Payment page (Design Note 5.9-T2, decision 2):
  * provided by `CustomerInvoiceLayout`, the `:token` route's component, so a move between the two pages needs no read
- * and the outcomes of Pay reach the Invoice page directly.
+ * and the outcomes of Pay reach the Invoice page directly. Reject on the Invoice page uses the same outcomes (Design
+ * Note 5.10-T2, decision 2).
  *
  * It holds the state, the "just updated" mark (a newer version than the one shown exists) and the highest version seen.
  * `open` reads the Invoice of a token, again whenever the token changes; an answer for an older token is dropped.
@@ -187,7 +188,7 @@ export class CustomerInvoiceStore {
   }
 
   /**
-   * Pay of `sentVersion` found the Invoice changed (`409 resource.changed_elsewhere`): a version above it exists, the
+   * Pay or Reject of `sentVersion` found the Invoice changed (`409 resource.changed_elsewhere`): a version above it exists, the
    * banner shows. A Refresh that brings a version at least that high takes the banner away.
    */
   markUpdated(sentVersion: number): void {

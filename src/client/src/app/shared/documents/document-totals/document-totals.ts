@@ -17,7 +17,9 @@ export interface DocumentTaxLine {
  * when there is tax, then Total larger and bold; the amounts on the right. Nothing in it can be tapped. At large text
  * the tax line wraps as Subtotal does: when the name and the amount don't fit side by side, the amount moves under the
  * name, so no word breaks. The sheet passes the formatted amounts. An Approved Estimate adds "Approved on MM/DD/YYYY"
- * under Total, in the success colour with the date bold (Design Note 4.6-T2 build, A1; layout `estimate_approved`).
+ * under Total, in the success colour with the date bold (Design Note 4.6-T2 build, A1; layout `estimate_approved`); a
+ * Paid Invoice the same row as "Paid MM/DD/YYYY", or "Paid in cash MM/DD/YYYY" (Design Note 5.10-T2, decision 3;
+ * layouts `provider_paid`, `provider_paid_in_cash`).
  */
 @Component({
   selector: 'app-document-totals',
@@ -43,6 +45,12 @@ export interface DocumentTaxLine {
           <dd>{{ date }}</dd>
         </div>
       }
+      @if (paidOn(); as date) {
+        <div class="total-line approved">
+          <dt>{{ paidInCash() ? 'Paid in cash' : 'Paid' }}</dt>
+          <dd>{{ date }}</dd>
+        </div>
+      }
     </dl>
   `,
   styleUrl: './document-totals.scss',
@@ -55,9 +63,9 @@ export class DocumentTotals {
   readonly taxLine = input<DocumentTaxLine | null>(null);
   /** "MM/DD/YYYY" of an Approved Estimate, or `null` for none (the form never sets it). */
   readonly approvedOn = input<string | null>(null);
-  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  /** "MM/DD/YYYY" of a Paid Invoice, or `null` for none. */
   readonly paidOn = input<string | null>(null);
-  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  /** The Paid Invoice was paid in cash: the row says "Paid in cash". */
   readonly paidInCash = input(false);
 
   /** The words and the amount of the tax line, as shown. */
