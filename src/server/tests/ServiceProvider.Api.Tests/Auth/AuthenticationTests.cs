@@ -191,6 +191,7 @@ public sealed class AuthenticationTests
                 "api/public/estimates/{token}/version",
                 "api/public/invoices/{token}",
                 "api/public/invoices/{token}/pay",
+                "api/public/invoices/{token}/reject",
                 "api/public/invoices/{token}/version",
                 "api/status",
                 "health/live",

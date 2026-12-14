@@ -1,7 +1,7 @@
-﻿namespace ServiceProvider.Application.Estimates.AnswerEmails;
+﻿namespace ServiceProvider.Application.AnswerEmails;
 
-/// <summary>How the emails of the Customer's answers are tried (Design Note 4.10-T1, decisions 1, 2 and 4).</summary>
-public static class EstimateAnswerEmailPolicy
+/// <summary>How the emails of the Customer's answers, to an Estimate or an Invoice, are tried (Design Notes 4.10-T1 and 5.10/5.11-T1).</summary>
+public static class AnswerEmailPolicy
 {
     /// <summary>Tries in all, the first one included.</summary>
     public const int MaxTries = 3;

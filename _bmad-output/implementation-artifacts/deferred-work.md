@@ -621,3 +621,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-6-t1-add-an-invoice-from-the-invoices-list.md`
   summary: When `canAddEstimate` and `canAddInvoice` give different answers for a Jobs list item, add a form test that fails if `[kind]` is dropped from `<app-choose-job>` in `document-form-page.html`.
   evidence: 5.6-T1 review (triage 19): today both rules give the same answer for a list item, so no test can observe the `kind` input of Choose job on the form; the filter itself is covered by `choose-job.spec.ts` and `job-choice.spec.ts`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-10-5-11-t1-reject-an-invoice-emails-to-the-provider-and-revise-api.md`
+  summary: Fix the missing separator ("a Pay of a Canceled one) already answered") in the `InvoiceRule.cs` line, and the tree column of the new Reject and Revise lines, in `.claude/rules/server.md`.
+  evidence: 5.10/5.11-T1 review (triage 17): the Invoice lines edited by this task read wrongly; the fix edits an agent rule file, so it is deferred.

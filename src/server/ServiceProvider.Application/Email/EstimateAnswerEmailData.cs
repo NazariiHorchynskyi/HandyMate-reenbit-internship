@@ -1,6 +1,6 @@
 ﻿using ServiceProvider.Domain.Estimates;
 
-namespace ServiceProvider.Application.Estimates.AnswerEmails;
+namespace ServiceProvider.Application.Email;
 
 /// <summary>
 /// Everything the email of one Customer answer needs (Design Note 4.10-T1, decision 6): the event's type, day and comment, the

@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
+using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Auth.PasswordReset;
 using ServiceProvider.Application.Auth.Sessions;
@@ -18,7 +19,6 @@ using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Estimates;
-using ServiceProvider.Application.Estimates.AnswerEmails;
 using ServiceProvider.Application.Estimates.ListEstimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Home.GetHome;
@@ -207,20 +207,21 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordResetEmailQueue>(provider => provider.GetRequiredService<PasswordResetEmailQueue>());
 
         // The email to the Provider when the Customer answers (Design Note 4.10-T1): the answer events are the outbox, a worker
-        // polls them. EstimateAnswerEmail:PollInterval (default 10 seconds); EstimateAnswerEmail:Enabled turns it off in tests.
-        services.AddOptions<EstimateAnswerEmailOptions>()
-            .Bind(configuration.GetSection(EstimateAnswerEmailOptions.SectionName))
+        // polls them. AnswerEmail:PollInterval (default 10 seconds); AnswerEmail:Enabled turns it off in tests.
+        services.AddOptions<AnswerEmailOptions>()
+            .Bind(configuration.GetSection(AnswerEmailOptions.SectionName))
             .Validate(options => options.PollInterval > TimeSpan.Zero,
-                $"{EstimateAnswerEmailOptions.SectionName}__{nameof(EstimateAnswerEmailOptions.PollInterval)} must be greater than zero.")
+                $"{AnswerEmailOptions.SectionName}__{nameof(AnswerEmailOptions.PollInterval)} must be greater than zero.")
             .ValidateOnStart();
-        services.AddScoped<IEstimateAnswerEmailOutbox, EstimateAnswerEmailOutbox>();
+        services.AddScoped<IAnswerEmailOutbox, EstimateAnswerEmailOutbox>();
+        services.AddScoped<IAnswerEmailOutbox, InvoiceAnswerEmailOutbox>();
 
         // Not during build-time openapi.json generation: it starts the host without email settings (see above), and the
         // workers need the sender. Nothing is queued there, and no database to poll.
         if (!IsBuildTimeDocumentGeneration)
         {
             services.AddHostedService<PasswordResetEmailWorker>();
-            services.AddHostedService<EstimateAnswerEmailWorker>();
+            services.AddHostedService<AnswerEmailWorker>();
         }
 
         services.AddSingleton<IEmailSender>(provider =>

@@ -122,7 +122,7 @@ public sealed partial class ErrorCodesTests
     {
         var invoiceCodes = CodesOf(typeof(InvoiceErrorCodes));
 
-        Assert.Equal(7, invoiceCodes.Length);
+        Assert.Equal(10, invoiceCodes.Length);
         Assert.All(invoiceCodes, code => Assert.Contains(code, ErrorCodes.All));
         Assert.Equal("invoice.estimate_exists", ErrorCodes.InvoiceEstimateExists);
         Assert.Equal("invoice.already_exists", ErrorCodes.InvoiceAlreadyExists);
@@ -131,6 +131,9 @@ public sealed partial class ErrorCodesTests
         Assert.Equal("invoice.canceled", ErrorCodes.InvoiceCanceled);
         Assert.Equal("invoice.already_answered", ErrorCodes.InvoiceAlreadyAnswered);
         Assert.Equal("invoice.estimate_not_approved", ErrorCodes.InvoiceEstimateNotApproved);
+        Assert.Equal("invoice.comment_required", ErrorCodes.InvoiceCommentRequired);
+        Assert.Equal("invoice.comment_too_long", ErrorCodes.InvoiceCommentTooLong);
+        Assert.Equal("invoice.not_revisable", ErrorCodes.InvoiceNotRevisable);
         Assert.Equal(InvoiceErrorCodes.EstimateExists, ErrorCodes.InvoiceEstimateExists);
         Assert.Equal(InvoiceErrorCodes.AlreadyExists, ErrorCodes.InvoiceAlreadyExists);
         Assert.Equal(InvoiceErrorCodes.NotPending, ErrorCodes.InvoiceNotPending);
@@ -138,6 +141,9 @@ public sealed partial class ErrorCodesTests
         Assert.Equal(InvoiceErrorCodes.Canceled, ErrorCodes.InvoiceCanceled);
         Assert.Equal(InvoiceErrorCodes.AlreadyAnswered, ErrorCodes.InvoiceAlreadyAnswered);
         Assert.Equal(InvoiceErrorCodes.EstimateNotApproved, ErrorCodes.InvoiceEstimateNotApproved);
+        Assert.Equal(InvoiceErrorCodes.CommentRequired, ErrorCodes.InvoiceCommentRequired);
+        Assert.Equal(InvoiceErrorCodes.CommentTooLong, ErrorCodes.InvoiceCommentTooLong);
+        Assert.Equal(InvoiceErrorCodes.NotRevisable, ErrorCodes.InvoiceNotRevisable);
     }
 
     [Fact]

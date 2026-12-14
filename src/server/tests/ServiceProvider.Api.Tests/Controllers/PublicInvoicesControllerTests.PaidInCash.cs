@@ -91,7 +91,7 @@ public sealed partial class PublicInvoicesControllerTests
         using var factory = await FactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
         using var client = factory.CreateClient();
         var (accessToken, _, invoiceId) = await MakeLinkAsync(client);
-        await ExecuteAsync(factory, $"UPDATE Invoices SET Status = {status} WHERE Id = {invoiceId}");
+        await ExecuteAsync(factory, $"UPDATE Invoices SET Status = {status}, RejectedOn = CASE WHEN {status} = 'Rejected' THEN '2026-12-04' END, CustomerComment = CASE WHEN {status} = 'Rejected' THEN 'Too high' END WHERE Id = {invoiceId}");
 
         // The version is stale too, to show "not Pending" is checked first.
         using var response = await CashAsync(client, accessToken, invoiceId, 9);

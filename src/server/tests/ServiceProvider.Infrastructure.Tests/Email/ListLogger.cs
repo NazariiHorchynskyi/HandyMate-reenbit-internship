@@ -7,6 +7,9 @@ internal sealed class ListLogger<T> : ILogger<T>
 {
     public List<string> Messages { get; } = [];
 
+    /// <summary>The event id of every log call: the id and the name are the keys of alerts and metrics.</summary>
+    public List<EventId> EventIds { get; } = [];
+
     public string Text => string.Join('\n', Messages);
 
     public IDisposable? BeginScope<TState>(TState state)
@@ -18,6 +21,7 @@ internal sealed class ListLogger<T> : ILogger<T>
     {
         ArgumentNullException.ThrowIfNull(formatter);
 
+        EventIds.Add(eventId);
         Messages.Add(formatter(state, exception));
         if (exception is not null)
         {

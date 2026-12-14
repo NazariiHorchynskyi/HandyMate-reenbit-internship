@@ -146,6 +146,26 @@ public sealed class DocumentLinkTokenRedactionTests
         Assert.DoesNotContain(Token, recorder.Text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_reject_request_to_a_public_Invoice_route_does_not_write_the_token_or_the_comment_to_a_log_of_the_real_host()
+    {
+        var recorder = new RecordingLoggerProvider();
+        using var factory = new ApiFactory(configureServices: services =>
+        {
+            services.AddSingleton<ILoggerProvider>(recorder);
+            services.AddDocumentLinkTokenRedaction();
+        });
+        using var client = factory.CreateClient();
+        const string Token = "UniqueRejectTokenValue-5678";
+
+        using var reject = await client.PostAsJsonAsync($"/api/public/invoices/{Token}/reject", new { version = 0, comment = "UniqueRejectCommentText" });
+
+        Assert.Equal(HttpStatusCode.NotFound, reject.StatusCode);
+        Assert.Contains("/api/public/invoices/{redacted}/reject", recorder.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Token, recorder.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("UniqueRejectCommentText", recorder.Text, StringComparison.Ordinal);
+    }
+
     private sealed class ScopePrintingProvider : ILoggerProvider, ISupportExternalScope
     {
         public IExternalScopeProvider? Scopes { get; private set; }

@@ -264,6 +264,8 @@ describe('DocumentFormService', () => {
       linkExpiresAt: undefined,
       paidOn: undefined,
       paymentMethod: undefined,
+      rejectedOn: undefined,
+      customerComment: undefined,
       items: ITEMS.map(
         (item, index) => ({ ...item, id: `ii-${index}` }) as InvoiceResponse['items'][0],
       ),

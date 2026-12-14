@@ -26,4 +26,13 @@ public static class InvoiceErrorCodes
 
     /// <summary>Add again of a Job's Invoice when the Job has no Estimate or its Estimate is not Approved, on <c>jobId</c> (Design Note 5.7/5.8-T1).</summary>
     public const string EstimateNotApproved = "invoice.estimate_not_approved";
+
+    /// <summary>The Customer's rejection has no comment, or only spaces and line breaks, on <c>comment</c> (400, Story 5.10; the Estimate's twin is <c>estimate.comment_required</c>).</summary>
+    public const string CommentRequired = "invoice.comment_required";
+
+    /// <summary>The Customer's rejection comment is over 1,000 characters after trimming, or its body is over 16 KB, on <c>comment</c> (400, Story 5.10).</summary>
+    public const string CommentTooLong = "invoice.comment_too_long";
+
+    /// <summary>Revise of an Invoice that is not Rejected (Pending, Paid or Canceled), on <c>id</c> (400, Story 5.11).</summary>
+    public const string NotRevisable = "invoice.not_revisable";
 }
