@@ -18,7 +18,7 @@ public sealed class PublicInvoiceReaderTests
     [Fact]
     public async Task The_public_read_finds_the_Invoice_by_its_token_with_no_current_Provider_and_gives_the_Customer_view()
     {
-        var (seed, invoice, token) = await LinkedInvoiceAsync(Valve, Labor);
+        var (_, invoice, token) = await LinkedInvoiceAsync(Valve, Labor);
 
         var record = (await PublicReadAsync(token))!;
 
@@ -31,7 +31,6 @@ public sealed class PublicInvoiceReaderTests
         Assert.Equal(invoice.CreatedOn, record.View.CreatedOn);
         Assert.Equal((null, null, null), (record.View.PaidOn, record.View.RejectedOn, record.View.CustomerComment));
         Assert.NotNull(record.LinkExpiresAt);
-        Assert.NotEqual(Guid.Empty, seed.ProviderId);
 
         var state = (await PublicStateAsync(token))!;
         Assert.Equal(new PublicInvoiceState(InvoiceStatus.Pending, record.LinkExpiresAt, 0), state);

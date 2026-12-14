@@ -10,7 +10,7 @@ using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Api.Tests.Logging;
 
-/// <summary>The token of an Estimate's link is hidden in log text (Story 4.7, Design Note 4.7-T1, decision 6).</summary>
+/// <summary>The token of a document's link is hidden in log text (Story 4.7, Design Note 4.7-T1, decision 6).</summary>
 public sealed class DocumentLinkTokenRedactionTests
 {
     [Fact]

@@ -104,7 +104,7 @@ public sealed partial class PublicInvoicesControllerTests
     {
         using var factory = await FactoryAsync();
         using var client = factory.CreateClient();
-        var (_, token, invoiceId) = await MakeLinkAsync(client);
+        var (_, token, _) = await MakeLinkAsync(client);
         var (_, deletedToken, deletedId) = await MakeLinkAsync(client);
         await ExecuteAsync(factory, $"DELETE FROM InvoiceLineItems WHERE InvoiceId = {deletedId}");
         await ExecuteAsync(factory, $"DELETE FROM Invoices WHERE Id = {deletedId}");
@@ -125,7 +125,6 @@ public sealed partial class PublicInvoicesControllerTests
         }
 
         Assert.Single(bodies.Distinct(StringComparer.Ordinal));
-        Assert.NotEqual(Guid.Empty, invoiceId);
     }
 
     [Fact]
@@ -269,7 +268,7 @@ public sealed partial class PublicInvoicesControllerTests
         using var factory = await FactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
         using var client = factory.CreateClient();
         var (_, token, invoiceId) = await MakeLinkAsync(client);
-        await MakeLinkAsync(client);
+        var (_, otherToken, _) = await MakeLinkAsync(client);
         await ExecuteAsync(factory, $"UPDATE Invoices SET Version = 4 WHERE Id = {invoiceId}");
 
         using var response = await client.GetAsync(Url(token));
@@ -277,6 +276,11 @@ public sealed partial class PublicInvoicesControllerTests
 
         Assert.Equal(4, (await ReadAsync(response, HttpStatusCode.OK)).GetProperty("version").GetInt32());
         Assert.Equal(4, (await ReadAsync(version, HttpStatusCode.OK)).GetProperty("version").GetInt32());
+
+        using var otherResponse = await client.GetAsync(Url(otherToken));
+        using var otherVersion = await client.GetAsync($"{Url(otherToken)}/version");
+        Assert.Equal(0, (await ReadAsync(otherResponse, HttpStatusCode.OK)).GetProperty("version").GetInt32());
+        Assert.Equal(0, (await ReadAsync(otherVersion, HttpStatusCode.OK)).GetProperty("version").GetInt32());
     }
 
     [Fact]

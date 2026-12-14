@@ -3,7 +3,7 @@
 namespace ServiceProvider.Api.Logging;
 
 /// <summary>
-/// Wraps a log provider so the token of an Estimate's link never reaches it (<see cref="DocumentLinkTokenRedactor"/>): the message
+/// Wraps a log provider so the token of a document's link never reaches it (<see cref="DocumentLinkTokenRedactor"/>): the message
 /// and the text of every scope are redacted before the inner provider sees them. It covers a provider that prints the formatted
 /// message (the console one); a provider that reads the structured values does not use the message, so it is not covered.
 /// </summary>

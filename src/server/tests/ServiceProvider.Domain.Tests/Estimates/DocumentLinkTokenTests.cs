@@ -2,7 +2,7 @@
 
 namespace ServiceProvider.Domain.Tests.Estimates;
 
-/// <summary>The token of an Estimate's link (Design Note 4.6-T1, decision 1): 128 random bits, 22 URL-safe characters.</summary>
+/// <summary>The token of a document's link (Design Note 4.6-T1, decision 1): 128 random bits, 22 URL-safe characters.</summary>
 public sealed class DocumentLinkTokenTests
 {
     [Fact]

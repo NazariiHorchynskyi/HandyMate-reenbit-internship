@@ -9,7 +9,7 @@ internal static class LoggingExtensions
 {
     /// <summary>
     /// Wraps every log provider registered so far (the console one by default) in <see cref="RedactingLoggerProvider"/>, so the token
-    /// of an Estimate's link is not written (Design Note 4.7-T1, decision 6). A provider added later is not wrapped.
+    /// of a document's link is not written (Design Note 4.7-T1, decision 6). A provider added later is not wrapped.
     /// </summary>
     public static IServiceCollection AddDocumentLinkTokenRedaction(this IServiceCollection services)
     {
