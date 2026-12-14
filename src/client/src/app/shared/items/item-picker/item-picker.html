@@ -72,7 +72,7 @@
         @if (limitReached()) {
           <!-- Re-created on each refused tap, so a screen reader announces it again. -->
           @for (refusal of [refusals()]; track refusal) {
-            <p class="limit">You can add {{ room() }} more items.</p>
+            <p class="limit">{{ limitText() }}</p>
           }
         }
       </div>
