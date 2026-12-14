@@ -1,0 +1,74 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// The end states of a Customer's page: one white card, centred in the screen, in the phone column (layouts
+// `layouts/customer-estimate/customer_link_expired`, `layouts/customer-invoice/customer_link_expired`). Place it as a
+// child of a column that fills the screen height.
+:host {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-mobile));
+  margin-inline: auto;
+  padding: var(--spacing-5) var(--spacing-margin-mobile);
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  align-items: center;
+  padding: var(--spacing-5) var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.card-icon {
+  width: rem(32px);
+  height: rem(32px);
+  color: var(--color-ink-secondary);
+
+  &.danger {
+    color: var(--color-danger);
+  }
+}
+
+.card-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.card-title {
+  @include typography('body-strong');
+
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-ink-primary);
+
+  // The title takes the focus by script only (tabindex -1, never a Tab stop), so a screen reader reads the card: no
+  // focus ring, as the page host, the sheets and the dialogs.
+  &:focus {
+    outline: none;
+  }
+}
+
+.card-text {
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+// An outlined button as wide as its words.
+.retry {
+  @include button-secondary;
+
+  width: auto;
+  padding-inline: var(--spacing-5);
+}

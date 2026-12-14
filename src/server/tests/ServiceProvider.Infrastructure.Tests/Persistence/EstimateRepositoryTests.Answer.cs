@@ -3,7 +3,6 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Infrastructure.Persistence;
-using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 

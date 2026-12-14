@@ -1,0 +1,147 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Layouts: layouts/customer-invoice/payment_page_360 and payment_error_360. A white header with "Payment" centred, then
+// the grey page with one white card centred in the column (the danger banner above it after a failed Pay), and the
+// sticky bar with Cancel and Pay last, on the bottom edge.
+
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  // The page takes the focus by script only (tabindex -1), so a screen reader starts on "Payment": no focus ring.
+  outline: none;
+}
+
+.header {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: rem(56px);
+  padding: var(--spacing-2) var(--spacing-4);
+  border-block-end: 1px solid var(--color-border-default);
+  background-color: var(--color-surface-base);
+}
+
+.title {
+  @include typography('title');
+
+  margin: 0;
+  text-align: center;
+}
+
+// The phone column, centred and capped at the content width on a wider screen.
+.column {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  width: 100%;
+  max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-mobile));
+  margin-inline: auto;
+  padding: var(--spacing-4) var(--spacing-margin-mobile) var(--spacing-5);
+}
+
+// Loading: nothing for the first 300 ms (UX-DR37), then one block in the shape of the card.
+.loading {
+  animation: skeleton-appear 0s linear 300ms both;
+}
+
+@keyframes skeleton-appear {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+.card-skeleton {
+  display: block;
+  height: rem(272px);
+  border-radius: var(--rounded-lg);
+}
+
+// "Couldn't pay." in bold on its own line, "Check your signal and try again." under it.
+.failed-title {
+  display: block;
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  align-items: center;
+  padding: var(--spacing-5) var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.who,
+.amount {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+
+  > p {
+    margin: 0;
+  }
+}
+
+.business {
+  @include typography('body-strong');
+
+  font-weight: 700;
+}
+
+.what {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.amount {
+  margin-block-start: var(--spacing-2);
+}
+
+.amount-label {
+  @include typography('body');
+
+  color: var(--color-ink-secondary);
+}
+
+.amount-value {
+  @include typography('amount-large');
+
+  font-size: rem(40px);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-primary);
+}
+
+// The amber notice: a simulated payment, no real money (OQ-62, proposed).
+.test-notice {
+  @include typography('label');
+
+  align-self: stretch;
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--rounded-md);
+  color: var(--color-warning);
+  background-color: var(--color-warning-tint);
+  line-height: 1.5;
+}
+
+.test-line {
+  display: block;
+}

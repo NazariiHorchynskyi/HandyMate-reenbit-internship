@@ -296,7 +296,13 @@ describe('JobPage: the Invoice part', () => {
   });
 
   it('with invoice null, as the server sends it, shows "No invoice yet.", the same as undefined', async () => {
-    await open(job({ estimate: ESTIMATE, invoice: null as unknown as undefined }));
+    // A Draft Estimate: an Approved one with no Invoice takes Add invoice again (Design Note 5.7/5.8-T2).
+    await open(
+      job({
+        estimate: { ...ESTIMATE, status: EstimateStatus.Draft },
+        invoice: null as unknown as undefined,
+      }),
+    );
 
     expect(part('Invoice')).toBe('Invoice No invoice yet.');
     expect(controls('Invoice I-0001')).toHaveLength(0);

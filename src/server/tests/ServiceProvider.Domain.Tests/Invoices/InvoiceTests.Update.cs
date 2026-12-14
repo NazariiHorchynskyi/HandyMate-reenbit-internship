@@ -1,5 +1,4 @@
-﻿using ServiceProvider.Domain.CatalogItems;
-using ServiceProvider.Domain.Estimates;
+﻿using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Providers;
 

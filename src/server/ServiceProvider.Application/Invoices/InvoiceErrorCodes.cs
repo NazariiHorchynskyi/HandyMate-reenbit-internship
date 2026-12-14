@@ -15,6 +15,9 @@ public static class InvoiceErrorCodes
     /// <summary>Generate link (Design Note 5.3-T1), Edit or Delete (Design Note 5.7/5.8-T1) of an Invoice that is not Pending (Rejected, Paid or Canceled), on <c>id</c>.</summary>
     public const string NotPending = "invoice.not_pending";
 
+    /// <summary>Add again of a Job's Invoice when the Job has no Estimate or its Estimate is not Approved, on <c>jobId</c> (Design Note 5.7/5.8-T1).</summary>
+    public const string EstimateNotApproved = "invoice.estimate_not_approved";
+
     /// <summary>The Customer's link does not work: unknown token, deleted Invoice or an expired or missing link time on a Pending one (404, Story 5.9).</summary>
     public const string LinkExpired = "invoice.link_expired";
 
@@ -23,9 +26,6 @@ public static class InvoiceErrorCodes
 
     /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (409, Story 5.9); the saved answer comes with it.</summary>
     public const string AlreadyAnswered = "invoice.already_answered";
-
-    /// <summary>Add again of a Job's Invoice when the Job has no Estimate or its Estimate is not Approved, on <c>jobId</c> (Design Note 5.7/5.8-T1).</summary>
-    public const string EstimateNotApproved = "invoice.estimate_not_approved";
 
     /// <summary>The Customer's rejection has no comment, or only spaces and line breaks, on <c>comment</c> (400, Story 5.10; the Estimate's twin is <c>estimate.comment_required</c>).</summary>
     public const string CommentRequired = "invoice.comment_required";

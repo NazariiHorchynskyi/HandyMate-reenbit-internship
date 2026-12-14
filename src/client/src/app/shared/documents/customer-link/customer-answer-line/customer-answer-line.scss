@@ -1,0 +1,35 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+:host {
+  display: block;
+}
+
+// "You approved this estimate on MM/DD/YYYY." or "Paid MM/DD/YYYY.": a green block with a check, above the sheet.
+.answer {
+  @include typography('body-strong');
+
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: flex-start;
+  margin: 0 0 var(--spacing-3);
+  padding: var(--spacing-4);
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-primary);
+  background-color: var(--color-success-tint);
+  overflow-wrap: anywhere;
+}
+
+.answer-icon {
+  margin-block-start: calc(
+    (var(--typography-body-font-size) * var(--typography-body-line-height) - var(--spacing-icon)) /
+      2
+  );
+  color: var(--color-success);
+}
+
+// "You rejected this … on MM/DD/YYYY.": the amber twin of the green line, with the left edge of the quoted comment.
+.answer.rejected {
+  border-inline-start: rem(4px) solid var(--color-warning);
+  background-color: var(--color-warning-tint);
+}

@@ -625,3 +625,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-10-5-11-t1-reject-an-invoice-emails-to-the-provider-and-revise-api.md`
   summary: Fix the missing separator ("a Pay of a Canceled one) already answered") in the `InvoiceRule.cs` line, and the tree column of the new Reject and Revise lines, in `.claude/rules/server.md`.
   evidence: 5.10/5.11-T1 review (triage 17): the Invoice lines edited by this task read wrongly; the fix edits an agent rule file, so it is deferred.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t2-customer-invoice-page-and-payment-page.md`
+  summary: Add a test that `CustomerInvoiceStore` drops a read answered for a token that is no longer current.
+  evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.

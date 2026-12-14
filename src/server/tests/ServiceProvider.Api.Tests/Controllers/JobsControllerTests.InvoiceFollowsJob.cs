@@ -3,7 +3,6 @@ using System.Text.Json;
 
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
-using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 

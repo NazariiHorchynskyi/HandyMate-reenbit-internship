@@ -39,7 +39,7 @@
         <app-skeleton class="sheet-skeleton" />
       </ng-template>
       <ng-template appScreenContent>
-        @if (fromList) {
+        @if (spec.choosesJob) {
           <!-- The Job field (from the Estimates or the Invoices list): opens Choose job; it shows the chosen Job's title. -->
           <div class="job-field">
             <span class="job-label" [id]="jobFieldLabelId"
@@ -122,8 +122,8 @@
   </app-sticky-action-bar>
   @if (deleteOpen()) {
     <app-confirm-dialog
-      heading="Delete this estimate?"
-      keepLabel="Keep estimate"
+      [heading]="deleteDialog.heading"
+      [keepLabel]="deleteDialog.keep"
       actionLabel="Delete"
       actionVariant="danger"
       [busy]="deleting()"

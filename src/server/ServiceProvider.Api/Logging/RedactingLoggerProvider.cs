@@ -1,6 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-
-namespace ServiceProvider.Api.Logging;
+﻿namespace ServiceProvider.Api.Logging;
 
 /// <summary>
 /// Wraps a log provider so the token of a document's link never reaches it (<see cref="DocumentLinkTokenRedactor"/>): the message

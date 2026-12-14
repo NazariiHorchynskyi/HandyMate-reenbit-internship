@@ -1,7 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
-
-using ServiceProvider.Api.Logging;
+﻿using ServiceProvider.Api.Logging;
 
 namespace ServiceProvider.Api.Extensions;
 

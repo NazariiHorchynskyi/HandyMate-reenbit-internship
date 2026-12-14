@@ -43,14 +43,14 @@ Document the relevant design decisions and possible implementation approaches.
 
 ### <Decision / Question>
 
-#### Option A: <Option Name>
+#### Option A1: <Option Name>
 
 - **Pros:**
   - <Advantage>.
 - **Cons:**
   - <Disadvantage>.
 
-#### Option B: <Option Name>
+#### Option A2: <Option Name>
 
 - **Pros:**
   - <Advantage>.
