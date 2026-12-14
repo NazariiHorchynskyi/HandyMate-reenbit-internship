@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { NEVER, Observable, map } from 'rxjs';
 import {
+  AddExpenseRequest,
   AddVisitRequest,
   CreateJobRequest,
   DayVisitResponse,
+  ExpenseResponse,
   JobListResponse,
   JobResponse,
   JobsClient,
@@ -74,6 +76,16 @@ export class JobService {
    */
   deleteVisit(jobId: string, visitId: string): Observable<void> {
     return this.client.deleteVisit(jobId, visitId);
+  }
+
+  /**
+   * `POST /api/jobs/{jobId}/expenses`: the added Expense (`201`) (Design Note 6.1-T2). STUB (6.1-T2 tests): the build
+   * calls `JobsClient.addExpense`.
+   */
+  addExpense(jobId: string, body: AddExpenseRequest): Observable<ExpenseResponse> {
+    void jobId;
+    void body;
+    return NEVER;
   }
 
   /**
