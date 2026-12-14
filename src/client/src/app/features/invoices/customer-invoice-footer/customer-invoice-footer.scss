@@ -24,6 +24,13 @@
   &[aria-busy='true'] {
     cursor: progress;
   }
+
+  // Inactive, not working (Pay $X on an out-of-date Invoice): grey, as an unavailable button.
+  &[aria-disabled='true']:not([aria-busy='true']) {
+    color: var(--color-ink-disabled);
+    background-color: var(--color-surface-sunken);
+    cursor: default;
+  }
 }
 
 .secondary {

@@ -12,6 +12,11 @@ export type CustomerInvoiceState =
   | { readonly kind: 'canceled' }
   | { readonly kind: 'error' };
 
+/** What a quiet read found: the Invoice, or the error it failed with. */
+export type CustomerInvoiceRead =
+  | { readonly kind: 'invoice'; readonly invoice: PublicInvoiceResponse }
+  | { readonly kind: 'failed'; readonly error: unknown };
+
 /** The Invoice has no answer yet: the Customer can pay it (the Payment page shows only such an Invoice). */
 export function isPendingInvoice(invoice: PublicInvoiceResponse): boolean {
   return !invoice.paidOn && !invoice.rejectedOn;
@@ -129,12 +134,16 @@ export class CustomerInvoiceStore {
     }
   }
 
-  /** Reads the Invoice once, quietly: the fresh Invoice, or `null` on any failure. Shows nothing. */
-  async read(): Promise<PublicInvoiceResponse | null> {
+  /**
+   * Reads the Invoice once, quietly, within `timeoutMs`: the fresh Invoice, or the error the read failed with. Shows
+   * nothing.
+   */
+  async read(timeoutMs?: number): Promise<CustomerInvoiceRead> {
     try {
-      return await firstValueFrom(this.invoices.get(this.tokenValue()));
-    } catch {
-      return null;
+      const invoice = await firstValueFrom(this.invoices.get(this.tokenValue(), timeoutMs));
+      return { kind: 'invoice', invoice };
+    } catch (error) {
+      return { kind: 'failed', error };
     }
   }
 
@@ -177,13 +186,15 @@ export class CustomerInvoiceStore {
     }
   }
 
-  /** Pay found the Invoice changed (`409 resource.changed_elsewhere`): a newer version exists, the banner shows. */
-  markUpdated(): void {
-    const invoice = this.invoice();
-    if (!invoice) {
+  /**
+   * Pay of `sentVersion` found the Invoice changed (`409 resource.changed_elsewhere`): a version above it exists, the
+   * banner shows. A Refresh that brings a version at least that high takes the banner away.
+   */
+  markUpdated(sentVersion: number): void {
+    if (!this.invoice()) {
       return;
     }
-    this.latestVersion.update((latest) => Math.max(latest, invoice.version + 1));
+    this.latestVersion.update((latest) => Math.max(latest, sentVersion + 1));
     this.updatedState.set(true);
   }
 

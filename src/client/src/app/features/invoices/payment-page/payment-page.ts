@@ -31,8 +31,8 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { LOAD_ERROR_TEXT } from '../../../shared/ui/load-error/load-error';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { CustomerInvoiceFooter } from '../customer-invoice-footer/customer-invoice-footer';
-import { isFromInvoice } from '../customer-invoice-page/customer-invoice-page';
-import { CustomerInvoiceService } from '../customer-invoice.service';
+import { isFromInvoice } from '../customer-invoice-navigation';
+import { CustomerInvoiceService, PAY_CHECK_TIMEOUT_MS } from '../customer-invoice.service';
 import { CustomerInvoiceStore, isPendingInvoice } from '../customer-invoice.store';
 
 /**
@@ -42,17 +42,18 @@ import { CustomerInvoiceStore, isPendingInvoice } from '../customer-invoice.stor
  * **Cancel** and **Pay**. The page is the confirmation: no dialog before Pay.
  *
  * It shows the Invoice of `CustomerInvoiceStore` (opened directly, the store reads it first, with the skeleton), and
- * only a Pending one: anything else (Paid, Rejected, `404`, `410`, "Couldn't load.") opens `/i/{token}` in place of
- * this entry, which shows the answer or the card.
+ * only a Pending one that is not out of date: anything else (Paid, Rejected, `404`, `410`, "Couldn't load.", the "just
+ * updated" mark) returns to the Invoice, which shows the answer, the card or the banner.
  *
  * **Cancel** and every return go back to the Invoice: `Location.back()` when the Invoice page opened this one (its
  * navigation state `fromInvoice`), else `/i/{token}` in place of this entry, so the history never holds the Payment page
  * behind the Invoice. **Pay** sends the shown version once (a second tap does nothing; **Cancel** is inactive
  * meanwhile), then: `200` → the Paid Invoice; `409 invoice.already_answered` → the saved answer (read again, else the
- * problem body's `invoiceAnswer`); `409 resource.changed_elsewhere` → the Invoice with the "just updated" banner; `404`
- * and `410` → the card; a timeout → one quiet read, a Paid Invoice there as after `200`; another `4xx` → the Invoice
- * read again. No signal, `429` and `5xx` (and a timeout with no payment) keep the page with the danger banner
- * "Couldn't pay." above the card and **Try again** in place of **Pay**.
+ * problem body's `invoiceAnswer`, else the Invoice read again); `409 resource.changed_elsewhere` → the Invoice with the
+ * "just updated" banner; `404` and `410` → the card; a timeout → one quiet read within `PAY_CHECK_TIMEOUT_MS`, which
+ * shows an answer or a card it finds; another `4xx` → the Invoice read again. No signal, `408`, `429` and `5xx` (and a
+ * timeout whose read is still Pending or fails otherwise) keep the page with the danger banner "Couldn't pay." above
+ * the card and **Try again** in place of **Pay**.
  */
 @Component({
   selector: 'app-payment-page',
@@ -111,17 +112,19 @@ export class PaymentPage {
   });
 
   constructor() {
-    // Only a Pending Invoice has a Payment page: anything else shows on the Invoice address, in place of this entry.
+    // Only a Pending Invoice that is not out of date has a Payment page: anything else returns to the Invoice, the way
+    // Cancel does, so the history never holds two Invoice entries (a Forward onto an old Payment entry included).
     effect(() => {
       const state = this.store.state();
+      const updated = this.store.updated();
       if (this.leaving() || state.kind === 'loading') {
         return;
       }
-      if (state.kind === 'document' && isPendingInvoice(state.invoice)) {
+      if (state.kind === 'document' && isPendingInvoice(state.invoice) && !updated) {
         untracked(() => this.shown());
         return;
       }
-      untracked(() => this.returnToInvoice(false));
+      untracked(() => this.returnToInvoice(this.fromInvoice));
     });
 
     effect(() => {
@@ -164,8 +167,8 @@ export class PaymentPage {
   }
 
   /**
-   * What a failed Pay means: the outcomes that answer it return to the Invoice; no signal, `429`, `5xx`, a timeout with
-   * no payment on its read, and an `already_answered` with no answer anywhere keep the page with **Try again**. The
+   * What a failed Pay means: the outcomes that answer it return to the Invoice; no signal, `408`, `429`, `5xx`, and a
+   * timeout whose read is still Pending or fails otherwise keep the page with **Try again**. The
    * store (the layout's) takes each outcome even when this page has gone meanwhile (the browser's Back): the Invoice
    * page then shows it.
    */
@@ -173,8 +176,8 @@ export class PaymentPage {
     if (isInvoiceAlreadyAnswered(error)) {
       const fresh = await this.store.read();
       const answer = problemOf(error)?.['invoiceAnswer'] as ApiInvoiceAnswer | undefined;
-      if (fresh && !isPendingInvoice(fresh)) {
-        this.back(() => this.store.show(fresh));
+      if (fresh.kind === 'invoice' && !isPendingInvoice(fresh.invoice)) {
+        this.back(() => this.store.show(fresh.invoice));
         return;
       }
       if (answer && (answer.paidOn || answer.rejectedOn)) {
@@ -188,17 +191,25 @@ export class PaymentPage {
         );
         return;
       }
+      // No answer anywhere: the Invoice as the server has it now.
+      await this.reloadAndReturn();
+      return;
     } else if (isChangedElsewhere(error)) {
-      this.back(() => this.store.markUpdated());
+      this.back(() => this.store.markUpdated(invoice.version));
       return;
     } else if (isNotFound(error) || isGone(error)) {
       this.back(() => this.store.end(error));
       return;
     } else if (error instanceof TimeoutError) {
-      // The payment may have been saved: one quiet read before offering Try again, so it is never paid twice.
-      const fresh = await this.store.read();
-      if (fresh?.paidOn) {
-        this.back(() => this.store.show(fresh));
+      // The payment may have been saved: one quiet, shorter read before offering Try again, so it is never paid twice.
+      const fresh = await this.store.read(PAY_CHECK_TIMEOUT_MS);
+      if (fresh.kind === 'invoice' && !isPendingInvoice(fresh.invoice)) {
+        this.back(() => this.store.show(fresh.invoice));
+        return;
+      }
+      if (fresh.kind === 'failed' && (isNotFound(fresh.error) || isGone(fresh.error))) {
+        const ended = fresh.error;
+        this.back(() => this.store.end(ended));
         return;
       }
     } else {
@@ -210,15 +221,20 @@ export class PaymentPage {
         status !== 408 &&
         status !== 429
       ) {
-        this.leaving.set(true);
-        await this.store.reload();
-        if (!this.destroyRef.destroyed) {
-          this.returnToInvoice(this.fromInvoice);
-        }
+        await this.reloadAndReturn();
         return;
       }
     }
     this.failedState.set(true);
+  }
+
+  /** Reads the Invoice again for the Invoice page, then returns to it unless this page has already gone. */
+  private async reloadAndReturn(): Promise<void> {
+    this.leaving.set(true);
+    await this.store.reload();
+    if (!this.destroyRef.destroyed) {
+      this.returnToInvoice(this.fromInvoice);
+    }
   }
 
   /** Changes the store (`update`) for the Invoice page, then returns to it unless this page has already gone. */

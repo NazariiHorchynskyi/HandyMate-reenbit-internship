@@ -8,7 +8,8 @@ import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-act
  * outlined one first). **Reject** and **Pay $187.43** on the Invoice page, **Cancel** and **Pay** on the Payment page.
  *
  * While `busy`, the filled button shows the spinner and is `aria-busy` and `aria-disabled`, the outlined one is
- * `aria-disabled`, and taps on either emit nothing.
+ * `aria-disabled`, and taps on either emit nothing. While `inactive`, only the filled button is `aria-disabled` (grey,
+ * no spinner) and a tap on it emits nothing: **Pay $X** while the Invoice shown is out of date.
  */
 @Component({
   selector: 'app-customer-invoice-footer',
@@ -27,7 +28,7 @@ import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-act
         <button
           class="primary"
           type="button"
-          [attr.aria-disabled]="busy() ? 'true' : null"
+          [attr.aria-disabled]="busy() || inactive() ? 'true' : null"
           [attr.aria-busy]="busy() ? 'true' : null"
           (click)="onPrimary()"
         >
@@ -49,6 +50,8 @@ export class CustomerInvoiceFooter {
   readonly primaryLabel = input.required<string>();
   /** The filled button's action is running. */
   readonly busy = input(false);
+  /** The filled button can't be used now (not working: no spinner); the outlined one still can. */
+  readonly inactive = input(false);
 
   readonly secondary = output<void>();
   readonly primary = output<void>();
@@ -60,7 +63,7 @@ export class CustomerInvoiceFooter {
   }
 
   protected onPrimary(): void {
-    if (!this.busy()) {
+    if (!this.busy() && !this.inactive()) {
       this.primary.emit();
     }
   }

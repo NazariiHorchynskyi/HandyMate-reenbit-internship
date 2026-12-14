@@ -187,6 +187,9 @@ export class CustomerEstimatePage {
   /** **Send** is inactive while the comment is empty or has only spaces. */
   protected readonly canSend = computed(() => this.commentModel().comment.trim().length > 0);
 
+  /** The highest version a check has seen, so an older answer to Refresh keeps the banner. */
+  private readonly latestVersion = signal(0);
+
   /** The version of the Estimate on screen, or `null` while none shows: the version check runs only with one. */
   private readonly shownVersion = computed(() => {
     const state = this.state();
@@ -269,6 +272,7 @@ export class CustomerEstimatePage {
       shown: this.shownVersion,
       paused: this.updated,
       found: (version) => {
+        this.latestVersion.update((latest) => Math.max(latest, version));
         const state = this.stateValue();
         if (state.kind === 'document' && version > state.estimate.version) {
           this.updatedState.set(true);
@@ -449,7 +453,7 @@ export class CustomerEstimatePage {
     } else if (isChangedElsewhere(error)) {
       const button = this.rejectingState() ? this.rejectButton() : this.approveButton();
       this.closeAnswering();
-      this.watch.raise(state.estimate.version + 1);
+      this.latestVersion.update((latest) => Math.max(latest, state.estimate.version + 1));
       this.updatedState.set(true);
       this.returnFocusTo(button);
       return;
@@ -563,7 +567,7 @@ export class CustomerEstimatePage {
   /** The Estimate on screen; the banner stays while a check has seen a newer version than this one. */
   private show(estimate: PublicEstimateResponse): void {
     this.resetAnswering();
-    this.updatedState.set(this.watch.latest() > estimate.version);
+    this.updatedState.set(this.latestVersion() > estimate.version);
     this.stateValue.set({ kind: 'document', estimate });
     const business = estimate.company.businessName;
     this.titleService.setTitle(

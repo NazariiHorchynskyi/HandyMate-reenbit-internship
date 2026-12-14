@@ -33,23 +33,12 @@ import { formatCurrency, formatDate } from '../../../shared/formatting/formattin
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CustomerInvoiceFooter } from '../customer-invoice-footer/customer-invoice-footer';
+import { FROM_INVOICE_STATE } from '../customer-invoice-navigation';
 import { CustomerInvoiceService } from '../customer-invoice.service';
 import { CustomerInvoiceStore, isPendingInvoice } from '../customer-invoice.store';
 
 /** The toast of **Reject** until its sheet comes (5.10-T2), as **Paid in cash** on the Provider's screen (5.3-T2). */
 const COMING_SOON_MESSAGE = 'Coming soon';
-
-/** The navigation state of **Pay $X**: the Payment page was opened by the Invoice page, so Back returns to it. */
-export const FROM_INVOICE_STATE = { fromInvoice: true } as const;
-
-/** The navigation state `state` is `FROM_INVOICE_STATE`'s: the Invoice page opened the Payment page. */
-export function isFromInvoice(state: unknown): boolean {
-  return (
-    typeof state === 'object' &&
-    state !== null &&
-    (state as { fromInvoice?: unknown }).fromInvoice === FROM_INVOICE_STATE.fromInvoice
-  );
-}
 
 /**
  * The Customer's page of an Invoice link at `/i/:token` (Design Note 5.9-T2; layouts `layouts/customer-invoice/`): the
@@ -156,6 +145,12 @@ export class CustomerInvoicePage {
     };
   });
 
+  /**
+   * The Invoice shown is out of date (the "just updated" banner) or Refresh is reading it: **Pay $X** is inactive, so
+   * the Customer never pays an amount that may have changed; **Reject** still works.
+   */
+  protected readonly stale = computed(() => this.store.updated() || this.store.refreshing());
+
   /** The end state the card shows, or `null`. */
   protected readonly endKind = computed<CustomerEndKind | null>(() => {
     const kind = this.store.state().kind;
@@ -218,7 +213,7 @@ export class CustomerInvoicePage {
   /** **Refresh** in the banner: a successful read takes the banner away, and the focus stays on the page. */
   protected async refresh(): Promise<void> {
     await this.store.refresh();
-    // Pay $X may have opened the Payment page meanwhile: this page has gone.
+    // The page may have been left meanwhile: nothing to focus.
     if (this.destroyRef.destroyed) {
       return;
     }
@@ -230,8 +225,11 @@ export class CustomerInvoicePage {
     this.toast.show(COMING_SOON_MESSAGE, { icon: false });
   }
 
-  /** **Pay $X**: the Payment page of the same Invoice, marked as opened from here. */
+  /** **Pay $X**: the Payment page of the same Invoice, marked as opened from here; nothing while the Invoice is stale. */
   protected pay(): void {
+    if (this.stale()) {
+      return;
+    }
     void this.router.navigate(['/i', this.store.token(), 'pay'], { state: FROM_INVOICE_STATE });
   }
 

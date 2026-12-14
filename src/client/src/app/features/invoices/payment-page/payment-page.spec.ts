@@ -22,6 +22,7 @@ import {
   text,
 } from '../../../shared/documents/documents.testing';
 import { CUSTOMER_INVOICE_ROUTES } from '../customer-invoice.routes';
+import { PAY_CHECK_TIMEOUT_MS } from '../customer-invoice.service';
 import { INVOICE_TOKEN, publicInvoice } from '../invoices.testing';
 
 /*
@@ -265,6 +266,7 @@ describe('PaymentPage', () => {
       expect(controlsNamed(root(), 'Pay $187.43')).toHaveLength(1);
       expect(payPublicInvoice).not.toHaveBeenCalled();
       expect(getPublicInvoice).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(invoicePage());
       await browserBack();
       expect(url()).toBe('/other');
     });
@@ -330,6 +332,21 @@ describe('PaymentPage', () => {
       expect(inOrder(whole, ['Paid 11/24/2026.', 'Brightline Plumbing']), whole).toBe(true);
       expect(invoicePage()!.querySelectorAll('button')).toHaveLength(0);
       expect(getPublicInvoice).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(invoicePage());
+      await browserBack();
+      expect(url()).toBe('/other');
+    });
+
+    it('Forward onto the old Payment entry after paying returns to the Invoice; Back then leaves it', async () => {
+      await openFromInvoice();
+      await tap(pay(), 'Pay');
+      expect(url()).toBe(INVOICE_URL);
+
+      TestBed.inject(Location).forward();
+      await settle();
+
+      expect(url()).toBe(INVOICE_URL);
+      expect(text(invoicePage()!)).toContain('Paid 11/24/2026.');
       await browserBack();
       expect(url()).toBe('/other');
     });
@@ -420,6 +437,7 @@ describe('PaymentPage', () => {
 
     it.each([
       { why: 'no signal', error: bare(0) },
+      { why: '408 with no body', error: bare(408) },
       { why: '429', error: bare(429) },
       { why: '500', error: problem(500, ApiProblemDetailsCode.Server_unexpected) },
       { why: '503 with no body', error: bare(503) },
@@ -474,7 +492,7 @@ describe('PaymentPage', () => {
       expect(controlsNamed(paymentPage()!, 'Try again')).toHaveLength(1);
     });
 
-    it('409 already answered with no answer anywhere, and the read still Pending: stays with "Couldn\'t pay." and Try again', async () => {
+    it('409 already answered with no answer anywhere, and the read still Pending: the Invoice is read again and shown, with no "Couldn\'t pay."', async () => {
       payPublicInvoice.mockReturnValue(
         throwError(() => problem(409, ApiProblemDetailsCode.Invoice_already_answered)),
       );
@@ -482,10 +500,71 @@ describe('PaymentPage', () => {
 
       await tap(pay(), 'Pay');
 
-      expect(getPublicInvoice).toHaveBeenCalledTimes(2);
+      expect(getPublicInvoice).toHaveBeenCalledTimes(3);
+      expect(url()).toBe(INVOICE_URL);
+      expect(text(root())).not.toContain(PAY_FAILED);
+      expect(controlsNamed(root(), 'Pay $187.43')).toHaveLength(1);
+      await browserBack();
+      expect(url()).toBe('/other');
+    });
+
+    it.each([
+      {
+        why: 'a Rejected Invoice',
+        read: () => of(publicInvoice({ rejectedOn: '2026-11-23', version: 4 })),
+        shown: 'You rejected this invoice on 11/23/2026.',
+      },
+      { why: '404', read: () => throwError(() => NOT_FOUND), shown: 'This link has expired.' },
+      { why: '410', read: () => throwError(() => GONE), shown: 'This invoice was canceled.' },
+    ])(
+      'a timeout whose read finds $why: back on the Invoice with "$shown"',
+      async ({ read, shown }) => {
+        payPublicInvoice.mockReturnValueOnce(throwError(() => new TimeoutError()));
+        await openFromInvoice();
+        getPublicInvoice.mockReturnValue(read());
+
+        await tap(pay(), 'Pay');
+
+        expect(getPublicInvoice).toHaveBeenCalledTimes(2);
+        expect(url()).toBe(INVOICE_URL);
+        expect(text(invoicePage()!)).toContain(shown);
+        expect(invoicePage()!.querySelectorAll('button')).toHaveLength(0);
+      },
+    );
+
+    it('a timeout whose read gets no answer within 5 seconds stays with "Couldn\'t pay."', async () => {
+      payPublicInvoice.mockReturnValueOnce(throwError(() => new TimeoutError()));
+      await openFromInvoice();
+      getPublicInvoice.mockReturnValue(NEVER);
+
+      await tap(pay(), 'Pay');
+      expect(text(paymentPage()!)).not.toContain(PAY_FAILED);
+      await wait(PAY_CHECK_TIMEOUT_MS);
+
       expect(url()).toBe(PAYMENT_URL);
       expect(text(paymentPage()!)).toContain(PAY_FAILED);
-      expect(controlsNamed(paymentPage()!, 'Try again')).toHaveLength(1);
+    });
+
+    it('a 409 changed elsewhere after a Refresh already brought a newer version: a Refresh of that version takes the banner away', async () => {
+      const answer = new Subject<PublicInvoiceResponse>();
+      payPublicInvoice.mockReturnValue(answer);
+      await openFromInvoice();
+      await tap(pay(), 'Pay');
+
+      // Back on the Invoice while Pay is on its way: its check sees version 5, and Refresh brings it.
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 5 }));
+      await browserBack();
+      expect(text(invoicePage()!)).toContain(UPDATED);
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 5 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      expect(text(invoicePage()!)).not.toContain(UPDATED);
+
+      answer.error(CHANGED);
+      await settle();
+      expect(text(invoicePage()!)).toContain(UPDATED);
+
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      expect(text(invoicePage()!)).not.toContain(UPDATED);
     });
 
     it("a 200 that comes after the browser's Back to the Invoice: the Invoice shows it is Paid, with no buttons", async () => {

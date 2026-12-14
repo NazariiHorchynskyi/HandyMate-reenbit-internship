@@ -151,12 +151,17 @@ src/client/
         │   │                         #   the Customer's pages of an Invoice link (5.9-T2): customer-invoice.routes.ts (`/i/:token`, public: the layout with `''` and `pay`),
         │   │                         #   customer-invoice-layout/ (CustomerInvoiceLayout: provides CustomerInvoiceStore and ToastService with its outlet, the robots and install tags
         │   │                         #   while on /i/, reads again when the token changes), customer-invoice.store.ts (CustomerInvoiceStore: the Invoice both pages show, the
-        │   │                         #   "just updated" mark, the highest version seen; load, refresh, reload, read, show, end, seen, markUpdated), customer-invoice-page/
+        │   │                         #   "just updated" mark, the one highest version seen (it outlives the Invoice page's version check); open (a new token reads again),
+        │   │                         #   load, refresh, reload, a quiet read for Pay's outcomes, show, end, seen, markUpdated(sentVersion), and markPaymentShown /
+        │   │                         #   takePaymentShown: the Invoice page, shown again after the Payment page showed a Pending Invoice, checks its version at once),
+        │   │                         #   customer-invoice-navigation.ts (FROM_INVOICE_STATE and isFromInvoice, the state of Pay $X), customer-invoice-page/
         │   │                         #   (`''`: the sheet as an Invoice with call links, "Paid MM/DD/YYYY." or "You rejected this invoice on …", the banner from the version
-        │   │                         #   check it provides, the three cards; Reject ("Coming soon" until 5.10-T2) and Pay $X, which opens `pay` with the state `fromInvoice`;
-        │   │                         #   tab title "Invoice I-0001 from {business}"), payment-page/ (`pay`: the simulated Payment page, "Payment", the amount and the test
-        │   │                         #   notice, Cancel and Pay, "Couldn't pay." with Try again; only a Pending Invoice, else /i/{token} in place; returns by Location.back()
-        │   │                         #   when opened from the Invoice page, else /i/{token} in place), customer-invoice-footer/ (the two-button sticky bar of both pages),
+        │   │                         #   check it provides, the three cards; Reject ("Coming soon" until 5.10-T2) and Pay $X, which opens `pay` with the state `fromInvoice`
+        │   │                         #   and is inactive while the banner is up or Refresh reads; tab title "Invoice I-0001 from {business}"), payment-page/ (`pay`: the
+        │   │                         #   simulated Payment page, "Payment", the amount and the test notice, Cancel and Pay, "Couldn't pay." with Try again; only a Pending
+        │   │                         #   Invoice that is not marked updated; every return (Cancel, Pay's outcomes, the redirect) by Location.back() when opened from the
+        │   │                         #   Invoice page, else /i/{token} in place), customer-invoice-footer/ (the two-button sticky bar of both pages; `busy` and `inactive`),
+        │   │                         #   customer-link-missing-page/ (`/i` with no token: "This link has expired."; `/i/{token}/anything` goes to `/i/{token}`),
         │   │                         #   customer-invoice.service.ts (PublicInvoicesClient: get, version, pay, with the 15-second time limit)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
@@ -223,8 +228,8 @@ src/client/
             │                         #   job-choice.ts (JobChoice, jobsToChoose, searchJobs, jobChoiceOf, jobChoiceFromJob: pure), documents.testing.ts (document fixtures for specs; the shell stand-ins
             │                         #   with the real header are EstimatesHost and InvoicesHost in the features' testing files),
             │                         #   customer-link/ (the parts of the Customer's Estimate and Invoice pages, 5.9-T2: CustomerVersionWatch (provided by a page: the 60-second
-            │                         #   check while visible, on a return to the tab, one at a time, stopped while paused and after 60 idle minutes, `wake`, `check`, `raise`,
-            │                         #   `latest`; VERSION_CHECK_INTERVAL_MS, IDLE_STOP_MS), customer-end-card/ (expired, canceled, couldn't load with Try again; `focus`),
+            │                         #   check while visible, on a return to the tab, one at a time, stopped while paused and after 60 idle minutes, `wake`, `check`; it
+            │                         #   only reports, the page or store keeps the highest version seen; VERSION_CHECK_INTERVAL_MS, IDLE_STOP_MS), customer-end-card/ (expired, canceled, couldn't load with Try again; `focus`),
             │                         #   customer-updated-banner/ ("This … was just updated." with Refresh), customer-answer-line/ (the green line with the check, or the amber one),
             │                         #   customer-page-head.ts (customerPageHead: robots noindex and no install tags while the caller lives), customer-request.ts (CUSTOMER_REQUEST_TIMEOUT_MS))
             ├── screen-header/        # screen-header.ts (SCREEN_HEADER, ScreenHeaderControl: the header calls of the shared document form; ProviderShell provides its

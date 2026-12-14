@@ -635,5 +635,34 @@ describe('routes', () => {
       backend.expectNone(`${API}/api/auth/refresh`);
       expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-stale');
     });
+
+    it('opens the Invoice for any other path under the token', async () => {
+      const harness = await RouterTestingHarness.create();
+
+      await openLink(harness, `/i/${INVOICE_TOKEN}/other`);
+
+      expectCustomerPage(harness, `/i/${INVOICE_TOKEN}`);
+    });
+
+    it.each(['/i', '/i/'])(
+      'opens %s as "This link has expired.", never the sign-in screen, with no auth call',
+      async (address) => {
+        localStorage.setItem(REFRESH_TOKEN_KEY, 'refresh-stale');
+        const harness = await RouterTestingHarness.create();
+
+        await harness.navigateByUrl(address);
+        await settle();
+        harness.detectChanges();
+
+        const page = harness.routeNativeElement as HTMLElement;
+        expect(TestBed.inject(Router).url).toBe(address);
+        expect(page.textContent?.replace(/\s+/g, ' ').trim()).toBe('This link has expired.');
+        expect(heading(harness)).toBe('This link has expired.');
+        expect(inApp(harness)).toBe(false);
+        backend.expectNone(`${API}/api/auth/refresh`);
+        backend.expectNone(`${API}/api/me`);
+        expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-stale');
+      },
+    );
   });
 });

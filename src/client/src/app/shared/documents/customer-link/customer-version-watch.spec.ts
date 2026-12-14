@@ -73,7 +73,7 @@ describe('CustomerVersionWatch', () => {
     await settle();
   }
 
-  it('asks every 60 seconds and reports each version, raising the highest seen', async () => {
+  it('asks every 60 seconds and reports each version', async () => {
     read.mockReturnValueOnce(of(5)).mockReturnValueOnce(of(4));
 
     await wait(VERSION_CHECK_INTERVAL_MS - 1);
@@ -82,7 +82,6 @@ describe('CustomerVersionWatch', () => {
     await wait(VERSION_CHECK_INTERVAL_MS);
 
     expect(found.mock.calls).toEqual([[5], [4]]);
-    expect(watch.latest()).toBe(5);
   });
 
   it('checks nothing while no document shows, and runs again once one does', async () => {
@@ -179,12 +178,33 @@ describe('CustomerVersionWatch', () => {
     expect(read).toHaveBeenCalledTimes(IDLE_STOP_MS / VERSION_CHECK_INTERVAL_MS + 1);
   });
 
-  it('raise keeps the highest version', () => {
-    watch.raise(7);
-    watch.raise(4);
+  it.each([
+    {
+      why: 'answers',
+      answer: (subject: Subject<number>) => subject.next(4),
+      reported: () => found,
+    },
+    {
+      why: 'fails with 410',
+      answer: (subject: Subject<number>) => subject.error({ status: 410 }),
+      reported: () => ended,
+    },
+  ])(
+    'a check that $why after the page is destroyed reports nothing',
+    async ({ answer, reported }) => {
+      const subject = new Subject<number>();
+      read.mockReturnValueOnce(subject);
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(read).toHaveBeenCalledOnce();
 
-    expect(watch.latest()).toBe(7);
-  });
+      fixture.destroy();
+      answer(subject);
+      subject.complete();
+      await new Promise<void>((resolve) => setTimeout(resolve));
+
+      expect(reported()).not.toHaveBeenCalled();
+    },
+  );
 
   it('checks nothing and reports nothing once the page is destroyed', async () => {
     read.mockReturnValueOnce(NEVER);

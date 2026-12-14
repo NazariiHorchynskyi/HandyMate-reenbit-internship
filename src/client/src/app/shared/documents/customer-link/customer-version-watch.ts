@@ -29,7 +29,7 @@ export interface CustomerVersionSource {
   readonly shown: Signal<number | null>;
   /** The "just updated" banner is up: the timer stops (it has nothing more to tell); a return to the tab still checks. */
   readonly paused: Signal<boolean>;
-  /** A check read `version` (the watch has already raised `latest` to it). */
+  /** A check read `version`; the page compares it with the one shown and keeps the highest seen. */
   readonly found: (version: number) => void;
   /** A check answered `404` or `410` while a document showed: the page shows its card. */
   readonly ended: (error: unknown) => void;
@@ -43,7 +43,7 @@ export interface CustomerVersionSource {
  * into view, one check at a time. The timer stops while the source is `paused` (the banner is up) and after 60 minutes
  * with no tap, key, wheel or return to the tab; `wake()` (the page's activity) or the next return checks at once and
  * starts it again. Each check reports the version to `found`, a `404` or `410` to `ended`, and any other failure to no
- * one (the next check tries again). `latest` is the highest version seen, by a check or `raise`.
+ * one (the next check tries again). It keeps no version: the page does.
  */
 @Injectable()
 export class CustomerVersionWatch {
@@ -56,10 +56,6 @@ export class CustomerVersionWatch {
 
   /** A check is on its way: no other starts until it answers. */
   private readonly checking = signal(false);
-
-  /** The highest version a check has seen (or `raise` set), so an older read keeps the banner. */
-  private readonly latestVersion = signal(0);
-  readonly latest = this.latestVersion.asReadonly();
 
   /** The tab is in view. */
   private readonly visible = signal(this.isVisible());
@@ -128,11 +124,6 @@ export class CustomerVersionWatch {
     }
   }
 
-  /** The highest version seen is at least `version` (a `409 changed_elsewhere` says a newer one exists). */
-  raise(version: number): void {
-    this.latestVersion.update((latest) => Math.max(latest, version));
-  }
-
   /**
    * Asks for the version once, now, unless a check is on its way, no document shows or the tab is hidden. A version is
    * reported to `found`; `404` or `410` to `ended` while a document still shows; any other failure changes nothing.
@@ -148,7 +139,6 @@ export class CustomerVersionWatch {
       if (this.destroyRef.destroyed) {
         return;
       }
-      this.raise(version);
       source.found(version);
     } catch (error) {
       if (this.destroyRef.destroyed) {

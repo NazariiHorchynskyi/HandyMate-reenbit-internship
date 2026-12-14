@@ -23,6 +23,7 @@ import {
   TAX_LINE,
   controlsNamed,
   inOrder,
+  isInactive,
   text,
 } from '../../../shared/documents/documents.testing';
 import { CUSTOMER_INVOICE_ROUTES } from '../customer-invoice.routes';
@@ -581,6 +582,57 @@ describe('CustomerInvoicePage', () => {
       expect(document.activeElement).not.toBe(document.body);
     });
 
+    it('while the banner is up, Pay $187.43 stays but is inactive and a tap opens nothing; Reject still works', async () => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+
+      const pay = controlsNamed(root(), 'Pay $187.43')[0];
+      expect(isInactive(pay)).toBe(true);
+      expect(pay.querySelector('app-spinner')).toBeNull();
+      await tap(pay, 'Pay $187.43');
+      expect(url()).toBe(INVOICE_URL);
+
+      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
+      expect(text(root().querySelector('app-toast-outlet')!)).toBe('Coming soon');
+    });
+
+    it('Pay is inactive while Refresh reads, and active with the new total after it', async () => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      const answer = new Subject<PublicInvoiceResponse>();
+      getPublicInvoice.mockReturnValue(answer);
+
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      expect(isInactive(controlsNamed(root(), 'Pay $187.43')[0])).toBe(true);
+
+      answer.next(publicInvoice({ version: 4, subtotal: 200, total: 207.43 }));
+      answer.complete();
+      await settle();
+
+      const pay = controlsNamed(root(), 'Pay $207.43')[0];
+      expect(isInactive(pay)).toBe(false);
+      await tap(pay, 'Pay $207.43');
+      expect(url()).toBe(PAYMENT_URL);
+    });
+
+    it('a Refresh that answers after the page was left changes nothing there', async () => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      const answer = new Subject<PublicInvoiceResponse>();
+      getPublicInvoice.mockReturnValue(answer);
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      await open('/other');
+      answer.next(publicInvoice({ version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(url()).toBe('/other');
+    });
+
     it('a failed Refresh keeps the banner and the document', async () => {
       getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
       await open();
@@ -736,6 +788,7 @@ describe('CustomerInvoicePage', () => {
       expect(url()).toBe(INVOICE_URL);
       expect(controlsNamed(root(), 'Pay $187.43')).toHaveLength(1);
       expect(getPublicInvoice).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(page());
     });
   });
 });

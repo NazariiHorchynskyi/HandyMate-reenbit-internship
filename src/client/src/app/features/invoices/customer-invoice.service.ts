@@ -4,6 +4,12 @@ import { PublicInvoiceResponse, PublicInvoicesClient } from '../../api/generated
 import { CUSTOMER_REQUEST_TIMEOUT_MS } from '../../shared/documents/customer-link/customer-request';
 
 /**
+ * The time limit of the quiet read after a Pay that timed out: shorter than `CUSTOMER_REQUEST_TIMEOUT_MS`, so the
+ * Customer, who has already waited 15 seconds, gets Try again (or the answer) soon.
+ */
+export const PAY_CHECK_TIMEOUT_MS = 5_000;
+
+/**
  * The Invoice a Customer opens from its link (Design Note 5.9-T2), by the token of the link, with no session: the
  * auth interceptor leaves `/api/public/` untouched. The twin of `CustomerEstimateService`, with the same 15-second time
  * limit on every call. Provided in root only, so a test's stubbed `PublicInvoicesClient` is the one it calls.
@@ -17,9 +23,12 @@ import { CUSTOMER_REQUEST_TIMEOUT_MS } from '../../shared/documents/customer-lin
 export class CustomerInvoiceService {
   private readonly invoices = inject(PublicInvoicesClient);
 
-  /** `GET /api/public/invoices/{token}`: the Invoice as the Customer sees it, with its version. */
-  get(token: string): Observable<PublicInvoiceResponse> {
-    return this.invoices.getPublicInvoice(token).pipe(timeout(CUSTOMER_REQUEST_TIMEOUT_MS));
+  /**
+   * `GET /api/public/invoices/{token}`: the Invoice as the Customer sees it, with its version; it fails after
+   * `timeoutMs` (`PAY_CHECK_TIMEOUT_MS` for the read after a Pay that timed out).
+   */
+  get(token: string, timeoutMs = CUSTOMER_REQUEST_TIMEOUT_MS): Observable<PublicInvoiceResponse> {
+    return this.invoices.getPublicInvoice(token).pipe(timeout(timeoutMs));
   }
 
   /** `GET /api/public/invoices/{token}/version`: only the version, for the page's check for a change. */

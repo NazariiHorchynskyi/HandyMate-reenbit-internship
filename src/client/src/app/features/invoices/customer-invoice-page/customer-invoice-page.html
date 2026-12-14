@@ -36,6 +36,7 @@
         <app-customer-invoice-footer
           secondaryLabel="Reject"
           [primaryLabel]="v.payLabel"
+          [inactive]="stale()"
           (secondary)="reject()"
           (primary)="pay()"
         />
