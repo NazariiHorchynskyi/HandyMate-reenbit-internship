@@ -82,7 +82,7 @@ internal sealed class EstimateReader(
         var profile = await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
 
         // The full link only while it works at asOf (Design Note 4.6-T1); the time is returned as stored, also after it passed.
-        var link = row.LinkToken is not null && EstimateRules.IsLinkWorking(row.LinkExpiresAt, asOf)
+        var link = row.LinkToken is not null && DocumentRules.IsLinkWorking(row.LinkExpiresAt, asOf)
             ? linkBuilder.EstimatePageLink(row.LinkToken).AbsoluteUri
             : null;
 
@@ -103,7 +103,7 @@ internal sealed class EstimateReader(
             row.Total,
             row.Version,
             row.Items,
-            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
+            new DocumentCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
             link,
             row.LinkExpiresAt,
             row.ApprovedOn,

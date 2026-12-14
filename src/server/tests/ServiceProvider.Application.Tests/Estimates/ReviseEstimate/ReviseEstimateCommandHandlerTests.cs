@@ -300,7 +300,7 @@ public sealed class ReviseEstimateCommandHandlerTests
         97.99m,
         2,
         [],
-        new EstimateCompany(null, null, [], null),
+        new DocumentCompany(null, null, [], null),
         null,
         null,
         null,

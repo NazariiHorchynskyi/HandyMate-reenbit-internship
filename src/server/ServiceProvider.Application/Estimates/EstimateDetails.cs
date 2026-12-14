@@ -21,7 +21,7 @@ public sealed record EstimateDetails(
     decimal Total,
     int Version,
     IReadOnlyList<EstimateItemDetails> Items,
-    EstimateCompany Company,
+    DocumentCompany Company,
     string? Link,
     DateTimeOffset? LinkExpiresAt,
     DateOnly? ApprovedOn,
@@ -35,4 +35,4 @@ public sealed record EstimateItemDetails(Guid Id, string Name, decimal UnitPrice
 /// <param name="BusinessName">Null when not set.</param>
 /// <param name="Phones">10 digits each, in the Provider's order.</param>
 /// <param name="Address">Null when none.</param>
-public sealed record EstimateCompany(string? LogoUrl, string? BusinessName, IReadOnlyList<string> Phones, string? Address);
+public sealed record DocumentCompany(string? LogoUrl, string? BusinessName, IReadOnlyList<string> Phones, string? Address);

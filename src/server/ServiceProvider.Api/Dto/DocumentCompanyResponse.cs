@@ -7,12 +7,12 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="BusinessName">The business name; null when not set.</param>
 /// <param name="Phones">The phone numbers as 10 digits each, in the Provider's order. The client formats them.</param>
 /// <param name="Address">The company address; null when none.</param>
-public sealed record EstimateCompanyResponse(string? LogoUrl, string? BusinessName, IReadOnlyList<string> Phones, string? Address)
+public sealed record DocumentCompanyResponse(string? LogoUrl, string? BusinessName, IReadOnlyList<string> Phones, string? Address)
 {
-    public static EstimateCompanyResponse From(EstimateCompany company)
+    public static DocumentCompanyResponse From(DocumentCompany company)
     {
         ArgumentNullException.ThrowIfNull(company);
 
-        return new EstimateCompanyResponse(company.LogoUrl, company.BusinessName, company.Phones, company.Address);
+        return new DocumentCompanyResponse(company.LogoUrl, company.BusinessName, company.Phones, company.Address);
     }
 }

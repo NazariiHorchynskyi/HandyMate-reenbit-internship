@@ -136,6 +136,10 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
             .AsSplitQuery()
             .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
 
+    // Tracked, through the isolation filter, with nothing else loaded: Complete touches no document, so it is safe here only.
+    public Task<Job?> FindToCompleteAsync(Guid jobId, CancellationToken cancellationToken) =>
+        dbContext.Jobs.SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
+
     // Marks Version as modified with the value it has, so the UPDATE is SET Version = <same> WHERE Id = @id AND Version = <read>: the
     // concurrency token is checked, nothing changes and nothing is raised. The Job is tracked (FindAsync), so this adds no row.
     public void GuardVersion(Job job)

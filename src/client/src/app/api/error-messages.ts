@@ -171,6 +171,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // expired link alike, and a 410 for a canceled Estimate.
   [ApiProblemDetailsCode.Estimate_link_expired]: 'This link has expired.',
   [ApiProblemDetailsCode.Estimate_canceled]: 'This estimate was canceled.',
+  // The same two answers for the Invoice's link (Story 5.9, Design Note 5.9-T1): 404 for an unknown, deleted or expired link, 410 for a canceled Invoice.
+  [ApiProblemDetailsCode.Invoice_link_expired]: 'This link has expired.',
+  [ApiProblemDetailsCode.Invoice_canceled]: 'This invoice was canceled.',
+  [ApiProblemDetailsCode.Invoice_already_answered]: 'This invoice was already answered.',
   // The Customer's answer from the link (Stories 4.8 and 4.9, Design Note 4.8-T1). The page (4.8-T2) shows the saved
   // answer instead of this text; it is a fallback. The two comment codes come back as field errors on `comment`.
   [ApiProblemDetailsCode.Estimate_already_answered]: 'You have already answered this estimate.',

@@ -35,7 +35,7 @@ public sealed class GetInvoiceQueryHandlerTests
             97.99m,
             0,
             [new InvoiceItemDetails(Guid.NewGuid(), "Valve", 45m, CatalogItemType.Material, true, 2)],
-            new EstimateCompany(null, "Acme Plumbing", ["5551112222"], null));
+            new DocumentCompany(null, "Acme Plumbing", ["5551112222"], null));
         _reader.GetAsync(invoice.Id, Arg.Any<CancellationToken>()).Returns(invoice);
 
         Assert.Same(invoice, await _handler.HandleAsync(new GetInvoiceQuery(invoice.Id), CancellationToken.None));

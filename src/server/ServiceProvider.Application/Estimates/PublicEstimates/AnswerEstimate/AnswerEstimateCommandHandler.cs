@@ -23,7 +23,7 @@ public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repos
 
         // The clock is read once: the link check and the day of the answer use the same moment.
         var now = timeProvider.GetUtcNow();
-        if (!EstimateLinkToken.IsWellFormed(command.Token))
+        if (!DocumentLinkToken.IsWellFormed(command.Token))
         {
             return AnswerEstimateResult.LinkExpired();
         }
