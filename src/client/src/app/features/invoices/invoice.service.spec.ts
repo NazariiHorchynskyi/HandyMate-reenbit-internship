@@ -2,13 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { API_BASE_URL } from '../../api/generated/api-client';
+import { API_BASE_URL, InvoiceStatus, PaymentMethod } from '../../api/generated/api-client';
 import { savedInvoice } from '../../shared/documents/documents.testing';
 import { InvoiceService } from './invoice.service';
 
 /*
- * `InvoiceService` (Design Note 5.3-T2, decision 6) against the HTTP testing backend: the calls of the Invoice screen.
- * Failures come through as the generated client throws them.
+ * `InvoiceService` (Design Note 5.3-T2, decision 6) against the HTTP testing backend: the calls of the Invoice screen,
+ * with Paid in cash (Design Note 5.10-T2, decision 7). Failures come through as the generated client throws them.
  *
  * Red by design until the build (5.3-T2, step 3).
  */
@@ -65,5 +65,29 @@ describe('InvoiceService', () => {
     requests[0].flush(blob(linked), { status: 200, statusText: 'OK' });
 
     expect(await answer).toMatchObject({ id: 'i-1', link: linked.link });
+  });
+
+  it('payInCash sends POST /api/invoices/{id}/paid-in-cash with the version and answers with the Paid Invoice', async () => {
+    const paid = {
+      ...savedInvoice(),
+      status: InvoiceStatus.Paid,
+      paidOn: '2026-11-24',
+      paymentMethod: PaymentMethod.Cash,
+      version: 1,
+    };
+    const answer = firstValueFrom(service.payInCash('i-1', 0));
+
+    const requests = backend.match(`${API}/api/invoices/i-1/paid-in-cash`);
+    expect(requests, 'one POST /api/invoices/i-1/paid-in-cash').toHaveLength(1);
+    expect(requests[0].request.method).toBe('POST');
+    expect(JSON.parse(requests[0].request.body)).toEqual({ version: 0 });
+    requests[0].flush(blob(paid), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toMatchObject({
+      id: 'i-1',
+      status: InvoiceStatus.Paid,
+      paidOn: '2026-11-24',
+      paymentMethod: PaymentMethod.Cash,
+    });
   });
 });

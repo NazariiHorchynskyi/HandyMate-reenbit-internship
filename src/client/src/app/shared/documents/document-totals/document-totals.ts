@@ -55,6 +55,10 @@ export class DocumentTotals {
   readonly taxLine = input<DocumentTaxLine | null>(null);
   /** "MM/DD/YYYY" of an Approved Estimate, or `null` for none (the form never sets it). */
   readonly approvedOn = input<string | null>(null);
+  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  readonly paidOn = input<string | null>(null);
+  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  readonly paidInCash = input(false);
 
   /** The words and the amount of the tax line, as shown. */
   protected readonly tax = computed(() => {

@@ -23,4 +23,9 @@ export class InvoiceService {
   generateLink(id: string): Observable<InvoiceResponse> {
     return this.invoices.generateInvoiceLink(id);
   }
+
+  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  payInCash(id: string, version: number): Observable<InvoiceResponse> {
+    throw new Error(`Not built yet: payInCash ${id} ${version}`);
+  }
 }

@@ -9,7 +9,8 @@ import { INVOICE_TOKEN, publicInvoice } from './invoices.testing';
 
 /*
  * `CustomerInvoiceService` (Design Note 5.9-T2) against the HTTP testing backend: the Invoice, its version and Pay by
- * the token of the link (5.9-T1). Failures come through as the generated client throws them.
+ * the token of the link (5.9-T1), and Reject (Design Note 5.10-T2, 5.10/5.11-T1). Failures come through as the
+ * generated client throws them.
  */
 
 const API = 'http://api.test';
@@ -89,6 +90,44 @@ describe('CustomerInvoiceService', () => {
     await expect(answer).rejects.toMatchObject(answered);
   });
 
+  it('reject sends POST /api/public/invoices/{token}/reject with the version and the comment, and answers with the Rejected Invoice', async () => {
+    const answer = firstValueFrom(service.reject(INVOICE_TOKEN, 3, 'Can you do $170?'));
+
+    const request = backend.expectOne(`${INVOICE_URL}/reject`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    expect(JSON.parse(request.request.body)).toEqual({ version: 3, comment: 'Can you do $170?' });
+    request.flush(
+      blob(
+        publicInvoice({
+          rejectedOn: '2026-11-24',
+          customerComment: 'Can you do $170?',
+          version: 4,
+        }),
+      ),
+      { status: 200, statusText: 'OK' },
+    );
+
+    expect((await answer).rejectedOn).toBe('2026-11-24');
+  });
+
+  it('reject fails with the problem body of a 400 on comment as it is', async () => {
+    const refused = {
+      type: 'about:blank',
+      title: 'x',
+      status: 400,
+      code: ApiProblemDetailsCode.Validation_failed,
+      errors: [{ field: 'comment', code: ApiProblemDetailsCode.Invoice_comment_too_long }],
+    };
+    const answer = firstValueFrom(service.reject(INVOICE_TOKEN, 3, 'x'));
+
+    backend
+      .expectOne(`${INVOICE_URL}/reject`)
+      .flush(blob(refused), { status: 400, statusText: 'Bad Request' });
+
+    await expect(answer).rejects.toMatchObject(refused);
+  });
+
   it('fails with a TimeoutError when a call gets no answer for 15 seconds', async () => {
     vi.useFakeTimers();
     try {
@@ -96,11 +135,13 @@ describe('CustomerInvoiceService', () => {
         firstValueFrom(service.get(INVOICE_TOKEN)),
         firstValueFrom(service.version(INVOICE_TOKEN)),
         firstValueFrom(service.pay(INVOICE_TOKEN, 3)),
+        firstValueFrom(service.reject(INVOICE_TOKEN, 3, 'Can you do $170?')),
       ]);
       const requests = [
         backend.expectOne(INVOICE_URL),
         backend.expectOne(`${INVOICE_URL}/version`),
         backend.expectOne(`${INVOICE_URL}/pay`),
+        backend.expectOne(`${INVOICE_URL}/reject`),
       ];
 
       await vi.advanceTimersByTimeAsync(CUSTOMER_REQUEST_TIMEOUT_MS);
@@ -108,7 +149,7 @@ describe('CustomerInvoiceService', () => {
       for (const result of await answers) {
         expect(result).toMatchObject({ status: 'rejected', reason: { name: 'TimeoutError' } });
       }
-      expect(requests.map((request) => request.cancelled)).toEqual([true, true, true]);
+      expect(requests.map((request) => request.cancelled)).toEqual([true, true, true, true]);
     } finally {
       vi.useRealTimers();
     }
