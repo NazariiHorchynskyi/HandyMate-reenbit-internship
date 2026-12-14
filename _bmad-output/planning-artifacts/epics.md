@@ -1174,8 +1174,8 @@ So that I can quickly add services, materials and parts to my documents.
 
 **Given** an Estimate or Invoice (new or being edited) opens the Item picker sheet (P-13)
 **When** it opens
-**Then** it shows a Search field at the top, my My Items list below it, and one button at the bottom (FR17; UX-DR20; MI19 2.5 §2)
-**And** the rows are sorted and look the same as on the My Items screen (S/M badge, Item name, Unit price, Tax status), but instead of the three-dot button each row has a round selection mark on the right; with an empty Search field, all items are shown (MI19 2.5 §2)
+**Then** it shows a Search field at the top, a full-width **Add new item** button right under it, my My Items list below, and **Cancel** and **Save** at the bottom (FR17; UX-DR20; E4S 4.2; was: one button at the bottom, MI19 2.5 §2)
+**And** the rows are sorted A–Z and look the same as on the My Items screen (S/M badge, Item name, Unit price, Tax status), but instead of the three-dot button each row has a square checkbox on the right; with an empty Search field, all items are shown (UX-DR20; E4S 4.2; was: a round selection mark, MI19 2.5 §2)
 
 **Given** My Items is empty
 **When** the Item picker opens
@@ -1184,40 +1184,40 @@ So that I can quickly add services, materials and parts to my documents.
 **Given** I type in the Search field
 **When** the text matches an Item name
 **Then** the same search rules as on the My Items screen apply: by Item name, partial, case-insensitive, several words in any order, updated as I type, starting from the first character (FR12; MI19 2.5 §3)
-**And** if nothing matches, I see "No items found."; while no item is selected, **Add new item** is shown whether the Search field is empty or not and whether items are found or not (MI19 2.5 §3)
+**And** if nothing matches, I see "No items found."; **Add new item** is always shown: whether the Search field is empty or not, whether items are found or not, and whether items are selected or not (UX-DR20; E4S 4.2; was: shown only while no item is selected, MI19 2.5 §3)
 
 **Given** the Item picker list
 **When** I tap a row
-**Then** the item is selected: the row turns light blue with a blue border and the round mark shows a check mark; another tap unselects it (FR17; MI19 2.5 §2.1)
+**Then** the item is selected: the row turns light blue with a blue border and its checkbox is ticked; another tap unselects it (FR17; UX-DR20; MI19 2.5 §2.1)
 **And** I can select several items at once, and items selected before a new search stay selected, even when they are not shown in the current results (MI19 2.5 §2.1)
-**And** while at least one item is selected, the button at the bottom is **Add N items** (filled blue), for example "Add 1 item", "Add 3 items", and **Add new item** is not shown; while no item is selected, the button is **Add new item** (outlined), also after I unselect all items (MI19 2.5 §2.1)
+**And** **Save** is inactive until at least one item is selected, also after I unselect all items (UX-DR20; E4S 4.2; was: an **Add N items** button that replaced **Add new item**, MI19 2.5 §2.1)
 
-**Given** I tap **Add N items**, or successfully add a new item
+**Given** I tap **Save** in the Item picker
 **When** the Item picker closes
 **Then** I return to the Estimate or Invoice, and each item appears there as a separate new Line item with its Item name, Unit price, Type and Tax status, and the same round S/M Type badge on the left as in My Items (FR17; MI19 2.5 §6)
 **And** selected items are added in the order I selected them (MI19 2.5 §6)
 **And** an item that is already in the Estimate or Invoice stays in the list, grey, and can't be selected again; ✕ on its Line item makes it available again; for more of it, the Provider uses + on its row (BA decision, 2 Dec 2026; was: selected again as another Line item, MI19 2.5 §6)
 
-**Given** no item is selected
+**Given** the Item picker, with or without selected items
 **When** I tap **Add new item**, including when My Items is empty or similar items are found
 **Then** an empty form opens with Item name, Unit price, Type (Service / Material), Tax status (Taxable / Not taxable) and a **Save to My Items** checkbox, ticked by default, that I can untick (FR17, T 41:04; UX-DR20; MI19 2.5 §4)
 **And** Item name and Unit price follow the same field rules as in My Items, with the helper texts "The name of your service or material." and "The price your customer pays." under them; Type and Tax status have no option selected by default and I must select one of each (MI19 2.5 §4)
 **And** the same save behaviour as in My Items applies: if a field is empty or invalid, nothing is saved, an error is shown in words under each invalid field, and focus moves to the first field with an error (MI19 2.5 §4)
 **And** the "Discard changes?" rule from Story 2.4 applies to this form (MI19 2.5 §4)
-**And** to add selected items and a new item, I first tap **Add N items**, then open the Item picker again from the Estimate or Invoice and tap **Add new item** (MI19 2.5 §4)
+**And** after the new item is saved, the Item picker comes back with the items selected before still selected and the new item selected too; I tap **Save** to add them to the Estimate or Invoice (E4S 4.2; was: first **Add N items**, then open the Item picker again for **Add new item**, MI19 2.5 §4)
 
 **Given** I save the new item
 **When** **Save to My Items** is ticked
-**Then** the item is saved to My Items and also added to the current Estimate or Invoice as a Line item; it stays in My Items even if I later remove this Line item or delete the Estimate or Invoice (FR17; MI19 2.5 §5)
+**Then** the item is saved to My Items, the toast "Saved to My Items." shows for 6 seconds, and the item is added to the current Estimate or Invoice as a Line item when I tap **Save** in the Item picker; it stays in My Items even if I later remove this Line item or delete the Estimate or Invoice (FR17; UX-DR20; E4S 4.2; MI19 2.5 §5)
 **And** if saving to My Items fails or the data changed on another device, the save-error rules from Story 2.4 apply (NFR16, NFR21; MI19 2.5 §5)
 
 **Given** I save the new item
 **When** **Save to My Items** is unticked
-**Then** the item is added only to the current Estimate or Invoice as a Line item and is not saved to My Items (FR17; MI19 2.5 §5)
+**Then** there is no toast, the item is not saved to My Items, and it is added only to the current Estimate or Invoice as a Line item when I tap **Save** in the Item picker (FR17; E4S 4.2; MI19 2.5 §5)
 
 **Given** the Item picker is open, with or without selected items
-**When** I close it with ✕
-**Then** I return to the Estimate or Invoice, nothing is added or changed, and the selection is not kept (MI19 2.5 §7)
+**When** I tap **Cancel**
+**Then** I return to the Estimate or Invoice, nothing is added or changed, and the selection is not kept (E4S 4.2; was: close with ✕, MI19 2.5 §7)
 
 **Given** a catalog item and a Line item made from it
 **When** either one is changed
