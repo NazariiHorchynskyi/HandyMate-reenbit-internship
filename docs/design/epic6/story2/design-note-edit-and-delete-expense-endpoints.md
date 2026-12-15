@@ -6,7 +6,7 @@
 ## 1. What this touches
 **Server only, tests first.** Two endpoints next to Add expense (6.1-T1), and a version on each Expense:
 - **Edit:** `PUT /api/jobs/{jobId}/expenses/{expenseId}` with `{ name, amount, version }`. It has the same rules and codes as add, works on an Active, Completed or Canceled Job, and answers `200` with `{ id, name, amount, version }`. A stale `version` gives `409 resource.changed_elsewhere`.
-- **Delete:** `DELETE /api/jobs/{jobId}/expenses/{expenseId}` answers `204`, in every Job status, including for the only Expense. An Expense already deleted gives `404`.
+- **Delete:** `DELETE /api/jobs/{jobId}/expenses/{expenseId}?version=n` (the Expense's version, required; second review, 15 Dec 2026) answers `204`, in every Job status, including for the only Expense. An Expense already deleted gives `404`.
 - **Read:** each Expense in `GET /api/jobs/{id}` gets its `version`. `expensesTotal` follows edits and deletes.
 
 The layers:
@@ -106,12 +106,17 @@ The layers:
    **Reason:** the same rule. The rule "every Expense change raises the Job's version by 1" is written in the doc comments of `Job.AddExpense`, `UpdateExpense` and `RemoveExpense` and in `.claude/rules/server.md`, so 6.2-T2 applies the same +1 after an edit and a delete.
 4. **Check order:**
    - edit: fields, then not found (Job or Expense), then stale version, then save;
-   - delete: not found, then save.
+   - delete: not found, then the stale version (`409`), then save.
 
    The Job's status is never checked.  
    **Reason:** the same order as `UpdateVisit` and `DeleteVisit`. Story 6.2 allows changes in every status.
-5. **Codes:** the four field codes of 6.1-T1, reused; no new code. `expense.too_many` doesn't apply to an edit or a delete.
-6. **Tests first, on stubs:** the stubs fix the contract (new members throw `NotImplementedException`, the new actions return `501`), then the failing tests, then the code, the migration, `openapi.json` and the client. The tests:
+5. **Second review (15 Dec 2026), changes chosen by the developer:**
+   - **Delete carries the version** (`?version=n`, required): a delete of an Expense edited on another device after the client's read gets `409`, as an edit does. A missing, text or negative `version` is `400 validation.failed` with no field errors, on the delete and on the edit.
+   - **An unchanged edit saves nothing:** the same trimmed name and amount as stored → `200` with the current Expense, no version raised, no `UPDATE`. The stale-version check still runs first.
+   - **A narrower load for edit and delete:** `IJobRepository.FindWithExpensesAsync` loads the Job with its Expenses only (no Visits, Estimate or Invoice). Add keeps `FindAsync`.
+   - **OpenAPI:** `name` and `amount` of the add and edit bodies are not marked required (a missing value is a handler field error); `version` stays required.
+6. **Codes:** the four field codes of 6.1-T1, reused; no new code. `expense.too_many` doesn't apply to an edit or a delete.
+7. **Tests first, on stubs:** the stubs fix the contract (new members throw `NotImplementedException`, the new actions return `501`), then the failing tests, then the code, the migration, `openapi.json` and the client. The tests:
 
 ## 5. Risks and impact
 1. **A migration on `Expenses`:** it adds a non-null column with a default, so existing rows get 0 and stay valid. The migration test checks `Up`, `Down` and that no model changes are pending.
