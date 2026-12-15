@@ -2217,6 +2217,199 @@
         }
       }
     },
+    "/api/jobs/{jobId}/expenses/{expenseId}": {
+      "put": {
+        "tags": [
+          "Expenses"
+        ],
+        "summary": "Replaces the name and the amount of an Expense of a Job of the signed-in Provider (Story 6.2).",
+        "operationId": "UpdateExpense",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expenseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Expenses"
+        ],
+        "summary": "Deletes an Expense of a Job of the signed-in Provider for good (Story 6.2).",
+        "operationId": "DeleteExpense",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expenseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/home": {
       "get": {
         "tags": [
@@ -6150,7 +6343,8 @@
         "required": [
           "id",
           "name",
-          "amount"
+          "amount",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -6167,9 +6361,14 @@
             "type": "number",
             "description": "The amount paid in USD.",
             "format": "double"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The Expense's edit-conflict version: 0 for a new Expense; send it back with `PUT`.",
+            "format": "int32"
           }
         },
-        "description": "One Expense of a Job, as `POST /api/jobs/{jobId}/expenses` and `GET /api/jobs/{id}` return it."
+        "description": "One Expense of a Job, as `POST /api/jobs/{jobId}/expenses`, `PUT /api/jobs/{jobId}/expenses/{expenseId}` and\r\n`GET /api/jobs/{id}` return it."
       },
       "ForgotPasswordRequest": {
         "required": [
@@ -7491,6 +7690,33 @@
           }
         },
         "description": "Body of `PUT /api/estimates/{id}`: the full list of Line items of a Draft Estimate; it replaces the old ones. Nothing else of the Estimate can be edited."
+      },
+      "UpdateExpenseRequest": {
+        "required": [
+          "name",
+          "amount",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the Provider paid for; trimmed, one line, up to 100 characters, see AddExpenseRequest.",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "description": "The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places.",
+            "format": "double",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Expense as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/jobs/{jobId}/expenses/{expenseId}`: the whole Expense, with the rules of the add body."
       },
       "UpdateJobRequest": {
         "required": [

@@ -34,7 +34,7 @@ public sealed class AddExpenseCommandHandlerTests
 
         Assert.Equal(ExpenseChangeStatus.Saved, result.Status);
         var added = Assert.Single(_job.Expenses);
-        Assert.Equal(new ExpenseDetails(added.Id, "Mulch", 45.50m), result.Expense);
+        Assert.Equal(new ExpenseDetails(added.Id, "Mulch", 45.50m, 0), result.Expense);
         Assert.Empty(result.Errors);
         Assert.Equal(1, _job.Version);
         await _repository.Received(1).FindAsync(_job.Id, Arg.Any<CancellationToken>());

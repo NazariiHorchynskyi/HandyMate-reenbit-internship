@@ -264,6 +264,8 @@ public sealed class Job : IProviderOwned
     /// Adds an Expense after the others in the added order (<see cref="Expense.Position"/> one above the highest) and raises
     /// <see cref="Version"/> by 1, so a second device that read the Job before cannot add a 21st Expense (Story 6.1, Design
     /// Note 6.1-T1, decision A). The Job's status is not checked: an Active, a Completed and a Canceled Job all take one.
+    /// Every Expense change (add, <see cref="UpdateExpense"/>, <see cref="RemoveExpense"/>) raises <see cref="Version"/> by 1
+    /// (Design Note 6.2-T1, decisions B and C), so the Job's version always tells that its Expenses changed.
     /// </summary>
     /// <param name="name">Required; trimmed, one line, up to 100 characters.</param>
     /// <param name="amount">More than 0 and up to 999,999.99, with at most 2 decimals (<see cref="ExpenseRules.IsValidAmount"/>).</param>
@@ -301,6 +303,26 @@ public sealed class Job : IProviderOwned
         Version++;
         return added;
     }
+
+    /// <summary>
+    /// Replaces the name and the amount of one Expense (Story 6.2, Design Note 6.2-T1, decision B): the Expense's
+    /// <see cref="Expense.Version"/> and <see cref="Version"/> each rise by 1. <see cref="Expense.Position"/>, and so the order,
+    /// does not change. The Job's status is not checked: an Expense of an Active, a Completed and a Canceled Job can be edited.
+    /// </summary>
+    /// <param name="expenseId">An Expense of this Job.</param>
+    /// <param name="name">Required; trimmed, one line, up to 100 characters, as in <see cref="AddExpense"/>.</param>
+    /// <param name="amount">More than 0 and up to 999,999.99, with at most 2 decimals (<see cref="ExpenseRules.IsValidAmount"/>).</param>
+    /// <exception cref="ArgumentException">The id is not an Expense of this Job, or a value breaks a rule.</exception>
+    public void UpdateExpense(Guid expenseId, string name, decimal amount) => throw new NotImplementedException();
+
+    /// <summary>
+    /// Removes one Expense and raises <see cref="Version"/> by 1 (Story 6.2, Design Note 6.2-T1, decision C), as
+    /// <see cref="AddExpense"/> and <see cref="RemoveVisit"/> do. The other Expenses keep their <see cref="Expense.Position"/>.
+    /// The Job's status is not checked, and the only Expense can be removed.
+    /// </summary>
+    /// <param name="expenseId">An Expense of this Job.</param>
+    /// <exception cref="ArgumentException">The id is not an Expense of this Job.</exception>
+    public void RemoveExpense(Guid expenseId) => throw new NotImplementedException();
 
     /// <summary>
     /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
