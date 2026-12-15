@@ -3,6 +3,7 @@
 using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Jobs;
+using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
@@ -14,9 +15,6 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// </summary>
 internal sealed class InvoiceAnswerEmailOutbox(AppDbContext dbContext, IJobLinkBuilder jobLinks) : IAnswerEmailOutbox
 {
-    // The link to the Job for the email (Story 6.6): used by the build, not by the stub.
-    internal IJobLinkBuilder JobLinks { get; } = jobLinks;
-
     public AnswerEmailKind Kind => AnswerEmailKind.Invoice;
 
     public async Task<IReadOnlyList<ClaimedAnswerEvent>> ClaimDueAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
@@ -63,24 +61,47 @@ internal sealed class InvoiceAnswerEmailOutbox(AppDbContext dbContext, IJobLinkB
                 && invoice.ProviderId == answer.ProviderId
                 && job.ProviderId == answer.ProviderId
                 && user.Email != null
-            select new InvoiceAnswerEmailData
-            {
-                EventId = answer.Id,
-                InvoiceId = invoice.Id,
-                Type = answer.Type,
-                On = answer.On,
-                Comment = answer.Comment,
-                Number = invoice.Number,
-                CustomerName = invoice.CustomerName,
-                JobTitle = job.Description,
-                Total = invoice.Total,
-                To = user.Email!,
-            })
+            select new Row(
+                answer.Id,
+                invoice.Id,
+                answer.Type,
+                answer.On,
+                answer.Comment,
+                invoice.Number,
+                invoice.CustomerName,
+                job.Id,
+                job.Description,
+                invoice.Total,
+                user.Email!))
             .SingleOrDefaultAsync(cancellationToken);
 
-        return data is null
-            ? null
-            : new AnswerEmailToSend { EventId = data.EventId, DocumentId = data.InvoiceId, Message = InvoiceAnswerEmail.Create(data) };
+        if (data is null)
+        {
+            return null;
+        }
+
+        // A new event type has no email: it is refused here, never sent as a payment (as the Invoice email always did).
+        var kind = data.Type switch
+        {
+            InvoiceEventType.InvoiceRejected => CustomerActionKind.InvoiceRejected,
+            InvoiceEventType.InvoicePaid => CustomerActionKind.InvoicePaid,
+            _ => throw new ArgumentOutOfRangeException(nameof(eventId), data.Type, "The Invoice event type has no email."),
+        };
+        var message = CustomerActionEmail.Create(new CustomerActionEmailData
+        {
+            EventId = data.EventId,
+            DocumentId = data.InvoiceId,
+            Kind = kind,
+            On = data.On,
+            Comment = data.Comment,
+            Number = data.Number,
+            CustomerName = data.CustomerName,
+            JobTitle = data.JobTitle,
+            Total = data.Total,
+            JobLink = jobLinks.JobPageLink(data.JobId),
+            To = data.To,
+        });
+        return new AnswerEmailToSend { EventId = data.EventId, DocumentId = data.InvoiceId, Message = message };
     }
 
     public async Task MarkSentAsync(ClaimedAnswerEvent claimed, DateTimeOffset utcNow, CancellationToken cancellationToken)
@@ -112,6 +133,20 @@ internal sealed class InvoiceAnswerEmailOutbox(AppDbContext dbContext, IJobLinkB
             WHERE Id = {claimed.EventId} AND EmailAttempts = {claimed.Attempt} AND EmailSentAt IS NULL AND EmailFailedAt IS NULL
             """, cancellationToken);
     }
+
+    // What the email needs from the database; the link and the message are built after the query.
+    private sealed record Row(
+        Guid EventId,
+        Guid InvoiceId,
+        InvoiceEventType Type,
+        DateOnly On,
+        string? Comment,
+        string Number,
+        string CustomerName,
+        Guid JobId,
+        string JobTitle,
+        decimal Total,
+        string To);
 
     // The row the claim returns; settable properties, so EF Core can read it from raw SQL.
     private sealed class ClaimedRow
