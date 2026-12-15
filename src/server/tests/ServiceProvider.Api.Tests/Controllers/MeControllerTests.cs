@@ -100,6 +100,18 @@ public sealed class MeControllerTests
     }
 
     [Fact]
+    public async Task Database_that_cannot_be_reached_returns_500_not_401()
+    {
+        // A 401 would make the client end the session: a database problem must not sign anyone out (BUG-025).
+        using var factory = new ApiFactory(connectionString: ApiFactory.UnreachableConnectionString);
+        using var client = SignedInClient(factory, Guid.NewGuid());
+
+        using var response = await client.GetAsync(MeUrl);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+    }
+
+    [Fact]
     public async Task The_flag_is_false_after_sign_up_and_true_after_confirming()
     {
         using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());

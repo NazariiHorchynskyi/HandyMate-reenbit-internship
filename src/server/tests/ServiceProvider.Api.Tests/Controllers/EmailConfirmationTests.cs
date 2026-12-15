@@ -322,6 +322,26 @@ public sealed partial class EmailConfirmationTests
     }
 
     [Fact]
+    public async Task Resend_signs_nobody_out()
+    {
+        // A new link changes the security stamp; a session must not depend on it (BUG-025).
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
+        using var client = factory.CreateClient();
+        var (_, accessToken) = await SignUpAsync(client);
+        await Task.Delay(ShortResendDelay);
+
+        using var resend = await ResendAsync(client, accessToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var me = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Accepted, resend.StatusCode);
+        Assert.Equal(2, sender.Sent.Count);
+        Assert.Equal(HttpStatusCode.OK, me.StatusCode);
+    }
+
+    [Fact]
     public async Task Resend_sends_only_to_the_user_in_the_token()
     {
         var sender = new RecordingEmailSender();
