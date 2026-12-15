@@ -24,4 +24,20 @@ describe('INVOICES_ROUTES', () => {
     const invoice = INVOICES_ROUTES.find((candidate) => candidate.path === ':id');
     expect(await invoice!.loadComponent!()).toBe(InvoicePage);
   });
+
+  // Design Note 5.7/5.8-T2: the stub of 5.3-T2 is replaced by the shared document form in its Edit invoice mode.
+  it("':id/edit' is the full-screen Edit invoice form: the title \"Edit invoice\" and the kind 'invoice'", async () => {
+    const route = INVOICES_ROUTES.find((candidate) => candidate.path === ':id/edit');
+
+    expect(route).toBeDefined();
+    expect(route!.title).toBe('Edit invoice');
+    expect(route!.data).toEqual({ fullScreen: true, [KIND_DATA_KEY]: 'invoice' });
+    expect(await route!.loadComponent!()).toBe(DocumentFormPage);
+  });
+
+  it("':id/edit' comes before ':id'", () => {
+    const paths = INVOICES_ROUTES.map((route) => route.path);
+
+    expect(paths.indexOf(':id/edit')).toBeLessThan(paths.indexOf(':id'));
+  });
 });

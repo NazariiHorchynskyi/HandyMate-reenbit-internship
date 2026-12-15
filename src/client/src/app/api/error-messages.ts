@@ -159,6 +159,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_not_draft]: "This estimate can't be changed any more.",
   // A revise of an Estimate that is not Not approved, on id (Story 4.11, Design Note 4.11-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_not_revisable]: "This estimate can't be revised any more.",
+  // Generate link, Edit or Delete of an Invoice that is not Pending (Rejected, Paid or Canceled), on id (Design Notes 5.3-T1
+  // and 5.7/5.8-T1): one text for the code; the screen reads the Invoice again.
+  [ApiProblemDetailsCode.Invoice_not_pending]: "This invoice can't be changed any more.",
   // An edit, a delete or a revise of an Estimate whose Job has an Invoice, on id (Design Note 5.1-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_invoiced]:
     "This job has an invoice, so the estimate can't be changed.",
@@ -168,6 +171,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // expired link alike, and a 410 for a canceled Estimate.
   [ApiProblemDetailsCode.Estimate_link_expired]: 'This link has expired.',
   [ApiProblemDetailsCode.Estimate_canceled]: 'This estimate was canceled.',
+  // The same two answers for the Invoice's link (Story 5.9, Design Note 5.9-T1): 404 for an unknown, deleted or expired link, 410 for a canceled Invoice.
+  [ApiProblemDetailsCode.Invoice_link_expired]: 'This link has expired.',
+  [ApiProblemDetailsCode.Invoice_canceled]: 'This invoice was canceled.',
+  [ApiProblemDetailsCode.Invoice_already_answered]: 'This invoice was already answered.',
   // The Customer's answer from the link (Stories 4.8 and 4.9, Design Note 4.8-T1). The page (4.8-T2) shows the saved
   // answer instead of this text; it is a fallback. The two comment codes come back as field errors on `comment`.
   [ApiProblemDetailsCode.Estimate_already_answered]: 'You have already answered this estimate.',
@@ -180,6 +187,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // Invoice (a second tap or a second device). The form (5.2-T2) shows them as a toast and goes back to the Job.
   [ApiProblemDetailsCode.Invoice_estimate_exists]: 'This job already has an estimate.',
   [ApiProblemDetailsCode.Invoice_already_exists]: 'This job already has an invoice.',
+  // Add again of a Job's Invoice when it has no Estimate or the Estimate is not Approved, on jobId (Design Note 5.7/5.8-T1);
+  // the client reads the Job again (5.7/5.8-T2). The BA may change the text.
+  [ApiProblemDetailsCode.Invoice_estimate_not_approved]: "This job's estimate isn't approved yet.",
   // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): a Job with an Estimate the Customer has answered
   // is refused too (Story 4.1); the client reloads on it (3.6-T2).
   [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",
@@ -221,6 +231,13 @@ export const JOB_STATUS_SAVE_ERROR_MESSAGE = "Couldn't save. Check your signal a
  * the sheet stays with **Try again**, and the comment stays (Design Note 4.8-T2).
  */
 export const ANSWER_SEND_ERROR_MESSAGE = "Couldn't send. Check your signal and try again.";
+
+/**
+ * The Payment page when Pay cannot be sent: no signal, a timeout with no payment on the read after it, `429` or `5xx`.
+ * The bold title of its danger banner; the line under it is the load error's "Check your signal and try again."
+ * (Design Note 5.9-T2, decision 9: "Couldn't send…" reads wrong for a payment).
+ */
+export const PAY_ERROR_TITLE = "Couldn't pay.";
 
 export function errorMessageFor(code: string | undefined): string {
   const messages: Readonly<Record<string, string | undefined>> = ERROR_MESSAGES;

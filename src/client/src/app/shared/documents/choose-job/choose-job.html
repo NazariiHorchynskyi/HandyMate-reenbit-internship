@@ -14,8 +14,8 @@
     <app-screen-state
       [state]="state()"
       errorLook="centered"
-      [emptyTitle]="empty().title"
-      [emptyText]="empty().text"
+      [emptyTitle]="empty.title"
+      [emptyText]="empty.text"
       (retry)="load()"
     >
       <ng-template appScreenSkeleton>
@@ -28,11 +28,19 @@
         }
       </ng-template>
       <ng-template appScreenContent>
-        <ul class="cards">
-          @for (job of found(); track job.id) {
-            <li><app-choose-job-card [job]="job" (pressed)="choose(job)" /></li>
-          }
-        </ul>
+        @if (found().length) {
+          <ul class="cards">
+            @for (job of found(); track job.id) {
+              <li><app-choose-job-card [job]="job" (pressed)="choose(job)" /></li>
+            }
+          </ul>
+        } @else {
+          <app-no-match
+            [headingLevel]="3"
+            [text]="`No jobs found for '${text().trim()}'.`"
+            [hint]="noMatchHint"
+          />
+        }
       </ng-template>
     </app-screen-state>
   </div>

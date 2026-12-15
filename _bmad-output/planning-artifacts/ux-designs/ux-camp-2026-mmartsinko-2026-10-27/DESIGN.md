@@ -8,7 +8,7 @@ sources:
   - _bmad-output/planning-artifacts/stories/Epic4_Estimates_User_Stories_2026.11.30.md # Epic 4 user stories, approved 1 Dec 2026; cited as "E4S 4.n"
   - _bmad-output/planning-artifacts/stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md # Epic 6 user stories, 11 Dec 2026 (Expenses, Job Profit, notifications); cited as "Epic 6 stories, 11 Dec 2026"; mockups in stories/Epic6_Mockups_2026.12.11/
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 9, FR-1..FR-68, NFR-1..NFR-26; the copy at docs/discovery/27-10-26/prd.md is version 3
-  - _bmad-output/planning-artifacts/#4_Client Meeting Pres_2026.12.04.pdf # Invoices slides approved at the 4 Dec 2026 client meeting; cited as "client meeting #4, 4 Dec 2026"
+  - _bmad-output/planning-artifacts/#6_Client Meeting Pres_2026.12.04.pdf # Invoices slides approved at the 4 Dec 2026 client meeting; cited as "client meeting #4, 4 Dec 2026"
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/DESIGN.md # module-4 team spec; reference for the screens and flows kept (see EXPERIENCE.md)
@@ -256,6 +256,7 @@ components:
   bottom-sheet:
     backgroundColor: '{colors.surface-base}'
     roundedTop: '{rounded.lg}'
+    headerDividerColor: '{colors.border-default}' # a 1 px line under the title on every sheet, compact ones included, so all sheets look the same (team decision, 15 Dec 2026)
     scrimColor: '{colors.scrim}'
     scrimOpacity: '0.45'
     shadow: '0 -4px 16px rgba(20, 23, 28, 0.12)'
@@ -520,6 +521,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
   - the cross has a tap area of at least 48 px.
 
   This applies to Customers, Archived customers, Choose customer, My Items and Choose items. On Jobs only the magnifier and the cross follow it for now; its label and hint stay as they are.
+- **Bottom sheet title** (team decision, 15 Dec 2026): every bottom sheet has a thin 1 px `{colors.border-default}` line under its title, across the full width of the sheet, so all sheets look the same: the form sheets (New job, Edit job, Add visit, New customer, Add new item, Edit item), the pickers (Choose items, Choose job) and the compact sheets (the My Items row menu, the Job **…** menu and the Customer's "What would you like changed?" sheet).
 - **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
 - **Confirm dialog:** a centred white panel on a 35 % `{colors.scrim}`, radius 18 px. A bold 17 px title, one line of body text 13.5 px in `{colors.ink-secondary}`, then two buttons.
   - *Destructive actions (delete, cancel):* the two buttons are stacked, full width, 46 px tall, radius 12 px: the keep button on top, filled `{colors.primary}` with white bold text and in focus (for example "Keep item", "Keep invoice", "Keep estimate"), and the action below it, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026). Was: side by side, keep button on the left.
@@ -527,7 +529,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 - **Type badge:** a 34 px circle with a bold 15 px letter: **S** for Service in `{colors.warning}` on `{colors.warning-tint}` (amber), **M** for Material in `{colors.primary}` on `{colors.primary-tint}` (blue). The same colours everywhere the badge appears: My Items, the Item picker, the Estimate and Invoice forms, the saved Estimate and Invoice screens and the Customer's page (BA decision, 9 Dec 2026; was: both blue, MI19 mockups). It sits on the left of the row; on a highlighted or selected row the circle turns white and the letter keeps its colour.
 - **Row menu (three-dot button):** three vertical dots in `{colors.ink-secondary}` on the right of a My Items row, a 48 px target with an accessible name. While its menu is open, the dots sit on a 34 px `{colors.primary-tint}` circle and the row gets a 2 px `{colors.primary}` border. The menu is a white bottom sheet, radius 22 px, with no grab handle (BA decision, 10 Dec 2026), the item name as a bold 18 px title and full-width 52 px buttons, radius 12 px: **Edit** filled `{colors.primary}`, **Delete item** white with a 2 px `{colors.danger}` border and `{colors.danger}` text (MI19 mockups).
 - **Pressed or selected row:** fill `{colors.primary-tint}` and a 2 px `{colors.primary}` border (MI19 mockups).
-- **Selection mark (Item picker):** a 24 px circle on the right of the row: empty with a 2 px `{colors.border-default}` ring when not selected; filled `{colors.primary}` with a white check mark when selected (MI19 mockups).
+- **Selection mark (Item picker):** a 24 px square checkbox, radius 6 px, on the right of the row: empty with a 2 px `{colors.ink-secondary}` border when not selected; filled `{colors.primary}` with a white check mark when selected; the same checkbox as **Save to My Items** in the Add new item form (E4S 4.2; was: a 24 px circle with a 2 px `{colors.border-default}` ring, MI19 mockups).
 - **Helper text:** grey 12.5 px text in `{colors.ink-secondary}` directly under the field card (MI19 mockups).
 - **Delete item button (Edit item form):** full width, 52 px, white with a 2 px `{colors.danger}` border and `{colors.danger}` text, above the sticky Save bar (MI19 mockups).
 - **Generate link / Copy link control** (Estimate and Invoice): the Provider generates the Customer link and copies it to share outside the app (MVP Scope v1.1 Send an estimate, Send an invoice). Its look and the link-copied message aren't in the sources `[OPEN — OQ-62]`.

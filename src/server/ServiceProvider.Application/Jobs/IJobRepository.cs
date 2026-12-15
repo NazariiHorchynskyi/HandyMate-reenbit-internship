@@ -20,10 +20,17 @@ public interface IJobRepository
     /// <summary>
     /// The Job to change (tracked), with its Visits; null when it does not exist or belongs to another Provider. The
     /// Visits are the Job's own, so a Visit id that is not among them is another Job's, or already deleted. It must also
-    /// load the Job's Estimate: <c>Job.Cancel</c> and <c>Job.MoveToActive</c> change the Estimate's status only when it is
-    /// loaded, so a Job loaded without it would change status and leave its Estimate as it was, with no error.
+    /// load the Job's Estimate and Invoice: <c>Job.Cancel</c> and <c>Job.MoveToActive</c> change their status only when they
+    /// are loaded, so a Job loaded without them would change status and leave its documents as they were, with no error.
     /// </summary>
     Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The Job alone (tracked), without its Visits, Estimate or Invoice, for <c>Job.Complete</c> only (Paid in cash and the Customer's
+    /// Pay, Story 5.9); null when it is missing or another Provider's. Never Cancel or MoveToActive a Job loaded this way: they change
+    /// the documents only when those are loaded (see <see cref="FindAsync"/>).
+    /// </summary>
+    Task<Job?> FindToCompleteAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes a Job found with <see cref="FindAsync"/>; the next <see cref="SaveChangesAsync"/> deletes it with its Visits, and its Draft

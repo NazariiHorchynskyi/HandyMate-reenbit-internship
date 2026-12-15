@@ -170,6 +170,7 @@ export function savedEstimate(id = 'e-1'): EstimateResponse {
     approvedOn: undefined,
     notApprovedOn: undefined,
     customerComment: undefined,
+    hasInvoice: false,
     items: ITEMS.map(
       (item, index) =>
         ({ ...item, id: `i-${index}` }) as unknown as EstimateResponse['items'][number],
@@ -194,16 +195,27 @@ export function savedInvoice(id = 'i-1'): InvoiceResponse {
     customerName: 'Maple Grove Townhomes',
     customerPhone: '5550134472',
     address: '418 Cedar Lane, Springfield, IL 62704',
+    jobDescription: JOB_TITLE,
     subtotal: 275,
     taxName: 'Sales tax',
     taxRate: 8.25,
     tax: 7.43,
     total: 282.43,
     version: 0,
+    link: undefined,
+    linkExpiresAt: undefined,
+    paidOn: undefined,
+    paymentMethod: undefined,
     items: ITEMS.map(
       (item, index) =>
         ({ ...item, id: `ii-${index}` }) as unknown as InvoiceResponse['items'][number],
     ),
+    company: {
+      logoUrl: undefined,
+      businessName: 'Green Lawn Care',
+      phones: ['5550142290', '5550147731'],
+      address: '77 Birch Road, Springfield, IL 62704',
+    },
   };
 }
 

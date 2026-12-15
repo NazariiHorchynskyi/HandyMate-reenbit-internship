@@ -1,9 +1,7 @@
-﻿using Microsoft.Extensions.Logging;
-
-namespace ServiceProvider.Api.Logging;
+﻿namespace ServiceProvider.Api.Logging;
 
 /// <summary>
-/// Wraps a log provider so the token of an Estimate's link never reaches it (<see cref="EstimateLinkTokenRedactor"/>): the message
+/// Wraps a log provider so the token of a document's link never reaches it (<see cref="DocumentLinkTokenRedactor"/>): the message
 /// and the text of every scope are redacted before the inner provider sees them. It covers a provider that prints the formatted
 /// message (the console one); a provider that reads the structured values does not use the message, so it is not covered.
 /// </summary>
@@ -32,14 +30,14 @@ internal sealed class RedactingLoggerProvider(ILoggerProvider inner) : ILoggerPr
         {
             ArgumentNullException.ThrowIfNull(formatter);
 
-            inner.Log(logLevel, eventId, state, exception, (each, error) => EstimateLinkTokenRedactor.Redact(formatter(each, error)));
+            inner.Log(logLevel, eventId, state, exception, (each, error) => DocumentLinkTokenRedactor.Redact(formatter(each, error)));
         }
     }
 
     private sealed class RedactingScopeProvider(IExternalScopeProvider inner) : IExternalScopeProvider
     {
         public void ForEachScope<TState>(Action<object?, TState> callback, TState state) =>
-            inner.ForEachScope((scope, each) => callback(scope is null ? null : EstimateLinkTokenRedactor.Redact(scope.ToString()), each), state);
+            inner.ForEachScope((scope, each) => callback(scope is null ? null : DocumentLinkTokenRedactor.Redact(scope.ToString()), each), state);
 
         public IDisposable Push(object? state) => inner.Push(state);
     }

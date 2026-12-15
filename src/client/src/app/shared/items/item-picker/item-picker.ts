@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NoMatch } from '../../ui/no-match/no-match';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
 import { Sheet } from '../../ui/sheet/sheet';
 import { ToastService } from '../../ui/toast/toast.service';
@@ -29,8 +30,9 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
  * - **Add new item**, under the search, is always shown; at the limit it is inactive (below).
  * - Each row is a checkbox (`aria-checked`) with a square box at the end; a tap anywhere on the row ticks or unticks
  *   it. The ticks keep their tap order (a row ticked again goes to the end) and survive a search.
- * - At most `roomLeft` ticks (0 when it is 0 or below), new items included: a tick past it is not made and "You can
- *   add N more items." shows above the buttons until the next untick. At the limit **Add new item** is inactive
+ * - At most `roomLeft` ticks (0 when it is 0 or below), new items included: a tick past it is not made and the
+ *   caller's `limitText` ("An estimate can have up to 20 items.", BUG-022) shows above the buttons until the next
+ *   untick. At the limit **Add new item** is inactive
  *   (`aria-disabled`, the look of the inactive Save); its tap is refused the same way and opens nothing.
  * - **Save** (inactive with nothing ticked: `aria-disabled`, the tap ignored) emits `done` with `added`; **Cancel**,
  *   ✕, Esc and the scrim emit `closed` at once. The caller removes the picker on either, so the next open starts with
@@ -46,7 +48,7 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
  */
 @Component({
   selector: 'app-item-picker',
-  imports: [ItemForm, ItemRow, ScreenContent, ScreenState, SearchField, Sheet],
+  imports: [ItemForm, ItemRow, NoMatch, ScreenContent, ScreenState, SearchField, Sheet],
   templateUrl: './item-picker.html',
   styleUrl: './item-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,9 +58,15 @@ export class ItemPicker {
   readonly items = input.required<readonly PickerItem[]>();
   /**
    * How many more items the caller can take (20 minus the Line items on the Estimate form): a tick past it is not made
-   * and "You can add N more items." shows. Below 0 it counts as 0.
+   * and `limitText` shows. Below 0 it counts as 0.
    */
   readonly roomLeft = input.required<number>();
+  /**
+   * Why a tap past `roomLeft` did nothing, in the caller's words (BUG-022, BA decision of 10 Dec 2026): the document
+   * form gives "An estimate can have up to 20 items." or "An invoice can have up to 20 items.". The picker shows it
+   * as it is, so it stays free of Estimates and Invoices.
+   */
+  readonly limitText = input.required<string>();
 
   /**
    * The ids of the items already on the Estimate (BA decision, 2 Dec 2026): they stay in the list, grey, and can't be

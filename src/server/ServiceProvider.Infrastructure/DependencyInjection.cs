@@ -23,6 +23,8 @@ using ServiceProvider.Application.Estimates.ListEstimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Home.GetHome;
 using ServiceProvider.Application.Invoices;
+using ServiceProvider.Application.Invoices.ListInvoices;
+using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.ListJobs;
 using ServiceProvider.Application.Jobs.ListVisitsOnDate;
@@ -81,8 +83,11 @@ public static class DependencyInjection
         services.AddScoped<IEstimateReader, EstimateReader>();
         services.AddScoped<IEstimateListReader, EstimateListReader>();
         services.AddScoped<IPublicEstimateReader, PublicEstimateReader>();
+        services.AddScoped<IPublicInvoiceReader, PublicInvoiceReader>();
         services.AddScoped<IPublicEstimateRepository, PublicEstimateRepository>();
+        services.AddScoped<IPublicInvoiceRepository, PublicInvoiceRepository>();
         services.AddScoped<IInvoiceReader, InvoiceReader>();
+        services.AddScoped<IInvoiceListReader, InvoiceListReader>();
         services.AddScoped<IVisitListReader, VisitListReader>();
         services.AddScoped<IJobListReader, JobListReader>();
         services.AddScoped<IHomeReader, HomeReader>();
@@ -155,6 +160,7 @@ public static class DependencyInjection
         services.AddSingleton<ClientLinkBuilder>();
         services.AddSingleton<IClientLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
         services.AddSingleton<IEstimateLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
+        services.AddSingleton<IInvoiceLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
 
         // One email per address per interval. A singleton: the slots are kept in memory, shared by all requests.
         services.AddOptions<ResendThrottleOptions>()

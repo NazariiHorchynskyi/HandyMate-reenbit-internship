@@ -1,0 +1,54 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+@use 'functions' as *;
+
+// The link-only footer of the Estimate and Invoice screens. Layouts: layouts/estimate-screen/
+// estimate_pending_no_link_360, estimate_link_ready_360, estimate_copy_failed_360, and layouts/invoice-screen/. No box
+// of its own: the sticky bar is the last child of the page's column, so it sits at the bottom.
+:host {
+  display: contents;
+}
+
+// On desktop the bar is a plain block: it keeps the page's side padding (as My Items and Customers).
+@include desktop-up {
+  app-sticky-action-bar {
+    padding-inline: var(--spacing-margin-desktop);
+    padding-block-end: var(--spacing-5);
+  }
+}
+
+p {
+  margin: 0;
+}
+
+.primary {
+  @include button-primary;
+
+  // Inactive while Generate link runs: it keeps its colour (busy, not unavailable), and a tap is ignored.
+  &[aria-busy='true'] {
+    cursor: progress;
+  }
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+// The link icon and "The link works until MM/DD/YYYY.", centred above Copy link.
+.works-until {
+  @include typography('meta');
+
+  display: flex;
+  gap: var(--spacing-1);
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink-secondary);
+  text-align: center;
+}
+
+.works-until-icon {
+  width: rem(18px);
+  height: rem(18px);
+}

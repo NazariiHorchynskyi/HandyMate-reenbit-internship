@@ -60,7 +60,7 @@
               }
             </ul>
           } @else {
-            <h3 class="no-match">No items found.</h3>
+            <app-no-match [headingLevel]="3" text="No items found." />
           }
         </ng-template>
       </app-screen-state>
@@ -72,7 +72,7 @@
         @if (limitReached()) {
           <!-- Re-created on each refused tap, so a screen reader announces it again. -->
           @for (refusal of [refusals()]; track refusal) {
-            <p class="limit">You can add {{ room() }} more items.</p>
+            <p class="limit">{{ limitText() }}</p>
           }
         }
       </div>

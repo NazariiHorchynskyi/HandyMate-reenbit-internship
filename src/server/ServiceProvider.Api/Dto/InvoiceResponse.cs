@@ -14,6 +14,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="CustomerName">The Customer's name, copied from the Estimate.</param>
 /// <param name="CustomerPhone">The Customer's phone as 10 digits, copied from the Estimate; null when none. The client formats it.</param>
 /// <param name="Address">The Job's address, copied from the Estimate; null when none.</param>
+/// <param name="JobDescription">The Job's description (the Job title), read live (Story 5.3).</param>
 /// <param name="Subtotal">The subtotal in USD, copied from the Estimate.</param>
 /// <param name="TaxName">The tax name, copied from the Estimate; null with no Taxable Line item or no name.</param>
 /// <param name="TaxRate">The tax rate in percent, copied from the Estimate, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
@@ -21,6 +22,11 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Total">The total in USD, copied from the Estimate.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Invoice.</param>
 /// <param name="Items">The Line items in the order they were entered in.</param>
+/// <param name="Company">The company block, read live from the Provider's profile, as on the Estimate (Story 5.3).</param>
+/// <param name="Link">The full link of the Customer's page, e.g. <c>https://app.example.com/i/{token}</c>, while it works; null when never generated or expired (Story 5.3).</param>
+/// <param name="LinkExpiresAt">When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time (Story 5.3).</param>
+/// <param name="PaidOn">The day the Invoice was paid (by the Customer through the link, or recorded by the Provider), in the Provider's time zone, e.g. <c>2026-12-11</c>; null until the Invoice is Paid (Story 5.9).</param>
+/// <param name="PaymentMethod"><c>Online</c> (the Customer paid through the link) or <c>Cash</c> (the Provider recorded it); null until the Invoice is Paid (Story 5.9).</param>
 public sealed record InvoiceResponse(
     Guid Id,
     Guid JobId,
@@ -30,13 +36,19 @@ public sealed record InvoiceResponse(
     string CustomerName,
     string? CustomerPhone,
     string? Address,
+    string JobDescription,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Subtotal,
     string? TaxName,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal? TaxRate,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal? Tax,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Total,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
-    IReadOnlyList<InvoiceItemResponse> Items)
+    IReadOnlyList<InvoiceItemResponse> Items,
+    DocumentCompanyResponse Company,
+    string? Link,
+    DateTimeOffset? LinkExpiresAt,
+    DateOnly? PaidOn,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<PaymentMethod>))] PaymentMethod? PaymentMethod)
 {
     public static InvoiceResponse From(InvoiceDetails invoice)
     {
@@ -51,12 +63,18 @@ public sealed record InvoiceResponse(
             invoice.CustomerName,
             invoice.CustomerPhone,
             invoice.Address,
+            invoice.JobDescription,
             invoice.Subtotal,
             invoice.TaxName,
             invoice.TaxRate,
             invoice.Tax,
             invoice.Total,
             invoice.Version,
-            [.. invoice.Items.Select(InvoiceItemResponse.From)]);
+            [.. invoice.Items.Select(InvoiceItemResponse.From)],
+            DocumentCompanyResponse.From(invoice.Company),
+            invoice.Link,
+            invoice.LinkExpiresAt,
+            invoice.PaidOn,
+            invoice.PaymentMethod);
     }
 }

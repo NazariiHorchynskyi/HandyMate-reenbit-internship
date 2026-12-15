@@ -21,8 +21,8 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/Meeting with client_MVP_2026.11.21.md' # 20 Nov 2026 client meeting transcript; cited as "M20 mm:ss"
   - '_bmad-output/planning-artifacts/stories/Navigation_User_Story_2026.12.01.md' # Story 1.6 Navigation, 1 Dec 2026
   - '_bmad-output/planning-artifacts/stories/Epic4_Estimates_User_Stories_2026.11.30.md' # Epic 4 user stories, approved 1 Dec 2026; cited as "E4S 4.n"
-  - '_bmad-output/planning-artifacts/#4_Client Meeting Pres_2026.12.04.pdf' # Invoices presentation approved at the client meeting of 4 Dec 2026; slides; cited as "D4 slide n"
-  - '_bmad-output/planning-artifacts/#4_Client Meeting Notes_2026.12.04.md' # transcript of the client meeting of 4 Dec 2026; cited as "D4 mm:ss"
+  - '_bmad-output/planning-artifacts/#6_Client Meeting Pres_2026.12.04.pdf' # Invoices presentation approved at the client meeting of 4 Dec 2026; slides; cited as "D4 slide n"
+  - '_bmad-output/planning-artifacts/#6_Client Meeting Notes_2026.12.04.md' # transcript of the client meeting of 4 Dec 2026; cited as "D4 mm:ss"
 notes:
   - 'No architecture document exists. Agreed with the user on 10/28/2026 to proceed without it; stories that need a technical decision are tagged [NEEDS-ARCH].'
   - 'Inline [OQ-n] tags come from PRD §11 and mark requirements built on unconfirmed client answers.'
@@ -36,7 +36,7 @@ notes:
   - 'Updated 2026-11-24 per the Jobs stories of 24 Nov 2026 (Stories 1–7), the client decisions of 24 Nov 2026 (the Customer''s phone isn''t required; a Job has up to 5 Visits; the Estimates and Invoices button is removed from the Jobs screen) and the BA decision of 24 Nov 2026 on capital letters (sentence case for UI texts on the Provider''s screens; Active, Completed and Canceled always capitalised; the 6 Nov rule on capitalising Job, Estimate and Invoice revoked): Epic 3 rebuilt as Stories 3.1–3.8 (3.1 Add job & New Job form, 3.2 Choose or add a Customer, 3.3 Visits, 3.4 The Job screen, 3.5 Job statuses, 3.6 Edit or delete a Job, 3.7 Jobs list, 3.8 Home, was 3.6); Epics 4–6 aligned with the Job screen; OQ-44, OQ-52, OQ-53, OQ-69, OQ-70 and OQ-71 closed, OQ-49, OQ-62 and OQ-67 partly answered, OQ-72 to OQ-79 added; later the same day OQ-72 to OQ-78 were closed and OQ-80 was added and closed (BA decisions, 24 Nov 2026), OQ-79 stays open. Updated 2026-11-25 per the BA decisions of 25 Nov 2026: New job is a bottom sheet and Add visit / Edit visit replace its content; the no-match button "Add '{text}' as a new customer" without "+" on both Customer lists and only it fills the Name; duplicate phone from Choose customer: Choose {name} / Save anyway; a Visit may run past midnight ("(next day)"); text over a limit shows "This is too long. Please shorten it." on Save; the Job screen's data model and empty states are built with Epic 3; a Canceled Job's Profit uses the canceled Invoice. Cited as "(client decision, 24 Nov 2026)" and "(BA decision, 24 Nov 2026)".'
   - 'Updated 2026-12-01 per the Epic 4 user stories approved on 1 Dec 2026 (stories/Epic4_Estimates_User_Stories_2026.11.30.md, PDFs stories/Story4.N_Mockups_2026.12.01.pdf): Epic 4 replaced word for word by Stories 4.1–4.14 (Estimate form, Line items, Tax and totals, Edit and delete, One per Job, Estimate screen and link, Customer page, Approve, Reject, Email, Revise, Canceled with the Job, Estimates list, Add from the list); the Estimate status Draft is now Pending and Not approved is Rejected; FR26–FR36, FR40, FR45, UX-DR14, 17, 20, 38, 41–43, 48 and references in Epics 3 and 5 updated; FR33 not needed; old Story 4.8 out of the MVP; Story 5.6 is the Invoices tab.'
   - 'Updated 2026-12-01 per Story 1.6 (stories/Navigation_User_Story_2026.12.01.md): Story 1.6 replaced word for word; no notification bell; "‹ <previous screen>" in the header; More has Work (Estimates & Invoices, My Items) and Settings; FR68, UX-DR7, UX-DR8 and Story 3.7 updated.'
-  - 'Updated 2026-12-07 per the Invoices presentation approved at the client meeting of 4 Dec 2026 (#4_Client Meeting Pres_2026.12.04.pdf, transcript #4_Client Meeting Notes_2026.12.04.md) and the BA decisions of 7 Dec 2026: Epic 5 rewritten (Stories 5.1, 5.2, 5.4, 5.5, 5.6 rewritten; 5.7–5.12 added; 5.3 unchanged, out of the MVP; the former Story 5.6 Compare the Estimate and the Invoice removed, BA decision, 7 Dec 2026, and Stories 5.7–5.13 renumbered 5.6–5.12); Invoice statuses Pending, Rejected, Paid, Canceled (no Draft); "Created" instead of "Issued"; three ways to create an Invoice; Customer reject and Revise; delete only a Pending Invoice; Paid in cash (Story 8.9) with a pop-up, also for checks; the Payment page kept; link states for Estimates and Invoices (Stories 4.7, 4.11, 4.12, 5.10); stacked delete pop-up (UX-DR15, Story 4.4 Keep estimate); "An invoice was issued for this estimate" and Open invoice removed; FR20, FR25, FR37, FR40–FR43, FR45, FR48, FR51, FR56, UX-DR11, UX-DR15, UX-DR28, UX-DR29, UX-DR40, UX-DR41, UX-DR43, Epic 3 and Epic 8 wording updated; OQ-48 and OQ-51 closed.'
+  - 'Updated 2026-12-07 per the Invoices presentation approved at the client meeting of 4 Dec 2026 (#6_Client Meeting Pres_2026.12.04.pdf, transcript #6_Client Meeting Notes_2026.12.04.md) and the BA decisions of 7 Dec 2026: Epic 5 rewritten (Stories 5.1, 5.2, 5.4, 5.5, 5.6 rewritten; 5.7–5.12 added; 5.3 unchanged, out of the MVP; the former Story 5.6 Compare the Estimate and the Invoice removed, BA decision, 7 Dec 2026, and Stories 5.7–5.13 renumbered 5.6–5.12); Invoice statuses Pending, Rejected, Paid, Canceled (no Draft); "Created" instead of "Issued"; three ways to create an Invoice; Customer reject and Revise; delete only a Pending Invoice; Paid in cash (Story 8.9) with a pop-up, also for checks; the Payment page kept; link states for Estimates and Invoices (Stories 4.7, 4.11, 4.12, 5.10); stacked delete pop-up (UX-DR15, Story 4.4 Keep estimate); "An invoice was issued for this estimate" and Open invoice removed; FR20, FR25, FR37, FR40–FR43, FR45, FR48, FR51, FR56, UX-DR11, UX-DR15, UX-DR28, UX-DR29, UX-DR40, UX-DR41, UX-DR43, Epic 3 and Epic 8 wording updated; OQ-48 and OQ-51 closed.'
   - 'Updated 2026-12-09: Epic 5 numbered as on the GitHub board: Story 5.3 Before and After Photos (out of the MVP, not on the board) moved to the end of Epic 5 as Story 5.12; Stories 5.4–5.12 are now 5.3–5.11, and all references to them updated (BA decision, 9 Dec 2026).'
   - 'Updated 2026-12-13 per the Epic 6 user stories (stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md, mockups stories/Epic6_Mockups_2026.12.11/), based on the plan reviewed with the client on 10 Dec 2026 and the BA decisions of 9–11 Dec 2026: Epic 6 replaced word for word (Stories 6.1–6.7; the weekly and monthly overview kept out of the MVP as Story 6.8); the Profit comes from the Invoice only; a Canceled Job has no Profit; Add expense disappears at 20 Expenses; emails to the Provider (with the job link) and in-app notifications (with the bell) moved to Epic 6; FR56–FR59, FR68, UX-DR7, UX-DR27, Stories 1.6, 3.4, 3.6, 3.7, 4.10, 5.10, 8.3 and 8.8 updated. The monthly Profit on Home is not part of this update.'
 ---
@@ -1174,8 +1174,8 @@ So that I can quickly add services, materials and parts to my documents.
 
 **Given** an Estimate or Invoice (new or being edited) opens the Item picker sheet (P-13)
 **When** it opens
-**Then** it shows a Search field at the top, my My Items list below it, and one button at the bottom (FR17; UX-DR20; MI19 2.5 §2)
-**And** the rows are sorted and look the same as on the My Items screen (S/M badge, Item name, Unit price, Tax status), but instead of the three-dot button each row has a round selection mark on the right; with an empty Search field, all items are shown (MI19 2.5 §2)
+**Then** it shows a Search field at the top, a full-width **Add new item** button right under it, my My Items list below, and **Cancel** and **Save** at the bottom (FR17; UX-DR20; E4S 4.2; was: one button at the bottom, MI19 2.5 §2)
+**And** the rows are sorted A–Z and look the same as on the My Items screen (S/M badge, Item name, Unit price, Tax status), but instead of the three-dot button each row has a square checkbox on the right; with an empty Search field, all items are shown (UX-DR20; E4S 4.2; was: a round selection mark, MI19 2.5 §2)
 
 **Given** My Items is empty
 **When** the Item picker opens
@@ -1184,40 +1184,40 @@ So that I can quickly add services, materials and parts to my documents.
 **Given** I type in the Search field
 **When** the text matches an Item name
 **Then** the same search rules as on the My Items screen apply: by Item name, partial, case-insensitive, several words in any order, updated as I type, starting from the first character (FR12; MI19 2.5 §3)
-**And** if nothing matches, I see "No items found."; while no item is selected, **Add new item** is shown whether the Search field is empty or not and whether items are found or not (MI19 2.5 §3)
+**And** if nothing matches, I see "No items found."; **Add new item** is always shown: whether the Search field is empty or not, whether items are found or not, and whether items are selected or not (UX-DR20; E4S 4.2; was: shown only while no item is selected, MI19 2.5 §3)
 
 **Given** the Item picker list
 **When** I tap a row
-**Then** the item is selected: the row turns light blue with a blue border and the round mark shows a check mark; another tap unselects it (FR17; MI19 2.5 §2.1)
+**Then** the item is selected: the row turns light blue with a blue border and its checkbox is ticked; another tap unselects it (FR17; UX-DR20; MI19 2.5 §2.1)
 **And** I can select several items at once, and items selected before a new search stay selected, even when they are not shown in the current results (MI19 2.5 §2.1)
-**And** while at least one item is selected, the button at the bottom is **Add N items** (filled blue), for example "Add 1 item", "Add 3 items", and **Add new item** is not shown; while no item is selected, the button is **Add new item** (outlined), also after I unselect all items (MI19 2.5 §2.1)
+**And** **Save** is inactive until at least one item is selected, also after I unselect all items (UX-DR20; E4S 4.2; was: an **Add N items** button that replaced **Add new item**, MI19 2.5 §2.1)
 
-**Given** I tap **Add N items**, or successfully add a new item
+**Given** I tap **Save** in the Item picker
 **When** the Item picker closes
 **Then** I return to the Estimate or Invoice, and each item appears there as a separate new Line item with its Item name, Unit price, Type and Tax status, and the same round S/M Type badge on the left as in My Items (FR17; MI19 2.5 §6)
 **And** selected items are added in the order I selected them (MI19 2.5 §6)
 **And** an item that is already in the Estimate or Invoice stays in the list, grey, and can't be selected again; ✕ on its Line item makes it available again; for more of it, the Provider uses + on its row (BA decision, 2 Dec 2026; was: selected again as another Line item, MI19 2.5 §6)
 
-**Given** no item is selected
+**Given** the Item picker, with or without selected items
 **When** I tap **Add new item**, including when My Items is empty or similar items are found
 **Then** an empty form opens with Item name, Unit price, Type (Service / Material), Tax status (Taxable / Not taxable) and a **Save to My Items** checkbox, ticked by default, that I can untick (FR17, T 41:04; UX-DR20; MI19 2.5 §4)
 **And** Item name and Unit price follow the same field rules as in My Items, with the helper texts "The name of your service or material." and "The price your customer pays." under them; Type and Tax status have no option selected by default and I must select one of each (MI19 2.5 §4)
 **And** the same save behaviour as in My Items applies: if a field is empty or invalid, nothing is saved, an error is shown in words under each invalid field, and focus moves to the first field with an error (MI19 2.5 §4)
 **And** the "Discard changes?" rule from Story 2.4 applies to this form (MI19 2.5 §4)
-**And** to add selected items and a new item, I first tap **Add N items**, then open the Item picker again from the Estimate or Invoice and tap **Add new item** (MI19 2.5 §4)
+**And** after the new item is saved, the Item picker comes back with the items selected before still selected and the new item selected too; I tap **Save** to add them to the Estimate or Invoice (E4S 4.2; was: first **Add N items**, then open the Item picker again for **Add new item**, MI19 2.5 §4)
 
 **Given** I save the new item
 **When** **Save to My Items** is ticked
-**Then** the item is saved to My Items and also added to the current Estimate or Invoice as a Line item; it stays in My Items even if I later remove this Line item or delete the Estimate or Invoice (FR17; MI19 2.5 §5)
+**Then** the item is saved to My Items, the toast "Saved to My Items." shows for 6 seconds, and the item is added to the current Estimate or Invoice as a Line item when I tap **Save** in the Item picker; it stays in My Items even if I later remove this Line item or delete the Estimate or Invoice (FR17; UX-DR20; E4S 4.2; MI19 2.5 §5)
 **And** if saving to My Items fails or the data changed on another device, the save-error rules from Story 2.4 apply (NFR16, NFR21; MI19 2.5 §5)
 
 **Given** I save the new item
 **When** **Save to My Items** is unticked
-**Then** the item is added only to the current Estimate or Invoice as a Line item and is not saved to My Items (FR17; MI19 2.5 §5)
+**Then** there is no toast, the item is not saved to My Items, and it is added only to the current Estimate or Invoice as a Line item when I tap **Save** in the Item picker (FR17; E4S 4.2; MI19 2.5 §5)
 
 **Given** the Item picker is open, with or without selected items
-**When** I close it with ✕
-**Then** I return to the Estimate or Invoice, nothing is added or changed, and the selection is not kept (MI19 2.5 §7)
+**When** I tap **Cancel**
+**Then** I return to the Estimate or Invoice, nothing is added or changed, and the selection is not kept (E4S 4.2; was: close with ✕, MI19 2.5 §7)
 
 **Given** a catalog item and a Line item made from it
 **When** either one is changed
@@ -2283,7 +2283,7 @@ As a Provider, I want to note what a Job cost me, like a part or fuel, so that I
 
 **Acceptance Criteria:**
 
-- Given the Expenses part of a Job (Story 6.3), when the Provider taps **Add expense**, then the "Add expense" sheet opens as a bottom sheet over the Job: the title "Add expense" on the left, ✕ on the right, no grab bar and no line under the title, as the Add visit sheet.
+- Given the Expenses part of a Job (Story 6.3), when the Provider taps **Add expense**, then the "Add expense" sheet opens as a bottom sheet over the Job: the title "Add expense" on the left, ✕ on the right, no grab bar and a line under the title, as the Add visit sheet.
 - Given the sheet, then it has exactly two fields, both required and marked with an asterisk: **Expense name \*** and **Amount \***, and **Cancel** and **Save** side by side at the bottom. There is no date, no Visit, no receipt photo and no category.
 - Given Expense name on Add expense, then the grey hint under it reads "What you paid for, like mulch or fuel."
 - Given Amount on Add expense, then the grey hint under it reads "The amount you paid, including tax."

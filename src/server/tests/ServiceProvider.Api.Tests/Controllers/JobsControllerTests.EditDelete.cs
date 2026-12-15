@@ -558,6 +558,8 @@ public sealed partial class JobsControllerTests
 
         public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) => inner.FindAsync(jobId, cancellationToken);
 
+        public Task<Job?> FindToCompleteAsync(Guid jobId, CancellationToken cancellationToken) => inner.FindToCompleteAsync(jobId, cancellationToken);
+
         public void GuardVersion(Job job) => inner.GuardVersion(job);
 
         public Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken) =>

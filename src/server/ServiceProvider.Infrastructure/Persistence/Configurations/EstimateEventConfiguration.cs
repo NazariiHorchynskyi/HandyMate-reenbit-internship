@@ -56,7 +56,7 @@ internal sealed class EstimateEventConfiguration : IEntityTypeConfiguration<Esti
         builder.Property(estimateEvent => estimateEvent.Type).HasConversion<string>().HasMaxLength(TypeMaxLength).IsRequired();
         builder.Property(estimateEvent => estimateEvent.OccurredAt).IsRequired();
         builder.Property(estimateEvent => estimateEvent.On).IsRequired();
-        builder.Property(estimateEvent => estimateEvent.Comment).HasMaxLength(EstimateRules.CommentMaxLength);
+        builder.Property(estimateEvent => estimateEvent.Comment).HasMaxLength(DocumentRules.CommentMaxLength);
 
         ConfigureEmailState(builder);
     }

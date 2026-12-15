@@ -73,8 +73,8 @@ public sealed class Job : IProviderOwned
     internal void AttachEstimate(Estimate estimate) => Estimate = estimate;
 
     /// <summary>
-    /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/> and <see cref="Invoices.Invoice.Create"/>; it never raises
-    /// <see cref="Version"/>. It is loaded only when a caller asks for it.
+    /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/> and <see cref="Invoices.Invoice.Create"/>; <see cref="Cancel"/>
+    /// and <see cref="MoveToActive"/> change its status in the same save (Story 5.4), which raises the Invoice's own Version, never the Job's <see cref="Version"/>. It is loaded only when a caller asks for it.
     /// </summary>
     public Invoice? Invoice { get; private set; }
 
@@ -253,8 +253,8 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
-    /// <see cref="Version"/> rises by 1; its Estimate, in any status, becomes Canceled (<see cref="Estimate.Cancel"/>). The Visits
-    /// are not touched.
+    /// <see cref="Version"/> rises by 1; its Estimate, in any status, becomes Canceled (<see cref="Estimate.Cancel"/>), and so does its
+    /// Invoice unless it is Paid (<see cref="Invoices.Invoice.Cancel"/>). The Visits are not touched.
     /// </summary>
     /// <param name="today">Today in the Provider's time zone (<see cref="JobRules.TodayIn"/>), worked out by the caller.</param>
     /// <exception cref="JobStatusRuleException">
@@ -284,7 +284,8 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// Moves a Canceled Job back to Active: <see cref="CanceledOn"/> is cleared and <see cref="Version"/> rises by 1; its
-    /// Estimate comes back as a Draft without the Customer's answer (<see cref="Estimate.Reactivate"/>). The Visits are not touched.
+    /// Estimate comes back as a Draft without the Customer's answer (<see cref="Estimate.Reactivate"/>) and its Canceled Invoice as
+    /// Pending (<see cref="Invoices.Invoice.Reactivate"/>), both with the link stopped until Generate link. The Visits are not touched.
     /// </summary>
     /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotCanceled"/> for an Active or a Completed Job.</exception>
     public void MoveToActive()
@@ -302,8 +303,8 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// Completes an Active Job once it is paid (Epic 8 calls it directly): <see cref="Status"/> becomes Completed,
-    /// <see cref="PaidOn"/> is <paramref name="paidOn"/> and <see cref="Version"/> rises by 1. The Visits and the Estimate are
-    /// not touched.
+    /// <see cref="PaidOn"/> is <paramref name="paidOn"/> and <see cref="Version"/> rises by 1. The Visits, the Estimate and the
+    /// Invoice are not touched.
     /// </summary>
     /// <param name="paidOn">The day the payment was made; any real date.</param>
     /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotActive"/> for a Canceled or a Completed Job.</exception>
@@ -382,23 +383,25 @@ public sealed class Job : IProviderOwned
 
     // The one cascade of a status change to the Job's documents (Story 4.12, Design Note 4.12-T1; FR20), run last by Cancel,
     // MoveToActive and Complete, so a refused change never reaches it; the documents are saved with the Job in one save. The
-    // Estimate raises its own Version, never Job.Version. Story 5.4 adds the Invoice here (5.4-T1; until then a Pending Invoice stays
-    // Pending, Design Note 5.1-T1); the delete side is JobRepository.Remove.
+    // documents raise their own Version, never Job.Version; the Invoice follows as the Estimate (Story 5.4, Design Note 5.4-T1). The
+    // delete side is JobRepository.Remove.
     private void CarryStatusToDocuments()
     {
         switch (Status)
         {
             case JobStatus.Canceled:
-                // Canceled whatever the Customer answered; the link stops at once.
+                // Canceled whatever the Customer answered; the link stops at once. A Paid Invoice is left as it is.
                 Estimate?.Cancel();
+                Invoice?.Cancel();
                 break;
             case JobStatus.Active:
                 // Today only MoveToActive gets here. Reactivate changes only a Canceled Estimate: a Draft again, the answer
-                // cleared, the link stopped until Generate link.
+                // cleared, the link stopped until Generate link; the Invoice likewise comes back Pending.
                 Estimate?.Reactivate();
+                Invoice?.Reactivate();
                 break;
             case JobStatus.Completed:
-                // Completing a paid Job leaves its Estimate as it is.
+                // Completing a paid Job leaves its Estimate and Invoice as they are.
                 break;
             default:
                 throw new InvalidOperationException($"No document rule for the Job status {Status}.");

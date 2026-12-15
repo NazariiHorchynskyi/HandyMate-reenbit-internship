@@ -1,6 +1,11 @@
-import { CatalogItemType, LineItemRequest } from '../../api/generated/api-client';
+import { ERROR_MESSAGES } from '../../api/error-messages';
+import {
+  ApiProblemDetailsCode,
+  CatalogItemType,
+  LineItemRequest,
+} from '../../api/generated/api-client';
 import { ESTIMATE_ITEMS_MAX, ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
-import { ESTIMATES_LIST_URL } from '../estimates/estimate-urls';
+import { ESTIMATES_LIST_URL, INVOICES_LIST_URL } from '../estimates/estimate-urls';
 import { ReturnTarget, returnTargetOf } from '../history/return-target';
 import { ItemRowData } from '../items/item-row-data';
 import { DocumentTaxSettings } from './document-money';
@@ -26,10 +31,21 @@ export function kindOf(data: Readonly<Record<string, unknown>>): DocumentKind {
 }
 
 /**
- * The row limit under an inactive Choose items of an Invoice (Design Note 5.2-T2, decision 1); an Estimate's is the
- * server's `estimate.too_many_items` text. The server has one limit for both documents.
+ * The row limit of an Invoice (Design Note 5.2-T2, decision 1); an Estimate's is the server's `estimate.too_many_items`
+ * text. The server has one limit for both documents.
  */
-export const INVOICE_ITEMS_LIMIT_MESSAGE = `An invoice can have up to ${ESTIMATE_ITEMS_MAX} items.`;
+const INVOICE_ITEMS_LIMIT_MESSAGE = `An invoice can have up to ${ESTIMATE_ITEMS_MAX} items.`;
+
+/**
+ * The row limit in the words of `kind`: "An estimate can have up to 20 items." or "An invoice can have up to 20
+ * items." The one source of the text under an inactive Choose items, in the Item picker after a refused tap (BUG-022)
+ * and in the banner of a Save the server refused for too many items.
+ */
+export function itemsLimitMessageOf(kind: DocumentKind): string {
+  return kind === 'invoice'
+    ? INVOICE_ITEMS_LIMIT_MESSAGE
+    : ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_too_many_items];
+}
 
 /** "Couldn't load…" of a failed read on the document screens and forms, with Try again (the Job screen's wording). */
 export const DOCUMENT_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
@@ -131,13 +147,27 @@ export const CUSTOMER_AFTER_JOB_TEXT = "Customer's data appears after Job is cho
 
 /**
  * The toast when Save from the Estimates list is refused because the chosen Job was taken or changed meanwhile
- * (`estimate.already_exists`, `job.locked`, `job.completed_locked`, `job.invoiced`; Design Note 4.14-T1, data flow 7).
+ * (`estimate.already_exists`, `job.locked`, `job.completed_locked`, `job.invoiced`; Design Note 4.14-T1, data flow 7),
+ * and from the Invoices list when it was taken, changed or deleted (`invoice.already_exists`, `invoice.estimate_exists`,
+ * `job.locked`, `job.completed_locked`, `404 resource.not_found`; Design Note 5.6-T1, data flow 6; `job.invoiced` counts
+ * too, as one of the locked codes the Estimate form shares), by the document.
  */
-export const JOB_TAKEN_MESSAGE = "That job can't take an estimate any more. Choose another job.";
+export const JOB_TAKEN_MESSAGE: Readonly<Record<DocumentKind, string>> = {
+  estimate: "That job can't take an estimate any more. Choose another job.",
+  invoice: "That job can't take an invoice any more. Choose another job.",
+};
 
-/** The return target the new Estimate form from the Estimates list was opened with, else the list as "Estimates". */
-export function listOriginOf(state: unknown): ReturnTarget {
-  return returnTargetOf(state) ?? { label: 'Estimates', url: ESTIMATES_LIST_URL };
+/**
+ * The return target the new form from the Estimates or the Invoices list was opened with, else that list as "Estimates"
+ * or "Invoices" by the document `kind`.
+ */
+export function listOriginOf(state: unknown, kind: DocumentKind = 'estimate'): ReturnTarget {
+  return (
+    returnTargetOf(state) ??
+    (kind === 'invoice'
+      ? { label: 'Invoices', url: INVOICES_LIST_URL }
+      : { label: 'Estimates', url: ESTIMATES_LIST_URL })
+  );
 }
 
 /**

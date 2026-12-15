@@ -1,0 +1,48 @@
+<header class="header">
+  <h1 class="title">Payment</h1>
+</header>
+@switch (store.state().kind) {
+  @case ('loading') {
+    <p class="visually-hidden" role="status">Loading the invoice…</p>
+    <div class="column loading" aria-hidden="true">
+      <app-skeleton class="card-skeleton" />
+    </div>
+  }
+  @case ('document') {
+    @if (view(); as v) {
+      <div class="column">
+        @if (failed()) {
+          <app-banner class="failed" variant="danger" announce="alert">
+            <strong class="failed-title">{{ failedTitle }}</strong>
+            {{ failedText }}
+          </app-banner>
+        }
+        <section class="card">
+          <div class="who">
+            @if (v.business) {
+              <p class="business">{{ v.business }}</p>
+            }
+            <p class="what">
+              Invoice <span class="nowrap">{{ v.number }}</span> · {{ v.jobTitle }}
+            </p>
+          </div>
+          <div class="amount">
+            <p class="amount-label">Amount to pay</p>
+            <p class="amount-value">{{ v.amount }}</p>
+          </div>
+          <p class="test-notice">
+            <span class="test-line">This is a test payment. </span>
+            <span class="test-line">No real money is charged.</span>
+          </p>
+        </section>
+      </div>
+      <app-customer-invoice-footer
+        secondaryLabel="Cancel"
+        [primaryLabel]="failed() ? 'Try again' : 'Pay'"
+        [busy]="paying()"
+        (secondary)="cancel()"
+        (primary)="pay()"
+      />
+    }
+  }
+}

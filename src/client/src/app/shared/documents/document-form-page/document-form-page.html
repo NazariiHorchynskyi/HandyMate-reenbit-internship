@@ -39,8 +39,8 @@
         <app-skeleton class="sheet-skeleton" />
       </ng-template>
       <ng-template appScreenContent>
-        @if (mode === 'fromList') {
-          <!-- The Job field (from the Estimates list): opens Choose job; it shows the chosen Job's title. -->
+        @if (spec.choosesJob) {
+          <!-- The Job field (from the Estimates or the Invoices list): opens Choose job; it shows the chosen Job's title. -->
           <div class="job-field">
             <span class="job-label" [id]="jobFieldLabelId"
               >Job <span aria-hidden="true">*</span>
@@ -122,8 +122,8 @@
   </app-sticky-action-bar>
   @if (deleteOpen()) {
     <app-confirm-dialog
-      heading="Delete this estimate?"
-      keepLabel="Keep estimate"
+      [heading]="deleteDialog.heading"
+      [keepLabel]="deleteDialog.keep"
       actionLabel="Delete"
       actionVariant="danger"
       [busy]="deleting()"
@@ -143,13 +143,14 @@
   }
 </form>
 @if (choosingJob()) {
-  <app-choose-job (chosen)="onJobChosen($event)" (closed)="closeChooseJob()" />
+  <app-choose-job [kind]="kind" (chosen)="onJobChosen($event)" (closed)="closeChooseJob()" />
 }
 @if (pickerItems(); as list) {
   <app-item-picker
     [items]="list"
     [unavailableIds]="addedIds()"
     [roomLeft]="roomLeft()"
+    [limitText]="itemsLimitText"
     (done)="onPicked($event)"
   />
 }
