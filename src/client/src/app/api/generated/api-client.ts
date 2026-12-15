@@ -4772,9 +4772,9 @@ export class VisitsClient {
 /** Body of `POST /api/jobs/{jobId}/expenses`: a new Expense of the Job. Both fields are required. */
 export interface AddExpenseRequest {
     /** What the Provider paid for; trimmed, one line, up to 100 characters, any other characters allowed. */
-    name?: string | undefined;
+    name: string | undefined;
     /** The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places. */
-    amount?: number | undefined;
+    amount: number | undefined;
 
     [key: string]: any;
 }
@@ -5780,9 +5780,9 @@ export interface UpdateEstimateRequest {
 /** Body of `PUT /api/jobs/{jobId}/expenses/{expenseId}`: the whole Expense, with the rules of the add body. */
 export interface UpdateExpenseRequest {
     /** What the Provider paid for; trimmed, one line, up to 100 characters, see AddExpenseRequest. */
-    name?: string | undefined;
+    name: string | undefined;
     /** The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places. */
-    amount?: number | undefined;
+    amount: number | undefined;
     /** Required: the `version` of the Expense as last read; a different one returns `409 resource.changed_elsewhere`. A body without it, with it as text or with a negative number is `validation.failed` without field errors. */
     version: number;
 
