@@ -15,7 +15,7 @@
   color: var(--color-ink-secondary);
 }
 
-// The white card of the empty part and of the list.
+// The white card of the list.
 .card {
   box-sizing: border-box;
   margin: 0;
@@ -24,11 +24,12 @@
   background-color: var(--color-surface-base);
 }
 
+// Grey text with no card, as "No invoice yet." in invoice-part.scss.
 .empty {
   @include typography('body');
 
-  padding: var(--spacing-3) var(--spacing-4);
-  color: var(--color-ink-primary);
+  margin: 0;
+  color: var(--color-ink-secondary);
 }
 
 .list {
