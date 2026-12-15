@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Jobs;
+using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Infrastructure.Persistence;
 
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
@@ -8,7 +9,8 @@ namespace ServiceProvider.Infrastructure.Tests.Persistence;
 /// <summary>
 /// The Expenses of a Job in <see cref="JobRepository"/> (Story 6.1, Design Note 6.1-T1): they are saved and loaded with their
 /// Job, the read lists them in the order added with their total and <see cref="JobDetails.HasExpenses"/>, the Job's version
-/// guards two adds, and they go with their Job.
+/// guards two adds, and they go with their Job. An edit and a delete (Story 6.2, Design Note 6.2-T1): the read gives each
+/// Expense's version, an edit keeps the order, a delete drops the total, and the Expense's and the Job's versions guard both.
 /// </summary>
 public sealed partial class JobRepositoryTests
 {
@@ -131,6 +133,218 @@ public sealed partial class JobRepositoryTests
         await ChangeAsync(provider.Id, job.Id, stored => stored.AddExpense("Mulch", 30m, DateTimeOffset.UtcNow));
 
         Assert.Null(await ReadAsync(other.Id, job.Id));
+    }
+
+    [Fact]
+    public async Task The_read_gives_each_Expenses_version_0_for_a_new_one_and_1_after_an_edit()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m), ("Fuel", 12.40m));
+
+        await ChangeAsync(provider.Id, job.Id, stored => stored.UpdateExpense(ids[1], "Diesel", 15m));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal(
+            [new ExpenseDetails(ids[0], "Mulch", 30m, 0), new ExpenseDetails(ids[1], "Diesel", 15m, 1)],
+            details.Expenses);
+    }
+
+    [Fact]
+    public async Task An_edit_is_saved_keeps_the_order_changes_the_total_and_raises_the_Job_version_by_1()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m), ("Fuel", 12.40m), ("Bags", 5m));
+        var versionBefore = (await ReadAsync(provider.Id, job.Id)).Version;
+
+        await ChangeAsync(provider.Id, job.Id, stored => stored.UpdateExpense(ids[0], "  Red  mulch ", 80.25m));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal(ids, details.Expenses.Select(expense => expense.Id));
+        Assert.Equal(
+            [("Red  mulch", 80.25m), ("Fuel", 12.40m), ("Bags", 5m)],
+            details.Expenses.Select(expense => (expense.Name, expense.Amount)));
+        Assert.Equal(97.65m, details.ExpensesTotal);
+        Assert.Equal(versionBefore + 1, details.Version);
+    }
+
+    [Fact]
+    public async Task A_delete_removes_the_row_keeps_the_others_in_order_drops_the_total_and_raises_the_Job_version_by_1()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m), ("Fuel", 12.40m), ("Bags", 5m));
+        var versionBefore = (await ReadAsync(provider.Id, job.Id)).Version;
+
+        await ChangeAsync(provider.Id, job.Id, stored => stored.RemoveExpense(ids[1]));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal([ids[0], ids[2]], details.Expenses.Select(expense => expense.Id));
+        Assert.Equal(35m, details.ExpensesTotal);
+        Assert.True(details.HasExpenses);
+        Assert.Equal(versionBefore + 1, details.Version);
+        Assert.Equal(2, await CountExpensesAsync(provider.Id, job.Id));
+    }
+
+    [Fact]
+    public async Task A_delete_of_the_last_Expense_leaves_none_a_total_of_0_and_no_expenses()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m));
+
+        await ChangeAsync(provider.Id, job.Id, stored => stored.RemoveExpense(ids[0]));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Empty(details.Expenses);
+        Assert.Equal(0m, details.ExpensesTotal);
+        Assert.False(details.HasExpenses);
+        Assert.Equal(0, await CountExpensesAsync(provider.Id, job.Id));
+    }
+
+    [Fact]
+    public async Task An_edit_after_another_device_edited_the_same_Expense_returns_false_and_keeps_the_first_edit()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m));
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var (firstRepository, firstCopy) = await FindTrackedAsync(first, job.Id);
+        var (secondRepository, secondCopy) = await FindTrackedAsync(second, job.Id);
+
+        firstCopy.UpdateExpense(ids[0], "First", 10m);
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.UpdateExpense(ids[0], "Second", 20m);
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal([new ExpenseDetails(ids[0], "First", 10m, 1)], details.Expenses);
+    }
+
+    [Fact]
+    public async Task An_edit_after_another_device_changed_the_Job_returns_false_and_saves_nothing()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m), ("Fuel", 12.40m));
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var (firstRepository, firstCopy) = await FindTrackedAsync(first, job.Id);
+        var (secondRepository, secondCopy) = await FindTrackedAsync(second, job.Id);
+
+        // Another Expense of the same Job: only the Job's Version (decision B) orders the two saves.
+        firstCopy.UpdateExpense(ids[1], "Diesel", 15m);
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.UpdateExpense(ids[0], "Red mulch", 35m);
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal(
+            [new ExpenseDetails(ids[0], "Mulch", 30m, 0), new ExpenseDetails(ids[1], "Diesel", 15m, 1)],
+            details.Expenses);
+    }
+
+    [Fact]
+    public async Task An_edit_after_another_device_deleted_the_Expense_returns_false_and_saves_nothing()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m), ("Fuel", 12.40m));
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var (firstRepository, firstCopy) = await FindTrackedAsync(first, job.Id);
+        var (secondRepository, secondCopy) = await FindTrackedAsync(second, job.Id);
+
+        firstCopy.RemoveExpense(ids[0]);
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.UpdateExpense(ids[0], "Red mulch", 35m);
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal([ids[1]], details.Expenses.Select(expense => expense.Id));
+    }
+
+    [Fact]
+    public async Task A_delete_after_another_device_edited_the_Expense_returns_false_and_keeps_the_edit()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m));
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var (firstRepository, firstCopy) = await FindTrackedAsync(first, job.Id);
+        var (secondRepository, secondCopy) = await FindTrackedAsync(second, job.Id);
+
+        firstCopy.UpdateExpense(ids[0], "Red mulch", 35m);
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.RemoveExpense(ids[0]);
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal([new ExpenseDetails(ids[0], "Red mulch", 35m, 1)], details.Expenses);
+    }
+
+    [Fact]
+    public async Task A_delete_after_another_device_deleted_the_same_Expense_returns_false()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m), ("Fuel", 12.40m));
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var (firstRepository, firstCopy) = await FindTrackedAsync(first, job.Id);
+        var (secondRepository, secondCopy) = await FindTrackedAsync(second, job.Id);
+
+        firstCopy.RemoveExpense(ids[0]);
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.RemoveExpense(ids[0]);
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal([ids[1]], details.Expenses.Select(expense => expense.Id));
+        Assert.Equal(1, await CountExpensesAsync(provider.Id, job.Id));
+    }
+
+    [Fact]
+    public async Task A_Job_edit_after_another_device_deleted_an_Expense_returns_false_and_keeps_the_delete()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m));
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var (firstRepository, firstCopy) = await FindTrackedAsync(first, job.Id);
+        var (secondRepository, secondCopy) = await FindTrackedAsync(second, job.Id);
+
+        firstCopy.RemoveExpense(ids[0]);
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.Update("Spread mulch", null);
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal("Fix kitchen sink", details.Description);
+        Assert.Empty(details.Expenses);
+    }
+
+    // Adds the Expenses one save each, as the add endpoint does, and returns their ids in the order added.
+    private static async Task<List<Guid>> AddExpensesAsync(Guid providerId, Guid jobId, params (string Name, decimal Amount)[] expenses)
+    {
+        var ids = new List<Guid>();
+        foreach (var (name, amount) in expenses)
+        {
+            await ChangeAsync(providerId, jobId, stored => ids.Add(stored.AddExpense(name, amount, DateTimeOffset.UtcNow).Id));
+        }
+
+        return ids;
+    }
+
+    // The Job loaded tracked in one device's context, as a handler loads it.
+    private static async Task<(JobRepository Repository, Job Job)> FindTrackedAsync(AppDbContext dbContext, Guid jobId)
+    {
+        var repository = new JobRepository(dbContext);
+        return (repository, (await repository.FindAsync(jobId, CancellationToken.None))!);
     }
 
     private static async Task<int> CountExpensesAsync(Guid providerId, Guid jobId)
