@@ -28,6 +28,7 @@ import {
   text,
 } from '../../../shared/documents/documents.testing';
 import { CUSTOMER_INVOICE_ROUTES } from '../customer-invoice.routes';
+import { PAY_CHECK_TIMEOUT_MS } from '../customer-invoice.service';
 import { INVOICE_JOB_TITLE, INVOICE_TOKEN, publicInvoice } from '../invoices.testing';
 
 /*
@@ -1024,6 +1025,7 @@ describe('CustomerInvoicePage', () => {
 
     it.each([
       { why: 'no signal', error: bare(0) },
+      { why: '408', error: bare(408) },
       { why: '429', error: bare(429) },
       { why: '500', error: problem(500, ApiProblemDetailsCode.Server_unexpected) },
       { why: '503 with no body', error: bare(503) },
@@ -1073,13 +1075,89 @@ describe('CustomerInvoicePage', () => {
     });
 
     it('sends markup as text and never renders it as HTML', async () => {
-      await send('<img src=x onerror=alert(1)><b>no</b>');
+      const markup = '<img src=x onerror=alert(1)><b>no</b>';
+      // The answer is held, so the sheet and its field stay on screen.
+      rejectPublicInvoice.mockReturnValue(NEVER);
 
-      expect(rejectPublicInvoice).toHaveBeenCalledWith(INVOICE_TOKEN, {
+      await send(markup);
+
+      expect(rejectPublicInvoice).toHaveBeenCalledExactlyOnceWith(INVOICE_TOKEN, {
         version: 3,
-        comment: '<img src=x onerror=alert(1)><b>no</b>',
+        comment: markup,
       });
+      expect(field().value).toBe(markup);
       expect(root().querySelector('img, b')).toBeNull();
+    });
+
+    it('another 4xx (not on comment): the sheet closes and the Invoice is read again and shown', async () => {
+      rejectPublicInvoice.mockReturnValue(
+        throwError(() => ({
+          ...problem(400, ApiProblemDetailsCode.Validation_failed),
+          errors: [{ field: 'version', code: 'x' }],
+        })),
+      );
+      await open();
+      getPublicInvoice.mockReturnValue(
+        of(publicInvoice({ version: 4, subtotal: 200, total: 207.43 })),
+      );
+      await openSheet();
+      await typeComment(COMMENT);
+
+      await tap(sendButton(), 'Send');
+
+      expect(sheet()).toBeNull();
+      expect(getPublicInvoice).toHaveBeenCalledTimes(2);
+      expect(pageText()).toMatch(/Total\s*\$207\.43/);
+      expect(controlsNamed(root(), 'Pay $207.43')).toHaveLength(1);
+      expect(pageText()).not.toContain(SEND_FAILED);
+    });
+
+    it('409 already answered with no invoiceAnswer and a quiet read still Pending: the sheet closes and the Invoice is read again', async () => {
+      rejectPublicInvoice.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Invoice_already_answered)),
+      );
+      await open();
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 4 })));
+      await openSheet();
+      await typeComment(COMMENT);
+
+      await tap(sendButton(), 'Send');
+
+      expect(sheet()).toBeNull();
+      // The first read, the quiet read, and the read again.
+      expect(getPublicInvoice).toHaveBeenCalledTimes(3);
+      expect(pageText()).not.toContain(SEND_FAILED);
+    });
+
+    it.each([
+      { status: 404, error: NOT_FOUND, card: EXPIRED },
+      { status: 410, error: GONE, card: CANCELED },
+    ])('a timeout whose quiet read answers $status: only "$card"', async ({ error, card }) => {
+      rejectPublicInvoice.mockReturnValue(throwError(() => new TimeoutError()));
+      await open();
+      getPublicInvoice.mockReturnValue(throwError(() => error));
+      await openSheet();
+      await typeComment(COMMENT);
+
+      await tap(sendButton(), 'Send');
+
+      expect(pageText()).toBe(card);
+      expect(sheet()).toBeNull();
+    });
+
+    it('a timeout whose quiet read gets no answer within 5 seconds keeps the sheet with "Couldn\'t send…"', async () => {
+      rejectPublicInvoice.mockReturnValue(throwError(() => new TimeoutError()));
+      await open();
+      getPublicInvoice.mockReturnValue(NEVER);
+      await openSheet();
+      await typeComment(COMMENT);
+
+      await tap(sendButton(), 'Send');
+      expect(text(sheet()!)).not.toContain(SEND_FAILED);
+      await wait(PAY_CHECK_TIMEOUT_MS);
+
+      expect(text(sheet()!)).toContain(SEND_FAILED);
+      expect(controlsNamed(sheet()!, 'Try again')).toHaveLength(1);
     });
   });
 

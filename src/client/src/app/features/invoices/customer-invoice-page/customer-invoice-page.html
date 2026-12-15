@@ -40,6 +40,14 @@
           (secondary)="reject()"
           (primary)="pay()"
         />
+        @if (rejecting()) {
+          <app-customer-reject-sheet
+            [send]="sendReject"
+            [(comment)]="comment"
+            (closeRequested)="closeReject()"
+            (finished)="rejectFinished()"
+          />
+        }
       }
     }
   }

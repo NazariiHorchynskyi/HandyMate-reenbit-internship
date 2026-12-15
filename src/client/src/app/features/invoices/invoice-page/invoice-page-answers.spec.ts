@@ -41,8 +41,6 @@ import { INVOICES_ROUTES } from '../invoices.routes';
  * `/jobs/job-1/invoices/i-1`, with the real screen header and toast outlet, as the shell has them. The server is
  * stubbed at `InvoiceService` (`get`, `generateLink`, `payInCash`). Found by role, accessible name and visible text
  * only.
- *
- * Red by design until the build (5.10-T2).
  */
 
 const INVOICE_URL = `/jobs/${JOB_ID}/invoices/i-1`;
@@ -360,6 +358,8 @@ describe('InvoicePage with the answers and Paid in cash', () => {
       expect(screenButtons()).toEqual([]);
       expect(headerAction('Edit')).toBeNull();
       expect(get).toHaveBeenCalledOnce();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(root().querySelector('app-invoice-page')!.contains(document.activeElement)).toBe(true);
     });
 
     it.each([
@@ -403,6 +403,9 @@ describe('InvoicePage with the answers and Paid in cash', () => {
         const banner = root().querySelector('app-banner');
         expect(banner, 'the banner').not.toBeNull();
         expect(text(banner!)).toContain(SAVE_ERROR);
+        expect(banner === document.activeElement || banner!.contains(document.activeElement)).toBe(
+          true,
+        );
         expect(get).toHaveBeenCalledOnce();
 
         await tap(button('Try again', banner!), 'Try again');
@@ -411,6 +414,29 @@ describe('InvoicePage with the answers and Paid in cash', () => {
         expect(screen()).not.toContain(SAVE_ERROR);
         expect(chip()).toBe('Paid');
         expect(screen()).toMatch(/Paid in cash\s*11\/24\/2026/);
+      },
+    );
+
+    it.each(['Generate link first', 'Paid in cash first'])(
+      'shows one save banner at a time (%s)',
+      async (order) => {
+        generateLink.mockReturnValue(throwError(() => bare(0)));
+        payInCash.mockReturnValue(throwError(() => bare(0)));
+        await open();
+
+        const generateThenCash = order === 'Generate link first';
+        for (const step of generateThenCash ? ['generate', 'cash'] : ['cash', 'generate']) {
+          if (step === 'generate') {
+            await tap(button('Generate link'), 'Generate link');
+          } else {
+            await tap(button('Paid in cash'), 'Paid in cash');
+            await tap(button('Yes, paid', dialog()!), 'Yes, paid');
+          }
+          expect(root().querySelectorAll('app-banner'), step).toHaveLength(1);
+        }
+        const banner = root().querySelector('app-banner')!;
+        await tap(button('Try again', banner), 'Try again');
+        expect(generateThenCash ? payInCash : generateLink).toHaveBeenCalledTimes(2);
       },
     );
   });

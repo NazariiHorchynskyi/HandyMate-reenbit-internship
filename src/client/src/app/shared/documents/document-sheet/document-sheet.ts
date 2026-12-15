@@ -85,7 +85,8 @@ let nextId = 1;
  * MM/DD/YYYY"; no status chip: the Estimate screen shows it above the sheet, Design Note 4.6-T2 build, decision 1),
  * the Job title (none for an empty title), the For card (no
  * input look; `emptyCustomerText` in place of the Customer before a Job is chosen),
- * "Items", the Line items, and the totals (with "Approved on" under Total for `approvedOn`): worked out live from
+ * "Items", the Line items, and the totals (with "Approved on" under Total for `approvedOn`, "Paid" or "Paid in cash"
+ * for `paidOn`): worked out live from
  * `items` and `taxSettings` by `documentTotals` (the form), or the `stored` ones of a saved document as they are (the
  * Estimate screen; Design Note 4.3-T2 build, decision 2). The new Estimate and Invoice forms, the Estimate screen and
  * the Customer's page (4.7-T2, with `callablePhones`) share it.
@@ -144,9 +145,12 @@ export class DocumentSheet {
    * layout `estimate_approved`); `null` for none.
    */
   readonly approvedOn = input<string | null>(null);
-  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  /**
+   * `YYYY-MM-DD` of a Paid Invoice: "Paid MM/DD/YYYY" under Total, as "Approved on" (Design Note 5.10-T2, decision 3;
+   * layout `provider_paid`); `null` for none.
+   */
   readonly paidOn = input<string | null>(null);
-  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  /** With `paidOn`: "Paid in cash MM/DD/YYYY" (layout `provider_paid_in_cash`). */
   readonly paidInCash = input(false);
   /**
    * The Customer's page (Design Note 4.7-T2, decision 2): each company phone is a call link (`tel:+1…`) with the phone
@@ -208,6 +212,12 @@ export class DocumentSheet {
   protected readonly approvedDate = computed(() => {
     const approvedOn = this.approvedOn();
     return approvedOn ? formatDate(approvedOn) : null;
+  });
+
+  /** "MM/DD/YYYY" of `paidOn`, or `null`. */
+  protected readonly paidDate = computed(() => {
+    const paidOn = this.paidOn();
+    return paidOn ? formatDate(paidOn) : null;
   });
 
   /** Subtotal, the tax line and Total as the totals block shows them. */
