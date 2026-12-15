@@ -6,9 +6,11 @@ import {
   input,
   output,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { ExpenseResponse } from '../../../api/generated/api-client';
 import { formatCurrency } from '../../../shared/formatting/formatting';
+import { Icon } from '../../../shared/ui/icon/icon';
 
 /**
  * The Expenses part of the Job screen, after the Invoice part, in every Job status (Design Note 6.1-T2; layouts
@@ -19,11 +21,13 @@ import { formatCurrency } from '../../../shared/formatting/formatting';
  *   and the Total row in bold, the Total as the server sent it, never worked out again here;
  * - **Add expense** under the card or the text, a text link on the left as **Add visit**; it emits `add`.
  *
- * A row wraps, so at large text the amount goes under the name, on the right. The rows have no button: edit and delete
- * are Story 6.2, the fold, the › and the limit of 20 are Story 6.3.
+ * A row wraps, so at large text the amount goes under the name, on the right. Each expense row is one button with › that
+ * emits `opened` with the Expense (Design Note 6.2-T2; layout `job_expense_rows`); the Total row has none and its
+ * amount lines up with the rows' amounts. The fold and the limit of 20 are Story 6.3.
  */
 @Component({
   selector: 'app-expenses-part',
+  imports: [Icon],
   templateUrl: './expenses-part.html',
   styleUrl: './expenses-part.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,20 +44,24 @@ export class ExpensesPart {
   readonly add = output<void>();
 
   private readonly addButton = viewChild.required<ElementRef<HTMLButtonElement>>('addButton');
+  private readonly rowButtons = viewChildren<ElementRef<HTMLButtonElement>>('rowButton');
 
   /** Each expense with its amount as "$1,240.00". */
   protected readonly rows = computed(() =>
     this.expenses().map((expense) => ({
       id: expense.id,
+      expense,
       name: expense.name,
       amount: formatCurrency(expense.amount),
     })),
   );
   protected readonly totalText = computed(() => formatCurrency(this.total()));
 
-  /** Puts the focus on the row of the Expense `id`. Stub (Design Note 6.2-T2). */
+  /** Puts the focus on the row of the Expense `id`; nothing moves when there is none. */
   focusRow(id: string): void {
-    throw new Error(`Not implemented: ${id}`);
+    this.rowButtons()
+      .find((button) => button.nativeElement.dataset['expenseId'] === id)
+      ?.nativeElement.focus();
   }
 
   /** Puts the focus on Add expense. */

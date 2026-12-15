@@ -51,7 +51,7 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { EstimatePart } from '../estimate-part/estimate-part';
-import { addAmount } from '../expense-rules';
+import { addAmount, subtractAmount } from '../expense-rules';
 import { ExpenseSheet } from '../expense-sheet/expense-sheet';
 import { ExpensesPart } from '../expenses-part/expenses-part';
 import { InvoicePart } from '../invoice-part/invoice-part';
@@ -284,8 +284,14 @@ export class JobPage {
   protected readonly sheetOpen = linkedSignal({ source: this.id, computation: () => false });
   /** The Edit job sheet shows over the screen. */
   protected readonly editOpen = linkedSignal({ source: this.id, computation: () => false });
-  /** The Add expense sheet shows over the screen (Design Note 6.1-T2). */
-  protected readonly expenseOpen = linkedSignal({ source: this.id, computation: () => false });
+  /**
+   * The expense sheet shows over the screen (Design Note 6.1-T2, 6.2-T2): `'add'` for Add expense, the Expense being
+   * edited for Edit expense, `null` when it is closed.
+   */
+  protected readonly expenseOpen = linkedSignal<string, ExpenseResponse | 'add' | null>({
+    source: this.id,
+    computation: () => null,
+  });
   /** The index in the Job's `visits` of the Visit open in the sheet; `null` for Add visit. */
   private readonly editedIndex = signal<number | null>(null);
   /** The Visit open in the sheet; `null` for Add visit. */
@@ -325,7 +331,7 @@ export class JobPage {
    */
   private readonly history = new OverlayHistory({
     key: OVERLAY_ENTRY_KEY,
-    isOpen: () => this.sheetOpen() || this.editOpen() || this.expenseOpen(),
+    isOpen: () => this.sheetOpen() || this.editOpen() || this.expenseOpen() !== null,
     onBack: () => this.onBack(),
     onAway: () => {
       this.closeSheet();
@@ -446,7 +452,7 @@ export class JobPage {
    * entry back.
    */
   private onBack(): void {
-    if (this.expenseOpen()) {
+    if (this.expenseOpen() !== null) {
       // Its ✕: closes an empty sheet, asks "Discard changes?" when something is typed, nothing while it saves.
       const sheet = this.expenseSheet();
       if (sheet) {
@@ -664,25 +670,44 @@ export class JobPage {
    * the Job is read again or an action is on its way (`busy`), as **Add visit**.
    */
   protected addExpense(): void {
-    if (this.busy() || !this.job.hasValue() || this.expenseOpen()) {
+    if (this.busy() || !this.job.hasValue() || this.expenseOpen() !== null) {
       return;
     }
-    this.expenseOpen.set(true);
+    this.expenseOpen.set('add');
     this.history.enter();
   }
 
   /**
-   * Closes the Add expense sheet and gives its history entry back; the focus goes to **Add expense**, which opened it
-   * (not when the page is left: `focus` false).
+   * A tap on an expense row (Design Note 6.2-T2): Edit expense opens over the Job with its history entry. Nothing while
+   * the Job is read again or an action is on its way (`busy`), or while a sheet is open.
    */
-  protected closeExpense(focus = true): void {
-    if (!this.expenseOpen()) {
+  protected openExpense(expense: ExpenseResponse): void {
+    if (this.busy() || !this.job.hasValue() || this.expenseOpen() !== null) {
       return;
     }
-    this.expenseOpen.set(false);
+    this.expenseOpen.set(expense);
+    this.history.enter();
+  }
+
+  /**
+   * Closes the expense sheet and gives its history entry back. The focus goes back to the row that opened Edit expense,
+   * or to **Add expense** (which opened Add expense, and stays after a Delete or a new read, when the row may be gone:
+   * `toAdd`); not when the page is left (`focus` false).
+   */
+  protected closeExpense(focus = true, toAdd = false): void {
+    const open = this.expenseOpen();
+    if (open === null) {
+      return;
+    }
+    this.expenseOpen.set(null);
     this.history.leave();
     if (focus) {
-      afterNextRender(() => this.expensesPart()?.focus(), { injector: this.injector });
+      const rowId = open === 'add' || toAdd ? null : open.id;
+      afterNextRender(
+        () =>
+          rowId === null ? this.expensesPart()?.focus() : this.expensesPart()?.focusRow(rowId),
+        { injector: this.injector },
+      );
     }
   }
 
@@ -693,10 +718,11 @@ export class JobPage {
    */
   protected onExpenseSaved(expense: ExpenseResponse): void {
     const current = this.job.value();
-    if (!this.expenseOpen()) {
+    const open = this.expenseOpen();
+    if (open === null) {
       return;
     }
-    if (current !== undefined) {
+    if (current !== undefined && open === 'add') {
       this.job.set({
         ...current,
         expenses: [...current.expenses, expense],
@@ -704,19 +730,56 @@ export class JobPage {
         hasExpenses: true,
         version: current.version + 1,
       });
+    } else if (current !== undefined) {
+      // Edit (Design Note 6.2-T2): the row is replaced in place, the Total moves by the difference in whole cents.
+      const old =
+        current.expenses.find((e) => e.id === expense.id) ?? (open === 'add' ? expense : open);
+      this.job.set({
+        ...current,
+        expenses: current.expenses.map((e) => (e.id === expense.id ? expense : e)),
+        expensesTotal: addAmount(subtractAmount(current.expensesTotal, old.amount), expense.amount),
+        version: current.version + 1,
+      });
     }
     this.closeExpense();
   }
 
   /**
-   * Add expense asks for a new read (Reload of its amber banner, a `404`, `expense.too_many`; decisions 3 and 4): the
-   * sheet closes and the Job is read again. A `404` then shows "This job no longer exists.".
+   * The Expense was deleted (Design Note 6.2-T2): the row goes, the Total drops by its amount in whole cents,
+   * `hasExpenses` is whether any is left and `version` goes up by 1. No second read, no toast; the sheet closes and the
+   * focus goes to **Add expense**.
    */
-  protected onExpenseReload(): void {
-    if (!this.expenseOpen()) {
+  protected onExpenseDeleted(id: string): void {
+    const current = this.job.value();
+    if (this.expenseOpen() === null) {
       return;
     }
-    this.closeExpense();
+    if (current !== undefined) {
+      const gone = current.expenses.find((e) => e.id === id);
+      const left = current.expenses.filter((e) => e.id !== id);
+      this.job.set({
+        ...current,
+        expenses: left,
+        expensesTotal:
+          gone === undefined
+            ? current.expensesTotal
+            : subtractAmount(current.expensesTotal, gone.amount),
+        hasExpenses: left.length > 0,
+        version: current.version + 1,
+      });
+    }
+    this.closeExpense(true, true);
+  }
+
+  /**
+   * The expense sheet (Add or Edit expense) asks for a new read (Reload of its amber banner, a `404`, `expense.too_many`;
+   * decisions 3 and 4): the sheet closes and the Job is read again. A `404` then shows "This job no longer exists.".
+   */
+  protected onExpenseReload(): void {
+    if (this.expenseOpen() === null) {
+      return;
+    }
+    this.closeExpense(true, true);
     this.failure.set(null);
     this.job.reload();
   }

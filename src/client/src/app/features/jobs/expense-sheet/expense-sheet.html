@@ -1,7 +1,7 @@
 <form [formRoot]="form">
   <app-sheet
-    heading="Add expense"
-    [dirty]="dirty() || saving()"
+    [heading]="editing() ? 'Edit expense' : 'Add expense'"
+    [dirty]="dirty() || busy()"
     (closeRequested)="footer.requestClose($event)"
   >
     <div class="column">
@@ -11,7 +11,7 @@
           [variant]="message.variant"
           announce="alert"
           [actionLabel]="bannerActionLabel()"
-          [busy]="saving()"
+          [busy]="busy()"
           (action)="runBannerAction()"
           >{{ message.text }}</app-banner
         >
@@ -31,13 +31,13 @@
           data-sheet-initial-focus
           [attr.aria-invalid]="nameErrors().length > 0 ? 'true' : null"
           [attr.aria-describedby]="
-            nameErrors().length > 0 ? 'expense-name-error' : 'expense-name-hint'
+            nameErrors().length > 0 ? 'expense-name-error' : editing() ? null : 'expense-name-hint'
           "
           (keydown.enter)="blockEnter($event)"
         />
         @if (nameErrors().length > 0) {
           <app-field-error errorId="expense-name-error" [messages]="nameErrors()" />
-        } @else {
+        } @else if (!editing()) {
           <p id="expense-name-hint" class="hint">What you paid for, like mulch or fuel.</p>
         }
       </div>
@@ -47,30 +47,51 @@
         <app-money-field
           [formField]="form.amount"
           inputId="expense-amount"
-          [hintId]="amountErrors().length > 0 ? undefined : 'expense-amount-hint'"
+          [hintId]="amountErrors().length > 0 || editing() ? undefined : 'expense-amount-hint'"
           errorId="expense-amount-error"
           [errorShown]="amountErrors().length > 0"
           (keydown.enter)="blockEnter($event)"
         />
         @if (amountErrors().length > 0) {
           <app-field-error errorId="expense-amount-error" [messages]="amountErrors()" />
-        } @else {
+        } @else if (!editing()) {
           <p id="expense-amount-hint" class="hint">The amount you paid, including tax.</p>
         }
       </div>
 
+      @if (editing()) {
+        <button class="delete-button" type="button" [disabled]="busy()" (click)="askDelete()">
+          Delete
+        </button>
+      }
+
       <p class="visually-hidden" role="status">
         @if (saving()) {
           Saving the expense…
+        } @else if (deleting()) {
+          Deleting the expense…
         }
       </p>
     </div>
+
+    @if (confirmingDelete()) {
+      <app-confirm-dialog
+        heading="Delete this expense?"
+        text="It will be removed from this job."
+        actionLabel="Delete"
+        keepLabel="Keep expense"
+        actionVariant="danger"
+        [busy]="deleting()"
+        (confirmed)="confirmDelete()"
+        (cancelled)="keepExpense()"
+      />
+    }
 
     <app-form-footer
       #footer
       appSheetFooter
       [dirty]="dirty()"
-      [busy]="saving()"
+      [busy]="busy()"
       [saving]="saving()"
       (closed)="closed.emit()"
     />

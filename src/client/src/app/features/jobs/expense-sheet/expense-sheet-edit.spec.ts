@@ -486,6 +486,22 @@ describe('ExpenseSheet in edit mode', () => {
       expect(deleted).toEqual(['x-2']);
     });
 
+    it('Back (requestClose) while the DELETE is on its way changes nothing', async () => {
+      const answer = new Subject<void>();
+      deleteExpense.mockReturnValue(answer);
+      await create();
+      await tap(sheet(), 'Delete');
+      await tap(mustConfirm(), 'Delete');
+
+      fixture.componentInstance.requestClose();
+      await settle();
+
+      expect(confirm()).not.toBeNull();
+      expect(closed).toBe(0);
+      expect(deleted).toEqual([]);
+      expect(deleteExpense).toHaveBeenCalledTimes(1);
+    });
+
     it('with no signal closes the dialog, shows the red banner, and Try again sends the same DELETE', async () => {
       deleteExpense.mockReturnValueOnce(throwError(NO_SIGNAL));
       await create();

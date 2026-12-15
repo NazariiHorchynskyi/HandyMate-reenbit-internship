@@ -45,21 +45,28 @@ export function expenseAmountError(amount: number | null): string | null {
     : null;
 }
 
-/** `total` - `amount` in whole cents, as `addAmount`. */
-export function subtractAmount(total: number, amount: number): number {
-  throw new Error(`Not implemented: ${total} ${amount}`);
+/** `total` + `amount` in whole cents, so no float error shows on screen. */
+export function addAmount(total: number, amount: number): number {
+  return (Math.round(total * 100) + Math.round(amount * 100)) / 100;
 }
 
-/** The name as typed (cleaned) and the amount equal the saved Expense's name and amount (in whole cents). */
+/** `total` - `amount` in whole cents, as `addAmount`. */
+export function subtractAmount(total: number, amount: number): number {
+  return (Math.round(total * 100) - Math.round(amount * 100)) / 100;
+}
+
+/**
+ * The typed name (cleaned) and amount equal the saved Expense's, the amount in whole cents: nothing to save. A cleared
+ * amount (`null`) is a change.
+ */
 export function sameExpense(
   name: string,
   amount: number | null,
   saved: { readonly name: string; readonly amount: number },
 ): boolean {
-  throw new Error(`Not implemented: ${name} ${amount} ${saved.name}`);
-}
-
-/** `total` + `amount` in whole cents, so no float error shows on screen. */
-export function addAmount(total: number, amount: number): number {
-  return (Math.round(total * 100) + Math.round(amount * 100)) / 100;
+  return (
+    cleanExpenseName(name) === saved.name &&
+    amount !== null &&
+    Math.round(amount * 100) === Math.round(saved.amount * 100)
+  );
 }
