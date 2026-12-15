@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL, InvoiceStatus, PaymentMethod } from '../../api/generated/api-client';
 import { savedInvoice } from '../../shared/documents/documents.testing';
-import { InvoiceService } from './invoice.service';
+import { InvoiceService, PAY_IN_CASH_TIMEOUT_MS } from './invoice.service';
 
 /*
  * `InvoiceService` (Design Note 5.3-T2, decision 6) against the HTTP testing backend: the calls of the Invoice screen,
@@ -89,5 +89,22 @@ describe('InvoiceService', () => {
       paidOn: '2026-11-24',
       paymentMethod: PaymentMethod.Cash,
     });
+  });
+
+  it('payInCash fails with a TimeoutError when it gets no answer for 15 seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const answer = firstValueFrom(service.payInCash('i-1', 0)).catch((error: unknown) => error);
+      const request = backend.expectOne(`${API}/api/invoices/i-1/paid-in-cash`);
+
+      await vi.advanceTimersByTimeAsync(PAY_IN_CASH_TIMEOUT_MS - 1);
+      expect(request.cancelled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(await answer).toMatchObject({ name: 'TimeoutError' });
+      expect(request.cancelled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -10,13 +10,12 @@ import {
   effect,
   inject,
   signal,
-  untracked,
   viewChild,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom, map } from 'rxjs';
-import { readsAgainAfterGenerate, statusOf } from '../../../api/api-errors';
+import { TimeoutError, firstValueFrom, map, timeout } from 'rxjs';
+import { isNotFound, readsAgainAfterGenerate, statusOf } from '../../../api/api-errors';
 import { JOB_STATUS_SAVE_ERROR_MESSAGE } from '../../../api/error-messages';
 import {
   ApiFieldErrorCode,
@@ -62,7 +61,7 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { InvoiceService } from '../invoice.service';
+import { InvoiceService, PAY_IN_CASH_CHECK_TIMEOUT_MS } from '../invoice.service';
 
 /** The words of the toasts (Design Note 5.3-T2, data flow 7 and 8; **Revise** until 5.11-T2, Design Note 5.10-T2). */
 const LINK_COPIED_MESSAGE = 'Link copied.';
@@ -87,8 +86,11 @@ const COMING_SOON_MESSAGE = 'Coming soon';
  * **Paid in cash** opens the confirm dialog "Paid in cash?" ("Invoice I-0001 for **Total $187.43**", **Yes, paid** and
  * **Cancel**, the focus on Cancel; Cancel, Esc and the scrim send nothing). **Yes, paid** sends
  * `POST /api/invoices/{id}/paid-in-cash` with the shown version once and shows the answer (no second read). A failure
- * closes the dialog: `400 invoice.not_pending`, `409` and `404` read the Invoice again; anything else shows the save
- * banner "Couldn't save…" with **Try again**, which sends again, with or without a link.
+ * closes the dialog. A refusal (`400 invoice.not_pending`, `409`, `404`, any other `4xx` but `408` and `429`) or no
+ * answer within 15 seconds reads the Invoice once more: no longer Pending → it shows, with no banner; still Pending →
+ * it shows with the save banner; `404` → not found; a failed read → the save banner. No signal, `408`, `429` and
+ * `5xx` show the save banner "Couldn't save…" at once. Its **Try again** sends again (the version shown), with or
+ * without a link.
  *
  * The footer: **Generate link** sends `POST /api/invoices/{id}/link` once and shows the answer (no second read); when
  * the Invoice is no longer Pending, changed elsewhere or is gone it is read again, with no banner; any other failure
@@ -242,12 +244,6 @@ export class InvoicePage {
   private readonly cashBanner = viewChild<Banner>('cashBanner');
   private readonly statusBlock = viewChild<ElementRef<HTMLElement>>('status');
   private readonly document = inject(DOCUMENT);
-
-  /**
-   * Paid in cash ended in a read again: once the read has settled, the focus goes to the status, unless it is still
-   * on something there (Paid in cash, when the Invoice came back Pending).
-   */
-  private focusStatusAfterRead = false;
   private readonly footer = viewChild(DocumentFooter);
   private readonly linkField = viewChild(DocumentLinkField);
 
@@ -359,17 +355,6 @@ export class InvoicePage {
       );
     });
     this.destroyRef.onDestroy(() => this.header.clear());
-
-    // The read again after a failed Paid in cash has settled: the focus, if it was lost, goes to the status.
-    effect(() => {
-      // The answer and the status too: a read that settles before this runs leaves `isLoading` as it was.
-      this.invoice.status();
-      this.current();
-      if (!this.invoice.isLoading() && this.focusStatusAfterRead) {
-        this.focusStatusAfterRead = false;
-        untracked(() => this.focusStatusAfterRender());
-      }
-    });
   }
 
   /**
@@ -447,8 +432,8 @@ export class InvoicePage {
 
   /**
    * **Yes, paid** and **Try again** of its banner: sends the shown version, one at a time; the answer (Paid, in cash)
-   * replaces the screen's Invoice and the dialog closes. A failure closes the dialog too: when the Invoice is no
-   * longer Pending, was changed elsewhere or is gone it is read again; anything else shows the save banner.
+   * replaces the screen's Invoice and the dialog closes. A failure closes the dialog too: a refusal or a timeout reads
+   * the Invoice once more (`readAfterCash`); no signal, `408`, `429` and `5xx` show the save banner.
    */
   protected async payInCash(): Promise<void> {
     const invoice = this.current();
@@ -473,16 +458,13 @@ export class InvoicePage {
         return;
       }
       this.confirmingState.set(false);
-      if (this.readsAgainAfterCash(error)) {
-        // The Invoice is not what the screen showed, or is gone, or the server refused it: it is read again and
-        // shown as it is, no banner.
-        this.cashFailedState.set(false);
-        this.focusStatusAfterRead = true;
-        this.invoice.reload();
+      if (error instanceof TimeoutError || this.readsAgainAfterCash(error)) {
+        // Refused (the Invoice is not what the screen showed, or is gone), or no answer (it may have been saved):
+        // the Invoice is read once more before saying anything.
+        await this.readAfterCash(invoice.id);
         return;
       }
-      this.cashFailedState.set(true);
-      afterNextRender(() => this.cashBanner()?.focus(), { injector: this.injector });
+      this.showCashFailed();
     } finally {
       this.payingState.set(false);
     }
@@ -491,6 +473,47 @@ export class InvoicePage {
   /** **Revise** of a Rejected Invoice: a placeholder until 5.11-T2; nothing is sent. */
   protected revise(): void {
     this.toast.show(COMING_SOON_MESSAGE, { icon: false });
+  }
+
+  /**
+   * The read after a refused or timed-out Paid in cash, with Paid in cash still inactive: an Invoice no longer Pending
+   * shows with no banner (the focus to the status); a Pending one shows with the save banner, so Try again sends its
+   * version; `404` → the screen's not-found state; any other failure → the save banner over the Invoice as shown.
+   */
+  private async readAfterCash(id: string): Promise<void> {
+    let fresh: InvoiceResponse;
+    try {
+      fresh = await firstValueFrom(
+        this.invoices.get(id).pipe(timeout(PAY_IN_CASH_CHECK_TIMEOUT_MS)),
+      );
+    } catch (error) {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      if (isNotFound(error)) {
+        this.cashFailedState.set(false);
+        this.invoice.reload();
+        return;
+      }
+      this.showCashFailed();
+      return;
+    }
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    this.invoice.set(fresh);
+    if (fresh.status === InvoiceStatus.Pending) {
+      this.showCashFailed();
+      return;
+    }
+    this.cashFailedState.set(false);
+    this.focusStatusAfterRender();
+  }
+
+  /** The save banner with **Try again**, which takes the focus. */
+  private showCashFailed(): void {
+    this.cashFailedState.set(true);
+    afterNextRender(() => this.cashBanner()?.focus(), { injector: this.injector });
   }
 
   /**

@@ -1089,13 +1089,16 @@ describe('CustomerInvoicePage', () => {
       expect(root().querySelector('img, b')).toBeNull();
     });
 
-    it('another 4xx (not on comment): the sheet closes and the Invoice is read again and shown', async () => {
-      rejectPublicInvoice.mockReturnValue(
-        throwError(() => ({
-          ...problem(400, ApiProblemDetailsCode.Validation_failed),
-          errors: [{ field: 'version', code: 'x' }],
-        })),
-      );
+    /** A refused Reject (a `400` on `version`, not on the comment). */
+    function refusedOnVersion(): object {
+      return {
+        ...problem(400, ApiProblemDetailsCode.Validation_failed),
+        errors: [{ field: 'version', code: 'x' }],
+      };
+    }
+
+    it('another 4xx (not on comment) whose read is still Pending: the sheet stays with "Couldn\'t send…" and the fresh Invoice behind it; Try again sends the fresh version', async () => {
+      rejectPublicInvoice.mockReturnValueOnce(throwError(refusedOnVersion));
       await open();
       getPublicInvoice.mockReturnValue(
         of(publicInvoice({ version: 4, subtotal: 200, total: 207.43 })),
@@ -1105,14 +1108,57 @@ describe('CustomerInvoicePage', () => {
 
       await tap(sendButton(), 'Send');
 
-      expect(sheet()).toBeNull();
       expect(getPublicInvoice).toHaveBeenCalledTimes(2);
+      expect(sheet()).not.toBeNull();
+      expect(text(sheet()!)).toContain(SEND_FAILED);
+      expect(field().value).toBe(COMMENT);
       expect(pageText()).toMatch(/Total\s*\$207\.43/);
       expect(controlsNamed(root(), 'Pay $207.43')).toHaveLength(1);
-      expect(pageText()).not.toContain(SEND_FAILED);
+
+      await tap(controlsNamed(sheet()!, 'Try again')[0], 'Try again');
+
+      expect(rejectPublicInvoice).toHaveBeenLastCalledWith(INVOICE_TOKEN, {
+        version: 4,
+        comment: COMMENT,
+      });
+      expect(sheet()).toBeNull();
+      expect(pageText()).toContain(REJECTED_LINE);
     });
 
-    it('409 already answered with no invoiceAnswer and a quiet read still Pending: the sheet closes and the Invoice is read again', async () => {
+    it('another 4xx whose read fails: the sheet stays with "Couldn\'t send…" and the comment', async () => {
+      rejectPublicInvoice.mockReturnValue(throwError(refusedOnVersion));
+      await open();
+      getPublicInvoice.mockReturnValue(throwError(() => bare(0)));
+      await openSheet();
+      await typeComment(COMMENT);
+
+      await tap(sendButton(), 'Send');
+
+      expect(getPublicInvoice).toHaveBeenCalledTimes(2);
+      expect(sheet()).not.toBeNull();
+      expect(text(sheet()!)).toContain(SEND_FAILED);
+      expect(field().value).toBe(COMMENT);
+      expect(pageText()).toContain('Invoice I-0001');
+    });
+
+    it('another 4xx whose read shows a Rejected Invoice: the sheet closes and the amber line shows', async () => {
+      rejectPublicInvoice.mockReturnValue(throwError(refusedOnVersion));
+      await open();
+      getPublicInvoice.mockReturnValue(
+        of(publicInvoice({ rejectedOn: '2026-11-24', customerComment: COMMENT, version: 4 })),
+      );
+      await openSheet();
+      await typeComment(COMMENT);
+
+      await tap(sendButton(), 'Send');
+
+      expect(sheet()).toBeNull();
+      expect(pageText()).toContain(REJECTED_LINE);
+      expect(answerButtons()).toEqual([]);
+      expect(document.activeElement).toBe(page());
+    });
+
+    it('409 already answered with no invoiceAnswer and a quiet read still Pending: the Invoice is read again and the sheet stays with "Couldn\'t send…"', async () => {
       rejectPublicInvoice.mockReturnValue(
         throwError(() => problem(409, ApiProblemDetailsCode.Invoice_already_answered)),
       );
@@ -1123,10 +1169,10 @@ describe('CustomerInvoicePage', () => {
 
       await tap(sendButton(), 'Send');
 
-      expect(sheet()).toBeNull();
       // The first read, the quiet read, and the read again.
       expect(getPublicInvoice).toHaveBeenCalledTimes(3);
-      expect(pageText()).not.toContain(SEND_FAILED);
+      expect(sheet()).not.toBeNull();
+      expect(text(sheet()!)).toContain(SEND_FAILED);
     });
 
     it.each([
@@ -1185,13 +1231,8 @@ describe('CustomerInvoicePage', () => {
       },
     );
 
-    it('while the Invoice is read again after a refused Reject, Pay is inactive and Reject opens nothing; both work once it answers', async () => {
-      rejectPublicInvoice.mockReturnValue(
-        throwError(() => ({
-          ...problem(400, ApiProblemDetailsCode.Validation_failed),
-          errors: [{ field: 'version', code: 'x' }],
-        })),
-      );
+    it('while the Invoice is read again after a refused Reject, the sheet stays busy and cannot close', async () => {
+      rejectPublicInvoice.mockReturnValue(throwError(refusedOnVersion));
       await open();
       const reread = new Subject<PublicInvoiceResponse>();
       getPublicInvoice.mockReturnValue(reread);
@@ -1200,21 +1241,16 @@ describe('CustomerInvoicePage', () => {
 
       await tap(sendButton(), 'Send');
 
-      expect(sheet()).toBeNull();
-      const pay = controlsNamed(root(), 'Pay $187.43')[0];
-      expect(isInactive(pay)).toBe(true);
-      await tap(pay, 'Pay $187.43');
-      expect(url()).toBe(INVOICE_URL);
-      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
-      expect(sheet()).toBeNull();
+      expect(sheet()).not.toBeNull();
+      expect(sendButton().getAttribute('aria-busy')).toBe('true');
+      await tap(controlsNamed(sheet()!, 'Close')[0], 'Close');
+      expect(sheet()).not.toBeNull();
 
       reread.next(publicInvoice({ version: 4 }));
       reread.complete();
       await settle();
 
-      expect(isInactive(controlsNamed(root(), 'Pay $187.43')[0])).toBe(false);
-      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
-      expect(sheet()).not.toBeNull();
+      expect(text(sheet()!)).toContain(SEND_FAILED);
     });
 
     it('a version check that ends the page while the sheet is open leaves only the card', async () => {
