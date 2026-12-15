@@ -45,10 +45,13 @@ public sealed partial class PublicInvoicesControllerTests
         var rejection = Assert.Single(sender.Sent, message => IsInvoiceAnswerTo(message, rejectedOwner));
         Assert.Equal("Test Customer rejected invoice I-0001", rejection.Subject);
         Assert.Contains("Comment: “Can you do $150?”", rejection.PlainTextBody, StringComparison.Ordinal);
-        Assert.DoesNotContain("http", rejection.PlainTextBody, StringComparison.OrdinalIgnoreCase);
+        Assert.Matches(@"Revise the invoice in the job:\r\nhttps://app\.example\.com/jobs/[0-9a-f-]{36}\r\n", rejection.PlainTextBody);
         var payment = Assert.Single(sender.Sent, message => IsInvoiceAnswerTo(message, paidOwner));
-        Assert.Equal("Test Customer paid invoice I-0001, $90.00", payment.Subject);
-        Assert.EndsWith("Total: $90.00.", payment.PlainTextBody, StringComparison.Ordinal);
+        Assert.Equal("Test Customer paid invoice I-0001", payment.Subject);
+        Assert.Contains("Test Customer paid invoice I-0001. The job is now Completed.", payment.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Total: $90.00", payment.PlainTextBody, StringComparison.Ordinal);
+        Assert.Matches(@"See the job and its profit:\r\nhttps://app\.example\.com/jobs/[0-9a-f-]{36}\r\n", payment.PlainTextBody);
+        Assert.Contains("<a href=\"https://app.example.com/jobs/", payment.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]

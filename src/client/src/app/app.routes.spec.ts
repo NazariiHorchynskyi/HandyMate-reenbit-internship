@@ -173,6 +173,17 @@ describe('routes', () => {
     expect(heading(harness)).toBe('Sign in');
   });
 
+  it('sends a signed-out Provider who opens a Job from an email link (/jobs/{id}) to P-01, remembering that Job (6.6-T1)', async () => {
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/jobs/0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d');
+
+    expect(TestBed.inject(Router).url).toBe(
+      '/sign-in?returnUrl=%2Fjobs%2F0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d',
+    );
+    expect(heading(harness)).toBe('Sign in');
+  });
+
   it('opens P-02 onboarding for a signed-in user outside the shell, reading the Provider id', async () => {
     TestBed.inject(AuthService).setSession(session('a'));
     const harness = await RouterTestingHarness.create();

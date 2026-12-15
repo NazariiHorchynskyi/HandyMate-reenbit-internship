@@ -161,6 +161,7 @@ public static class DependencyInjection
         services.AddSingleton<IClientLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
         services.AddSingleton<IEstimateLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
         services.AddSingleton<IInvoiceLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
+        services.AddSingleton<IJobLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
 
         // One email per address per interval. A singleton: the slots are kept in memory, shared by all requests.
         services.AddOptions<ResendThrottleOptions>()

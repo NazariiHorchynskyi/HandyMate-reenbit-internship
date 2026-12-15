@@ -4,11 +4,12 @@ using Microsoft.Extensions.Options;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
+using ServiceProvider.Application.Jobs;
 
 namespace ServiceProvider.Infrastructure.Client;
 
 /// <summary>Builds links to client pages from <c>Client:BaseUrl</c>: the email links and the Estimate and Invoice page links (Design Notes 4.6-T1, 5.3-T1).</summary>
-public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClientLinkBuilder, IEstimateLinkBuilder, IInvoiceLinkBuilder
+public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClientLinkBuilder, IEstimateLinkBuilder, IInvoiceLinkBuilder, IJobLinkBuilder
 {
     /// <summary>
     /// The client page that confirms the email. One constant: if the client page task uses another route, this is the only line to change.
@@ -23,6 +24,11 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
 
     /// <summary>The Customer's page of an Invoice (Story 5.9 builds it): <c>/i/{token}</c>. One constant, like <see cref="VerifyEmailPath"/>.</summary>
     public const string InvoicePagePath = "/i";
+
+    /// <summary>The Provider's page of a Job: <c>/jobs/{jobId}</c> (Story 6.6).</summary>
+    public const string JobPagePath = "/jobs";
+
+    public Uri JobPageLink(Guid jobId) => throw new NotImplementedException();
 
     public Uri InvoicePageLink(string token) => PageLink(InvoicePagePath, token);
 
