@@ -3,7 +3,7 @@ name: HandyMate
 description: A sturdy, plain, high-contrast work tool for solo service providers, mostly used on a phone outdoors by people around 60. The Provider's own brand leads on everything a Customer sees.
 status: draft
 created: '2026-10-27'
-updated: '2026-12-13'
+updated: '2026-12-15'
 sources:
   - _bmad-output/planning-artifacts/stories/Epic4_Estimates_User_Stories_2026.11.30.md # Epic 4 user stories, approved 1 Dec 2026; cited as "E4S 4.n"
   - _bmad-output/planning-artifacts/stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md # Epic 6 user stories, 11 Dec 2026 (Expenses, Job Profit, notifications); cited as "Epic 6 stories, 11 Dec 2026"; mockups in stories/Epic6_Mockups_2026.12.11/
@@ -247,7 +247,7 @@ components:
     itemActiveBackgroundColor: '{colors.primary-tint}'
     itemInactiveColor: '{colors.ink-secondary}'
     labelTypography: '{typography.meta}'
-  count-badge: # the unread count on the notification bell (Epic 6 stories, 11 Dec 2026)
+  count-badge: # the red dot on the notification bell while there are new notifications, with no number; also the red dot on the Estimates and Invoices tabs, if there is time (Notifications mockups approved by the client, 15 Dec 2026; was: the unread count)
     backgroundColor: '{colors.danger}'
     textColor: '{colors.ink-on-primary}'
     typography: '{typography.label}'
@@ -347,7 +347,7 @@ The whole direction is `[ASSUMPTION]`. The team proposed it from what the client
 
 The palette has one action colour, four status colours and neutrals. Every text and background pair meets WCAG AA contrast (4.5:1 or more), and every non-text indicator (focus ring, input border, chip edge) meets 3:1. That matters in sunlight and for older eyes, even though the client asked for no special accessibility features.
 
-- **Primary blue (`#1F5FBF`)** is the only colour that means "tap this". It's used for primary buttons, links, the active tab, the unread count, and the "info" chip and banner family. Never for decoration. Pressed: `#174A94`. Tint: `#E8F0FC`.
+- **Primary blue (`#1F5FBF`)** is the only colour that means "tap this". It's used for primary buttons, links, the active tab, and the "info" chip and banner family. Never for decoration. Pressed: `#174A94`. Tint: `#E8F0FC`.
 - **Ink (`#14171C`)** is for body text, and **Ink secondary (`#4A5361`)** for supporting text. Lighter grey text is only for disabled controls (`#8A929E`) and never carries information.
 - **Surfaces:**
   - White (`#FFFFFF`) for content.
@@ -448,7 +448,7 @@ Visual specs only. Behaviour, including where each component appears and when, i
 
 - **Tab bar** (phone and tablet): 64 px, white, top border. **Five items: Home, Jobs, Add job (in the middle), Customers, More** (MVP Scope v1.1 App navigation; M20 1:57). Each is a 24 px icon above a 16 px label. The active tab is blue, both icon and label; inactive tabs use ink-secondary. **Add job** is a blue pill button in the middle of the bar, labelled "Add job" (BA decision, 24 Nov 2026).
 - **Nav rail** (desktop): the same five items in a side bar, stacked in a 96 px left rail, icon above label. The active item is blue on a blue tint.
-- **Header:** the screen title on the left (`{typography.headline}` on Home, `{typography.title}` elsewhere); one level down "‹ <previous screen>" on the left. On the tab screens (Home, Jobs, Customers, More) the notification bell sits on the right, a 24 px line icon in a 48 px tap area, with the `count-badge` on its top right: red, white bold digits, "9+" above 9, hidden with nothing unread (Epic 6 stories, 11 Dec 2026). No hamburger menu and no side drawer (Story 1.6, 1 Dec 2026; was: no notification bell, Story 1.6).
+- **Header:** the screen title on the left (`{typography.headline}` on Home, `{typography.title}` elsewhere); one level down "‹ <previous screen>" on the left. On the tab screens (Home, Jobs, Customers, More) the notification bell sits on the right, a 24 px line icon in a 48 px tap area, with the `count-badge` on its top right: a red dot with no number while there are new notifications, hidden with none (Notifications mockups approved by the client, 15 Dec 2026; was: white bold digits, "9+" above 9, Epic 6 stories, 11 Dec 2026). No hamburger menu and no side drawer (Story 1.6, 1 Dec 2026; was: no notification bell, Story 1.6).
 - **More menu:** two groups of `list-row`s, **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & time zone, Account); each row a blue line icon, its name and a chevron, with no hint under the name (Story 1.6). Get paid by card and Subscription are Release 2. The **Lists** group is gone; Estimates & Invoices is one screen with two tabs (Story 4.13). Profit & payments is out of the MVP.
 - **Jobs tabs:** Active / Completed / Canceled (M20 5:24–5:40), with an underline under the selected tab (BA decision, 24 Nov 2026).
 - **Segmented control:** a sunken track with a white selected segment, 48 px tall. No MVP use now that the Jobs tabs are underlined (This week / This month and Profit / Payments on Profit & payments are out of the MVP).
@@ -573,7 +573,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
   | Canceled Job | Only the line "Profit isn't counted for a canceled job."; no rows, no Profit and no Loss (Epic 6 stories, 11 Dec 2026) |
 
 - **Expenses part** (Job screen, after the Invoice): a card with one `list-row` per Expense, the name on the left and the amount with › on the right, the newest at the bottom, then a **Total** row in bold. With more than 3 Expenses only the 3 newest show, with the text button "Show all N expenses ⌄" ("Show fewer ⌃" when open). **Add expense** is a text button under the card, left-aligned, as **Add visit**; with no Expenses the card reads "No expenses yet." (Epic 6 stories, 11 Dec 2026).
-- **Notification row** (Notifications screen): one sentence in `{typography.body}`, for example "Linda Brown approved estimate E-0001 · $187.43", the Job title and the time ("Today, 9:14 AM") in `{typography.meta}`, and for a rejection the start of the comment on one line. Unread: bold with an 8 px `{colors.primary}` dot on the left; read: regular, no dot (Epic 6 stories, 11 Dec 2026).
+- **Notification card** (Notifications screen): a white card with one sentence in `{typography.body}`, for example "Linda Brown approved estimate E-0001 · $187.43", the Job title and the time ("Today, 9:14 AM") in `{typography.meta}`, and for a rejection the start of the comment on one line; regular text, no dot, not tappable. **See all estimates & invoices** is a light blue button across the screen, as See all jobs on Home, pinned above the bottom menu (Notifications mockups approved by the client, 15 Dec 2026; was: unread rows bold with a blue dot).
 
 - **Version view banner:** `banner-neutral` on top of an older Version: "Version 1 · sent 10/27/2026, 4:12 PM · read only". There's no sticky action bar on this view. `[OPEN — OQ-48]`
 - **Photos:** **out of the MVP** (MVP Scope v1.1 Invoice card: "Add photos – Out of scope").
