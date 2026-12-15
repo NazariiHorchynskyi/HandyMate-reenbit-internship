@@ -28,6 +28,9 @@ internal static class DependencyInjection
             // A nullable number that the API reads only as a JSON number (the tax rate) is described as one.
             options.AddSchemaTransformer<StrictNumberSchemaTransformer>();
 
+            // The Expense bodies' nullable name and amount are not listed as required.
+            options.AddSchemaTransformer<ExpenseRequestSchemaTransformer>();
+
             // The Estimate Line item limits (count and quantity) from EstimateRules; the client builds its texts from them.
             options.AddSchemaTransformer<EstimateLimitsSchemaTransformer>();
 

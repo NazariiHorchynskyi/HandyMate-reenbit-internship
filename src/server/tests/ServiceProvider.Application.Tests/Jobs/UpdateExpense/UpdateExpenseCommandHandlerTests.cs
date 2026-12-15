@@ -44,7 +44,7 @@ public sealed class UpdateExpenseCommandHandlerTests
         Assert.Equal(jobVersion + 1, _job.Version);
         Assert.Equal([_expense.Id, _other.Id], _job.Expenses.Select(each => each.Id));
         Assert.Equal(("Bags", 5m, 0), (_other.Name, _other.Amount, _other.Version));
-        await _repository.Received(1).FindAsync(_job.Id, Arg.Any<CancellationToken>());
+        await _repository.Received(1).FindWithExpensesAsync(_job.Id, Arg.Any<CancellationToken>());
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -63,7 +63,7 @@ public sealed class UpdateExpenseCommandHandlerTests
                 new JobError(ExpenseErrorCodes.AmountOutOfRange, "amount"),
             ],
             result.Errors);
-        await _repository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
+        await _repository.DidNotReceiveWithAnyArgs().FindWithExpensesAsync(default, default);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
         Assert.Equal(("Fuel", 12.40m, 0), (_expense.Name, _expense.Amount, _expense.Version));
     }
@@ -77,7 +77,7 @@ public sealed class UpdateExpenseCommandHandlerTests
 
         Assert.Equal(ExpenseChangeStatus.Invalid, result.Status);
         Assert.Equal([new JobError(ExpenseErrorCodes.AmountOutOfRange, "amount")], result.Errors);
-        await _repository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
+        await _repository.DidNotReceiveWithAnyArgs().FindWithExpensesAsync(default, default);
     }
 
     [Fact]
@@ -151,6 +151,35 @@ public sealed class UpdateExpenseCommandHandlerTests
     }
 
     [Fact]
+    public async Task A_name_and_amount_equal_to_the_stored_ones_answer_the_same_Expense_and_save_nothing()
+    {
+        var jobVersion = _job.Version;
+
+        var result = await _handler.HandleAsync(
+            new UpdateExpenseCommand(_job.Id, _expense.Id, new ExpenseInput("  Fuel ", 12.400m), Version: 0),
+            CancellationToken.None);
+
+        Assert.Equal(ExpenseChangeStatus.Saved, result.Status);
+        Assert.Equal(new ExpenseDetails(_expense.Id, "Fuel", 12.40m, 0), result.Expense);
+        Assert.Equal(jobVersion, _job.Version);
+        Assert.Equal(0, _expense.Version);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task An_unchanged_edit_with_an_older_version_is_still_changed_elsewhere()
+    {
+        _job.UpdateExpense(_expense.Id, "Fuel and oil", 15m);
+
+        var result = await _handler.HandleAsync(
+            new UpdateExpenseCommand(_job.Id, _expense.Id, new ExpenseInput("Fuel and oil", 15m), Version: 0),
+            CancellationToken.None);
+
+        Assert.Equal(ExpenseChangeStatus.ChangedElsewhere, result.Status);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
     public async Task A_save_that_loses_the_race_in_the_database_is_changed_elsewhere()
     {
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
@@ -195,7 +224,7 @@ public sealed class UpdateExpenseCommandHandlerTests
         _job = Job.Create(Guid.NewGuid(), Guid.NewGuid(), UtcNow, "America/Chicago", null, "Spread mulch", [FirstVisit]);
         _expense = _job.AddExpense("Fuel", 12.40m, UtcNow);
         _other = _job.AddExpense("Bags", 5m, UtcNow);
-        _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _repository.FindWithExpensesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<Guid>() == _job.Id ? _job : null);
     }
 }

@@ -3,8 +3,9 @@
 /// <summary>
 /// Replaces the name and the amount of an Expense of a Job of the signed-in Provider (Story 6.2, Design Note 6.2-T1). The
 /// order is: validation, Job or Expense not found, then a different version of the Expense; the Job's status is not checked.
-/// One save, which raises the Expense's version and the Job's version by 1, so any other save of the Job or of that
-/// Expense after the load gets changed elsewhere.
+/// A name and an amount equal to the stored ones (after trimming and rounding) change nothing: the Expense is answered at
+/// the same version and nothing is saved. Otherwise one save, which raises the Expense's version and the Job's version by 1,
+/// so any other save of the Job or of that Expense after the load gets changed elsewhere. Only the Job's Expenses are loaded.
 /// </summary>
 public sealed class UpdateExpenseCommandHandler(IJobRepository repository)
 {
@@ -21,7 +22,7 @@ public sealed class UpdateExpenseCommandHandler(IJobRepository repository)
         }
 
         // Through the isolation filter; an Expense id that is not among the Job's Expenses is another Job's or deleted.
-        var job = await repository.FindAsync(command.JobId, cancellationToken);
+        var job = await repository.FindWithExpensesAsync(command.JobId, cancellationToken);
         var expense = job?.Expenses.FirstOrDefault(each => each.Id == command.ExpenseId);
         if (job is null || expense is null)
         {
@@ -35,7 +36,10 @@ public sealed class UpdateExpenseCommandHandler(IJobRepository repository)
             return ExpenseChangeResult.ChangedElsewhere();
         }
 
-        job.UpdateExpense(expense.Id, input.Name!, input.Amount!.Value);
+        if (!job.UpdateExpense(expense.Id, input.Name!, input.Amount!.Value))
+        {
+            return ExpenseChangeResult.Saved(ExpenseDetails.From(expense));
+        }
 
         // Another save of the Job or of this Expense after the load is caught by the database.
         return await repository.SaveChangesAsync(cancellationToken)

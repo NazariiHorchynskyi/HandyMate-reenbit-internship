@@ -7,8 +7,8 @@ using ServiceProvider.Domain.Jobs;
 namespace ServiceProvider.Application.Tests.Jobs.DeleteExpense;
 
 /// <summary>
-/// Deleting an Expense of a Job (Story 6.2, Design Note 6.2-T1): Job or Expense not found, then one save that raises the
-/// Job's version; a lost save is changed elsewhere. The Job's status does not matter, and the only Expense can go.
+/// Deleting an Expense of a Job (Story 6.2, Design Note 6.2-T1): Job or Expense not found, a different version of the
+/// Expense, then one save that raises the Job's version; a lost save is changed elsewhere. The Job's status does not matter, and the only Expense can go.
 /// </summary>
 public sealed class DeleteExpenseCommandHandlerTests
 {
@@ -33,13 +33,37 @@ public sealed class DeleteExpenseCommandHandlerTests
     {
         var jobVersion = _job.Version;
 
-        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _expense.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _expense.Id, 0), CancellationToken.None);
 
         Assert.Equal(ExpenseDeleteStatus.Deleted, result.Status);
         Assert.Equal([_other], _job.Expenses);
         Assert.Equal(jobVersion + 1, _job.Version);
-        await _repository.Received(1).FindAsync(_job.Id, Arg.Any<CancellationToken>());
+        await _repository.Received(1).FindWithExpensesAsync(_job.Id, Arg.Any<CancellationToken>());
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task A_different_version_of_the_Expense_is_changed_elsewhere_and_deletes_and_saves_nothing(int version)
+    {
+        _job.UpdateExpense(_expense.Id, "Fuel and oil", 15m);
+        var jobVersion = _job.Version;
+
+        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _expense.Id, version), CancellationToken.None);
+
+        Assert.Equal(ExpenseDeleteStatus.ChangedElsewhere, result.Status);
+        Assert.Equal([_expense, _other], _job.Expenses);
+        Assert.Equal(jobVersion, _job.Version);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task Not_found_is_answered_before_a_different_version()
+    {
+        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, Guid.NewGuid(), 9), CancellationToken.None);
+
+        Assert.Equal(ExpenseDeleteStatus.NotFound, result.Status);
     }
 
     [Fact]
@@ -47,7 +71,7 @@ public sealed class DeleteExpenseCommandHandlerTests
     {
         _job.RemoveExpense(_other.Id);
 
-        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _expense.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _expense.Id, 0), CancellationToken.None);
 
         Assert.Equal(ExpenseDeleteStatus.Deleted, result.Status);
         Assert.Empty(_job.Expenses);
@@ -56,7 +80,7 @@ public sealed class DeleteExpenseCommandHandlerTests
     [Fact]
     public async Task A_missing_or_another_Providers_Job_is_not_found_and_saves_nothing()
     {
-        var result = await _handler.HandleAsync(new DeleteExpenseCommand(Guid.NewGuid(), _expense.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteExpenseCommand(Guid.NewGuid(), _expense.Id, 0), CancellationToken.None);
 
         Assert.Equal(ExpenseDeleteStatus.NotFound, result.Status);
         Assert.Equal(2, _job.Expenses.Count);
@@ -69,8 +93,8 @@ public sealed class DeleteExpenseCommandHandlerTests
         _job.RemoveExpense(_other.Id);
         var jobVersion = _job.Version;
 
-        var unknown = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, Guid.NewGuid()), CancellationToken.None);
-        var deleted = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _other.Id), CancellationToken.None);
+        var unknown = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, Guid.NewGuid(), 0), CancellationToken.None);
+        var deleted = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _other.Id, 0), CancellationToken.None);
 
         Assert.Equal(ExpenseDeleteStatus.NotFound, unknown.Status);
         Assert.Equal(ExpenseDeleteStatus.NotFound, deleted.Status);
@@ -84,7 +108,7 @@ public sealed class DeleteExpenseCommandHandlerTests
     {
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _expense.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _expense.Id, 0), CancellationToken.None);
 
         Assert.Equal(ExpenseDeleteStatus.ChangedElsewhere, result.Status);
     }
@@ -103,7 +127,7 @@ public sealed class DeleteExpenseCommandHandlerTests
             _job.Complete(new DateOnly(2026, 12, 15));
         }
 
-        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _expense.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteExpenseCommand(_job.Id, _expense.Id, 0), CancellationToken.None);
 
         Assert.Equal(ExpenseDeleteStatus.Deleted, result.Status);
         Assert.Equal(status, _job.Status);
@@ -117,7 +141,7 @@ public sealed class DeleteExpenseCommandHandlerTests
         _job = Job.Create(Guid.NewGuid(), Guid.NewGuid(), UtcNow, "America/Chicago", null, "Spread mulch", [FirstVisit]);
         _expense = _job.AddExpense("Fuel", 12.40m, UtcNow);
         _other = _job.AddExpense("Bags", 5m, UtcNow);
-        _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _repository.FindWithExpensesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<Guid>() == _job.Id ? _job : null);
     }
 }

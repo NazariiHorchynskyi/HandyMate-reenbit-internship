@@ -302,14 +302,24 @@ public sealed class Job : IProviderOwned
     /// <param name="expenseId">An Expense of this Job.</param>
     /// <param name="name">Required; trimmed, one line, up to 100 characters, as in <see cref="AddExpense"/>.</param>
     /// <param name="amount">More than 0 and up to 999,999.99, with at most 2 decimals (<see cref="ExpenseRules.IsValidAmount"/>).</param>
+    /// <returns>
+    /// True when the Expense changed. False when the trimmed name and the rounded amount equal the stored ones: nothing is
+    /// changed and neither <see cref="Expense.Version"/> nor <see cref="Version"/> rises.
+    /// </returns>
     /// <exception cref="ArgumentException">The id is not an Expense of this Job, or a value breaks a rule.</exception>
-    public void UpdateExpense(Guid expenseId, string name, decimal amount)
+    public bool UpdateExpense(Guid expenseId, string name, decimal amount)
     {
         var stored = FindExpense(expenseId);
         var (cleanName, cleanAmount) = GuardExpense(name, amount);
 
+        if (stored.Name == cleanName && stored.Amount == cleanAmount)
+        {
+            return false;
+        }
+
         stored.Update(cleanName, cleanAmount);
         Version++;
+        return true;
     }
 
     /// <summary>

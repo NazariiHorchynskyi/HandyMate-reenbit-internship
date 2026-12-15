@@ -2256,14 +2256,18 @@ export class ExpensesClient {
      * Deletes an Expense of a Job of the signed-in Provider for good (Story 6.2).
      * @return No Content
      */
-    deleteExpense(jobId: string, expenseId: string): Observable<void> {
-        let url_ = this.baseUrl + "/api/jobs/{jobId}/expenses/{expenseId}";
+    deleteExpense(jobId: string, expenseId: string, version: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/jobs/{jobId}/expenses/{expenseId}?";
         if (jobId === undefined || jobId === null)
             throw new globalThis.Error("The parameter 'jobId' must be defined.");
         url_ = url_.replace("{jobId}", encodeURIComponent("" + jobId));
         if (expenseId === undefined || expenseId === null)
             throw new globalThis.Error("The parameter 'expenseId' must be defined.");
         url_ = url_.replace("{expenseId}", encodeURIComponent("" + expenseId));
+        if (version === undefined || version === null)
+            throw new globalThis.Error("The parameter 'version' must be defined and cannot be null.");
+        else
+            url_ += "version=" + encodeURIComponent("" + version) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -2297,6 +2301,12 @@ export class ExpensesClient {
         if (status === 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status === 401) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -4762,9 +4772,9 @@ export class VisitsClient {
 /** Body of `POST /api/jobs/{jobId}/expenses`: a new Expense of the Job. Both fields are required. */
 export interface AddExpenseRequest {
     /** What the Provider paid for; trimmed, one line, up to 100 characters, any other characters allowed. */
-    name: string | undefined;
+    name?: string | undefined;
     /** The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places. */
-    amount: number | undefined;
+    amount?: number | undefined;
 
     [key: string]: any;
 }
@@ -5770,10 +5780,10 @@ export interface UpdateEstimateRequest {
 /** Body of `PUT /api/jobs/{jobId}/expenses/{expenseId}`: the whole Expense, with the rules of the add body. */
 export interface UpdateExpenseRequest {
     /** What the Provider paid for; trimmed, one line, up to 100 characters, see AddExpenseRequest. */
-    name: string | undefined;
+    name?: string | undefined;
     /** The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places. */
-    amount: number | undefined;
-    /** Required: the `version` of the Expense as last read; a different one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    amount?: number | undefined;
+    /** Required: the `version` of the Expense as last read; a different one returns `409 resource.changed_elsewhere`. A body without it, with it as text or with a negative number is `validation.failed` without field errors. */
     version: number;
 
     [key: string]: any;

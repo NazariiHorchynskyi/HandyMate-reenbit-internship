@@ -30,7 +30,7 @@ public sealed partial class JobsControllerTests
 
         using var response = change == "edit"
             ? await SendAsync(client, provider, HttpMethod.Put, ExpenseUrl(jobId, expenseId), new { name = "Red mulch", amount = 35m, version = 0 })
-            : await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, expenseId));
+            : await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, expenseId));
 
         await AssertChangedElsewhereAsync(response);
         using var read = await SendAsync(client, provider, HttpMethod.Get, JobUrl(jobId));
