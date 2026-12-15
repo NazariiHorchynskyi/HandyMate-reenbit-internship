@@ -48,4 +48,9 @@ export class CustomerInvoiceService {
       .payPublicInvoice(token, { version })
       .pipe(timeout(CUSTOMER_REQUEST_TIMEOUT_MS));
   }
+
+  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  reject(token: string, version: number, comment: string): Observable<PublicInvoiceResponse> {
+    throw new Error(`Not built yet: reject ${token} ${version} ${comment.length}`);
+  }
 }

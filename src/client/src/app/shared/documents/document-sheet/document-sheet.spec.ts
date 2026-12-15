@@ -554,6 +554,8 @@ describe('DocumentSheet with emptyCustomerText', () => {
       [customer]="{ name: 'Maple Grove Townhomes' }"
       [items]="items"
       [stored]="{ subtotal: 275, total: 275 }"
+      [paidOn]="paidOn()"
+      [paidInCash]="paidInCash()"
     >
       @if (withEnd()) {
         <button appSheetEnd type="button">Paid in cash</button>
@@ -566,6 +568,8 @@ class EndHost {
   readonly company = COMPANY;
   readonly items = LINE_ITEMS;
   readonly withEnd = signal(true);
+  readonly paidOn = signal<string | null>(null);
+  readonly paidInCash = signal(false);
 }
 
 /*
@@ -611,5 +615,18 @@ describe('DocumentSheet end slot (5.3-T2)', () => {
 
     expect(controlsNamed(root(), 'Paid in cash')).toHaveLength(0);
     expect(text(root())).toMatch(/Total\s*\$275\.00\s*$/);
+  });
+
+  // Added in 5.10-T2 (Design Note 5.10-T2, decision 3): the day from its `YYYY-MM-DD` text, never through `Date`.
+  it.each([
+    [false, 'Paid'],
+    [true, 'Paid in cash'],
+  ])('with paidOn (in cash: %s) shows "%s 11/24/2026" under Total', async (cash, label) => {
+    fixture.componentInstance.paidOn.set('2026-11-24');
+    fixture.componentInstance.paidInCash.set(cash);
+    fixture.componentInstance.withEnd.set(false);
+    await render();
+
+    expect(text(root())).toMatch(new RegExp(`Total\\s*\\$275\\.00\\s*${label}\\s*11/24/2026$`));
   });
 });

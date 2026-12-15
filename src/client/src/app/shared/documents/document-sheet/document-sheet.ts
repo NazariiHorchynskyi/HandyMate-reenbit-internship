@@ -144,6 +144,10 @@ export class DocumentSheet {
    * layout `estimate_approved`); `null` for none.
    */
   readonly approvedOn = input<string | null>(null);
+  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  readonly paidOn = input<string | null>(null);
+  /** Not built yet (5.10-T2): a stub so the failing tests compile. */
+  readonly paidInCash = input(false);
   /**
    * The Customer's page (Design Note 4.7-T2, decision 2): each company phone is a call link (`tel:+1…`) with the phone
    * icon and a 48 px target. Off by default: the Provider's screens show the phones as text.
