@@ -269,7 +269,7 @@ describe('JobService', () => {
   // Design Note 6.1-T2: Add expense of the Job screen.
   it('addExpense sends POST /api/jobs/{id}/expenses with the name and the amount and answers with the Expense', async () => {
     const body = { name: 'Dumpster rental', amount: 1240 };
-    const added: ExpenseResponse = { id: 'x-1', ...body };
+    const added: ExpenseResponse = { id: 'x-1', ...body, version: 0 };
     const answer = firstValueFrom(service.addExpense('job-1', body));
 
     const request = backend.expectOne(`${API}/api/jobs/job-1/expenses`);

@@ -31,7 +31,7 @@ const AMOUNT_ERROR = ERROR_MESSAGES[ApiProblemDetailsCode.Expense_amount_out_of_
 const CHANGED = ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere];
 const RATE_LIMITED = ERROR_MESSAGES[ApiProblemDetailsCode.Rate_limit_exceeded];
 
-const ADDED: ExpenseResponse = { id: 'x-3', name: 'Dumpster rental', amount: 1240 };
+const ADDED: ExpenseResponse = { id: 'x-3', name: 'Dumpster rental', amount: 1240, version: 0 };
 
 function problem(status: number, code: string, errors?: { field: string; code: string }[]) {
   return { type: 't', title: 'x', status, code, errors };

@@ -10,9 +10,9 @@ import { ExpensesPart } from './expenses-part';
  */
 
 const EXPENSES: ExpenseResponse[] = [
-  { id: 'x-1', name: 'Mulch, 12 bags', amount: 60 },
-  { id: 'x-2', name: 'Fuel', amount: 15 },
-  { id: 'x-3', name: 'Dumpster rental', amount: 1240 },
+  { id: 'x-1', name: 'Mulch, 12 bags', amount: 60, version: 0 },
+  { id: 'x-2', name: 'Fuel', amount: 15, version: 0 },
+  { id: 'x-3', name: 'Dumpster rental', amount: 1240, version: 0 },
 ];
 
 describe('ExpensesPart', () => {
@@ -101,8 +101,8 @@ describe('ExpensesPart', () => {
   it('formats every amount with cents and separators', async () => {
     await create(
       [
-        { id: 'x-1', name: 'Washer', amount: 0.5 },
-        { id: 'x-2', name: 'Truck', amount: 999999.99 },
+        { id: 'x-1', name: 'Washer', amount: 0.5, version: 0 },
+        { id: 'x-2', name: 'Truck', amount: 999999.99, version: 0 },
       ],
       1000000.49,
     );
@@ -111,7 +111,7 @@ describe('ExpensesPart', () => {
   });
 
   it('shows a name as text, whatever characters it has', async () => {
-    await create([{ id: 'x-1', name: '<b>Fuel</b> & oil', amount: 15 }], 15);
+    await create([{ id: 'x-1', name: '<b>Fuel</b> & oil', amount: 15, version: 0 }], 15);
 
     expect(rows()[0]).toBe('<b>Fuel</b> & oil $15.00');
     expect(root().querySelector('b')).toBeNull();

@@ -27,6 +27,7 @@ import {
   ApiFieldErrorCode,
   ApiProblemDetails,
   ApiProblemDetailsCode,
+  ExpenseResponse,
   JobResponse,
   JobStatus,
   UpdateVisitRequest,
@@ -50,6 +51,9 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { EstimatePart } from '../estimate-part/estimate-part';
+import { addAmount } from '../expense-rules';
+import { ExpenseSheet } from '../expense-sheet/expense-sheet';
+import { ExpensesPart } from '../expenses-part/expenses-part';
 import { InvoicePart } from '../invoice-part/invoice-part';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
@@ -176,6 +180,8 @@ type Attempt =
     Banner,
     ConfirmDialog,
     EstimatePart,
+    ExpenseSheet,
+    ExpensesPart,
     InvoicePart,
     JobCard,
     JobCustomerPart,
@@ -206,6 +212,8 @@ export class JobPage {
   private readonly location = inject(Location);
   private readonly visitSheet = viewChild(VisitSheet);
   private readonly visitsPart = viewChild(VisitsPart);
+  private readonly expenseSheet = viewChild(ExpenseSheet);
+  private readonly expensesPart = viewChild(ExpensesPart);
   /** The Edit job sheet, once its `@defer` block has loaded it. */
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
@@ -276,6 +284,8 @@ export class JobPage {
   protected readonly sheetOpen = linkedSignal({ source: this.id, computation: () => false });
   /** The Edit job sheet shows over the screen. */
   protected readonly editOpen = linkedSignal({ source: this.id, computation: () => false });
+  /** The Add expense sheet shows over the screen (Design Note 6.1-T2). */
+  protected readonly expenseOpen = linkedSignal({ source: this.id, computation: () => false });
   /** The index in the Job's `visits` of the Visit open in the sheet; `null` for Add visit. */
   private readonly editedIndex = signal<number | null>(null);
   /** The Visit open in the sheet; `null` for Add visit. */
@@ -310,16 +320,17 @@ export class JobPage {
   private attempt: Attempt | null = null;
 
   /**
-   * The one history entry for the sheet that is open over the Job, the Visit sheet or Edit job (the helper is shared
-   * with My Items). The menu and the dialogs have none.
+   * The one history entry for the sheet that is open over the Job, the Visit sheet, Edit job or Add expense (the helper
+   * is shared with My Items). The menu and the dialogs have none.
    */
   private readonly history = new OverlayHistory({
     key: OVERLAY_ENTRY_KEY,
-    isOpen: () => this.sheetOpen() || this.editOpen(),
+    isOpen: () => this.sheetOpen() || this.editOpen() || this.expenseOpen(),
     onBack: () => this.onBack(),
     onAway: () => {
       this.closeSheet();
       this.closeEdit();
+      this.closeExpense(false);
     },
   });
 
@@ -435,6 +446,16 @@ export class JobPage {
    * entry back.
    */
   private onBack(): void {
+    if (this.expenseOpen()) {
+      // Its ✕: closes an empty sheet, asks "Discard changes?" when something is typed, nothing while it saves.
+      const sheet = this.expenseSheet();
+      if (sheet) {
+        sheet.requestClose();
+      } else {
+        this.closeExpense();
+      }
+      return;
+    }
     if (this.editOpen()) {
       // Its ✕: closes an unchanged form, asks "Discard changes?" on a changed one, nothing while it saves.
       const form = this.jobForm();
@@ -636,6 +657,68 @@ export class JobPage {
     this.failure.set(null);
     // Only a read that started ends: a flag left on would move the focus after some later read.
     this.focusAfterRead = this.job.reload();
+  }
+
+  /**
+   * **Add expense** (Design Note 6.1-T2): the Add expense sheet opens over the Job, with its history entry. Nothing while
+   * the Job is read again or an action is on its way (`busy`), as **Add visit**.
+   */
+  protected addExpense(): void {
+    if (this.busy() || !this.job.hasValue() || this.expenseOpen()) {
+      return;
+    }
+    this.expenseOpen.set(true);
+    this.history.enter();
+  }
+
+  /**
+   * Closes the Add expense sheet and gives its history entry back; the focus goes to **Add expense**, which opened it
+   * (not when the page is left: `focus` false).
+   */
+  protected closeExpense(focus = true): void {
+    if (!this.expenseOpen()) {
+      return;
+    }
+    this.expenseOpen.set(false);
+    this.history.leave();
+    if (focus) {
+      afterNextRender(() => this.expensesPart()?.focus(), { injector: this.injector });
+    }
+  }
+
+  /**
+   * The Expense was saved (decision 1): it goes at the end of the Job's `expenses`, the Total is added in whole cents,
+   * `hasExpenses` becomes true and `version` goes up by 1, as the server raises it for an add. No second read, no
+   * toast; the sheet closes. On the next read the Total comes from the server's `expensesTotal`.
+   */
+  protected onExpenseSaved(expense: ExpenseResponse): void {
+    const current = this.job.value();
+    if (!this.expenseOpen()) {
+      return;
+    }
+    if (current !== undefined) {
+      this.job.set({
+        ...current,
+        expenses: [...current.expenses, expense],
+        expensesTotal: addAmount(current.expensesTotal, expense.amount),
+        hasExpenses: true,
+        version: current.version + 1,
+      });
+    }
+    this.closeExpense();
+  }
+
+  /**
+   * Add expense asks for a new read (Reload of its amber banner, a `404`, `expense.too_many`; decisions 3 and 4): the
+   * sheet closes and the Job is read again. A `404` then shows "This job no longer exists.".
+   */
+  protected onExpenseReload(): void {
+    if (!this.expenseOpen()) {
+      return;
+    }
+    this.closeExpense();
+    this.failure.set(null);
+    this.job.reload();
   }
 
   /**
