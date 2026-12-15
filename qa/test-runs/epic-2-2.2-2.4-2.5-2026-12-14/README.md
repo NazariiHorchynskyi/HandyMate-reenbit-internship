@@ -65,8 +65,8 @@ Passed **32** · Failed **0** · Not run **1** · Total **33**.
 | Bug | GitHub | Story | Severity · Priority | Status | Case |
 |---|---|---|---|---|---|
 | [BUG-006](../../bugs/epic-2/2.4-my-items/BUG-006.md): Unit price on an iPhone with a comma region: the comma is ignored and the price grows 100 times | #292 | 2.4 | Major · High | Closed (fixed in PR #295, retested 2026-11-29) | TC-2.4-02, TC-2.4-05 |
-| [BUG-015](../../bugs/epic-2/2.2-customer-list/BUG-015.md): search fields have no clear cross (Customers, Choose customer, My Items, Choose items); on Jobs the cross is a dark filled circle | #404 | 2.2 (also 2.3, 2.4, 2.5, 3.2, 3.7) | Minor · Low | QA testing | found 2026-12-02, outside the cases; fixed in PR #405 (2026-12-02), retest on the iPhone to do |
-| [BUG-023](../../bugs/epic-2/2.4-my-items/BUG-023.md): bottom sheets show a grab handle | #545 | 2.4 | Minor · Low | New | found 2026-12-10 in the Epic 4 run |
+| [BUG-015](../../bugs/epic-2/2.2-customer-list/BUG-015.md): search fields have no clear cross (Customers, Choose customer, My Items, Choose items); on Jobs the cross is a dark filled circle | #404 | 2.2 (also 2.3, 2.4, 2.5, 3.2, 3.7) | Minor · Low | Closed | found 2026-12-02, outside the cases; fixed in PR #405 (2026-12-02); retest on the iPhone passed 2026-12-15 |
+| [BUG-023](../../bugs/epic-2/2.4-my-items/BUG-023.md): bottom sheets show a grab handle | #545 | 2.4 | Minor · Low | Closed | found 2026-12-10 in the Epic 4 run; fixed in PR #552; retest on the iPhone passed 2026-12-15 |
 
 QA-1 also found [BUG-009](../../bugs/epic-2/2.1-customer-card/BUG-009.md) #347 ("+" on buttons, Story 2.1, Closed), outside this part.
 

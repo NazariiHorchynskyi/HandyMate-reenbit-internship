@@ -2,12 +2,12 @@
 
 | ID | GitHub | Summary | Story | Severity | Priority | Status |
 |---|---|---|---|---|---|---|
-| [BUG-016](4.1-estimate-form-from-a-job/BUG-016.md) | #512 | New estimate form: the two empty grey rows have no "Item" and "$0.00 × 0" | 4.1 | Minor | Low | New |
-| [BUG-017](4.6-estimate-screen-and-the-link/BUG-017.md) | #514 | Estimate screen and the Customer's page: the S (Service) badge is blue instead of amber | 4.6 | Minor | Low | New |
+| [BUG-016](4.1-estimate-form-from-a-job/BUG-016.md) | #512 | New estimate form: the two empty grey rows have no "Item" and "$0.00 × 0" | 4.1 | Minor | Low | Closed |
+| [BUG-017](4.6-estimate-screen-and-the-link/BUG-017.md) | #514 | Estimate screen and the Customer's page: the S (Service) badge is blue instead of amber | 4.6 | Minor | Low | Closed |
 | [BUG-018](4.14-add-from-list/BUG-018.md) | #[ ] | New estimate from the list shows "‹ Estima…" instead of "‹ Estimates" | 4.14 | Minor | Low | New |
 | [BUG-020](4.14-add-from-list/BUG-020.md) | #[ ] | Choose job isn't sorted by created date, newest first | 4.14 | Minor | Medium | New |
-| [BUG-021](4.3-tax-and-totals-on-an-estimate/BUG-021.md) | #535 | Edit estimate: after a tax rate change, Save stays inactive, so the new rate can't be saved | 4.3 | Major | Medium | New |
-| [BUG-022](4.2-line-items-on-an-estimate/BUG-022.md) | #536 | Choose items: over the 20-item limit the message says "You can add 1 more items." instead of "An estimate can have up to 20 items." | 4.2 | Minor | Low | New |
+| [BUG-021](4.3-tax-and-totals-on-an-estimate/BUG-021.md) | #535 | Edit estimate: after a tax rate change, Save stays inactive, so the new rate can't be saved | 4.3 | Major | Medium | Closed |
+| [BUG-022](4.2-line-items-on-an-estimate/BUG-022.md) | #536 | Choose items: over the 20-item limit the message says "You can add 1 more items." instead of "An estimate can have up to 20 items." | 4.2 | Minor | Low | Closed |
 
 BUG-018 and BUG-020: found in the [Epic 4 run of 2026-12-10](../../test-runs/epic-4-2026-12-10/README.md); not filed on GitHub yet. Both were confirmed by hand on 2026-12-10. Three more findings of that run were dropped: the 1,000-character limit of the Reject comment and the Invoice staying Pending after Cancel job weren't reproduced by hand; a Job with an Invoice in Choose job waits for Story 5.6 (Invoices on the Jobs list).
 
