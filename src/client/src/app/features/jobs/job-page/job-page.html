@@ -101,6 +101,12 @@
               (add)="addInvoice()"
               (opened)="openInvoice()"
             />
+            <app-expenses-part
+              class="block"
+              [expenses]="j.expenses"
+              [total]="j.expensesTotal"
+              (add)="addExpense()"
+            />
           </div>
           @if (sheetOpen()) {
             <app-visit-sheet
@@ -115,6 +121,14 @@
               (closed)="onSheetClosed()"
               (retried)="onRetried()"
               (reloaded)="reload()"
+            />
+          }
+          @if (expenseOpen()) {
+            <app-expense-sheet
+              [jobId]="j.id"
+              (saved)="onExpenseSaved($event)"
+              (closed)="closeExpense()"
+              (reloadRequested)="onExpenseReload()"
             />
           }
         }

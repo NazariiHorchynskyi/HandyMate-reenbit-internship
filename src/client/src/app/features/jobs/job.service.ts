@@ -1,9 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
+  AddExpenseRequest,
   AddVisitRequest,
   CreateJobRequest,
   DayVisitResponse,
+  ExpenseResponse,
+  ExpensesClient,
   JobListResponse,
   JobResponse,
   JobsClient,
@@ -26,6 +29,7 @@ import {
 export class JobService {
   private readonly client = inject(JobsClient);
   private readonly visits = inject(VisitsClient);
+  private readonly expenses = inject(ExpensesClient);
 
   /** `POST /api/jobs`: the saved Job (`201`, the same body as `GET /api/jobs/{id}`). */
   create(body: CreateJobRequest): Observable<JobResponse> {
@@ -74,6 +78,16 @@ export class JobService {
    */
   deleteVisit(jobId: string, visitId: string): Observable<void> {
     return this.client.deleteVisit(jobId, visitId);
+  }
+
+  /**
+   * `POST /api/jobs/{jobId}/expenses` (`ExpensesClient`): the added Expense (`201`); the server raises the Job's
+   * `version` by 1 (Design Note 6.1-T2). A failed call fails the Observable as `create` does: `400 validation.failed`
+   * with the `expense.*` codes on `name` and `amount`, or `expense.too_many` on `expenses`; `409
+   * resource.changed_elsewhere`; `404 resource.not_found`. `toExpenseError` maps it.
+   */
+  addExpense(jobId: string, body: AddExpenseRequest): Observable<ExpenseResponse> {
+    return this.expenses.addExpense(jobId, body);
   }
 
   /**

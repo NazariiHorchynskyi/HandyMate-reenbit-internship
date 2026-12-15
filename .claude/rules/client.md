@@ -101,6 +101,7 @@ src/client/
         │   │                         #   search in the URL as `?tab=` and `?q=`), job-tabs/ (the tabs), job-row/ (a row, with the status chip on Completed and
         │   │                         #   Canceled), job-groups.ts (groupJobs, matchJobs, tabOf: pure, with the server's `today`), jobs.routes.ts;
         │   │                         #   job.service.ts (JobsClient: list, createJob, get, visits, cancel, moveToActive, updateJob as `update`, deleteJob as `delete`;
+        │   │                         #   `addExpense`: ExpensesClient.addExpense, 6.1-T2;
         │   │                         #   `visitsOn`: VisitsClient.listVisits, the Visits of the day before, that day and the next day);
         │   │                         #   job-form/ (JobForm: the New job sheet, opened by Add job in the bar over the live screen with no route, and Edit job with `job`
         │   │                         #   (no Customer or Visits part; `saved`, `reloadRequested`; the Job screen renders it):
@@ -119,7 +120,13 @@ src/client/
         │   │                         #   choose-customer-row/ (name, email, phone, ›); estimate-part/ (the Job screen's Estimate part after
         │   │                         #   Visits: "No estimate yet." with Add estimate when `canAdd` (from canAddEstimate), "No estimate." with no button when `invoiced`, or the Estimate's row;
         │   │                         #   `add`, `opened`); invoice-part/ (the Invoice part after the Estimate part, always drawn: the row "Invoice I-0001", Created date, Total and status chip, ›,
-        │   │                         #   or "No invoice yet." with Add invoice when `canAdd` (from canAddInvoice, 5.2-T2), which opens `invoices/new`; `add`, `opened`)
+        │   │                         #   or "No invoice yet." with Add invoice when `canAdd` (from canAddInvoice, 5.2-T2), which opens `invoices/new`; `add`, `opened`);
+        │   │                         #   expenses-part/ (the Expenses part after the Invoice part, in every status, 6.1-T2: grey "No expenses yet." with no card or a row per
+        │   │                         #   expense and the Total row, then Add expense; `expenses`, `total`, `add`, `focus()`), expense-sheet/ (Add expense over the Job
+        │   │                         #   screen: Expense name and Amount, sends `JobService.addExpense` itself; `jobId`, `saved`, `closed`, `reloadRequested`,
+        │   │                         #   `requestClose()`; the page merges the answer: the row at the end, the Total in whole cents, `version` + 1),
+        │   │                         #   expense-rules.ts (the Expense name and Amount rules in the server's order, `addAmount` in whole cents),
+        │   │                         #   expense-errors.ts (toExpenseError: network, conflict, gone, tooMany, fields or banner)
         │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimates.routes.ts loads the shared document form
         │   │                         #   (shared/documents/document-form-page/) as the new Estimate form at `new`, the edit form at `:id/edit` and the revise form
         │   │                         #   at `:id/revise` (route `data` key `REVISE_DATA_KEY`); estimate-form-page/ holds only the five Estimate form specs, which mount ESTIMATES_ROUTES;
