@@ -76,6 +76,15 @@ export class DocumentFormService {
     return this.invoices.updateInvoice(id, { items: [...items], version });
   }
 
+  /** Not built yet (5.11-T2): a stub so the failing tests compile. */
+  reviseInvoice(
+    id: string,
+    version: number,
+    items: readonly LineItemRequest[],
+  ): Observable<InvoiceResponse> {
+    throw new Error(`Not built yet: reviseInvoice ${id} ${version} ${items.length}`);
+  }
+
   /** `DELETE /api/invoices/{id}?version=N` of a Pending Invoice (5.7/5.8-T1, `204`). */
   deleteInvoice(id: string, version: number): Observable<void> {
     return this.invoices.deleteInvoice(id, version);

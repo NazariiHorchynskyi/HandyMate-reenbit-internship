@@ -29,6 +29,7 @@ import {
   text,
 } from '../../../shared/documents/documents.testing';
 import { APP_HISTORY } from '../../../shared/history/app-history';
+import { returnStateOf } from '../../../shared/history/return-target';
 import { SCREEN_HEADER } from '../../../shared/screen-header/screen-header';
 import { ToastOutlet } from '../../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -44,6 +45,7 @@ import { INVOICES_ROUTES } from '../invoices.routes';
  */
 
 const INVOICE_URL = `/jobs/${JOB_ID}/invoices/i-1`;
+const REVISE_URL = `${INVOICE_URL}/revise`;
 const LINK = 'https://app.example.com/i/q7Lm2Xv9TzR4kWb8Nc1PdA';
 const EXPIRES_AT = '2026-12-15T18:30:00Z';
 const SAVE_ERROR = "Couldn't save. Check your signal and try again.";
@@ -244,16 +246,50 @@ describe('InvoicePage with the answers and Paid in cash', () => {
       expect(screen()).not.toContain('works until');
     });
 
-    it('Revise shows the toast "Coming soon" with no check, and sends nothing', async () => {
+    // The form it opens (the shared document form, 5.11-T2) is tested in invoice-revise-form.spec.ts.
+    it('Revise opens the Revise invoice form as a new entry with the return target, and sends nothing (5.11-T2)', async () => {
       await open(rejected());
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
       await tap(button('Revise'), 'Revise');
 
-      expect(toastText()).toBe('Coming soon');
-      expect(root().querySelector('app-toast-outlet .icon'), 'no check').toBeNull();
+      expect(navigate).toHaveBeenCalledOnce();
+      expect(navigate).toHaveBeenCalledWith(REVISE_URL, {
+        state: { returnTarget: { label: 'Job', url: `/jobs/${JOB_ID}` } },
+      });
+      expect(toastText()).toBe('');
       expect(get).toHaveBeenCalledOnce();
       expect(payInCash).not.toHaveBeenCalled();
       expect(generateLink).not.toHaveBeenCalled();
+    });
+
+    it('Revise passes on the return target the screen was opened with, such as "‹ Invoices"', async () => {
+      const target = { label: 'Invoices', url: '/invoices' };
+      get.mockReturnValue(of(rejected()));
+      await harness.navigateByUrl('/jobs/job-1');
+      await TestBed.inject(Router).navigateByUrl(INVOICE_URL, { state: returnStateOf(target) });
+      await settle();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+      await tap(button('Revise'), 'Revise');
+
+      expect(navigate).toHaveBeenCalledWith(REVISE_URL, { state: { returnTarget: target } });
+    });
+
+    it('a second tap on Revise while the first one is opening does not open the form twice', async () => {
+      await open(rejected());
+      let finish: (done: boolean) => void = () => undefined;
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          finish = resolve;
+        }),
+      );
+
+      await tap(button('Revise'), 'Revise');
+      await tap(button('Revise'), 'Revise');
+      finish(true);
+
+      expect(navigate).toHaveBeenCalledOnce();
     });
 
     it('shows no comment box when the comment is only spaces', async () => {
