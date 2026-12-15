@@ -121,7 +121,7 @@ src/client/
         │   │                         #   Visits: "No estimate yet." with Add estimate when `canAdd` (from canAddEstimate), "No estimate." with no button when `invoiced`, or the Estimate's row;
         │   │                         #   `add`, `opened`); invoice-part/ (the Invoice part after the Estimate part, always drawn: the row "Invoice I-0001", Created date, Total and status chip, ›,
         │   │                         #   or "No invoice yet." with Add invoice when `canAdd` (from canAddInvoice, 5.2-T2), which opens `invoices/new`; `add`, `opened`);
-        │   │                         #   expenses-part/ (the Expenses part after the Invoice part, in every status, 6.1-T2: the card "No expenses yet." or a row per
+        │   │                         #   expenses-part/ (the Expenses part after the Invoice part, in every status, 6.1-T2: grey "No expenses yet." with no card or a row per
         │   │                         #   expense and the Total row, then Add expense; `expenses`, `total`, `add`, `focus()`), expense-sheet/ (Add expense over the Job
         │   │                         #   screen: Expense name and Amount, sends `JobService.addExpense` itself; `jobId`, `saved`, `closed`, `reloadRequested`,
         │   │                         #   `requestClose()`; the page merges the answer: the row at the end, the Total in whole cents, `version` + 1),
