@@ -623,7 +623,7 @@ public sealed partial class JobsControllerTests
             await AssertChangedElsewhereAsync(afterEdit);
         }
 
-        await DeleteExpenseAsync(client, provider, jobId, expenseId);
+        await DeleteExpenseAsync(client, provider, jobId, expenseId, version: 1);
         using var afterDelete = await SendAsync(client, provider, HttpMethod.Put, JobUrl(jobId), new { description = "Spread more mulch", version = 2 });
 
         await AssertChangedElsewhereAsync(afterDelete);
@@ -651,7 +651,7 @@ public sealed partial class JobsControllerTests
             Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
         }
 
-        using (var delete = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, deleted)))
+        using (var delete = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, deleted)))
         {
             Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
         }
@@ -660,6 +660,105 @@ public sealed partial class JobsControllerTests
         Assert.Equal(status, job.GetProperty("status").GetString());
         Assert.Equal([(edited, "Red mulch", 35m, 1)], ExpensesOf(job).Select(ExpenseSummary));
         Assert.Equal(locked.GetProperty("version").GetInt32() + 4, job.GetProperty("version").GetInt32());
+    }
+
+    [Fact]
+    public async Task Edit_with_the_same_name_and_amount_returns_200_at_the_same_version_and_changes_nothing()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var jobId = await NewJobIdAsync(client, provider);
+        var expenseId = await AddExpenseAsync(client, provider, jobId, "Mulch", 30m);
+
+        using var edited = await SendRawAsync(
+            client, provider, ExpenseUrl(jobId, expenseId), """{ "name": "  Mulch ", "amount": 30.000, "version": 0 }""", HttpMethod.Put);
+
+        Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
+        Assert.Equal((expenseId, "Mulch", 30m, 0), ExpenseSummary(await ReadJsonAsync(edited)));
+        await AssertExpensesUnchangedAsync(client, provider, jobId, [(expenseId, "Mulch", 30m, 0)], jobVersion: 1);
+    }
+
+    [Fact]
+    public async Task An_edit_with_a_negative_version_returns_400_without_field_errors_and_saves_nothing()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var jobId = await NewJobIdAsync(client, provider);
+        var expenseId = await AddExpenseAsync(client, provider, jobId, "Mulch", 30m);
+
+        using var response = await SendAsync(
+            client, provider, HttpMethod.Put, ExpenseUrl(jobId, expenseId), new { name = "Red mulch", amount = 35m, version = -1 });
+        using var unknownJob = await SendAsync(
+            client, provider, HttpMethod.Put, ExpenseUrl(Guid.NewGuid(), Guid.NewGuid()), new { name = "Red mulch", amount = 35m, version = -1 });
+
+        await AssertUnreadableBodyAsync(response);
+        await AssertUnreadableBodyAsync(unknownJob);
+        await AssertExpensesUnchangedAsync(client, provider, jobId, [(expenseId, "Mulch", 30m, 0)], jobVersion: 1);
+    }
+
+    [Fact]
+    public async Task Delete_with_an_older_or_a_newer_version_returns_409_and_deletes_nothing()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var jobId = await NewJobIdAsync(client, provider);
+        var expenseId = await AddExpenseAsync(client, provider, jobId, "Mulch", 30m);
+        await EditExpenseAsync(client, provider, jobId, expenseId, "Red mulch", 0);
+
+        using var older = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, expenseId, version: 0));
+        using var newer = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, expenseId, version: 2));
+
+        await AssertChangedElsewhereAsync(older);
+        Assert.True(older.Headers.CacheControl?.NoStore);
+        await AssertChangedElsewhereAsync(newer);
+        await AssertExpensesUnchangedAsync(client, provider, jobId, [(expenseId, "Red mulch", 1m, 1)], jobVersion: 2);
+        Assert.Equal(1, await CountExpensesAsync(factory, jobId));
+    }
+
+    [Fact]
+    public async Task An_Expense_edited_on_another_device_after_the_read_is_not_deleted_until_it_is_read_again()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var jobId = await NewJobIdAsync(client, provider);
+        var expenseId = await AddExpenseAsync(client, provider, jobId, "Mulch", 30m);
+        var readVersion = ExpensesOf(await GetJobAsync(client, provider, jobId))[0].GetProperty("version").GetInt32();
+        await EditExpenseAsync(client, provider, jobId, expenseId, "Other device", readVersion);
+
+        using var stale = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, expenseId, readVersion));
+
+        await AssertChangedElsewhereAsync(stale);
+        Assert.Equal(1, await CountExpensesAsync(factory, jobId));
+        var current = ExpensesOf(await GetJobAsync(client, provider, jobId))[0].GetProperty("version").GetInt32();
+        await DeleteExpenseAsync(client, provider, jobId, expenseId, current);
+        Assert.Equal(0, await CountExpensesAsync(factory, jobId));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?version=")]
+    [InlineData("?version=abc")]
+    [InlineData("?version=1.5")]
+    [InlineData("?version=-1")]
+    [InlineData("?version=2147483648")]
+    public async Task Delete_without_a_valid_version_returns_400_without_field_errors_before_it_looks_for_the_Job(string query)
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var jobId = await NewJobIdAsync(client, provider);
+        var expenseId = await AddExpenseAsync(client, provider, jobId, "Mulch", 30m);
+
+        using var response = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, expenseId) + query);
+        using var unknownJob = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(Guid.NewGuid(), Guid.NewGuid()) + query);
+
+        await AssertUnreadableBodyAsync(response);
+        await AssertUnreadableBodyAsync(unknownJob);
+        await AssertExpensesUnchangedAsync(client, provider, jobId, [(expenseId, "Mulch", 30m, 0)], jobVersion: 1);
     }
 
     [Fact]
@@ -673,7 +772,7 @@ public sealed partial class JobsControllerTests
         var fuel = await AddExpenseAsync(client, provider, jobId, "Fuel", 12.40m);
         var bags = await AddExpenseAsync(client, provider, jobId, "Bags", 5m);
 
-        using var deleted = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, fuel));
+        using var deleted = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, fuel));
 
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         Assert.True(deleted.Headers.CacheControl?.NoStore);
@@ -695,7 +794,7 @@ public sealed partial class JobsControllerTests
         var jobId = await NewJobIdAsync(client, provider);
         var expenseId = await AddExpenseAsync(client, provider, jobId, "Mulch", 30m);
 
-        using var deleted = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, expenseId));
+        using var deleted = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, expenseId));
 
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         await AssertNoExpensesAsync(client, provider, jobId, version: 2);
@@ -717,17 +816,17 @@ public sealed partial class JobsControllerTests
         var deleted = await AddExpenseAsync(client, provider, jobId, "Fuel", 12.40m);
         var otherJobs = await AddExpenseAsync(client, provider, otherJobId, "Bags", 5m);
 
-        using var missingJob = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(Guid.NewGuid(), kept));
+        using var missingJob = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(Guid.NewGuid(), kept));
         var missingBody = await AssertNotFoundProblemAsync(missingJob);
 
-        using var otherJobsExpense = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, otherJobs));
+        using var otherJobsExpense = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, otherJobs));
         Assert.Equal(missingBody, await AssertNotFoundProblemAsync(otherJobsExpense));
 
-        using var unknownExpense = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, Guid.NewGuid()));
+        using var unknownExpense = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, Guid.NewGuid()));
         Assert.Equal(missingBody, await AssertNotFoundProblemAsync(unknownExpense));
 
         await DeleteExpenseAsync(client, provider, jobId, deleted);
-        using var deletedAgain = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, deleted));
+        using var deletedAgain = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, deleted));
         Assert.Equal(missingBody, await AssertNotFoundProblemAsync(deletedAgain));
 
         await AssertExpensesUnchangedAsync(client, provider, jobId, [(kept, "Mulch", 30m, 0)], jobVersion: 3);
@@ -755,7 +854,7 @@ public sealed partial class JobsControllerTests
             _ => () => DeleteExpenseAsync(client, provider, jobId, expenseId),
         };
 
-        using var response = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, expenseId));
+        using var response = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, expenseId));
 
         await AssertChangedElsewhereAsync(response);
         var job = await GetJobAsync(client, provider, jobId);
@@ -787,7 +886,7 @@ public sealed partial class JobsControllerTests
         using var foreignEdit = await SendAsync(client, other, HttpMethod.Put, ExpenseUrl(jobId, expenseId), body);
         Assert.Equal(missingBody, await AssertNotFoundProblemAsync(foreignEdit));
 
-        using var foreignDelete = await SendAsync(client, other, HttpMethod.Delete, ExpenseUrl(jobId, expenseId));
+        using var foreignDelete = await SendAsync(client, other, HttpMethod.Delete, ExpenseDeleteUrl(jobId, expenseId));
         Assert.Equal(missingBody, await AssertNotFoundProblemAsync(foreignDelete));
 
         await AssertExpensesUnchangedAsync(client, owner, jobId, [(expenseId, "Mulch", 30m, 0)], jobVersion: 1);
@@ -831,6 +930,8 @@ public sealed partial class JobsControllerTests
 
     private static string ExpenseUrl(Guid jobId, Guid expenseId) => $"{ExpensesUrl(jobId)}/{expenseId}";
 
+    private static string ExpenseDeleteUrl(Guid jobId, Guid expenseId, int version = 0) => $"{ExpenseUrl(jobId, expenseId)}?version={version}";
+
     private static (Guid Id, string Name, decimal Amount, int Version) ExpenseSummary(JsonElement expense) =>
         (expense.GetProperty("id").GetGuid(),
             expense.GetProperty("name").GetString()!,
@@ -855,9 +956,9 @@ public sealed partial class JobsControllerTests
         Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
     }
 
-    private static async Task DeleteExpenseAsync(HttpClient client, SignedUpProvider provider, Guid jobId, Guid expenseId)
+    private static async Task DeleteExpenseAsync(HttpClient client, SignedUpProvider provider, Guid jobId, Guid expenseId, int version = 0)
     {
-        using var deleted = await SendAsync(client, provider, HttpMethod.Delete, ExpenseUrl(jobId, expenseId));
+        using var deleted = await SendAsync(client, provider, HttpMethod.Delete, ExpenseDeleteUrl(jobId, expenseId, version));
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
     }
 

@@ -224,6 +224,34 @@ public sealed class JobExpenseTests
         Assert.Equal(("Fuel", 12.40m), (other.Name, other.Amount));
     }
 
+    [Theory]
+    [InlineData("Mulch", 30)]
+    [InlineData("  Mulch \n", 30.000)]
+    public void UpdateExpense_with_the_stored_name_and_amount_after_trimming_and_rounding_returns_false_and_changes_no_version(string name, double amount)
+    {
+        var job = NewJob();
+        var expense = job.AddExpense("Mulch", 30m, UtcNow);
+        var jobVersion = job.Version;
+
+        var changed = job.UpdateExpense(expense.Id, name, (decimal)amount);
+
+        Assert.False(changed);
+        Assert.Equal(0, expense.Version);
+        Assert.Equal(jobVersion, job.Version);
+        Assert.Equal(("Mulch", 30m), (expense.Name, expense.Amount));
+    }
+
+    [Fact]
+    public void UpdateExpense_with_a_different_name_or_amount_returns_true()
+    {
+        var job = NewJob();
+        var expense = job.AddExpense("Mulch", 30m, UtcNow);
+
+        Assert.True(job.UpdateExpense(expense.Id, "Mulch", 30.01m));
+        Assert.True(job.UpdateExpense(expense.Id, "Red mulch", 30.01m));
+        Assert.Equal(2, expense.Version);
+    }
+
     [Fact]
     public void UpdateExpense_stores_the_amount_at_2_decimal_places()
     {

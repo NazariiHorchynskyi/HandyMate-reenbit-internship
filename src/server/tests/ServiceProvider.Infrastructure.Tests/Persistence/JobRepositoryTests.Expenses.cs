@@ -328,6 +328,106 @@ public sealed partial class JobRepositoryTests
         Assert.Empty(details.Expenses);
     }
 
+    [Fact]
+    public async Task FindWithExpensesAsync_loads_the_Job_with_its_Expenses_and_without_its_Estimate_and_Invoice()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m), ("Fuel", 12.40m));
+
+        await using var dbContext = await CreateContextAsync(provider.Id);
+        var found = (await new JobRepository(dbContext).FindWithExpensesAsync(job.Id, CancellationToken.None))!;
+
+        Assert.Equal(job.Id, found.Id);
+        Assert.Equal(ids, found.Expenses.OrderBy(expense => expense.Position).Select(expense => expense.Id));
+        Assert.Null(found.Estimate);
+        Assert.Null(found.Invoice);
+    }
+
+    [Fact]
+    public async Task FindWithExpensesAsync_does_not_find_a_missing_Job_or_another_Providers_Job()
+    {
+        var provider = await SeedProviderAsync();
+        var other = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m));
+
+        await using var otherContext = await CreateContextAsync(other.Id);
+        await using var ownerContext = await CreateContextAsync(provider.Id);
+
+        Assert.Null(await new JobRepository(otherContext).FindWithExpensesAsync(job.Id, CancellationToken.None));
+        Assert.Null(await new JobRepository(ownerContext).FindWithExpensesAsync(Guid.NewGuid(), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task An_edit_and_a_delete_saved_through_FindWithExpensesAsync_raise_the_versions()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m), ("Fuel", 12.40m));
+        var versionBefore = (await ReadAsync(provider.Id, job.Id)).Version;
+
+        await using (var editContext = await CreateContextAsync(provider.Id))
+        {
+            var (repository, copy) = await FindWithExpensesTrackedAsync(editContext, job.Id);
+            Assert.True(copy.UpdateExpense(ids[0], "Red mulch", 35m));
+            Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        await using (var deleteContext = await CreateContextAsync(provider.Id))
+        {
+            var (repository, copy) = await FindWithExpensesTrackedAsync(deleteContext, job.Id);
+            copy.RemoveExpense(ids[1]);
+            Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal([new ExpenseDetails(ids[0], "Red mulch", 35m, 1)], details.Expenses);
+        Assert.Equal(versionBefore + 2, details.Version);
+    }
+
+    [Fact]
+    public async Task An_edit_through_FindWithExpensesAsync_after_another_device_edited_the_same_or_another_Expense_returns_false()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m), ("Fuel", 12.40m));
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var (firstRepository, firstCopy) = await FindWithExpensesTrackedAsync(first, job.Id);
+        var (secondRepository, secondCopy) = await FindWithExpensesTrackedAsync(second, job.Id);
+
+        firstCopy.UpdateExpense(ids[1], "Diesel", 15m);
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.UpdateExpense(ids[0], "Red mulch", 35m);
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal(
+            [new ExpenseDetails(ids[0], "Mulch", 30m, 0), new ExpenseDetails(ids[1], "Diesel", 15m, 1)],
+            details.Expenses);
+    }
+
+    [Fact]
+    public async Task A_delete_through_FindWithExpensesAsync_after_another_device_edited_the_Expense_returns_false_and_keeps_the_edit()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        var ids = await AddExpensesAsync(provider.Id, job.Id, ("Mulch", 30m));
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var (firstRepository, firstCopy) = await FindWithExpensesTrackedAsync(first, job.Id);
+        var (secondRepository, secondCopy) = await FindWithExpensesTrackedAsync(second, job.Id);
+
+        firstCopy.UpdateExpense(ids[0], "Red mulch", 35m);
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.RemoveExpense(ids[0]);
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal([new ExpenseDetails(ids[0], "Red mulch", 35m, 1)], details.Expenses);
+    }
+
     // Adds the Expenses one save each, as the add endpoint does, and returns their ids in the order added.
     private static async Task<List<Guid>> AddExpensesAsync(Guid providerId, Guid jobId, params (string Name, decimal Amount)[] expenses)
     {
@@ -345,6 +445,13 @@ public sealed partial class JobRepositoryTests
     {
         var repository = new JobRepository(dbContext);
         return (repository, (await repository.FindAsync(jobId, CancellationToken.None))!);
+    }
+
+    // The Job loaded tracked with only its Expenses, as the edit and delete handlers load it.
+    private static async Task<(JobRepository Repository, Job Job)> FindWithExpensesTrackedAsync(AppDbContext dbContext, Guid jobId)
+    {
+        var repository = new JobRepository(dbContext);
+        return (repository, (await repository.FindWithExpensesAsync(jobId, CancellationToken.None))!);
     }
 
     private static async Task<int> CountExpensesAsync(Guid providerId, Guid jobId)

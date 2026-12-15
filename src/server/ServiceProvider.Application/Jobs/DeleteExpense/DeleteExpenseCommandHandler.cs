@@ -2,8 +2,9 @@
 
 /// <summary>
 /// Deletes an Expense of a Job of the signed-in Provider (Story 6.2, Design Note 6.2-T1). The order is: Job or Expense not
-/// found, then the save; the Job's status is not checked and the only Expense can be deleted. One save, which also raises
-/// the Job's version by 1, so any other save of the Job or of that Expense after the load gets changed elsewhere.
+/// found, then a different version of the Expense (changed elsewhere: it was edited since the client read it), then the save;
+/// the Job's status is not checked and the only Expense can be deleted. One save, which also raises the Job's version by 1,
+/// so any other save of the Job or of that Expense after the load gets changed elsewhere. Only the Job's Expenses are loaded.
 /// </summary>
 public sealed class DeleteExpenseCommandHandler(IJobRepository repository)
 {
@@ -12,10 +13,16 @@ public sealed class DeleteExpenseCommandHandler(IJobRepository repository)
         ArgumentNullException.ThrowIfNull(command);
 
         // Through the isolation filter; an Expense id that is not among the Job's Expenses is another Job's or already deleted.
-        var job = await repository.FindAsync(command.JobId, cancellationToken);
-        if (job is null || !job.Expenses.Any(expense => expense.Id == command.ExpenseId))
+        var job = await repository.FindWithExpensesAsync(command.JobId, cancellationToken);
+        var expense = job?.Expenses.FirstOrDefault(each => each.Id == command.ExpenseId);
+        if (job is null || expense is null)
         {
             return ExpenseDeleteResult.NotFound();
+        }
+
+        if (expense.Version != command.Version)
+        {
+            return ExpenseDeleteResult.ChangedElsewhere();
         }
 
         job.RemoveExpense(command.ExpenseId);

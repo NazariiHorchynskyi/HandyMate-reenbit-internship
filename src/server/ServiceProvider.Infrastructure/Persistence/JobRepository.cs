@@ -156,6 +156,13 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
             .AsSplitQuery()
             .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
 
+    // Only the Expenses: the edit and the delete of an Expense need neither the Visits nor the documents. Version is still the
+    // Job's concurrency token and each Expense has its own, so the save is guarded as with FindAsync.
+    public Task<Job?> FindWithExpensesAsync(Guid jobId, CancellationToken cancellationToken) =>
+        dbContext.Jobs
+            .Include(job => job.Expenses)
+            .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
+
     // Marks Version as modified with the value it has, so the UPDATE is SET Version = <same> WHERE Id = @id AND Version = <read>: the
     // concurrency token is checked, nothing changes and nothing is raised. The Job is tracked (FindAsync), so this adds no row.
     public void GuardVersion(Job job)

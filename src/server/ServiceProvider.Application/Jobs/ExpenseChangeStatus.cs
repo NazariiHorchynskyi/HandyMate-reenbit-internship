@@ -12,6 +12,6 @@ public enum ExpenseChangeStatus
     /// <summary>The Job does not exist or is another Provider's, or for an edit the Expense is not this Job's (or was deleted); the cases are never told apart.</summary>
     NotFound,
 
-    /// <summary>Another save changed the Job after it was loaded (for example an Expense added on another device), or for an edit the Expense's version is older than the stored one. The client reloads.</summary>
+    /// <summary>Another save changed the Job after it was loaded (for example an Expense added on another device), or for an edit the Expense's version differs from the stored one. The client reloads.</summary>
     ChangedElsewhere,
 }
