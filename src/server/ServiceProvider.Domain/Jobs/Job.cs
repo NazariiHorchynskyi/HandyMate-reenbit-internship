@@ -276,17 +276,7 @@ public sealed class Job : IProviderOwned
     public Expense AddExpense(string name, decimal amount, DateTimeOffset utcNow)
     {
         // The values first (decision C), so a broken value is an ArgumentException even at the limit.
-        var cleanName = GuardOneLineText(name, ExpenseRules.NameMaxLength, nameof(name))
-            ?? throw new ArgumentException("An Expense name is required.", nameof(name));
-
-        if (!ExpenseRules.IsValidAmount(amount))
-        {
-            throw new ArgumentException(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"The amount must be more than 0 and at most {ExpenseRules.AmountMax} with at most {ExpenseRules.AmountDecimals} decimal places."),
-                nameof(amount));
-        }
+        var (cleanName, cleanAmount) = GuardExpense(name, amount);
 
         if (_expenses.Count >= ExpenseRules.MaxExpenses)
         {
@@ -295,10 +285,8 @@ public sealed class Job : IProviderOwned
 
         var position = _expenses.Count == 0 ? 0 : _expenses.Max(each => each.Position) + 1;
 
-        // A version 7 GUID, made from the current time. The amount is stored at 2 decimal places (80.250 as 80.25, equal by
-        // value), so the add answer shows what the database and every later read give.
-        var added = Expense.Create(
-            Guid.CreateVersion7(utcNow), Id, position, cleanName, decimal.Round(amount, ExpenseRules.AmountDecimals));
+        // A version 7 GUID, made from the current time; GuardExpense has already rounded the amount to 2 decimal places.
+        var added = Expense.Create(Guid.CreateVersion7(utcNow), Id, position, cleanName, cleanAmount);
         _expenses.Add(added);
         Version++;
         return added;
@@ -306,23 +294,37 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// Replaces the name and the amount of one Expense (Story 6.2, Design Note 6.2-T1, decision B): the Expense's
-    /// <see cref="Expense.Version"/> and <see cref="Version"/> each rise by 1. <see cref="Expense.Position"/>, and so the order,
-    /// does not change. The Job's status is not checked: an Expense of an Active, a Completed and a Canceled Job can be edited.
+    /// <see cref="Expense.Version"/> and <see cref="Version"/> each rise by 1, as every Expense change (<see cref="AddExpense"/>,
+    /// edit, <see cref="RemoveExpense"/>) raises <see cref="Version"/> by 1; a stale copy is told by the Expense's own version.
+    /// <see cref="Expense.Position"/>, and so the order, does not change. The Job's status is not checked: an Expense of an
+    /// Active, a Completed and a Canceled Job can be edited.
     /// </summary>
     /// <param name="expenseId">An Expense of this Job.</param>
     /// <param name="name">Required; trimmed, one line, up to 100 characters, as in <see cref="AddExpense"/>.</param>
     /// <param name="amount">More than 0 and up to 999,999.99, with at most 2 decimals (<see cref="ExpenseRules.IsValidAmount"/>).</param>
     /// <exception cref="ArgumentException">The id is not an Expense of this Job, or a value breaks a rule.</exception>
-    public void UpdateExpense(Guid expenseId, string name, decimal amount) => throw new NotImplementedException();
+    public void UpdateExpense(Guid expenseId, string name, decimal amount)
+    {
+        var stored = FindExpense(expenseId);
+        var (cleanName, cleanAmount) = GuardExpense(name, amount);
+
+        stored.Update(cleanName, cleanAmount);
+        Version++;
+    }
 
     /// <summary>
-    /// Removes one Expense and raises <see cref="Version"/> by 1 (Story 6.2, Design Note 6.2-T1, decision C), as
-    /// <see cref="AddExpense"/> and <see cref="RemoveVisit"/> do. The other Expenses keep their <see cref="Expense.Position"/>.
+    /// Removes one Expense and raises <see cref="Version"/> by 1 (Story 6.2, Design Note 6.2-T1, decision C), as every Expense
+    /// change (<see cref="AddExpense"/>, <see cref="UpdateExpense"/>, delete) does, and as <see cref="RemoveVisit"/> does. The
+    /// other Expenses keep their <see cref="Expense.Position"/>.
     /// The Job's status is not checked, and the only Expense can be removed.
     /// </summary>
     /// <param name="expenseId">An Expense of this Job.</param>
     /// <exception cref="ArgumentException">The id is not an Expense of this Job.</exception>
-    public void RemoveExpense(Guid expenseId) => throw new NotImplementedException();
+    public void RemoveExpense(Guid expenseId)
+    {
+        _expenses.Remove(FindExpense(expenseId));
+        Version++;
+    }
 
     /// <summary>
     /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
@@ -505,6 +507,30 @@ public sealed class Job : IProviderOwned
     private Visit FindVisit(Guid visitId) =>
         _visits.Find(visit => visit.Id == visitId)
             ?? throw new ArgumentException("The Visit is not a Visit of this Job.", nameof(visitId));
+
+    private Expense FindExpense(Guid expenseId) =>
+        _expenses.Find(expense => expense.Id == expenseId)
+            ?? throw new ArgumentException("The Expense is not an Expense of this Job.", nameof(expenseId));
+
+    // The Expense rules of an add and an edit (ExpenseRules): the name trimmed, one line, up to 100 characters; the amount more
+    // than 0 up to 999,999.99 with at most 2 decimals, stored at 2 decimal places (80.250 as 80.25, equal by value), so the
+    // answer shows what the database and every later read give.
+    private static (string Name, decimal Amount) GuardExpense(string name, decimal amount)
+    {
+        var cleanName = GuardOneLineText(name, ExpenseRules.NameMaxLength, nameof(name))
+            ?? throw new ArgumentException("An Expense name is required.", nameof(name));
+
+        if (!ExpenseRules.IsValidAmount(amount))
+        {
+            throw new ArgumentException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"The amount must be more than 0 and at most {ExpenseRules.AmountMax} with at most {ExpenseRules.AmountDecimals} decimal places."),
+                nameof(amount));
+        }
+
+        return (cleanName, decimal.Round(amount, ExpenseRules.AmountDecimals));
+    }
 
     private static string? GuardAddress(string? address)
     {

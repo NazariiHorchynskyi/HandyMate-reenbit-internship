@@ -50,5 +50,10 @@ public sealed class Expense
     /// Replaces the name and the amount with values <see cref="Job.UpdateExpense"/> has already checked and raises
     /// <see cref="Version"/> by 1. <see cref="Id"/>, <see cref="JobId"/> and <see cref="Position"/> do not change.
     /// </summary>
-    internal void Update(string name, decimal amount) => throw new NotImplementedException();
+    internal void Update(string name, decimal amount)
+    {
+        Name = name;
+        Amount = amount;
+        Version++;
+    }
 }

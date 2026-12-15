@@ -92,9 +92,12 @@ src/server/
 │   ├── Jobs/
 │   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate and its Invoice (Cancel, MoveToActive and Complete carry their status to it through the one private CarryStatusToDocuments, which Story 5.5 extends with the Invoice);
 │   │   │                             #   Update (description and address), CanBeDeleted (the status, the Estimate's and the Invoice's status) and GuardDelete (Story 3.6);
-│   │   │                             #   0 to 20 Expenses: AddExpense (Story 6.1: the values, then the limit; any status; Position one above the highest; raises Version, so the Job's token holds the limit)
+│   │   │                             #   0 to 20 Expenses: AddExpense (Story 6.1: the values, then the limit; any status; Position one above the highest; raises Version, so the Job's token holds the limit),
+│   │   │                             #   UpdateExpense (Story 6.2: the add's name and amount rules, the amount rounded to 2 decimals; Position kept; raises the Expense's Version and the Job's) and RemoveExpense (Story 6.2: the others keep their Position; raises Version);
+│   │   │                             #   every Expense change (add, edit, delete) raises the Job's Version by 1; none checks the Job's status
 │   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order, Version) with its own id; no Provider of its own, reached only through its Job
-│   │   ├── Expense.cs                # An Expense (name, amount, Position = added order; Story 6.1) with its own id; owned by its Job as a Visit, no Provider and no Version of its own; made only by Job.AddExpense
+│   │   ├── Expense.cs                # An Expense (name, amount, Position = added order; Story 6.1) with its own id; owned by its Job as a Visit, no Provider of its own; Version (Story 6.2: 0 when added, raised by each edit);
+│   │   │                             #   made only by Job.AddExpense, changed only by Job.UpdateExpense
 │   │   ├── ExpenseRules.cs           # The name (100 characters, the Job's text rules), the amount (more than 0 up to 999,999.99, 2 decimals: IsValidAmount) and MaxExpenses (20); the database CHECK CK_Expenses_Amount repeats the amount range
 │   │   ├── ExpenseRule.cs, ExpenseRuleException.cs  # The Job rule adding an Expense can break: too many Expenses (the Job's status is never checked)
 │   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: a Completed or Canceled Job (job.locked, first), too many Visits, the only Visit, a Visit that is over
@@ -164,7 +167,7 @@ src/server/
 │   ├── Home/
 │   │   └── GetHome/                  # GetHomeQuery + handler (the Provider's local now from the clock and time zone), IHomeReader port, HomeData (today, business name, hasJobs, Visits), HomeVisit (id-only ToString)
 │   ├── Jobs/
-│   │   ├── CreateJob/, GetJob/, UpdateJob/, DeleteJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/, AddExpense/
+│   │   ├── CreateJob/, GetJob/, UpdateJob/, DeleteJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/, AddExpense/, UpdateExpense/, DeleteExpense/
 │   │   │                             # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
 │   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit) and HasEstimate (the Job has an Estimate, any status), JobList (today + rows)
 │   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
@@ -179,7 +182,9 @@ src/server/
 │   │   ├── VisitRuleErrors.cs        # Turns a broken Job rule (VisitRuleException) into its error code and field
 │   │   ├── VisitChangeResult.cs, VisitChangeStatus.cs, VisitDeleteResult.cs, VisitDeleteStatus.cs  # Outcomes of adding, updating and deleting a Visit
 │   │   ├── ExpenseValidator.cs       # Expense field errors before anything is loaded (Story 6.1): name (required, one line, too long, through OneLineTextValidator), then amount; ExpensesField for expense.too_many
-│   │   ├── ExpenseInput.cs, ExpenseDetails.cs, ExpenseChangeResult.cs, ExpenseChangeStatus.cs, ExpenseErrorCodes.cs  # Input, read model, outcomes (Saved, Invalid, NotFound, ChangedElsewhere) and the five expense.* codes
+│   │   ├── ExpenseInput.cs, ExpenseDetails.cs, ExpenseChangeResult.cs, ExpenseChangeStatus.cs, ExpenseErrorCodes.cs  # Input, read model (with Version), outcomes of an add or an edit (Saved, Invalid, NotFound, ChangedElsewhere) and the five expense.* codes;
+│   │   │                             #   the edit (Story 6.2) checks the fields, then not found (the Job, or an Expense id not among its Expenses), then a stale Expense version, then saves; the delete checks not found, then saves
+│   │   ├── ExpenseDeleteResult.cs, ExpenseDeleteStatus.cs  # Outcomes of deleting an Expense (Deleted, NotFound, ChangedElsewhere; Story 6.2)
 │   │   └── JobInput.cs, JobDetails.cs (with the Estimate and Invoice summaries, and the Expenses and their total as init properties), CreateJobResult.cs, JobError.cs, JobErrorCodes.cs (with job.invoiced), IJobRepository.cs (with GuardVersion: the next save checks the Job's Version without raising it, for the Estimate and Invoice creates)
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail, EstimateAnswerEmail (approved / rejected, no link)
 │   ├── Persistence/IUnitOfWork.cs
@@ -203,7 +208,8 @@ src/server/
 │   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits, a Draft Estimate with its Line items and, by the database cascade, its events, and a Pending Invoice with its Line items), read with the Visits by date, start time and the
 │   │   │                             #   entered order and the delete facts (CanBeDeleted and HasDraftDocuments from the Estimate's and the Invoice's status), find (tracked, with the Estimate and the Invoice, for changes), GuardVersion (marks the tracked Job's Version as modified with the same value, so the save adds WHERE Version = the one read; throws for an untracked Job), Customer check;
 │   │   │                             #   it also adds the Estimate and Invoice summaries (number, status, stored total) to the Job read, and the Expenses (owned, table Expenses, cascade from Jobs; Story 6.1) by Position with their total and HasExpenses from that list;
-│   │   │                             #   the owned Expenses load with find and go with remove; a save whose Expense INSERT finds the Job deleted (FK_Expenses_Jobs_JobId) is a lost save, as a stale Version is
+│   │   │                             #   the owned Expenses load with find and go with remove; a save whose Expense INSERT finds the Job deleted (FK_Expenses_Jobs_JobId) is a lost save, as a stale Version is;
+│   │   │                             #   each Expense's Version (Story 6.2, migration AddExpenseVersion) is in the read and is a concurrency token, so an Expense UPDATE or DELETE after another device's change is a lost save too
 │   │   ├── EstimateRepository.cs     # Adds, finds (tracked, with Line items) and removes an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider or Estimate version are told apart
 │   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description, the company block live from the profile (logo link signed) and the full Customer link while it works (by TimeProvider, or at the moment given); the Customer's comment only while NotApprovedOn is set (it stays stored after a revise, which clears NotApprovedOn; a Canceled one keeps showing it)
 │   │   ├── EstimateListReader.cs     # The Estimates list in one no-tracking query: Estimates joined to Jobs (live title), newest day first, then number descending (text order; right while the number has 4 digits)
@@ -232,7 +238,7 @@ src/server/
 │   ├── Controllers/                  # PublicEstimatesController (anonymous, GET /api/public/estimates/{token}[/version], POST .../approve and .../reject; headers middleware before the rate limiter in UsePresentation), AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
 │   │                                 #   EstimatesController, InvoicesController (GET /api/invoices/{id}, POST /api/jobs/{jobId}/invoices), HomeController, VisitsController (GET /api/visits?date=), StatusController,
-│   │                                 #   ExpensesController (POST /api/jobs/{jobId}/expenses, Story 6.1)
+│   │                                 #   ExpensesController (POST /api/jobs/{jobId}/expenses, Story 6.1; PUT and DELETE /api/jobs/{jobId}/expenses/{expenseId}, Story 6.2)
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers in bodies and int query parameters as plain integers, the Estimate and Invoice request limits from EstimateRules), OverSizeLimitFieldErrorAttribute (the field error of a body over its [RequestSizeLimit]: the logo upload, the comment of a reject from the link)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token; always null under /api/public), JwtBearerOptionsSetup, UserClaims

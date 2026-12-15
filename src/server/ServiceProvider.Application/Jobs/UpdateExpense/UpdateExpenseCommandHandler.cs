@@ -8,9 +8,38 @@
 /// </summary>
 public sealed class UpdateExpenseCommandHandler(IJobRepository repository)
 {
-    public Task<ExpenseChangeResult> HandleAsync(UpdateExpenseCommand command, CancellationToken cancellationToken)
+    public async Task<ExpenseChangeResult> HandleAsync(UpdateExpenseCommand command, CancellationToken cancellationToken)
     {
-        _ = (repository, command, cancellationToken);
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(command);
+
+        // Before loading: the answer to bad input does not depend on whether the Job or the Expense exists.
+        var input = command.Expense;
+        var errors = ExpenseValidator.Validate(input);
+        if (errors.Count > 0)
+        {
+            return ExpenseChangeResult.Invalid(errors);
+        }
+
+        // Through the isolation filter; an Expense id that is not among the Job's Expenses is another Job's or deleted.
+        var job = await repository.FindAsync(command.JobId, cancellationToken);
+        var expense = job?.Expenses.FirstOrDefault(each => each.Id == command.ExpenseId);
+        if (job is null || expense is null)
+        {
+            return ExpenseChangeResult.NotFound();
+        }
+
+        // Only the Expense's own version tells whether the client's copy is stale (decision B); the Job's version only
+        // guards the save below.
+        if (expense.Version != command.Version)
+        {
+            return ExpenseChangeResult.ChangedElsewhere();
+        }
+
+        job.UpdateExpense(expense.Id, input.Name!, input.Amount!.Value);
+
+        // Another save of the Job or of this Expense after the load is caught by the database.
+        return await repository.SaveChangesAsync(cancellationToken)
+            ? ExpenseChangeResult.Saved(ExpenseDetails.From(expense))
+            : ExpenseChangeResult.ChangedElsewhere();
     }
 }
