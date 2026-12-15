@@ -600,3 +600,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
   summary: `.claude/rules/client.md` does not say the Job page owns the Add expense sheet, its history entry, the merge with `version` + 1 and the reload.
   evidence: The 6.1-T2 rules entry names the new files and `addExpense` only.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-2-t2-edit-expense-sheet-with-delete.md`
+  summary: Update the Project Structure line of `expense-sheet/` in `.claude/rules/client.md` where it still describes the Add expense sheet and the page merge as add only.
+  evidence: Review finding 15 of 6.2-T2; the fix edits an agent-context file, so it is deferred.
