@@ -16,6 +16,9 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// </summary>
 internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
 {
+    // The foreign key of an Expense to its Job (migration AddExpenses).
+    private const string ExpenseJobForeignKey = "FK_Expenses_Jobs_JobId";
+
     public void Add(Job job) => dbContext.Jobs.Add(job);
 
     // The owned Visits are deleted with their Job by the next save; the Customer is not touched (the key takes no action).
@@ -78,8 +81,21 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                 each.Version))
             .SingleOrDefaultAsync(cancellationToken);
 
+        // The Expenses (Story 6.1) in the order they were added, reached only through their Job and its isolation filter; no
+        // index keeps Position unique, so the id breaks a tie and the order stays the same on every read. The total is summed
+        // as decimal, so 20 of the highest amount still fit.
+        var expenses = await dbContext.Jobs
+            .AsNoTracking()
+            .Where(job => job.Id == jobId)
+            .SelectMany(job => job.Expenses)
+            .OrderBy(expense => expense.Position)
+            .ThenBy(expense => expense.Id)
+            .Select(expense => new ExpenseDetails(expense.Id, expense.Name, expense.Amount))
+            .ToListAsync(cancellationToken);
+
         // A Draft Estimate and a Pending Invoice go with their Job (Story 3.6 with 4.1 and 5.1, Design Note 5.1-T1, decision 3);
-        // an Estimate the Customer has answered, or any other Invoice, keeps the Job from being deleted.
+        // an Estimate the Customer has answered, or any other Invoice, keeps the Job from being deleted. Expenses never keep it
+        // (FR25): they go with it, and HasExpenses lets the delete dialog say so.
         var canBeDeleted = JobRules.CanBeDeleted(details.Status, estimate?.Status, invoice?.Status);
         return details with
         {
@@ -87,6 +103,9 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
             Invoice = invoice,
             CanBeDeleted = canBeDeleted,
             HasDraftDocuments = canBeDeleted && (estimate?.Status == EstimateStatus.Draft || invoice?.Status == InvoiceStatus.Pending),
+            HasExpenses = expenses.Count > 0,
+            Expenses = expenses,
+            ExpensesTotal = expenses.Sum(expense => expense.Amount),
         };
     }
 
@@ -117,17 +136,17 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
              // The one delete guard on the status alone; GetAsync runs it again with the Estimate's status (Story 4.1).
              JobRules.CanBeDeleted(job.Status, null),
              // The Draft Estimate and Pending Invoice flag and their summaries come from queries of their own in GetAsync
-             // (a named argument is not allowed in a query). TODO(Epic 6): HasExpenses must read the Expenses, and extend
-             // JobRules.CanBeDeleted, or a delete removes them without the Provider being told (deferred-work.md, spec 3.6-T1).
+             // (a named argument is not allowed in a query); GetAsync also sets HasExpenses with the Expenses (Story 6.1).
              false,
              false,
              null))
         .SingleOrDefaultAsync(cancellationToken);
 
-    // Tracked, through the isolation filter; the owned Visits load with their Job, and so does its Estimate (with its Line
-    // items), which Cancel and MoveToActive change in the same save (Story 4.1), and its Invoice (with its Line items), which the
-    // delete guard reads and Remove deletes (Story 5.1). A Visit added to or removed from the Job is
-    // inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it. Split queries: the Visits and
+    // Tracked, through the isolation filter; the owned Visits and Expenses (Story 6.1) load with their Job, and so does its
+    // Estimate (with its Line items), which Cancel and MoveToActive change in the same save (Story 4.1), and its Invoice (with
+    // its Line items), which the delete guard reads and Remove deletes (Story 5.1). A Visit added to or removed from the Job is
+    // inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it; an added Expense is inserted
+    // by the next save too, and only the Job's Version guards it (an Expense has no Version). Split queries: the Visits and
     // both documents' Line items in one query would return Visits x Estimate items x Invoice items rows (review of PR #490).
     public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) =>
         dbContext.Jobs
@@ -166,6 +185,12 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
         {
             // The UPDATE matched no row: the Version (a concurrency token) changed after the load. Forget the tracked
             // Job, so the next load reads the row as it is now.
+            dbContext.ChangeTracker.Clear();
+            return false;
+        }
+        catch (DbUpdateException exception) when (SaveFailure.IsForeignKeyViolation(exception, ExpenseJobForeignKey))
+        {
+            // The Job was deleted after the load: the Expense INSERT runs before the Jobs UPDATE and hits the key, a lost save.
             dbContext.ChangeTracker.Clear();
             return false;
         }

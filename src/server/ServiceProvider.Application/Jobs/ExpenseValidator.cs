@@ -1,4 +1,6 @@
-﻿namespace ServiceProvider.Application.Jobs;
+﻿using ServiceProvider.Domain.Jobs;
+
+namespace ServiceProvider.Application.Jobs;
 
 /// <summary>
 /// Checks an Expense that is added, before anything is loaded, and returns every field error at once (Story 6.1, Design
@@ -15,5 +17,27 @@ public static class ExpenseValidator
     public const string ExpensesField = "expenses";
 
     /// <param name="expense">The Expense as typed.</param>
-    public static IReadOnlyList<JobError> Validate(ExpenseInput expense) => throw new NotImplementedException();
+    public static IReadOnlyList<JobError> Validate(ExpenseInput expense)
+    {
+        ArgumentNullException.ThrowIfNull(expense);
+
+        var errors = new List<JobError>();
+
+        if (OneLineTextValidator.Error(
+                expense.Name,
+                ExpenseRules.NameMaxLength,
+                ExpenseErrorCodes.NameRequired,
+                ExpenseErrorCodes.NameOneLine,
+                ExpenseErrorCodes.NameTooLong) is { } nameError)
+        {
+            errors.Add(new JobError(nameError, NameField));
+        }
+
+        if (expense.Amount is not { } amount || !ExpenseRules.IsValidAmount(amount))
+        {
+            errors.Add(new JobError(ExpenseErrorCodes.AmountOutOfRange, AmountField));
+        }
+
+        return errors;
+    }
 }

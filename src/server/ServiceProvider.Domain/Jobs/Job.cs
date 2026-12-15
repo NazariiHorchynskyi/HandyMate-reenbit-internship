@@ -1,4 +1,6 @@
-﻿using ServiceProvider.Domain.Customers;
+﻿using System.Globalization;
+
+using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Providers;
@@ -269,10 +271,39 @@ public sealed class Job : IProviderOwned
     /// <returns>The new Expense, with its own id and <see cref="Expense.JobId"/> set to <see cref="Id"/>.</returns>
     /// <exception cref="ArgumentException">A value breaks a rule; checked before the limit.</exception>
     /// <exception cref="ExpenseRuleException"><see cref="ExpenseRule.TooManyExpenses"/>: the Job already has 20 Expenses.</exception>
-    public Expense AddExpense(string name, decimal amount, DateTimeOffset utcNow) => throw new NotImplementedException();
+    public Expense AddExpense(string name, decimal amount, DateTimeOffset utcNow)
+    {
+        // The values first (decision C), so a broken value is an ArgumentException even at the limit.
+        var cleanName = GuardOneLineText(name, ExpenseRules.NameMaxLength, nameof(name))
+            ?? throw new ArgumentException("An Expense name is required.", nameof(name));
+
+        if (!ExpenseRules.IsValidAmount(amount))
+        {
+            throw new ArgumentException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"The amount must be more than 0 and at most {ExpenseRules.AmountMax} with at most {ExpenseRules.AmountDecimals} decimal places."),
+                nameof(amount));
+        }
+
+        if (_expenses.Count >= ExpenseRules.MaxExpenses)
+        {
+            throw new ExpenseRuleException(ExpenseRule.TooManyExpenses);
+        }
+
+        var position = _expenses.Count == 0 ? 0 : _expenses.Max(each => each.Position) + 1;
+
+        // A version 7 GUID, made from the current time. The amount is stored at 2 decimal places (80.250 as 80.25, equal by
+        // value), so the add answer shows what the database and every later read give.
+        var added = Expense.Create(
+            Guid.CreateVersion7(utcNow), Id, position, cleanName, decimal.Round(amount, ExpenseRules.AmountDecimals));
+        _expenses.Add(added);
+        Version++;
+        return added;
+    }
 
     /// <summary>
-    /// Cancels an Active Job:<see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
+    /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
     /// <see cref="Version"/> rises by 1; its Estimate, in any status, becomes Canceled (<see cref="Estimate.Cancel"/>). The Visits
     /// are not touched.
     /// </summary>

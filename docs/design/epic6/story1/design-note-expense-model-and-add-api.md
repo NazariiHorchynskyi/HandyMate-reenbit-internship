@@ -98,7 +98,7 @@
    | `name` | `expense.name_too_long` | "This is too long. Please shorten it." |
    | `name` | `expense.name_one_line` | "Keep the expense name on one line." |
    | `amount` | `expense.amount_out_of_range` | "Enter an amount more than $0." |
-   | `expenses` | `expense.too_many` | "A job can have up to 20 expenses." (proposed; the BA can change it) |
+   | `expenses` | `expense.too_many` | "A job can have up to 20 expenses." (confirmed by the BA, 14 Dec 2026) |
 
 5. **Decision E: "no expenses in public answers"** is tested on the Customer's Estimate (`GET /api/public/estimates/{token}`) and on the Invoice (`GET /api/invoices/{id}`).  
    **Reason:** there is no public Invoice in `main` yet. The test for it comes with the task that adds the Customer's Invoice page.
@@ -124,7 +124,7 @@
 - Angular 22 / TypeScript 6: only `error-messages.ts` and the generated client.
 
 ## 7. Questions for the BA/QA intern
-- **Requirements:** the text of `expense.too_many` (the card's open question). Proposed: "A job can have up to 20 expenses." The screen hides Add expense at 20 (Story 6.3), so only a stale screen or a race sees it.
+- **Requirements:** the text of `expense.too_many` (the card's open question). Confirmed by the BA, 14 Dec 2026: "A job can have up to 20 expenses." The screen hides Add expense at 20 (Story 6.3), so only a stale screen or a race sees it.
 - **Acceptance criteria:** two devices add an Expense to a Job with 19 at the same moment: one is saved, the other gets the sheet's save error ("Couldn't save…") and, after the Job is read again, Add expense is hidden. Is that enough, or should it say "A job can have up to 20 expenses."?
 
 ## 8. Estimate

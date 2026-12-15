@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Globalization;
+
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using ServiceProvider.Domain.Customers;
@@ -8,9 +10,9 @@ using ServiceProvider.Domain.Providers;
 namespace ServiceProvider.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// A Job with its Visits (Story 3.1, Design Note 3.1-T1a/T1b, sections 3E and 4.3). The isolation filter and the
-/// <c>ProviderId</c> concurrency token are added for every <see cref="IProviderOwned"/> type by
-/// <see cref="ProviderIsolation"/>, not here; the Visits are owned, so the Job's filter covers them.
+/// A Job with its Visits and Expenses (Story 3.1, Design Note 3.1-T1a/T1b, sections 3E and 4.3; Story 6.1). The isolation
+/// filter and the <c>ProviderId</c> concurrency token are added for every <see cref="IProviderOwned"/> type by
+/// <see cref="ProviderIsolation"/>, not here; the Visits and Expenses are owned, so the Job's filter covers them.
 /// </summary>
 internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 {
@@ -21,6 +23,16 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 
     private static readonly string StatusCheckSql =
         $"[Status] IN ({string.Join(", ", Enum.GetNames<JobStatus>().Select(name => $"N'{name}'"))})";
+
+    // decimal(9,2), as the catalog item's Unit price: one Expense is up to 999,999.99 (ExpenseRules.AmountMax).
+    private const int AmountPrecision = 9;
+
+    private const string AmountCheckName = "CK_Expenses_Amount";
+
+    // The database repeats the amount range of ExpenseRules (Design Note 6.1-T1, section 5.9). Built from AmountMax, so a new
+    // limit changes the model and needs a migration that changes the CHECK.
+    private static readonly string AmountCheckSql =
+        $"[Amount] > 0 AND [Amount] <= {ExpenseRules.AmountMax.ToString(CultureInfo.InvariantCulture)}";
 
     public void Configure(EntityTypeBuilder<Job> builder)
     {
@@ -80,8 +92,21 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         });
         builder.Navigation(job => job.Visits).HasField("_visits").UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // TODO(6.1-T1): a stub. The Expenses are not mapped until the code of 6.1-T1 maps them as an owned collection with
-        // its migration; until then the model must not change, or every database test sees a pending model change.
-        builder.Ignore(job => job.Expenses);
+        // Owned rows in their own table, as the Visits (Story 6.1, Design Note 6.1-T1, decision A): they load and save with the
+        // Job, are covered by its isolation filter and go with it by the cascade. An added Expense raises the Job's Version,
+        // so the Job's concurrency token holds the limit of 20 when two devices add at once. No Version of their own yet.
+        builder.OwnsMany(job => job.Expenses, expenses =>
+        {
+            expenses.ToTable("Expenses", table => table.HasCheckConstraint(AmountCheckName, AmountCheckSql));
+            expenses.WithOwner().HasForeignKey(expense => expense.JobId);
+            expenses.HasKey(expense => expense.Id);
+            expenses.Property(expense => expense.Id).ValueGeneratedNever();
+            expenses.Property(expense => expense.Name).HasMaxLength(ExpenseRules.NameMaxLength).IsRequired();
+            expenses.Property(expense => expense.Amount).HasPrecision(AmountPrecision, ExpenseRules.AmountDecimals);
+
+            // The order the Expenses were added in: the Job read lists them by it.
+            expenses.Property(expense => expense.Position).IsRequired();
+        });
+        builder.Navigation(job => job.Expenses).HasField("_expenses").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
