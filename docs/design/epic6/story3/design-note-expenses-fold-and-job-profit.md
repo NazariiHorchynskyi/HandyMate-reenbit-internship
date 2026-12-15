@@ -128,8 +128,11 @@ No new layouts: the three mockup PDFs of 11 Dec 2026 cover every state.
    **Reason:** the rules are tested without the DOM, and Canceled is checked first, so a Canceled Invoice can never show numbers.
 5. **The limit: Option A, `MAX_EXPENSES = 20` in `expense-rules.ts`,** with a comment that names the server's rule.  
    **Reason:** the same pattern as the Visits. The server still has the last word: when the 20th expense was added on another device, `expense.too_many` closes the sheet and reads the Job again (6.1-T2), and **Add expense** is then hidden.
-6. **After the 20th expense is saved, the focus goes to "Show all 20 expenses"** (or "Show fewer").  
-   **Reason:** the sheet gives the focus back to **Add expense**, which is no longer there. Today `focus()` requires that button and would throw. With 20 expenses the "Show all" button is always there.
+6. **When the Job reaches 20 expenses, the focus goes to "Show all 20 expenses"** (or "Show fewer"), in both cases:
+   - the 20th expense is saved here: the sheet closes and **Add expense** is no longer there;
+   - the 20th expense was added on another device: `expense.too_many` closes the sheet, the Job is read again, and **Add expense** goes away with that read. The focus moves after the read, only if it was lost, as the Visits part does after its Reload.
+
+   **Reason:** the sheet gives the focus back to **Add expense**. Today `focus()` requires that button and would throw without it, and after the read the focus would be lost. With 20 expenses the "Show all" button is always there.
 7. **Both Profit hints are grey text with no card, in the `body` style, as "No expenses yet.", "No estimate yet." and "No invoice yet.".** *Accepted; waiting for the BA's confirmation.*  
    **Reason:** all empty parts of the Job screen then look the same (the BA chose this for "No expenses yet." on 15 Dec 2026). The mockups draw the hints in a card, and DESIGN.md gives the no-Invoice hint the smaller `meta` style.
 8. **Icons:** the lock is the app's `lock` icon, as in "Notes · only you see these" on the Customer card, not the mockup's colour emoji. `chevron-down` and `chevron-up` are added to `app-icon` for ⌄ and ⌃.  
@@ -140,7 +143,7 @@ No new layouts: the three mockup PDFs of 11 Dec 2026 cover every state.
    - `features/jobs/profit-part/`: the new Profit part, with the Job as its input.
    - `features/jobs/expenses-part/`: the fold, the limit, the Total out of the list, `focus()`.
    - `features/jobs/expense-rules.ts`: `MAX_EXPENSES`.
-   - `features/jobs/job-page/`: the fold state and the Profit part.
+   - `features/jobs/job-page/`: the fold state, the focus after the read that follows `expense.too_many`, and the Profit part.
    - `shared/ui/icon/`: the two chevrons.
 10. **Tests, committed failing first:**
     - Server:
@@ -160,6 +163,7 @@ No new layouts: the three mockup PDFs of 11 Dec 2026 cover every state.
       - a 6th expense added while folded → at the bottom, and "Show all 6 expenses";
       - open, add, still open; leave and come back → folded; another Job → folded;
       - the 20th expense saved → the focus is on "Show all 20 expenses";
+      - `expense.too_many`, and the read brings 20 expenses → no **Add expense**, and the focus is on "Show all 20 expenses";
       - a Canceled Job → **Add expense** is shown;
       - adding an expense changes the Profit at once;
       - Cancel job → the canceled hint; Move to Active → the Profit again from the same Invoice and expenses;
@@ -185,9 +189,7 @@ No new layouts: the three mockup PDFs of 11 Dec 2026 cover every state.
    - **Mitigation:** the Profit is never in any API answer. `subtotal` is added only to the Provider's Job answer, which is isolated per Provider. The public tests check for profit and expense fields.
 6. **A wrong cent:** a float subtraction can show one.
    - **Mitigation:** whole cents in `jobProfit`, with a test.
-7. **The focus when the 20th expense came from another device:** `expense.too_many` closes the sheet and gives the focus to **Add expense**, and the read after it hides that button, so the focus is lost. It is rare, and not part of decision 6.
-   - **Mitigation:** check it in the build; the Visits part already moves the focus after such a read.
-8. **The look with no › yet:** until 6.2-T2 the rows have no ›, so the final comparison with the mockups at 360 px and 200% text is repeated in the follow-up PR.
+7. **The look with no › yet:** until 6.2-T2 the rows have no ›, so the final comparison with the mockups at 360 px and 200% text is repeated in the follow-up PR.
 
 ## 6. Technologies
 - .NET – 10, ASP.NET Core, EF Core – 10.0.16 (one more column in an existing query).
