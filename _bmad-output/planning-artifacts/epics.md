@@ -1975,7 +1975,7 @@ As a Customer, I want to reject the Estimate and say what to change, so that the
 **Acceptance Criteria:**
 
 - Given a Pending Estimate on the Estimate page, when the Customer taps **Reject**, then a bottom sheet opens with "What would you like changed?", ✕, a text field, "Required · up to 1,000 characters" and **Send**.
-- Given the sheet, then **Send** is active only when the field has text; no more than 1,000 characters can be typed.
+- Given the sheet, then **Send** is active only when the field has text; over 1,000 characters, **Send** shows "This is too long. Please shorten it." under the field and nothing is sent.
 - Given the sheet, when the Customer taps ✕, then the sheet closes and nothing changes.
 - Given the sheet, when the Customer taps **Send**, then the Estimate becomes **Rejected** and the page shows "You rejected this estimate on MM/DD/YYYY." with no buttons.
 - Given the Estimate is Rejected, then the Provider's Estimate screen shows the Rejected label, the comment on top, for example "Linda asked: “Can you do $150?”", and **Revise**; the Job's Estimate row shows the Rejected label.
@@ -2159,7 +2159,7 @@ As a Provider, I want to add an Invoice from the Invoices list and choose its Jo
 - Given the Job field, when the Provider taps it, then **Choose job** opens and lists only the Provider's **Active** jobs that have **no Estimate and no Invoice** (D4 17:23–17:44).
 - Given a job is chosen, then the Customer's name, address and phone and the Job description are filled in, and the other fields are ready to be filled (D4 17:44–18:03).
 - Given Choose job, its search, "no match" message, changing the job and the message when there is no job to choose, then they work as in Story 4.14, with "invoice" instead of "estimate" (D4 17:23–18:03 "the same flow as we have for the estimates").
-- Given the Invoice is saved, then it is **Pending**, belongs to the chosen Job, shows on that Job's screen, and that Job's **Add estimate** becomes inactive (D4 slide 1).
+- Given the Invoice is saved, then it is **Pending**, belongs to the chosen Job, shows on that Job's screen, and that Job's Estimate part shows "No estimate." with no **Add estimate**, as Story 5.2 (D4 slide 1).
 
 ### Story 5.7: Edit a Pending Invoice, choose and add items
 

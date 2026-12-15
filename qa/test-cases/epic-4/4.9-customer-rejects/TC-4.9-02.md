@@ -1,9 +1,9 @@
-# TC-4.9-02: The comment takes up to 1,000 characters; Send turns inactive again when the field is emptied
+# TC-4.9-02: Over 1,000 characters Send shows "This is too long. Please shorten it."; Send turns inactive again when the field is emptied
 
 | Field | Value |
 |---|---|
 | **ID** | TC-4.9-02 |
-| **Title** | The comment takes up to 1,000 characters; Send turns inactive again when the field is emptied |
+| **Title** | Over 1,000 characters Send shows "This is too long. Please shorten it."; Send turns inactive again when the field is emptied |
 | **User story** | 4.9 Customer rejects the Estimate |
 | **Covers** | AC2 |
 | **Priority** | Medium |
@@ -14,10 +14,11 @@
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Tap **Reject**; paste the 1,001-character text into the field | The field keeps 1,000 characters: the text ends with `0`, the `X` isn't there |
-| 2 | Put the cursor at the end and type one more letter | Nothing is added |
-| 3 | Delete all the text | **Send** is inactive |
-| 4 | Tap ✕ | The sheet closes; the page still shows **Reject** and **Approve** |
+| 1 | Tap **Reject**; paste the 1,001-character text into the field | The field shows all the text, with the `X` at the end |
+| 2 | Tap **Send** | "This is too long. Please shorten it." under the field; the sheet stays open and nothing is sent |
+| 3 | Delete the `X` | The message is gone |
+| 4 | Delete all the text | **Send** is inactive |
+| 5 | Tap ✕ | The sheet closes; the page still shows **Reject** and **Approve** |
 
 **Test run**
 
