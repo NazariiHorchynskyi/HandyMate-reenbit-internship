@@ -237,6 +237,48 @@ public sealed partial class JobsControllerTests
         Assert.Single(ExpensesOf(job));
     }
 
+    // The Job screen (6.1-T2) does not read the Job again after an add: it raises the version it shows by 1 and sends that
+    // with the next edit, cancel or move to Active, so an add must raise the Job's version by exactly 1.
+    [Fact]
+    public async Task An_edit_sent_with_the_Job_version_plus_1_after_an_Expense_was_added_returns_200()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var jobId = await NewJobIdAsync(client, provider);
+        var versionBefore = (await GetJobAsync(client, provider, jobId)).GetProperty("version").GetInt32();
+        await AddExpenseAsync(client, provider, jobId, "Mulch", 30m);
+
+        using var response = await SendAsync(client, provider, HttpMethod.Put, JobUrl(jobId), new { description = "Spread more mulch", version = versionBefore + 1 });
+
+        var edited = await AssertOkNoStoreAsync(response);
+        Assert.Equal("Spread more mulch", edited.GetProperty("description").GetString());
+        var job = await GetJobAsync(client, provider, jobId);
+        Assert.Single(ExpensesOf(job));
+        Assert.Equal(versionBefore + 2, job.GetProperty("version").GetInt32());
+    }
+
+    // The Invoice create checks the Job's version it read, without raising it; an Expense added before it changes nothing.
+    [Fact]
+    public async Task An_Invoice_is_created_after_an_Expense_was_added_and_the_Job_keeps_the_version_the_add_gave_it()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var jobId = await NewJobIdAsync(client, provider);
+        var versionBefore = (await GetJobAsync(client, provider, jobId)).GetProperty("version").GetInt32();
+        await AddExpenseAsync(client, provider, jobId, "Mulch", 30m);
+
+        using var created = await SendAsync(client, provider, HttpMethod.Post, InvoicesOf(jobId), new { items = new[] { EstimateItem("Labor", 80m, "Service", false, 1) } });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var invoiceId = (await ReadJsonAsync(created)).GetProperty("id").GetGuid();
+        var job = await GetJobAsync(client, provider, jobId);
+        Assert.Equal(invoiceId, job.GetProperty("invoice").GetProperty("id").GetGuid());
+        Assert.Single(ExpensesOf(job));
+        Assert.Equal(versionBefore + 1, job.GetProperty("version").GetInt32());
+    }
+
     [Theory]
     [InlineData("Completed")]
     [InlineData("Canceled")]
