@@ -17,6 +17,12 @@ export type CustomerInvoiceRead =
   | { readonly kind: 'invoice'; readonly invoice: PublicInvoiceResponse }
   | { readonly kind: 'failed'; readonly error: unknown };
 
+/**
+ * What `reload` did: showed the Invoice it read, ended the page in a card (`404`, `410`), or nothing (any other failure,
+ * or the page had ended or the token changed meanwhile).
+ */
+export type CustomerInvoiceReload = 'shown' | 'ended' | 'failed';
+
 /** The Invoice has no answer yet: the Customer can pay it (the Payment page shows only such an Invoice). */
 export function isPendingInvoice(invoice: PublicInvoiceResponse): boolean {
   return !invoice.paidOn && !invoice.rejectedOn;
@@ -114,24 +120,28 @@ export class CustomerInvoiceStore {
 
   /**
    * Reads the Invoice again with no skeleton: it shows when it comes, `404` or `410` ends in its card, any other
-   * failure keeps what is shown. Nothing changes when the page was ended or the token changed meanwhile.
+   * failure keeps what is shown. Nothing changes when the page was ended or the token changed meanwhile. Says what it
+   * did (`CustomerInvoiceReload`).
    */
-  async reload(): Promise<void> {
+  async reload(): Promise<CustomerInvoiceReload> {
     const load = this.loads;
     try {
       const invoice = await firstValueFrom(this.invoices.get(this.tokenValue()));
       // A version check ended the page (404 or 410) while this read was on its way: the card stays.
       if (this.stale(load) || this.stateValue().kind !== 'document') {
-        return;
+        return 'failed';
       }
       this.show(invoice);
+      return 'shown';
     } catch (error) {
       if (this.stale(load)) {
-        return;
+        return 'failed';
       }
       if (this.stateValue().kind === 'document' && (isNotFound(error) || isGone(error))) {
         this.end(error);
+        return 'ended';
       }
+      return 'failed';
     }
   }
 

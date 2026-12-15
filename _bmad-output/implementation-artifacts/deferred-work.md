@@ -629,7 +629,3 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t2-customer-invoice-page-and-payment-page.md`
   summary: Add a test that `CustomerInvoiceStore` drops a read answered for a token that is no longer current.
   evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-5-10-t2-reject-on-the-customers-invoice-page-and-paid-in-cash.md`
-  summary: The `.claude/rules/client.md` jobs line now reads as if `job-customer-part/` were the Job card, and the new `invoice-page-answers.spec.ts` and `customer-reject-sheet/reject-send-result.ts` are not listed.
-  evidence: The 5.10-T2 edit inserted the Job card's "Paid MM/DD/YYYY" note before the trailing "and job-customer-part/ (its Job card and Customer part)"; agent-context files are deferred by the review workflow.

@@ -47,7 +47,7 @@ export interface DocumentTaxLine {
       }
       @if (paidOn(); as date) {
         <div class="total-line approved">
-          <dt>{{ paidInCash() ? 'Paid in cash' : 'Paid' }}</dt>
+          <dt>{{ paidLabel() }}</dt>
           <dd>{{ date }}</dd>
         </div>
       }
@@ -65,8 +65,8 @@ export class DocumentTotals {
   readonly approvedOn = input<string | null>(null);
   /** "MM/DD/YYYY" of a Paid Invoice, or `null` for none. */
   readonly paidOn = input<string | null>(null);
-  /** The Paid Invoice was paid in cash: the row says "Paid in cash". */
-  readonly paidInCash = input(false);
+  /** The words of the paid row: "Paid", or "Paid in cash" (`paidLabelOf`). */
+  readonly paidLabel = input('Paid');
 
   /** The words and the amount of the tax line, as shown. */
   protected readonly tax = computed(() => {

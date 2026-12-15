@@ -9,7 +9,7 @@ import {
   computed,
   effect,
   inject,
-  signal,
+  linkedSignal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -73,8 +73,9 @@ const FAILED: RejectSendResult = { kind: 'failed' };
  * focus back on **Reject**); `409 invoice.already_answered` → the saved answer (a quiet read, else the problem body's
  * `invoiceAnswer`, else the Invoice read again); `404` and `410` → their card; a timeout → one quiet read within
  * `PAY_CHECK_TIMEOUT_MS`, which shows an answer or a card it finds; `400` on `comment` → its message under the field;
- * another `4xx` → the Invoice read again. No signal, `408`, `429`, `5xx` (and a timeout whose read finds nothing) keep
- * the sheet with "Couldn't send…" and **Try again**. **Reject** still works while the banner is up: its `409` shows the
+ * another `4xx` → the Invoice read again with the sheet still busy (an answer or a card closes it; still Pending, or a
+ * failed read, keeps it with Try again, which sends the version now shown). No signal, `408`, `429`, `5xx` (and a
+ * timeout whose read finds nothing) keep the sheet with "Couldn't send…" and **Try again**. **Reject** still works while the banner is up: its `409` shows the
  * banner again.
  *
  * End states, each one centred card and nothing else: `404` "This link has expired.", `410` "This invoice was
@@ -122,12 +123,23 @@ export class CustomerInvoicePage {
 
   private readonly endCardView = viewChild(CustomerEndCard);
 
-  /** The Reject sheet is open (it shows only while the Invoice is Pending). */
-  private readonly rejectingState = signal(false);
+  /**
+   * The Reject sheet is open (it shows only while the Invoice is Pending). It closes when a version check ends the page
+   * (the watch's `ended`; Refresh sits behind the sheet, and every Reject outcome closes it itself), and another link's
+   * token starts it closed, so a later Invoice never opens with it; a new Invoice shown in place of the last one (a
+   * read again behind the sheet) keeps it.
+   */
+  private readonly rejectingState = linkedSignal({
+    source: this.store.token,
+    computation: () => false,
+  });
   protected readonly rejecting = this.rejectingState.asReadonly();
 
-  /** The comment as typed. It lives on the page, so closing and opening the sheet again keeps it. */
-  protected readonly comment = signal('');
+  /**
+   * The comment as typed. It lives on the page, so closing and opening the sheet again keeps it; another link's token
+   * starts it empty.
+   */
+  protected readonly comment = linkedSignal({ source: this.store.token, computation: () => '' });
 
   /** What the sheet, the answer line and the bar show, from the Invoice. */
   protected readonly view = computed(() => {
@@ -198,7 +210,11 @@ export class CustomerInvoicePage {
       shown: computed(() => this.store.invoice()?.version ?? null),
       paused: this.store.updated,
       found: (version) => this.store.seen(version),
-      ended: (error) => this.store.end(error),
+      ended: (error) => {
+        // The card replaces the Invoice: the sheet goes with it.
+        this.rejectingState.set(false);
+        this.store.end(error);
+      },
     });
 
     // Shown again after the Payment page: the version is checked once at once, and the focus, lost with the Payment
@@ -313,6 +329,9 @@ export class CustomerInvoicePage {
       if (fresh.kind === 'invoice' && !isPendingInvoice(fresh.invoice)) {
         return this.answered(() => this.store.show(fresh.invoice));
       }
+      if (fresh.kind === 'failed' && (isNotFound(fresh.error) || isGone(fresh.error))) {
+        return this.ended(fresh.error);
+      }
       if (answer && (answer.paidOn || answer.rejectedOn)) {
         return this.answered(() =>
           this.store.show({
@@ -333,10 +352,7 @@ export class CustomerInvoicePage {
       return DONE;
     }
     if (isNotFound(error) || isGone(error)) {
-      // The card takes the focus.
-      this.rejectingState.set(false);
-      this.store.end(error);
-      return DONE;
+      return this.ended(error);
     }
     if (error instanceof TimeoutError) {
       // The rejection may have been saved: one quiet, shorter read before offering Try again.
@@ -344,11 +360,14 @@ export class CustomerInvoicePage {
       if (fresh.kind === 'invoice' && !isPendingInvoice(fresh.invoice)) {
         return this.answered(() => this.store.show(fresh.invoice));
       }
-      if (fresh.kind === 'failed' && (isNotFound(fresh.error) || isGone(fresh.error))) {
-        const ended = fresh.error;
+      if (fresh.kind === 'invoice' && fresh.invoice.version > invoice.version) {
+        // Still Pending, but changed since it was shown: the "just updated" banner, as a 409 changed elsewhere.
         this.rejectingState.set(false);
-        this.store.end(ended);
+        this.store.markUpdated(invoice.version);
         return DONE;
+      }
+      if (fresh.kind === 'failed' && (isNotFound(fresh.error) || isGone(fresh.error))) {
+        return this.ended(fresh.error);
       }
       return FAILED;
     }
@@ -371,12 +390,29 @@ export class CustomerInvoicePage {
     return DONE;
   }
 
-  /** The sheet goes and the Invoice is read again (it shows when it comes; a `404` or `410` its card). */
-  private async readAgain(): Promise<RejectSendResult> {
+  /** `404` or `410`: the sheet goes and the card shows (it takes the focus). */
+  private ended(error: unknown): RejectSendResult {
     this.rejectingState.set(false);
-    await this.store.reload();
-    this.keepFocusAfterRender();
+    this.store.end(error);
     return DONE;
+  }
+
+  /**
+   * The Invoice is read again while the sheet stays busy: a card (`404`, `410`) or an answer (no longer Pending) closes
+   * it and shows; a Pending Invoice (shown behind it, so Try again sends its version) or a failed read keeps it with
+   * "Couldn't send…" and **Try again**.
+   */
+  private async readAgain(): Promise<RejectSendResult> {
+    const read = await this.store.reload();
+    if (read === 'ended') {
+      this.rejectingState.set(false);
+      return DONE;
+    }
+    const shown = this.store.invoice();
+    if (read === 'shown' && shown && !isPendingInvoice(shown)) {
+      return this.answered(() => undefined);
+    }
+    return FAILED;
   }
 
   /** The message of a `400` on `comment` (`invoice.comment_required` or `invoice.comment_too_long`), else `null`. */

@@ -150,8 +150,8 @@ export class DocumentSheet {
    * layout `provider_paid`); `null` for none.
    */
   readonly paidOn = input<string | null>(null);
-  /** With `paidOn`: "Paid in cash MM/DD/YYYY" (layout `provider_paid_in_cash`). */
-  readonly paidInCash = input(false);
+  /** The words of the paid row: "Paid", or "Paid in cash" (`paidLabelOf`; layout `provider_paid_in_cash`). */
+  readonly paidLabel = input('Paid');
   /**
    * The Customer's page (Design Note 4.7-T2, decision 2): each company phone is a call link (`tel:+1…`) with the phone
    * icon and a 48 px target. Off by default: the Provider's screens show the phones as text.

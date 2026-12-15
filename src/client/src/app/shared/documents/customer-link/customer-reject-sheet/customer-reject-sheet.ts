@@ -33,7 +33,7 @@ export const REJECT_COMMENT_MAX_LENGTH = 1000;
  * sending cycle and knows neither document: the page passes its request as `send`.
  *
  * - **Send** is inactive while the trimmed comment is empty. Over 1,000 characters after trimming: "This is too long.
- *   Please shorten it." under the field, and nothing is sent. Typing takes the error away.
+ *   Please shorten it." under the field, and nothing is sent. Typing takes the error (and "Couldn't send…") away.
  * - **Send** calls `send` with the trimmed comment, one call at a time (the spinner, `aria-busy`; a second tap does
  *   nothing). `done` → `finished`; `failed` (or a rejected promise) → "Couldn't send. Check your signal and try
  *   again." and **Try again** in place of **Send**; `invalid` → its message under the field.
@@ -137,9 +137,10 @@ export class CustomerRejectSheet {
     }
   }
 
-  /** Typing takes the error away: the next **Send** checks again. */
+  /** Typing takes the error and "Couldn't send…" away: the button reads **Send**, and the next tap checks again. */
   protected edited(): void {
     this.errorState.set(null);
+    this.sendFailedState.set(false);
   }
 
   /** **Send** (and **Try again**). */

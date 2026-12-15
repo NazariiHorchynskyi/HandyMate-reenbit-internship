@@ -88,12 +88,12 @@ Paths under `src/client/src/app/`.
 
 ## Implementation Notes
 
-- Commits: `9831edc2` (shared `CustomerRejectSheet`, Estimate page on it; its spec unchanged), `d98303fb` (failing tests with compile stubs; 49 failed). The build is not committed yet.
+- Commits: `9831edc2` (shared `CustomerRejectSheet`, Estimate page on it; its spec unchanged), `d98303fb` (failing tests with compile stubs; 49 failed), `504e5ba9` (the build with the first review patches). The fixes of the second review (`/bmad-review`, 15 Dec 2026: findings chosen by the developer) follow in their own commit.
 - `REJECT_COMMENT_TOO_LONG_MESSAGE` in `api/error-messages.ts` backs both `*_comment_too_long` codes and the sheet's own check (same text).
 - The Estimate page's `failed(error, 'approve' | 'reject')` returns a `RejectSendResult`; Approve keeps its own `sending`/`sendFailed`. Side effect: a `400` on `comment` during Approve (no comment is sent, so not reachable) now shows "Couldn't send…" in the dialog instead of a field error the dialog never showed.
 - Paid in cash failures reuse `readsAgainAfterGenerate(error, Invoice_not_pending)`; its own `cashFailed` banner shows with or without a link.
 - Job card: CSS grid, the chip spanning both rows; "Paid …" after the chip in the DOM (`job-page-status.spec.ts:262`).
-- Review patches: focus moves to the page (`#page`, `tabindex=-1`) after Paid in cash succeeds or reads again; Generate link and Paid in cash each clear the other's banner; five Reject failure tests, banner focus and a real markup test added. Not checked by eye at 360 px / 200% text.
+- Review patches: focus moves to the page (`#page`, `tabindex=-1`) after Paid in cash succeeds or reads again; Generate link and Paid in cash each clear the other's banner; five Reject failure tests, banner focus and a real markup test added. Checked by hand by the developer on 15 Dec 2026 (the manual check flows, 360 px and 200% text against `layouts/customer-invoice-reject/`): no issues.
 - Verified: `npm run check` (format, lint, 212 files / 4,203 tests, build) passes (after the review patches: 212 files / 4,211 tests); `api:generate` no change; `npm audit --audit-level=high` exit 0.
 
 ## Spec Change Log

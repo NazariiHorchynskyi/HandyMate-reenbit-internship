@@ -13,9 +13,6 @@
 .page {
   @include tab-page-column;
 
-  // It takes the focus only from code (after Paid in cash), never from Tab.
-  outline: none;
-
   box-sizing: border-box;
   width: 100%;
   padding-block-start: var(--spacing-4);
@@ -27,10 +24,15 @@
   margin-block-end: var(--spacing-4);
 }
 
-// The status chip above the sheet, at its own width.
+// The status chip above the sheet, at its own width. It takes the focus from code after Paid in cash (never from
+// Tab): no ring then, but a keyboard user still sees one.
 .status {
   display: flex;
   margin-block-end: var(--spacing-3);
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
 }
 
 // The quoted comment of a Rejected Invoice, between the chip and the sheet (layout `provider_rejected`).

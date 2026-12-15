@@ -356,7 +356,14 @@ export class CustomerEstimatePage {
         return;
       }
       const result = await this.failed(error, 'approve');
-      if (result.kind !== 'done' && !this.destroyRef.destroyed) {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      if (result.kind === 'invalid') {
+        // A comment error has no field here: the dialog closes and the Estimate is read again, as another 4xx.
+        this.closeAnswering();
+        await this.refresh();
+      } else if (result.kind === 'failed') {
         this.sendFailedState.set(true);
       }
     } finally {
