@@ -629,3 +629,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t2-customer-invoice-page-and-payment-page.md`
   summary: Add a test that `CustomerInvoiceStore` drops a read answered for a token that is no longer current.
   evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-6-t1-emails-to-the-provider-new-layout-and-job-link.md`
+  summary: When a new event type is added to `EstimateEventType` or `InvoiceEventType` (for example "viewed"), give it its `CustomerActionKind` and words in `CustomerActionEmail` and the switch in its outbox's `FindAsync`, and add it to `Every_*_type_is_known_to_this_outbox` in the two outbox test classes. Also decide then whether an event with no email should be settled instead of left with `EmailSentAt` and `EmailFailedAt` both empty: for example a dedicated exception for "no email for this type" that `SendAnswerEmailsHandler` catches and answers with `MarkFailedAsync` and the `GaveUp` log, while any other exception (the database down) stays a retried try.
+  evidence: 6.6-T1 review: an unknown event type throws in `FindAsync` after the claim has used a try; the general catch only logs `EventFailed`, so after three tries the event is never claimed again and shows no failure in the database. Marking every exception as failed would give up on a good email after a short database outage, so the split needs its own task.

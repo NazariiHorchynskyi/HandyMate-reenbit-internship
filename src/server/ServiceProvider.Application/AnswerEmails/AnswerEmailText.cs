@@ -1,16 +1,17 @@
 ﻿using System.Globalization;
 using System.Net;
+using System.Text.RegularExpressions;
 
 namespace ServiceProvider.Application.AnswerEmails;
 
 /// <summary>
-/// The text helpers the Estimate's and the Invoice's answer emails share (Design Note 5.10/5.11-T1, decision 9): US money and
-/// date, HTML escaping, line breaks and a one-line subject part.
+/// The text helpers the Provider's emails about a Customer's answer share (Design Notes 5.10/5.11-T1, decision 9, and 6.6-T1): US
+/// money and date, HTML escaping, line breaks and a one-line value.
 /// </summary>
-public static class AnswerEmailText
+public static partial class AnswerEmailText
 {
-    /// <summary>The blank line between two parts of the plain text.</summary>
-    public const string PlainTextSeparator = "\r\n\r\n";
+    [GeneratedRegex("(://|www\\.)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LinkStart();
 
     /// <summary>US money with a thousands separator and two decimals, on any server culture: <c>$1,234.56</c>.</summary>
     public static string FormatMoney(decimal amount) => "$" + amount.ToString("#,##0.00", CultureInfo.InvariantCulture);
@@ -31,10 +32,19 @@ public static class AnswerEmailText
             .Replace("\n", lineBreak, StringComparison.Ordinal);
     }
 
-    /// <summary>Makes the web addresses in <paramref name="value"/> not clickable (Story 6.6). A stub until the build.</summary>
-    public static string DefuseLinks(string value) => throw new NotImplementedException();
+    /// <summary>
+    /// Makes the web addresses in <paramref name="value"/> not clickable: an invisible zero-width space goes after <c>://</c> and
+    /// <c>www.</c>, where a mail client looks for a link. It is for text the Customer wrote on a public page (the comment), so that
+    /// it cannot pass for the one link of the email. A bare domain without either is not covered: no text can promise that.
+    /// </summary>
+    public static string DefuseLinks(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
 
-    /// <summary>A line break in a name would make the subject a header injection; it becomes a space there only.</summary>
+        return LinkStart().Replace(value, "$1\u200B");
+    }
+
+    /// <summary>A line break in a name would make the subject a header injection, or a fake line in the plain text; it becomes a space there only.</summary>
     public static string OneLine(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
