@@ -34,6 +34,8 @@ export class ExpensesPart {
   /** The Job's `expensesTotal`, in USD. */
   readonly total = input(0);
 
+  /** A row was tapped: the Expense to edit (Design Note 6.2-T2). */
+  readonly opened = output<ExpenseResponse>();
   /** Add expense was tapped. */
   readonly add = output<void>();
 
@@ -48,6 +50,11 @@ export class ExpensesPart {
     })),
   );
   protected readonly totalText = computed(() => formatCurrency(this.total()));
+
+  /** Puts the focus on the row of the Expense `id`. Stub (Design Note 6.2-T2). */
+  focusRow(id: string): void {
+    throw new Error(`Not implemented: ${id}`);
+  }
 
   /** Puts the focus on Add expense. */
   focus(): void {

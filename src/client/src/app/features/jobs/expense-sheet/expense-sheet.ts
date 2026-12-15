@@ -105,6 +105,11 @@ export class ExpenseSheet {
   /** The Job the Expense is added to. */
   readonly jobId = input.required<string>();
 
+  /** The Expense open in the sheet (Design Note 6.2-T2); `null` for Add expense. */
+  readonly expense = input<ExpenseResponse | null>(null);
+
+  /** The Expense was deleted: its id. The Job screen closes the sheet and removes the row. */
+  readonly deleted = output<string>();
   /** The Expense was saved: the server's answer. The Job screen closes the sheet and adds the row. */
   readonly saved = output<ExpenseResponse>();
   /** Closed with nothing saved (Cancel, ✕, Esc, Back or Discard). */
