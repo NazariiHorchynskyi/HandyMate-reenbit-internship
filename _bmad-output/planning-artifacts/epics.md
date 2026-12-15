@@ -2283,7 +2283,7 @@ As a Provider, I want to note what a Job cost me, like a part or fuel, so that I
 
 **Acceptance Criteria:**
 
-- Given the Expenses part of a Job (Story 6.3), when the Provider taps **Add expense**, then the "Add expense" sheet opens as a bottom sheet over the Job: the title "Add expense" on the left, ✕ on the right, no grab bar and no line under the title, as the Add visit sheet.
+- Given the Expenses part of a Job (Story 6.3), when the Provider taps **Add expense**, then the "Add expense" sheet opens as a bottom sheet over the Job: the title "Add expense" on the left, ✕ on the right, no grab bar and a line under the title, as the Add visit sheet.
 - Given the sheet, then it has exactly two fields, both required and marked with an asterisk: **Expense name \*** and **Amount \***, and **Cancel** and **Save** side by side at the bottom. There is no date, no Visit, no receipt photo and no category.
 - Given Expense name on Add expense, then the grey hint under it reads "What you paid for, like mulch or fuel."
 - Given Amount on Add expense, then the grey hint under it reads "The amount you paid, including tax."
