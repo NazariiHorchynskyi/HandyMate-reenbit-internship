@@ -5773,7 +5773,7 @@ export interface UpdateExpenseRequest {
     name: string | undefined;
     /** The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places. */
     amount: number | undefined;
-    /** Required: the `version` of the Expense as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    /** Required: the `version` of the Expense as last read; a different one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
     version: number;
 
     [key: string]: any;

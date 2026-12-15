@@ -2223,7 +2223,7 @@
           "Expenses"
         ],
         "summary": "Replaces the name and the amount of an Expense of a Job of the signed-in Provider (Story 6.2).",
-        "description": "Send the Expense's `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reads the Job again. The answer is `200` with the Expense at its `version` raised by 1; it keeps its place in the Job's `expenses`, `expensesTotal` changes with it, and the Job's `version` rises by 1, as with every Expense change (add, edit, delete). Invalid fields return `validation.failed` with every field error at once, with the rules and codes of the add body, checked before anything is loaded: `expense.name_required`, `expense.name_one_line` or `expense.name_too_long` on `name`, and `expense.amount_out_of_range` on `amount`; nothing is saved. A body without `version`, or with a number as text, is `validation.failed` without field errors. An Expense of an Active, a Completed and a Canceled Job can be edited. A Job or Expense that does not exist, was deleted, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`, answered before an older `version`. A save that lost a race with another device (a change of the Job or of this Expense) returns `409 resource.changed_elsewhere`.",
+        "description": "Send the Expense's `version` last read; a different one returns `409 resource.changed_elsewhere` and the client reads the Job again. The answer is `200` with the Expense at its `version` raised by 1; it keeps its place in the Job's `expenses`, `expensesTotal` changes with it, and the Job's `version` rises by 1, as with every Expense change (add, edit, delete), so the client reads the Job again. Invalid fields return `validation.failed` with every field error at once, with the rules and codes of the add body, checked before anything is loaded: `expense.name_required`, `expense.name_one_line` or `expense.name_too_long` on `name`, and `expense.amount_out_of_range` on `amount`; nothing is saved. A body without `version`, or with a number as text, is `validation.failed` without field errors. An Expense of an Active, a Completed and a Canceled Job can be edited. A Job or Expense that does not exist, was deleted, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`, answered before a different `version`. A save that lost a race with another device (a change of the Job or of this Expense) returns `409 resource.changed_elsewhere`.",
         "operationId": "UpdateExpense",
         "parameters": [
           {
@@ -6370,7 +6370,7 @@
             "format": "int32"
           }
         },
-        "description": "One Expense of a Job, as `POST /api/jobs/{jobId}/expenses`, `PUT /api/jobs/{jobId}/expenses/{expenseId}` and\r\n`GET /api/jobs/{id}` return it."
+        "description": "One Expense of a Job, as `POST /api/jobs/{jobId}/expenses`, `PUT /api/jobs/{jobId}/expenses/{expenseId}` and `GET /api/jobs/{id}` return it."
       },
       "ForgotPasswordRequest": {
         "required": [
@@ -7714,7 +7714,7 @@
           },
           "version": {
             "type": "integer",
-            "description": "Required: the `version` of the Expense as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "description": "Required: the `version` of the Expense as last read; a different one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
             "format": "int32"
           }
         },
