@@ -11,8 +11,8 @@ import { CustomerInvoiceStore } from '../customer-invoice.store';
  * (`''`) and the Payment page (`pay`), with no header, no tab bar and no sign-in. It provides the `CustomerInvoiceStore`
  * both pages show, and reads the Invoice again whenever the `token` changes (a link opened in the same tab). While it
  * lives, the robots meta is `noindex` and the Provider app's install tags are out of `<head>` (`customerPageHead`), so
- * moving between the two pages keeps them as they are. It also provides a `ToastService` with its outlet, for the
- * "Coming soon" of **Reject** (until 5.10-T2).
+ * moving between the two pages keeps them as they are. It also provides a `ToastService` with its outlet. The
+ * Reject sheet (5.10-T2) no longer shows "Coming soon" through it.
  */
 @Component({
   selector: 'app-customer-invoice-layout',

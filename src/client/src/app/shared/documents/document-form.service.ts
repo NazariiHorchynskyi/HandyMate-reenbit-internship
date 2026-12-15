@@ -76,13 +76,16 @@ export class DocumentFormService {
     return this.invoices.updateInvoice(id, { items: [...items], version });
   }
 
-  /** Not built yet (5.11-T2): a stub so the failing tests compile. */
+  /**
+   * `POST /api/invoices/{id}/revise` of a Rejected Invoice (5.10/5.11-T1) with the Line items and the `version` as read:
+   * the Invoice, Pending again with a new link (`200`). Here, not in `InvoiceService`: `shared/` never imports a feature.
+   */
   reviseInvoice(
     id: string,
     version: number,
     items: readonly LineItemRequest[],
   ): Observable<InvoiceResponse> {
-    throw new Error(`Not built yet: reviseInvoice ${id} ${version} ${items.length}`);
+    return this.invoices.reviseInvoice(id, { items: [...items], version });
   }
 
   /** `DELETE /api/invoices/{id}?version=N` of a Pending Invoice (5.7/5.8-T1, `204`). */

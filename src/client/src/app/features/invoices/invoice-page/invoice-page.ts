@@ -37,6 +37,7 @@ import {
 } from '../../../shared/documents/document-sheet/document-sheet';
 import {
   DOCUMENT_LOAD_ERROR_MESSAGE,
+  invoiceReviseUrlOf,
   invoiceUrlOf,
 } from '../../../shared/documents/document-views';
 import { worksUntilOf } from '../../../shared/documents/link-time';
@@ -63,9 +64,8 @@ import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-act
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { InvoiceService, PAY_IN_CASH_CHECK_TIMEOUT_MS } from '../invoice.service';
 
-/** The words of the toasts (Design Note 5.3-T2, data flow 7 and 8; **Revise** until 5.11-T2, Design Note 5.10-T2). */
+/** The words of the toasts (Design Note 5.3-T2, data flow 7 and 8). */
 const LINK_COPIED_MESSAGE = 'Link copied.';
-const COMING_SOON_MESSAGE = 'Coming soon';
 
 /**
  * The saved Invoice at `/jobs/:jobId/invoices/:id` (Design Note 5.3-T2; layouts `layouts/invoice-screen/`), the
@@ -80,7 +80,8 @@ const COMING_SOON_MESSAGE = 'Coming soon';
  * and the footer. Rejected, Paid and Canceled have none of them (Design Note 5.10-T2; layouts
  * `layouts/customer-invoice-reject/`):
  * - Rejected: "Dana asked:" and the Customer's comment in quotes (plain text, line breaks kept) between the chip and
- *   the sheet, and **Revise** in the sticky bar, which shows "Coming soon" and sends nothing (until 5.11-T2);
+ *   the sheet, and **Revise** in the sticky bar, which opens the Revise invoice form `…/revise` (5.11-T2) as a new
+ *   entry with the return target this screen was opened with;
  * - Paid: "Paid MM/DD/YYYY", or "Paid in cash MM/DD/YYYY", under Total; no buttons.
  *
  * **Paid in cash** opens the confirm dialog "Paid in cash?" ("Invoice I-0001 for **Total $187.43**", **Yes, paid** and
@@ -265,6 +266,8 @@ export class InvoicePage {
   /** The Paid in cash dialog is open. */
   private readonly confirmingState = signal(false);
   protected readonly confirming = this.confirmingState.asReadonly();
+  /** **Revise** has asked the router to open the form and it has not answered yet. */
+  private readonly revisingState = signal(false);
   /** Paid in cash is on its way: no second one starts, and the dialog does not close. */
   private readonly payingState = signal(false);
   protected readonly paying = this.payingState.asReadonly();
@@ -470,9 +473,24 @@ export class InvoicePage {
     }
   }
 
-  /** **Revise** of a Rejected Invoice: a placeholder until 5.11-T2; nothing is sent. */
-  protected revise(): void {
-    this.toast.show(COMING_SOON_MESSAGE, { icon: false });
+  /**
+   * **Revise** of a Rejected Invoice: the Revise invoice form, with this screen's return target in the state. Nothing
+   * while the Invoice is read again or Paid in cash is sending: the form would open over a screen that is about to change.
+   */
+  protected async revise(): Promise<void> {
+    const invoice = this.current();
+    if (!invoice || this.invoice.isLoading() || this.payingState() || this.revisingState()) {
+      return;
+    }
+    // A second tap while the form is opening would push a second history entry.
+    this.revisingState.set(true);
+    try {
+      await this.router.navigateByUrl(invoiceReviseUrlOf(this.jobId, invoice.id), {
+        state: returnStateOf(this.origin),
+      });
+    } finally {
+      this.revisingState.set(false);
+    }
   }
 
   /**
