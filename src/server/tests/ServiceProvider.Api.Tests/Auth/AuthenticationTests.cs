@@ -28,7 +28,7 @@ public sealed class AuthenticationTests
     {
         using var factory = CreateFactory();
         using var client = factory.CreateClient();
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(UserId, ProviderId).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(UserId, ProviderId, Guid.NewGuid()).Token;
 
         using var response = await SendProbeAsync(client, token);
 
@@ -231,7 +231,7 @@ public sealed class AuthenticationTests
 
     private static string IssueAt(DateTimeOffset now, string signingKey) =>
         new JwtTokenService(Options.Create(new JwtSettings { SigningKey = signingKey }), new FixedTimeProvider(now))
-            .IssueAccessToken(UserId, ProviderId)
+            .IssueAccessToken(UserId, ProviderId, Guid.NewGuid())
             .Token;
 
     /// <summary>

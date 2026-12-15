@@ -193,7 +193,7 @@ public sealed class MeControllerTests
 
     private static HttpClient SignedInClient(ApiFactory factory, Guid providerId)
     {
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), providerId).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), providerId, Guid.NewGuid()).Token;
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;

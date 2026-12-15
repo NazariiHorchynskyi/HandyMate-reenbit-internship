@@ -256,7 +256,7 @@ public sealed class ChangePasswordTests
         var sender = new RecordingEmailSender();
         using var factory = await DatabaseFactoryAsync(sender);
         using var client = factory.CreateClient();
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()).Token;
 
         using var change = await ChangeAsync(client, token, Password, NewPassword);
 
@@ -289,7 +289,7 @@ public sealed class ChangePasswordTests
 
     private static HttpClient SignedInClient(ApiFactory factory)
     {
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()).Token;
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
