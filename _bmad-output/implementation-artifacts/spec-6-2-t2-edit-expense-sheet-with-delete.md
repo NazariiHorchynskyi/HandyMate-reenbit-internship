@@ -106,6 +106,8 @@ A `404` on delete is "done" by reading the Job again (`reloadRequested`), not by
 - Commit locally, no push: after the stubs, after the test rewrite, and after the failing tests (each with the message in its task, plus the line `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`), staging exact paths. The build tasks are left uncommitted: the orchestrator reviews them and commits them.
 - Run only the touched specs while building (`npx ng test --watch=false --include <path>`); `npm run check` once at the end. Work in this worktree (`design-note-584`) only.
 
+- `bmad-review` fixes (developer-chosen, 2026-12-16): a Save or Delete whose row is no longer in the Job on screen closes the sheet and reads the Job again instead of merging; tests for Esc and the scrim during an in-flight Delete, and for a row tap while the Job is read again; the stale deferred entry about the rules file was removed.
+
 ## Spec Change Log
 
 - **Deliberate exception to "no change to an existing spec" (developer decision, 2026-12-15).** Trigger: planning. `expenses-part.spec.ts:120` asserts no button on a row and exactly one button in the part; this task makes every row a button. Amended: that test is rewritten in place to expect a button on each expense row. Known-bad state avoided: a red `npm run check` and CI. Placement: its own commit, right after the stubs, before the failing tests.

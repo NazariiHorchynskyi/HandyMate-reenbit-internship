@@ -502,6 +502,28 @@ describe('ExpenseSheet in edit mode', () => {
       expect(deleteExpense).toHaveBeenCalledTimes(1);
     });
 
+    it('Esc and a tap on the scrim while the DELETE is on its way change nothing', async () => {
+      const answer = new Subject<void>();
+      deleteExpense.mockReturnValue(answer);
+      await create();
+      await tap(sheet(), 'Delete');
+      await tap(mustConfirm(), 'Delete');
+
+      await pressEscape();
+      root().querySelector<HTMLElement>('app-confirm-dialog .scrim')?.click();
+      await settle();
+
+      expect(confirm()).not.toBeNull();
+      expect(closed).toBe(0);
+      expect(deleted).toEqual([]);
+      expect(deleteExpense).toHaveBeenCalledTimes(1);
+
+      answer.next();
+      answer.complete();
+      await flush();
+      expect(deleted).toEqual(['x-2']);
+    });
+
     it('with no signal closes the dialog, shows the red banner, and Try again sends the same DELETE', async () => {
       deleteExpense.mockReturnValueOnce(throwError(NO_SIGNAL));
       await create();
