@@ -4,16 +4,21 @@ using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.AddExpense;
+using ServiceProvider.Application.Jobs.DeleteExpense;
+using ServiceProvider.Application.Jobs.UpdateExpense;
 
 namespace ServiceProvider.Api.Controllers;
 
 /// <summary>
-/// The Expenses of a Job of the signed-in Provider (Story 6.1, Design Note 6.1-T1). The owner is always the signed-in
+/// The Expenses of a Job of the signed-in Provider (Story 6.1, Design Note 6.1-T1; Story 6.2, Design Note 6.2-T1). The owner is always the signed-in
 /// Provider, from the access token: no route or body names a Provider.
 /// </summary>
 [ApiController]
 [Route("api/jobs/{jobId:guid}/expenses")]
-public sealed class ExpensesController(AddExpenseCommandHandler addExpenseHandler) : ControllerBase
+public sealed class ExpensesController(
+    AddExpenseCommandHandler addExpenseHandler,
+    UpdateExpenseCommandHandler updateExpenseHandler,
+    DeleteExpenseCommandHandler deleteExpenseHandler) : ControllerBase
 {
     // The remarks stay on one line on purpose: a line break in them reaches openapi.json as \r\n on Windows
     // and \n on Linux, so the committed file would never match the CI build.
@@ -47,5 +52,34 @@ public sealed class ExpensesController(AddExpenseCommandHandler addExpenseHandle
             ExpenseChangeStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             _ => throw new InvalidOperationException($"Unknown {nameof(ExpenseChangeStatus)}: {result.Status}."),
         };
+    }
+
+    /// <summary>Replaces the name and the amount of an Expense of a Job of the signed-in Provider (Story 6.2).</summary>
+    [HttpPut("{expenseId:guid}", Name = "UpdateExpense")]
+    [ProducesResponseType<ExpenseResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public ActionResult<ExpenseResponse> PutAsync(Guid jobId, Guid expenseId, UpdateExpenseRequest request)
+    {
+        // TODO(6.2-T1): a stub until the code of 6.2-T1 calls the handler.
+        _ = (updateExpenseHandler, jobId, expenseId, request);
+        return StatusCode(StatusCodes.Status501NotImplemented);
+    }
+
+    /// <summary>Deletes an Expense of a Job of the signed-in Provider for good (Story 6.2).</summary>
+    [HttpDelete("{expenseId:guid}", Name = "DeleteExpense")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public IActionResult DeleteAsync(Guid jobId, Guid expenseId)
+    {
+        // TODO(6.2-T1): a stub until the code of 6.2-T1 calls the handler.
+        _ = (deleteExpenseHandler, jobId, expenseId);
+        return StatusCode(StatusCodes.Status501NotImplemented);
     }
 }
