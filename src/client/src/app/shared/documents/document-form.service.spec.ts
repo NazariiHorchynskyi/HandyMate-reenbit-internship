@@ -358,6 +358,17 @@ describe('DocumentFormService', () => {
       expect(await answer).toEqual({ ...invoice, version: 4 });
     });
 
+    it('reviseInvoice sends POST /api/invoices/{id}/revise with the items and the version and answers with the Invoice (5.11-T2)', async () => {
+      const answer = firstValueFrom(service.reviseInvoice('i-1', 3, ITEMS));
+
+      const request = backend.expectOne(`${API}/api/invoices/i-1/revise`);
+      expect(request.request.method).toBe('POST');
+      expect(JSON.parse(request.request.body as string)).toEqual({ items: ITEMS, version: 3 });
+      request.flush(blob({ ...invoice, version: 4 }), { status: 200, statusText: 'OK' });
+
+      expect(await answer).toEqual({ ...invoice, version: 4 });
+    });
+
     it('deleteInvoice sends DELETE /api/invoices/{id}?version=N and completes on 204', async () => {
       const answer = firstValueFrom(service.deleteInvoice('i-1', 3), { defaultValue: undefined });
 

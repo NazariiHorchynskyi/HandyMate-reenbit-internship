@@ -117,7 +117,7 @@ describe('CustomerInvoicePage', () => {
     delete (document as { visibilityState?: unknown }).visibilityState;
   });
 
-  /** The public layout: both pages and the toast are inside it. */
+  /** The public layout: both pages are inside it. */
   function root(): HTMLElement {
     return harness.routeNativeElement!;
   }
@@ -167,7 +167,7 @@ describe('CustomerInvoicePage', () => {
     return TestBed.inject(Router).url;
   }
 
-  /** The words of the page without the toast's live region, which is in the layout. */
+  /** The words of the page itself, without anything else in the layout. */
   function pageText(): string {
     return text(page() ?? root());
   }
@@ -558,6 +558,29 @@ describe('CustomerInvoicePage', () => {
       expect(answerButtons()).toHaveLength(2);
     });
 
+    it('open on a Rejected Invoice, a Revise shows the banner; Refresh reads the Pending one and brings back Reject and Pay (5.11-T2)', async () => {
+      getPublicInvoice.mockReturnValue(
+        of(publicInvoice({ rejectedOn: '2026-11-24', customerComment: 'Too high.' })),
+      );
+      await open();
+      expect(pageText()).toContain('You rejected this invoice on 11/24/2026.');
+      expect(answerButtons()).toEqual([]);
+
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(pageText()).toContain(UPDATED);
+
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 4 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      const whole = pageText();
+      expect(whole).not.toContain(UPDATED);
+      expect(whole).not.toContain('You rejected this invoice');
+      expect(whole).not.toContain('Too high.');
+      expect(controlsNamed(root(), 'Reject')).toHaveLength(1);
+      expect(controlsNamed(root(), 'Pay $187.43')).toHaveLength(1);
+    });
+
     it('checks when the tab comes back into view', async () => {
       getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
       await open();
@@ -819,7 +842,7 @@ describe('CustomerInvoicePage', () => {
       await tap(sendButton(), 'Send');
     }
 
-    it('opens "What would you like changed?" with ✕, the field, the hint and Send, inactive while blank; no toast', async () => {
+    it('opens "What would you like changed?" with ✕, the field, the hint and Send, inactive while blank', async () => {
       await open();
 
       const shown = await openSheet();
@@ -838,7 +861,6 @@ describe('CustomerInvoicePage', () => {
       expect(isInactive(sendButton())).toBe(true);
       await typeComment(COMMENT);
       expect(isInactive(sendButton())).toBe(false);
-      expect(text(root().querySelector('app-toast-outlet')!)).toBe('');
       expect(rejectPublicInvoice).not.toHaveBeenCalled();
     });
 

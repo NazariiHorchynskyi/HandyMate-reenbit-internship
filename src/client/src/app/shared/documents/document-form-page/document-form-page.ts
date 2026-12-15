@@ -185,10 +185,18 @@ type AwayTarget =
  * What the form is, derived once from the route (`formModeOf`): a new Estimate from a Job (`new`), the edit and revise
  * forms of a saved Estimate, a new Estimate from the Estimates list (`fromList`), a new Invoice from a Job
  * (`newInvoice`, Design Note 5.2-T2), a new Invoice from the Invoices list (`invoiceFromList`, Design Note 5.6-T1,
- * decision A1), or the edit form of a saved Invoice (`editInvoice`, Design Note 5.7/5.8-T2).
+ * decision A1), the edit form of a saved Invoice (`editInvoice`, Design Note 5.7/5.8-T2), or the revise form of a
+ * Rejected Invoice (`reviseInvoice`, Design Note 5.11-T2).
  */
 export type FormMode =
-  'new' | 'edit' | 'revise' | 'fromList' | 'newInvoice' | 'invoiceFromList' | 'editInvoice';
+  | 'new'
+  | 'edit'
+  | 'revise'
+  | 'fromList'
+  | 'newInvoice'
+  | 'invoiceFromList'
+  | 'editInvoice'
+  | 'reviseInvoice';
 
 /**
  * What a mode of the form is, in one place: a new mode must give every field, so no branch silently falls into an
@@ -316,6 +324,19 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     choosesJob: false,
     savesUnchanged: false,
   },
+  reviseInvoice: {
+    kind: 'invoice',
+    reads: 'saved',
+    requiredStatus: InvoiceStatus.Rejected,
+    originDefault: 'job',
+    back: 'job',
+    closesTo: 'saved',
+    savesTo: 'saved',
+    canDelete: false,
+    pinsComment: true,
+    choosesJob: false,
+    savesUnchanged: true,
+  },
 };
 
 /** The mode of the route the form is opened on. */
@@ -326,7 +347,10 @@ function formModeOf(route: ActivatedRouteSnapshot): FormMode {
   }
   const hasId = (route.paramMap.get('id') ?? '') !== '';
   if (kindOf(route.data) === 'invoice') {
-    return hasId ? 'editInvoice' : 'newInvoice';
+    if (!hasId) {
+      return 'newInvoice';
+    }
+    return route.data[REVISE_DATA_KEY] === true ? 'reviseInvoice' : 'editInvoice';
   }
   if (hasId) {
     return route.data[REVISE_DATA_KEY] === true ? 'revise' : 'edit';
@@ -433,6 +457,13 @@ function unhandledMode(mode: never): never {
  * Invoice screen passed on). An Invoice that is not Pending opens its screen in place of the form; `invoice.not_pending`
  * on Save or Delete, and a `409` on Delete, go back to the Invoice screen with no banner.
  *
+ * Revise invoice mode (Design Note 5.11-T2; route `/jobs/:jobId/invoices/:id/revise` with `data.kind` 'invoice' and
+ * `REVISE_DATA_KEY`; layouts `layouts/invoice-revise/`): the Invoice twin of the Estimate's revise form, on a Rejected
+ * Invoice. The Customer's comment is pinned above the sheet (`DocumentComment`), no Delete, no chip, and Save is active
+ * once the form is read and has a Line item, even with no changes. Save sends `POST /api/invoices/{id}/revise` with
+ * the version as read and goes back to the Invoice screen, which reads again. `invoice.not_revisable` on `id` closes
+ * the form to the Invoice screen with no banner; an Invoice that is not Rejected opens its screen in place of the form.
+ *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
  *
@@ -496,7 +527,7 @@ export class DocumentFormPage {
   protected readonly mode: FormMode = formModeOf(this.route.snapshot);
   /** What the mode is: what it reads, where it goes, what it shows. */
   protected readonly spec: ModeSpec = MODES[this.mode];
-  /** The document of the form: an Invoice in `newInvoice`, `invoiceFromList` and `editInvoice`, else an Estimate. */
+  /** The document of the form: an Invoice in `newInvoice`, `invoiceFromList`, `editInvoice` and `reviseInvoice`, else an Estimate. */
   protected readonly kind: DocumentKind = this.spec.kind;
   protected readonly taxPromptText = TAX_PROMPTS[this.kind];
   /** The Job of the URL; empty when opened from the Estimates list. The page is not reused for another Job. */
@@ -509,7 +540,7 @@ export class DocumentFormPage {
   private readonly jobId = computed(() =>
     this.spec.choosesJob ? (this.chosenJob()?.id ?? '') : this.routeJobId,
   );
-  /** The saved document of the URL (`edit`, `revise`, `editInvoice`); empty on a new document's form. */
+  /** The saved document of the URL (`edit`, `revise`, `editInvoice`, `reviseInvoice`); empty on a new document's form. */
   private readonly savedId = this.route.snapshot.paramMap.get('id') ?? '';
   /**
    * Where Delete returns to: the return target in the router state, else the Job of the URL. From the Estimates list:
@@ -699,9 +730,7 @@ export class DocumentFormPage {
     return {
       company,
       customer,
-      comment: this.spec.pinsComment
-        ? (estimate as EstimateResponse | undefined)?.customerComment?.trim() || undefined
-        : undefined,
+      comment: this.spec.pinsComment ? estimate?.customerComment?.trim() || undefined : undefined,
       heading,
       title:
         estimate?.jobDescription ??
@@ -1174,6 +1203,8 @@ export class DocumentFormPage {
         return this.documents.revise(this.savedId, saved?.version ?? 0, rows);
       case 'editInvoice':
         return this.documents.updateInvoice(this.savedId, saved?.version ?? 0, rows);
+      case 'reviseInvoice':
+        return this.documents.reviseInvoice(this.savedId, saved?.version ?? 0, rows);
       case 'new':
       case 'fromList':
         return this.documents.create(this.jobId(), rows);
@@ -1385,7 +1416,24 @@ export class DocumentFormPage {
         return null;
       case 'editInvoice':
         if (isInvoiceNotPending(problem)) {
-          // Paid, Rejected or Canceled meanwhile: the Invoice screen reads it again, with no banner.
+          // Not Pending any more: the Invoice screen reads it again, with no banner.
+          return async () => {
+            this.failure.set(null);
+            this.leaving = true;
+            await this.leave(() => this.backToSaved());
+          };
+        }
+        if (isNotFound(failure)) {
+          // Deleted elsewhere: "Try again" could never work.
+          return async () => {
+            this.failure.set(null);
+            await this.leaveGone();
+          };
+        }
+        return null;
+      case 'reviseInvoice':
+        if (isInvoiceNotRevisable(problem)) {
+          // Not Rejected any more: the Invoice screen reads it again, with no banner.
           return async () => {
             this.failure.set(null);
             this.leaving = true;
@@ -1766,17 +1814,26 @@ function isLocked(problem: Partial<ApiProblemDetails> | undefined): boolean {
   return LOCKED_CODES.some((code) => hasJobIdCode(problem, code));
 }
 
-/** A `400 validation.failed` with `code` on `jobId`. */
-function hasJobIdCode(
+/** A `400 validation.failed` with `code` on the field `field`; any other body shape (no `errors`, not a list) is `false`. */
+function hasFieldCode(
   problem: Partial<ApiProblemDetails> | undefined,
+  field: string,
   code: ApiFieldErrorCode,
 ): boolean {
   return (
     problem?.code === ApiProblemDetailsCode.Validation_failed &&
     (Array.isArray(problem.errors) ? problem.errors : []).some(
-      (fieldError) => fieldError?.field === 'jobId' && fieldError.code === code,
+      (fieldError) => fieldError?.field === field && fieldError.code === code,
     )
   );
+}
+
+/** A `400 validation.failed` with `code` on `jobId`. */
+function hasJobIdCode(
+  problem: Partial<ApiProblemDetails> | undefined,
+  code: ApiFieldErrorCode,
+): boolean {
+  return hasFieldCode(problem, 'jobId', code);
 }
 
 /** A `400 validation.failed` with `estimate.not_draft` on `id`: the Estimate is not a Draft any more. */
@@ -1820,13 +1877,15 @@ function isInvoiced(problem: Partial<ApiProblemDetails> | undefined): boolean {
  * it can't be changed or deleted.
  */
 function isInvoiceNotPending(problem: Partial<ApiProblemDetails> | undefined): boolean {
-  return (
-    problem?.code === ApiProblemDetailsCode.Validation_failed &&
-    (Array.isArray(problem.errors) ? problem.errors : []).some(
-      (fieldError) =>
-        fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Invoice_not_pending,
-    )
-  );
+  return hasFieldCode(problem, 'id', ApiFieldErrorCode.Invoice_not_pending);
+}
+
+/**
+ * A `400 validation.failed` with `invoice.not_revisable` on `id` (5.10/5.11-T1): the Invoice is not Rejected any more, so
+ * it can't be revised.
+ */
+function isInvoiceNotRevisable(problem: Partial<ApiProblemDetails> | undefined): boolean {
+  return hasFieldCode(problem, 'id', ApiFieldErrorCode.Invoice_not_revisable);
 }
 
 /** A `400 validation.failed` with `estimate.tax_rate_required` on `items`: the tax rate is not set up. */

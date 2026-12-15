@@ -231,13 +231,29 @@ describe('InvoicePage', () => {
   // The form it opens (the shared document form, 5.7/5.8-T2) is tested in invoice-edit-form.spec.ts, from this Edit.
   it('a Pending Invoice has Edit on the right of the header, which opens the edit form as a new entry with the return target', async () => {
     await open();
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     await tap(headerAction(root(), 'Edit'), 'Edit');
 
     expect(navigate).toHaveBeenCalledWith(EDIT_URL, {
       state: { returnTarget: { label: 'Job', url: `/jobs/${JOB_ID}` } },
     });
+  });
+
+  it('a second tap on Edit while the first one is opening does not open the form twice', async () => {
+    await open();
+    let finish: (done: boolean) => void = () => undefined;
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    await tap(headerAction(root(), 'Edit'), 'Edit');
+    await tap(headerAction(root(), 'Edit'), 'Edit');
+    finish(true);
+
+    expect(navigate).toHaveBeenCalledOnce();
   });
 
   it.each([InvoiceStatus.Rejected, InvoiceStatus.Paid, InvoiceStatus.Canceled])(
@@ -260,7 +276,7 @@ describe('InvoicePage', () => {
     expect(headerBack(root(), 'Job')).toBeNull();
     expect(headerBack(root(), 'Invoices')).not.toBeNull();
     expect(root().querySelector('app-screen-header .bar.stacked')).not.toBeNull();
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     await tap(headerAction(root(), 'Edit'), 'Edit');
 

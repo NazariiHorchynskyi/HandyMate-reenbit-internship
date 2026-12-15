@@ -181,6 +181,11 @@ export function invoiceUrlOf(jobId: string, id: string): string {
   return `/jobs/${jobId}/invoices/${id}`;
 }
 
+/** The revise form of the Rejected Invoice `id` of the Job `jobId` (the route `:id/revise` of `INVOICES_ROUTES`). */
+export function invoiceReviseUrlOf(jobId: string, id: string): string {
+  return `${invoiceUrlOf(jobId, id)}/revise`;
+}
+
 /** The read-only screen of the Estimate `id` of the Job `jobId`. */
 export function estimateUrlOf(jobId: string, id: string): string {
   return `/jobs/${jobId}/estimates/${id}`;
