@@ -266,8 +266,8 @@ export class InvoicePage {
   /** The Paid in cash dialog is open. */
   private readonly confirmingState = signal(false);
   protected readonly confirming = this.confirmingState.asReadonly();
-  /** **Revise** has asked the router to open the form and it has not answered yet. */
-  private readonly revisingState = signal(false);
+  /** **Edit** or **Revise** has asked the router to open its form and it has not answered yet. */
+  private readonly openingFormState = signal(false);
   /** Paid in cash is on its way: no second one starts, and the dialog does not close. */
   private readonly payingState = signal(false);
   protected readonly paying = this.payingState.asReadonly();
@@ -479,17 +479,25 @@ export class InvoicePage {
    */
   protected async revise(): Promise<void> {
     const invoice = this.current();
-    if (!invoice || this.invoice.isLoading() || this.payingState() || this.revisingState()) {
+    if (!invoice || this.invoice.isLoading() || this.payingState()) {
       return;
     }
-    // A second tap while the form is opening would push a second history entry.
-    this.revisingState.set(true);
+    await this.openForm(invoiceReviseUrlOf(this.jobId, invoice.id));
+  }
+
+  /**
+   * Opens the form at `url` with this screen's return target in the state. A second tap on **Edit** or **Revise** while
+   * the form is opening would push a second history entry, so it does nothing.
+   */
+  private async openForm(url: string): Promise<void> {
+    if (this.openingFormState()) {
+      return;
+    }
+    this.openingFormState.set(true);
     try {
-      await this.router.navigateByUrl(invoiceReviseUrlOf(this.jobId, invoice.id), {
-        state: returnStateOf(this.origin),
-      });
+      await this.router.navigateByUrl(url, { state: returnStateOf(this.origin) });
     } finally {
-      this.revisingState.set(false);
+      this.openingFormState.set(false);
     }
   }
 
@@ -568,8 +576,6 @@ export class InvoicePage {
 
   /** **Edit** in the header: the Edit invoice form, with this screen's return target in the state. */
   private edit(id: string): void {
-    void this.router.navigateByUrl(`${invoiceUrlOf(this.jobId, id)}/edit`, {
-      state: returnStateOf(this.origin),
-    });
+    void this.openForm(`${invoiceUrlOf(this.jobId, id)}/edit`);
   }
 }

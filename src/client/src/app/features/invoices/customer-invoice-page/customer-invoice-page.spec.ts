@@ -117,7 +117,7 @@ describe('CustomerInvoicePage', () => {
     delete (document as { visibilityState?: unknown }).visibilityState;
   });
 
-  /** The public layout: both pages and the toast are inside it. */
+  /** The public layout: both pages are inside it. */
   function root(): HTMLElement {
     return harness.routeNativeElement!;
   }
@@ -167,7 +167,7 @@ describe('CustomerInvoicePage', () => {
     return TestBed.inject(Router).url;
   }
 
-  /** The words of the page without the toast's live region, which is in the layout. */
+  /** The words of the page itself, without anything else in the layout. */
   function pageText(): string {
     return text(page() ?? root());
   }
@@ -842,7 +842,7 @@ describe('CustomerInvoicePage', () => {
       await tap(sendButton(), 'Send');
     }
 
-    it('opens "What would you like changed?" with ✕, the field, the hint and Send, inactive while blank; no toast', async () => {
+    it('opens "What would you like changed?" with ✕, the field, the hint and Send, inactive while blank', async () => {
       await open();
 
       const shown = await openSheet();
@@ -861,7 +861,6 @@ describe('CustomerInvoicePage', () => {
       expect(isInactive(sendButton())).toBe(true);
       await typeComment(COMMENT);
       expect(isInactive(sendButton())).toBe(false);
-      expect(text(root().querySelector('app-toast-outlet')!)).toBe('');
       expect(rejectPublicInvoice).not.toHaveBeenCalled();
     });
 
