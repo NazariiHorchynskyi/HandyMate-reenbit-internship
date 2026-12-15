@@ -83,6 +83,17 @@ public sealed class JobExpenseTests
         Assert.Equal(decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), expense.Amount);
     }
 
+    // 80.250m equals 80.25m by value, so only the text shows the scale: without the rounding to 2 places it reads "80.250".
+    [Fact]
+    public void AddExpense_stores_an_amount_of_80_250_at_2_decimal_places_as_80_25()
+    {
+        var job = NewJob();
+
+        var expense = job.AddExpense("Mulch", 80.250m, UtcNow);
+
+        Assert.Equal("80.25", expense.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     public static TheoryData<string, decimal> BrokenExpenses => new()
     {
         { "", 10m },
