@@ -240,7 +240,7 @@ src/server/
 │   │                                 #   EstimatesController, InvoicesController (GET /api/invoices/{id}, POST /api/jobs/{jobId}/invoices), HomeController, VisitsController (GET /api/visits?date=), StatusController,
 │   │                                 #   ExpensesController (POST /api/jobs/{jobId}/expenses, Story 6.1; PUT /api/jobs/{jobId}/expenses/{expenseId} and DELETE /api/jobs/{jobId}/expenses/{expenseId}?version=n, Story 6.2; a negative or missing version is a bare validation.failed, through [Range] and [BindRequired])
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
-│   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers in bodies and int query parameters as plain integers, the Estimate and Invoice request limits from EstimateRules, the Expense bodies' nullable name and amount taken out of required), OverSizeLimitFieldErrorAttribute (the field error of a body over its [RequestSizeLimit]: the logo upload, the comment of a reject from the link)
+│   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers in bodies and int query parameters as plain integers, the Estimate and Invoice request limits from EstimateRules), OverSizeLimitFieldErrorAttribute (the field error of a body over its [RequestSizeLimit]: the logo upload, the comment of a reject from the link)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token; always null under /api/public), JwtBearerOptionsSetup, UserClaims
 │   ├── Configuration/                # Settings classes: CORS, forwarded headers, rate limit for each endpoint
 │   ├── Logging/                      # RedactingLoggerProvider wraps every log provider and EstimateLinkTokenRedactor hides the token of an Estimate's link (/api/public/estimates/{token}) in log messages and scopes; a structured provider added later is not covered
@@ -277,6 +277,8 @@ Each test project mirrors the project it tests: a test class lives at the same r
 
 
 ## Validation
+
+- **Request body fields that are nullable stay in `required` in the OpenAPI document**, like `date` of `AddVisitRequest` or `name` of `AddExpenseRequest`: the generated client then asks for the key (`name: string | undefined`), and a missing or null value is answered by the handler's field validator as `400 validation.failed` with a field error. Don't take such fields out of `required` with a schema transformer, so no body is the exception that compiles as `{}`.
 
 
 ## Persistence

@@ -114,7 +114,7 @@ The layers:
    - **Delete carries the version** (`?version=n`, required): a delete of an Expense edited on another device after the client's read gets `409`, as an edit does. A missing, text or negative `version` is `400 validation.failed` with no field errors, on the delete and on the edit.
    - **An unchanged edit saves nothing:** the same trimmed name and amount as stored → `200` with the current Expense, no version raised, no `UPDATE`. The stale-version check still runs first.
    - **A narrower load for edit and delete:** `IJobRepository.FindWithExpensesAsync` loads the Job with its Expenses only (no Visits, Estimate or Invoice). Add keeps `FindAsync`.
-   - **OpenAPI:** `name` and `amount` of the add and edit bodies are not marked required (a missing value is a handler field error); `version` stays required.
+   - **OpenAPI:** `name` and `amount` of the add and edit bodies stay `required` and nullable, like every other request body of the API (`date` of `AddVisitRequest`, `name` of `CreateCustomerRequest`): the generated client asks for the key and a missing or null value is a handler field error, so 6.2-T2 sends both fields. (A schema transformer that removed them from `required` was tried in the second review and taken out again after the PR review.)
 6. **Codes:** the four field codes of 6.1-T1, reused; no new code. `expense.too_many` doesn't apply to an edit or a delete.
 7. **Tests first, on stubs:** the stubs fix the contract (new members throw `NotImplementedException`, the new actions return `501`), then the failing tests, then the code, the migration, `openapi.json` and the client. The tests:
 

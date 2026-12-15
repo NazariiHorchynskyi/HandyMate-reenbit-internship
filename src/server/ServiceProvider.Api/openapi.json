@@ -5016,6 +5016,10 @@
   "components": {
     "schemas": {
       "AddExpenseRequest": {
+        "required": [
+          "name",
+          "amount"
+        ],
         "type": "object",
         "properties": {
           "name": {
@@ -7712,6 +7716,8 @@
       },
       "UpdateExpenseRequest": {
         "required": [
+          "name",
+          "amount",
           "version"
         ],
         "type": "object",
