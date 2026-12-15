@@ -24,6 +24,7 @@ public sealed class ChangePasswordTests
     private const string SignInUrl = "/api/auth/sign-in";
     private const string RefreshUrl = "/api/auth/refresh";
     private const string ChangeUrl = "/api/auth/change-password";
+    private const string MeUrl = "/api/me";
     private const string Password = "Password1";
     private const string NewPassword = "NewPassword2";
 
@@ -186,6 +187,30 @@ public sealed class ChangePasswordTests
     }
 
     [Fact]
+    public async Task Change_rejects_the_access_token_of_the_other_device_at_once_and_this_device_goes_on_working()
+    {
+        // BUG-025: the other device kept working until its access token expired, up to 1 hour.
+        using var factory = await DatabaseFactoryAsync(new RecordingEmailSender());
+        using var client = factory.CreateClient();
+        var (email, signUpSession) = await SignUpAsync(client);
+        var otherDevice = await SignInAsync(client, email, Password);
+        using (var before = await GetMeAsync(client, otherDevice.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+        }
+
+        using var change = await ChangeAsync(client, signUpSession.AccessToken, Password, NewPassword);
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+        var newSession = (await change.Content.ReadFromJsonAsync<Session>())!;
+
+        using var thisDevice = await GetMeAsync(client, newSession.AccessToken);
+        using var other = await GetMeAsync(client, otherDevice.AccessToken);
+
+        Assert.Equal(HttpStatusCode.OK, thisDevice.StatusCode);
+        await AssertProblemAsync(other, ErrorCodes.Unauthorized, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Change_sends_one_notice_to_the_stored_address()
     {
         var sender = new RecordingEmailSender();
@@ -304,6 +329,13 @@ public sealed class ChangePasswordTests
         {
             Content = JsonContent.Create(new { currentPassword, newPassword }),
         };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<HttpResponseMessage> GetMeAsync(HttpClient client, string accessToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, MeUrl);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return await client.SendAsync(request);
     }

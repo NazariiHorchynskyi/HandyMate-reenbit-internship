@@ -129,6 +129,22 @@ public sealed class AuthenticationTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("not-a-guid")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public async Task Correctly_signed_token_without_a_valid_session_id_returns_401(string? sessionId)
+    {
+        // BUG-025: such a token (e.g. one from before the fix) cannot be matched to a session, so nothing could cancel it.
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await SendProbeAsync(client, SignWithTestKey(ProviderId.ToString(), sessionId));
+
+        await AssertUnauthorizedAsync(response);
+        Assert.Equal("Bearer error=\"invalid_token\"", response.Headers.WwwAuthenticate.ToString());
+    }
+
+    [Theory]
     [InlineData("GET", "/api/status")]
     [InlineData("GET", "/health/live")]
     [InlineData("GET", "/health/ready")]
@@ -220,9 +236,12 @@ public sealed class AuthenticationTests
 
     /// <summary>
     /// A token signed with the API's test key, like a real one but with any (or no) provider_id value;
-    /// an array value becomes several provider_id claims.
+    /// an array value becomes several provider_id claims. The session id is valid.
     /// </summary>
-    private static string SignWithTestKey(object? providerId)
+    private static string SignWithTestKey(object? providerId) => SignWithTestKey(providerId, Guid.NewGuid().ToString());
+
+    /// <summary>The same with any (or no) session id (<c>sid</c>) value.</summary>
+    private static string SignWithTestKey(object? providerId, string? sessionId)
     {
         var settings = new JwtSettings { SigningKey = ApiFactory.TestSigningKey };
         var now = DateTime.UtcNow;
@@ -234,6 +253,11 @@ public sealed class AuthenticationTests
         if (providerId is not null)
         {
             claims[JwtTokenService.ProviderIdClaim] = providerId;
+        }
+
+        if (sessionId is not null)
+        {
+            claims[JwtRegisteredClaimNames.Sid] = sessionId;
         }
 
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor

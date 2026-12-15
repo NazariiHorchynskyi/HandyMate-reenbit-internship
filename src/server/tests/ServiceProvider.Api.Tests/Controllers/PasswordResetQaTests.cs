@@ -490,21 +490,23 @@ public sealed partial class PasswordResetQaTests
     }
 
     [Fact]
-    public async Task S2_access_token_issued_before_the_reset_still_works_until_it_expires()
+    public async Task S2_access_token_issued_before_the_reset_is_rejected_at_once()
     {
         var sender = new RecordingEmailSender();
         using var factory = await DatabaseFactoryAsync(sender);
         using var client = factory.CreateClient();
         var user = await SignUpAsync(client);
         var link = await RequestResetLinkAsync(client, sender, user.Email);
-        using (var reset = await ResetAsync(client, link.UserId, link.Token, NewPassword))
-        {
-            Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
-        }
+        using var reset = await ResetAsync(client, link.UserId, link.Token, NewPassword);
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        var newSession = await ReadTokensAsync(reset);
 
-        using var me = await GetMeAsync(client, user.Session.AccessToken);
+        using var thisDevice = await GetMeAsync(client, newSession.AccessToken);
+        using var otherDevice = await GetMeAsync(client, user.Session.AccessToken);
 
-        Assert.Equal(HttpStatusCode.OK, me.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, thisDevice.StatusCode);
+        var problem = await AssertProblemAsync(otherDevice, HttpStatusCode.Unauthorized);
+        Assert.Equal("auth.unauthorized", problem.GetProperty("code").GetString());
     }
 
     // ---------- links cancel each other ----------
