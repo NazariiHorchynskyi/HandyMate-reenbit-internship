@@ -6,9 +6,9 @@ namespace ServiceProvider.Api.Tests.TestSupport;
 /// For tests with no database: every session is active, so a token made by the test is accepted. Anything else needs a
 /// database and throws, as a call to the unreachable one would.
 /// </summary>
-internal sealed class ActiveSessionStore : IRefreshTokenStore
+internal class ActiveSessionStore : IRefreshTokenStore
 {
-    public Task<bool> IsSessionActiveAsync(Guid userId, Guid familyId, CancellationToken cancellationToken) =>
+    public virtual Task<bool> IsSessionActiveAsync(Guid userId, Guid familyId, CancellationToken cancellationToken) =>
         Task.FromResult(true);
 
     public Task<IssuedRefreshToken> CreateAsync(
