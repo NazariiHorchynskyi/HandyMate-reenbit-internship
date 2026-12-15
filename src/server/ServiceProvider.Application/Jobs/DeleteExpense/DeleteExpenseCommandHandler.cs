@@ -7,9 +7,23 @@
 /// </summary>
 public sealed class DeleteExpenseCommandHandler(IJobRepository repository)
 {
-    public Task<ExpenseDeleteResult> HandleAsync(DeleteExpenseCommand command, CancellationToken cancellationToken)
+    public async Task<ExpenseDeleteResult> HandleAsync(DeleteExpenseCommand command, CancellationToken cancellationToken)
     {
-        _ = (repository, command, cancellationToken);
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(command);
+
+        // Through the isolation filter; an Expense id that is not among the Job's Expenses is another Job's or already deleted.
+        var job = await repository.FindAsync(command.JobId, cancellationToken);
+        if (job is null || !job.Expenses.Any(expense => expense.Id == command.ExpenseId))
+        {
+            return ExpenseDeleteResult.NotFound();
+        }
+
+        job.RemoveExpense(command.ExpenseId);
+
+        // The DELETE checks the Expense's version and the UPDATE the Job's: another save of either after the load is caught
+        // by the database.
+        return await repository.SaveChangesAsync(cancellationToken)
+            ? ExpenseDeleteResult.Deleted()
+            : ExpenseDeleteResult.ChangedElsewhere();
     }
 }
