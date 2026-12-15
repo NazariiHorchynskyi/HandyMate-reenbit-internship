@@ -5,7 +5,7 @@
 
 ## 1. What this touches
 **Client only.** The Job screen (`/jobs/:id`) gets an **Expenses** part after the Invoice part, in every Job status:
-- no expenses: the card "No expenses yet." and **Add expense** under it, a text link on the left, as **Add visit**;
+- no expenses: "No expenses yet." as grey text with no card, as "No estimate yet." and "No invoice yet.", and **Add expense** under it, a text link on the left, as **Add visit**;
 - with expenses: one card with a row per expense (name on the left, amount on the right, in the order added), the **Total** row last, then **Add expense**.
 
 **Add expense** opens the **Add expense** sheet. It has two required fields, **Expense name \*** (hint "What you paid for, like mulch or fuel.") and **Amount \*** (hint "The amount you paid, including tax."), with **Cancel** and **Save** side by side. Save sends `POST /api/jobs/{jobId}/expenses`. The sheet then closes, the new row is added at the bottom, and the Total changes at once. No message is shown.
@@ -28,7 +28,7 @@ The card has three steps, each in its own commit: **1)** the layouts in `layouts
 - The amount is a JSON number in dollars, as in `GET /api/jobs/{id}`: `expenses` (in the order added) and `expensesTotal` (0 when none).
 
 **Sequence:**
-1. `job-page` passes `j.expenses` and `j.expensesTotal` to `<app-expenses-part>`, after `<app-invoice-part>`. The part shows either the empty card or the rows and Total. Amounts go through `formatCurrency` ("$1,240.00").
+1. `job-page` passes `j.expenses` and `j.expensesTotal` to `<app-expenses-part>`, after `<app-invoice-part>`. The part shows either the grey "No expenses yet." or the rows and Total. Amounts go through `formatCurrency` ("$1,240.00").
 2. **Add expense** (`add`) opens `<app-expense-sheet>` over the screen with the Job's id, and enters one history entry, as the Visit sheet does. It does nothing while the Job is read again or an action is on its way (`busy`).
 3. The Provider types. Amount is the shared money field: "$", the decimal keypad, and no letter, minus sign, third decimal or value above 999,999.99 can be typed. It does take $0.00.
 4. **Save** checks both fields on the client (rules below). If a field is wrong, its error shows under it in place of the hint, the field gets a red border, and nothing is sent. From then on the errors update while the Provider types and go away once the field is right. Save stays active.
@@ -109,6 +109,8 @@ The input has no `maxlength`, so typing and pasting are never cut off. Enter doe
   - The Estimate and Invoice parts show "No estimate yet." and "No invoice yet." as grey text with no card.
 
 #### Option B: grey text, as the Estimate and Invoice parts
+- **Pros:**
+  - The three parts of the Job screen show their empty state the same way.
 - **Cons:**
   - Differs from the card and the mockup.
 
@@ -134,8 +136,8 @@ The input has no `maxlength`, so typing and pasting are never cut off. Enter doe
    **Reason:** the Provider gets the same answer on both sheets of the Job screen, and the texts and the read already exist.
 4. **`400 expense.too_many`: Option A, as the card says.** The sheet closes and the Job is read again, with no banner. **Temporary until 6.3:** **Add expense** stays visible at 20 expenses, so the Provider can open the sheet again; 6.3 hides it.  
    **Reason:** the card's behaviour. The case needs a 20th expense added on another device or a stale screen.
-5. **Empty state: Option A, the card "No expenses yet."** (developer decision).  
-   **Reason:** the card and the mockup. The Estimate and Invoice parts keep their grey text.
+5. **Empty state: Option B, "No expenses yet." as grey text with no card** (BA decision, 15 Dec 2026; it replaces Option A, the card, chosen first).  
+   **Reason:** the empty Expenses part looks like the empty Estimate and Invoice parts. `layouts/add-expense/job_no_expenses_360` was redrawn to match.
 6. **The sheet: Option A, the shared `app-sheet` with its line** (developer decision).  
    **Reason:** it is a shared component, and this task doesn't change it. The sheet looks exactly like Add visit.
 7. **Name errors: the server's order, one at a time, no `maxlength`** (developer decision): empty → line break → over 100 characters.  
@@ -205,7 +207,7 @@ The input has no `maxlength`, so typing and pasting are never cut off. Enter doe
    - **Mitigation:** the existing `job-page-*.spec.ts` files stay green. Back with the expense sheet open is tested.
 7. **Large text:** a long name or a large amount could push the row past 360 px.
    - **Mitigation:** `overflow-wrap: anywhere` on the name and a wrapping row, checked in the 200% layouts and in the browser.
-8. **Look differences on the Job screen:** the empty Expenses card differs from the grey text of the Estimate and Invoice parts. The sheet has a line under the title although the story's criterion says "no line". Both are deliberate (decisions 5 and 6).
+8. **A look difference on the Job screen:** the sheet has a line under the title although the story's criterion says "no line". This is deliberate (decision 6). The story's criterion and the BA's mockup still show the empty Expenses part as a card; the grey text follows the BA's later decision (decision 5).
 9. **Security and isolation:** nothing new on the client. Another Provider's Job returns `404`, which closes the sheet and leads to "This job no longer exists.". No expense data is shown on any Customer page.
 10. **A duplicate Expense after a lost answer:** `POST /expenses` carries no id from the client. If the server saves the Expense but its answer is lost, **Try again** (which the card requires) adds the same Expense a second time. Add visit has the same gap today. Reading the Job again before **Try again** does not help, because two equal expenses are allowed, so a match cannot tell a lost save from a real second expense.
     - **Mitigation:** Save is busy while the request is on its way, so a double tap sends one request. The real fix is an id from the client (an idempotency key) for every create, which is a separate task.
