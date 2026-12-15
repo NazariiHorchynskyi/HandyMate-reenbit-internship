@@ -31,6 +31,9 @@ public static class AnswerEmailText
             .Replace("\n", lineBreak, StringComparison.Ordinal);
     }
 
+    /// <summary>Makes the web addresses in <paramref name="value"/> not clickable (Story 6.6). A stub until the build.</summary>
+    public static string DefuseLinks(string value) => throw new NotImplementedException();
+
     /// <summary>A line break in a name would make the subject a header injection; it becomes a space there only.</summary>
     public static string OneLine(string value)
     {

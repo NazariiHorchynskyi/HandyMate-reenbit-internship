@@ -2,6 +2,7 @@
 
 using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Email;
+using ServiceProvider.Application.Jobs;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
@@ -11,8 +12,11 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// matched on the event's own <c>ProviderId</c>, and it writes only the four email columns of one event by id in fixed SQL
 /// statements that the save guard doesn't see. Never write a business column here.
 /// </summary>
-internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext) : IAnswerEmailOutbox
+internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext, IJobLinkBuilder jobLinks) : IAnswerEmailOutbox
 {
+    // The link to the Job for the email (Story 6.6): used by the build, not by the stub.
+    internal IJobLinkBuilder JobLinks { get; } = jobLinks;
+
     public AnswerEmailKind Kind => AnswerEmailKind.Estimate;
 
     public async Task<IReadOnlyList<ClaimedAnswerEvent>> ClaimDueAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
