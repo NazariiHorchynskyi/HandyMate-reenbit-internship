@@ -256,6 +256,7 @@ components:
   bottom-sheet:
     backgroundColor: '{colors.surface-base}'
     roundedTop: '{rounded.lg}'
+    headerDividerColor: '{colors.border-default}' # a 1 px line under the title on every sheet, compact ones included, so all sheets look the same (team decision, 15 Dec 2026)
     scrimColor: '{colors.scrim}'
     scrimOpacity: '0.45'
     shadow: '0 -4px 16px rgba(20, 23, 28, 0.12)'
@@ -520,6 +521,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
   - the cross has a tap area of at least 48 px.
 
   This applies to Customers, Archived customers, Choose customer, My Items and Choose items. On Jobs only the magnifier and the cross follow it for now; its label and hint stay as they are.
+- **Bottom sheet title** (team decision, 15 Dec 2026): every bottom sheet has a thin 1 px `{colors.border-default}` line under its title, across the full width of the sheet, so all sheets look the same: the form sheets (New job, Edit job, Add visit, New customer, Add new item, Edit item), the pickers (Choose items, Choose job) and the compact sheets (the My Items row menu, the Job **…** menu and the Customer's "What would you like changed?" sheet).
 - **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
 - **Confirm dialog:** a centred white panel on a 35 % `{colors.scrim}`, radius 18 px. A bold 17 px title, one line of body text 13.5 px in `{colors.ink-secondary}`, then two buttons.
   - *Destructive actions (delete, cancel):* the two buttons are stacked, full width, 46 px tall, radius 12 px: the keep button on top, filled `{colors.primary}` with white bold text and in focus (for example "Keep item", "Keep invoice", "Keep estimate"), and the action below it, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026). Was: side by side, keep button on the left.
