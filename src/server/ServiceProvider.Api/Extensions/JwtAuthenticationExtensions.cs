@@ -53,8 +53,8 @@ internal static class JwtAuthenticationExtensions
                     }
 
                     // A password reset or change and a sign-out revoke the session: its access token stops at once, not
-                    // when it expires (BUG-025). A database error is thrown on, so it answers 500: a 401 would sign the
-                    // user out.
+                    // when it expires (BUG-025). A database error is thrown on, so it answers 500: the server is at
+                    // fault, and a 401 would blame a token that may be fine and make the client refresh for nothing.
                     var sessions = context.HttpContext.RequestServices.GetRequiredService<IRefreshTokenStore>();
                     if (!await sessions.IsSessionActiveAsync(userId, sessionId, context.HttpContext.RequestAborted))
                     {
