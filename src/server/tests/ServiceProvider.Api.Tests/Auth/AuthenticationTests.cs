@@ -144,6 +144,24 @@ public sealed class AuthenticationTests
         Assert.Equal("Bearer error=\"invalid_token\"", response.Headers.WwwAuthenticate.ToString());
     }
 
+    [Fact]
+    public async Task Session_that_cannot_be_checked_returns_500_and_never_reaches_the_endpoint()
+    {
+        // BUG-025: the token may be fine and the server is at fault, so not 401; and a check that failed lets nobody in.
+        // The probe uses no database, so only the session check can fail here.
+        using var factory = new ApiFactory(
+            connectionString: ApiFactory.UnreachableConnectionString,
+            configureServices: ProtectedProbeController.AddTo);
+        using var client = factory.CreateClient();
+
+        using var response = await SendProbeAsync(client, SignWithTestKey(ProviderId.ToString()));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.Unexpected, problem.RootElement.GetProperty("code").GetString());
+    }
+
     [Theory]
     [InlineData("GET", "/api/status")]
     [InlineData("GET", "/health/live")]
