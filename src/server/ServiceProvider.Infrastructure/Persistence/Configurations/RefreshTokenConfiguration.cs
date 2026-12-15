@@ -18,8 +18,9 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
         builder.Property(t => t.TokenHash).HasMaxLength(RefreshToken.TokenHashLength).IsFixedLength().IsRequired();
         builder.HasIndex(t => t.TokenHash).IsUnique();
 
-        // Revoking a family when reuse is detected filters by FamilyId. Revoking all tokens of a user (sign-out,
-        // password change) filters by UserId, which gets its index from the foreign key below.
+        // Every request with an access token looks up its session by FamilyId; revoking a family (sign-out, reuse of a
+        // token) filters by it too. Revoking all tokens of a user (password reset or change) filters by UserId, which
+        // gets its index from the foreign key below.
         builder.HasIndex(t => t.FamilyId);
 
         // Deleting the user deletes their tokens. No navigation property: tokens are read only by RefreshTokenStore.

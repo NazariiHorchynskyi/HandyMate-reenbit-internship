@@ -87,7 +87,7 @@ public sealed class AuthController(
         return ToActionResult(await refreshHandler.HandleAsync(new RefreshSessionCommand(request.RefreshToken), cancellationToken));
     }
 
-    /// <summary>Ends the session on this device: the refresh token and every token rotated from it stop working (Story 1.3).</summary>
+    /// <summary>Ends the session on this device: the refresh token, every token rotated from it and the access tokens of the session stop working at once (Story 1.3).</summary>
     /// <remarks>Needs no access token, so a user whose access token has just expired can still sign out. Always returns <c>204</c>, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing out twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.</remarks>
     [HttpPost("sign-out", Name = "SignOut")]
     [AllowAnonymous]
