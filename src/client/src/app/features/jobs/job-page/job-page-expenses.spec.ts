@@ -39,9 +39,9 @@ const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 const CHANGED = ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere];
 const NOT_FOUND = 'This job no longer exists.';
 
-const MULCH: ExpenseResponse = { id: 'x-1', name: 'Mulch, 12 bags', amount: 60 };
-const FUEL: ExpenseResponse = { id: 'x-2', name: 'Fuel', amount: 15 };
-const DUMPSTER: ExpenseResponse = { id: 'x-3', name: 'Dumpster rental', amount: 1240 };
+const MULCH: ExpenseResponse = { id: 'x-1', name: 'Mulch, 12 bags', amount: 60, version: 0 };
+const FUEL: ExpenseResponse = { id: 'x-2', name: 'Fuel', amount: 15, version: 0 };
+const DUMPSTER: ExpenseResponse = { id: 'x-3', name: 'Dumpster rental', amount: 1240, version: 0 };
 
 function job(overrides: Partial<JobResponse> = {}): JobResponse {
   return {
@@ -386,11 +386,11 @@ describe('JobPage: Expenses', () => {
       await open(
         job({
           hasExpenses: true,
-          expenses: [{ id: 'x-1', name: 'Washer', amount: 0.1 }],
+          expenses: [{ id: 'x-1', name: 'Washer', amount: 0.1, version: 0 }],
           expensesTotal: 0.1,
         }),
       );
-      addExpense.mockReturnValue(of({ id: 'x-2', name: 'Nut', amount: 0.2 }));
+      addExpense.mockReturnValue(of({ id: 'x-2', name: 'Nut', amount: 0.2, version: 0 }));
 
       await addNew('Nut', '0.20');
       await save();

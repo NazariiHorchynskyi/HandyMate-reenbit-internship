@@ -32,7 +32,7 @@ const DESCRIPTION = 'Spring cleanup, mulch beds and weekly mowing';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 const DELETE_TITLE = 'Delete this job?';
 
-const DUMPSTER: ExpenseResponse = { id: 'x-3', name: 'Dumpster rental', amount: 1240 };
+const DUMPSTER: ExpenseResponse = { id: 'x-3', name: 'Dumpster rental', amount: 1240, version: 0 };
 
 function job(overrides: Partial<JobResponse> = {}): JobResponse {
   return {

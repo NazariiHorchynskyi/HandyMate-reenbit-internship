@@ -16,7 +16,7 @@ import { ExpenseSheet } from './expense-sheet';
  * first field with an error, or the banner that says what failed. The server is stubbed at `JobService.addExpense`.
  */
 
-const ADDED: ExpenseResponse = { id: 'x-3', name: 'Dumpster rental', amount: 1240 };
+const ADDED: ExpenseResponse = { id: 'x-3', name: 'Dumpster rental', amount: 1240, version: 0 };
 
 function problem(status: number, code: string, errors?: { field: string; code: string }[]) {
   return { type: 't', title: 'x', status, code, errors };
