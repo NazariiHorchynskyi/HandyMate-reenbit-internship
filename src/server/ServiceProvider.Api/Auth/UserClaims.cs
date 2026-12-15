@@ -14,6 +14,17 @@ internal static class UserClaims
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        return Guid.TryParse(user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out userId) && userId != Guid.Empty;
+        return TryGetGuid(user, JwtRegisteredClaimNames.Sub, out userId);
     }
+
+    /// <summary>The session id from the <c>sid</c> claim of the access token: the family of its refresh token (BUG-025).</summary>
+    public static bool TryGetSessionId(ClaimsPrincipal user, out Guid sessionId)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+
+        return TryGetGuid(user, JwtRegisteredClaimNames.Sid, out sessionId);
+    }
+
+    private static bool TryGetGuid(ClaimsPrincipal user, string claim, out Guid value) =>
+        Guid.TryParse(user.FindFirst(claim)?.Value, out value) && value != Guid.Empty;
 }

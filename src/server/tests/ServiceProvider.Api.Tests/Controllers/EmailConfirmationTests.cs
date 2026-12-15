@@ -481,7 +481,7 @@ public sealed partial class EmailConfirmationTests
     }
 
     [Fact]
-    public async Task Resend_for_a_deleted_user_returns_202_and_sends_nothing()
+    public async Task Resend_for_a_deleted_user_returns_401_unauthorized_and_sends_nothing()
     {
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
@@ -492,7 +492,8 @@ public sealed partial class EmailConfirmationTests
 
         using var response = await ResendAsync(client, accessToken);
 
-        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        // The sessions are deleted with the user, so the access token belongs to none (BUG-025).
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         // Only the email sent by sign-up.
         Assert.Single(sender.Sent);
     }

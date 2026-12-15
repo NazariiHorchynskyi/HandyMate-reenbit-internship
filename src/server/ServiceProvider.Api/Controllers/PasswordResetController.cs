@@ -63,7 +63,7 @@ public sealed class PasswordResetController(
     }
 
     /// <summary>Sets a new password from a reset link and signs the user in (Story 1.4).</summary>
-    /// <remarks>On success returns a new session, the link and every other open reset link stop working, every other session is signed out at its next refresh, and the email counts as confirmed. A password that breaks D2 returns <c>validation.failed</c> with <c>auth.password_too_weak</c> on <c>newPassword</c>. A wrong, changed, expired or already used link returns <c>auth.reset_link_invalid</c>.</remarks>
+    /// <remarks>On success returns a new session, the link and every other open reset link stop working, every older session is revoked with its access token, so other devices are signed out at once, at their next request, and the email counts as confirmed. A password that breaks D2 returns <c>validation.failed</c> with <c>auth.password_too_weak</c> on <c>newPassword</c>. A wrong, changed, expired or already used link returns <c>auth.reset_link_invalid</c>.</remarks>
     [HttpPost("reset-password", Name = "ResetPassword")]
     [AllowAnonymous]
     [EnableRateLimiting(ResetPasswordRateLimitSettings.PolicyName)]

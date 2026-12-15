@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using ServiceProvider.Api.Auth;
 using ServiceProvider.Api.Errors;
+using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Providers;
 
 namespace ServiceProvider.Api.Extensions;
@@ -35,15 +36,30 @@ internal static class JwtAuthenticationExtensions
                 // A correctly signed token without a valid provider_id is an invalid
                 // token. Fails before any controller runs, so ICurrentProvider can trust the claim; the client
                 // recovers like from an expired token (refresh issues a correct one).
-                OnTokenValidated = context =>
+                OnTokenValidated = async context =>
                 {
-                    if (HttpCurrentProvider.ReadProviderId(context.Principal) is null)
+                    if (context.Principal is not { } user || HttpCurrentProvider.ReadProviderId(user) is null)
                     {
                         // The challenge below then answers 401 auth.unauthorized with error="invalid_token".
                         context.Fail("The access token has no valid provider_id claim.");
+                        return;
                     }
 
-                    return Task.CompletedTask;
+                    // A token from before the sid claim ends here too: the client refreshes once and goes on.
+                    if (!UserClaims.TryGetUserId(user, out var userId) || !UserClaims.TryGetSessionId(user, out var sessionId))
+                    {
+                        context.Fail("The access token has no valid sub or sid claim.");
+                        return;
+                    }
+
+                    // A password reset or change and a sign-out revoke the session: its access token stops at once, not
+                    // when it expires (BUG-025). A database error is thrown on, so it answers 500: a 401 would sign the
+                    // user out.
+                    var sessions = context.HttpContext.RequestServices.GetRequiredService<IRefreshTokenStore>();
+                    if (!await sessions.IsSessionActiveAsync(userId, sessionId, context.HttpContext.RequestAborted))
+                    {
+                        context.Fail("The session of the access token is revoked.");
+                    }
                 },
                 OnChallenge = async context =>
                 {
