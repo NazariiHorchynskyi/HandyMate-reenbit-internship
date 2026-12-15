@@ -81,13 +81,15 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                 each.Version))
             .SingleOrDefaultAsync(cancellationToken);
 
-        // The Expenses (Story 6.1) in the order they were added, reached only through their Job and its isolation filter;
-        // the total is summed as decimal, so 20 of the highest amount still fit.
+        // The Expenses (Story 6.1) in the order they were added, reached only through their Job and its isolation filter; no
+        // index keeps Position unique, so the id breaks a tie and the order stays the same on every read. The total is summed
+        // as decimal, so 20 of the highest amount still fit.
         var expenses = await dbContext.Jobs
             .AsNoTracking()
             .Where(job => job.Id == jobId)
             .SelectMany(job => job.Expenses)
             .OrderBy(expense => expense.Position)
+            .ThenBy(expense => expense.Id)
             .Select(expense => new ExpenseDetails(expense.Id, expense.Name, expense.Amount))
             .ToListAsync(cancellationToken);
 
