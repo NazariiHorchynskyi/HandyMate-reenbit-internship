@@ -7,7 +7,7 @@ export interface JobDeleteFlags {
 /**
  * The second sentence of "Delete this job?" (Design Note 3.6-T2, decision D1; `layouts/job-edit/delete_job_confirm`):
  * what a delete removes besides the Job and its Visits, or `null` when nothing else (the dialog then has a title only).
- * `hasDraftDocuments` is true while the Job has a Draft Estimate (Story 4.1); `hasExpenses` stays false until Epic 6.
+ * `hasDraftDocuments` is true while the Job has a Draft Estimate (Story 4.1); `hasExpenses` is true while the Job has an Expense (Story 6.1).
  */
 export function jobDeleteText(job: JobDeleteFlags): string | null {
   if (job.hasDraftDocuments && job.hasExpenses) {

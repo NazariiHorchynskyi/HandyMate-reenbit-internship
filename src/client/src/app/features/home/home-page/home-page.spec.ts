@@ -112,6 +112,8 @@ function job(id: string): JobResponse {
     canBeDeleted: true,
     hasDraftDocuments: false,
     hasExpenses: false,
+    expenses: [],
+    expensesTotal: 0,
   };
 }
 

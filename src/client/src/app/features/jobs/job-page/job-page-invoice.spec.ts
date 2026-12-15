@@ -93,6 +93,8 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     canBeDeleted: true,
     hasDraftDocuments: false,
     hasExpenses: false,
+    expenses: [],
+    expensesTotal: 0,
     ...overrides,
   };
 }

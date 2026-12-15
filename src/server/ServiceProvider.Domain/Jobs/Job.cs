@@ -1,4 +1,6 @@
-﻿using ServiceProvider.Domain.Customers;
+﻿using System.Globalization;
+
+using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Providers;
@@ -14,6 +16,7 @@ namespace ServiceProvider.Domain.Jobs;
 public sealed class Job : IProviderOwned
 {
     private readonly List<Visit> _visits = [];
+    private readonly List<Expense> _expenses = [];
 
     // Used by EF Core to materialize rows; application code uses Create.
     private Job()
@@ -61,6 +64,12 @@ public sealed class Job : IProviderOwned
     /// means the next day (decision F).
     /// </summary>
     public IReadOnlyList<Visit> Visits => _visits;
+
+    /// <summary>
+    /// The Expenses (Story 6.1), each with <see cref="Expense.JobId"/> set to <see cref="Id"/>, at most
+    /// <see cref="ExpenseRules.MaxExpenses"/>; <see cref="Expense.Position"/> is the order they were added in.
+    /// </summary>
+    public IReadOnlyList<Expense> Expenses => _expenses;
 
     /// <summary>
     /// The Job's one Estimate (Story 4.1), or null. Set by <see cref="Estimates.Estimate.Create"/>; <see cref="Cancel"/> and
@@ -249,6 +258,48 @@ public sealed class Job : IProviderOwned
 
         _visits.Remove(stored);
         Version++;
+    }
+
+    /// <summary>
+    /// Adds an Expense after the others in the added order (<see cref="Expense.Position"/> one above the highest) and raises
+    /// <see cref="Version"/> by 1, so a second device that read the Job before cannot add a 21st Expense (Story 6.1, Design
+    /// Note 6.1-T1, decision A). The Job's status is not checked: an Active, a Completed and a Canceled Job all take one.
+    /// </summary>
+    /// <param name="name">Required; trimmed, one line, up to 100 characters.</param>
+    /// <param name="amount">More than 0 and up to 999,999.99, with at most 2 decimals (<see cref="ExpenseRules.IsValidAmount"/>).</param>
+    /// <param name="utcNow">The current time: the new Expense's id is a version 7 GUID made from it.</param>
+    /// <returns>The new Expense, with its own id and <see cref="Expense.JobId"/> set to <see cref="Id"/>.</returns>
+    /// <exception cref="ArgumentException">A value breaks a rule; checked before the limit.</exception>
+    /// <exception cref="ExpenseRuleException"><see cref="ExpenseRule.TooManyExpenses"/>: the Job already has 20 Expenses.</exception>
+    public Expense AddExpense(string name, decimal amount, DateTimeOffset utcNow)
+    {
+        // The values first (decision C), so a broken value is an ArgumentException even at the limit.
+        var cleanName = GuardOneLineText(name, ExpenseRules.NameMaxLength, nameof(name))
+            ?? throw new ArgumentException("An Expense name is required.", nameof(name));
+
+        if (!ExpenseRules.IsValidAmount(amount))
+        {
+            throw new ArgumentException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"The amount must be more than 0 and at most {ExpenseRules.AmountMax} with at most {ExpenseRules.AmountDecimals} decimal places."),
+                nameof(amount));
+        }
+
+        if (_expenses.Count >= ExpenseRules.MaxExpenses)
+        {
+            throw new ExpenseRuleException(ExpenseRule.TooManyExpenses);
+        }
+
+        var position = _expenses.Count == 0 ? 0 : _expenses.Max(each => each.Position) + 1;
+
+        // A version 7 GUID, made from the current time. The amount is stored at 2 decimal places (80.250 as 80.25, equal by
+        // value), so the add answer shows what the database and every later read give.
+        var added = Expense.Create(
+            Guid.CreateVersion7(utcNow), Id, position, cleanName, decimal.Round(amount, ExpenseRules.AmountDecimals));
+        _expenses.Add(added);
+        Version++;
+        return added;
     }
 
     /// <summary>
