@@ -4,7 +4,8 @@ namespace ServiceProvider.Domain.Tests.Jobs;
 
 /// <summary>
 /// Adding an Expense to a Job (Story 6.1, Design Note 6.1-T1): the name and amount rules, the order, the limit of 20, the
-/// Job's version and the Job's status, which does not matter.
+/// Job's version and the Job's status, which does not matter. Editing and removing one (Story 6.2, Design Note 6.2-T1): the
+/// same rules, the Expense's and the Job's versions, the order kept, and the Job's status, which does not matter either.
 /// </summary>
 public sealed class JobExpenseTests
 {
@@ -174,6 +175,196 @@ public sealed class JobExpenseTests
         Assert.Equal(status, job.Status);
         Assert.Equal([expense], job.Expenses);
         Assert.Equal(versionBefore + 1, job.Version);
+    }
+
+    [Fact]
+    public void A_new_Expense_has_version_0()
+    {
+        var expense = NewJob().AddExpense("Mulch", 30m, UtcNow);
+
+        Assert.Equal(0, expense.Version);
+    }
+
+    [Fact]
+    public void UpdateExpense_replaces_the_name_and_the_amount_trims_the_name_and_keeps_the_id_the_Job_and_the_position()
+    {
+        var job = NewJob();
+        var first = job.AddExpense("Mulch", 30m, UtcNow);
+        var second = job.AddExpense("Fuel", 12.40m, UtcNow);
+        var third = job.AddExpense("Bags", 5m, UtcNow);
+        var position = second.Position;
+
+        job.UpdateExpense(second.Id, "  Diesel  fuel \n", 80.25m);
+
+        Assert.Equal(("Diesel  fuel", 80.25m), (second.Name, second.Amount));
+        Assert.Equal(job.Id, second.JobId);
+        Assert.Equal(position, second.Position);
+        Assert.Equal([first.Id, second.Id, third.Id], job.Expenses.Select(each => each.Id));
+        Assert.Equal(("Mulch", 30m), (first.Name, first.Amount));
+        Assert.Equal(("Bags", 5m), (third.Name, third.Amount));
+    }
+
+    [Fact]
+    public void UpdateExpense_raises_that_Expenses_version_and_the_Job_version_by_1_each_time_and_leaves_the_other_Expenses()
+    {
+        var job = NewJob();
+        var edited = job.AddExpense("Mulch", 30m, UtcNow);
+        var other = job.AddExpense("Fuel", 12.40m, UtcNow);
+        var jobVersion = job.Version;
+
+        job.UpdateExpense(edited.Id, "Mulch", 31m);
+        Assert.Equal(1, edited.Version);
+        Assert.Equal(jobVersion + 1, job.Version);
+
+        job.UpdateExpense(edited.Id, "Mulch", 32m);
+        Assert.Equal(2, edited.Version);
+        Assert.Equal(jobVersion + 2, job.Version);
+
+        Assert.Equal(0, other.Version);
+        Assert.Equal(("Fuel", 12.40m), (other.Name, other.Amount));
+    }
+
+    [Fact]
+    public void UpdateExpense_stores_the_amount_at_2_decimal_places()
+    {
+        var job = NewJob();
+        var expense = job.AddExpense("Mulch", 30m, UtcNow);
+
+        job.UpdateExpense(expense.Id, "Mulch", 80.250m);
+
+        Assert.Equal(80.25m, expense.Amount);
+        Assert.Equal("80.25", expense.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [InlineData("0.01")]
+    [InlineData("999999.99")]
+    public void UpdateExpense_takes_an_amount_from_1_cent_to_999999_99_and_a_name_of_100_characters(string amount)
+    {
+        var job = NewJob();
+        var expense = job.AddExpense("Mulch", 30m, UtcNow);
+        var value = decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture);
+
+        job.UpdateExpense(expense.Id, new string('n', 100), value);
+
+        Assert.Equal((new string('n', 100), value), (expense.Name, expense.Amount));
+    }
+
+    [Theory]
+    [MemberData(nameof(BrokenExpenses))]
+    public void UpdateExpense_with_a_broken_value_throws_an_ArgumentException_and_changes_nothing(string name, decimal amount)
+    {
+        var job = NewJob();
+        var expense = job.AddExpense("Mulch", 30m, UtcNow);
+        var jobVersion = job.Version;
+
+        Assert.Throws<ArgumentException>(() => job.UpdateExpense(expense.Id, name, amount));
+
+        Assert.Equal(("Mulch", 30m), (expense.Name, expense.Amount));
+        Assert.Equal(0, expense.Version);
+        Assert.Equal(jobVersion, job.Version);
+    }
+
+    [Fact]
+    public void UpdateExpense_with_an_id_that_is_not_an_Expense_of_the_Job_throws_an_ArgumentException_and_changes_nothing()
+    {
+        var job = NewJob();
+        var expense = job.AddExpense("Mulch", 30m, UtcNow);
+        var otherJobs = NewJob().AddExpense("Fuel", 12.40m, UtcNow);
+        var jobVersion = job.Version;
+
+        Assert.Throws<ArgumentException>(() => job.UpdateExpense(Guid.NewGuid(), "Bags", 5m));
+        Assert.Throws<ArgumentException>(() => job.UpdateExpense(otherJobs.Id, "Bags", 5m));
+
+        Assert.Equal(("Mulch", 30m), (expense.Name, expense.Amount));
+        Assert.Equal(jobVersion, job.Version);
+    }
+
+    [Fact]
+    public void RemoveExpense_removes_that_Expense_only_keeps_the_others_positions_and_raises_the_Job_version_by_1()
+    {
+        var job = NewJob();
+        var first = job.AddExpense("Mulch", 30m, UtcNow);
+        var second = job.AddExpense("Fuel", 12.40m, UtcNow);
+        var third = job.AddExpense("Bags", 5m, UtcNow);
+        var positions = (first.Position, third.Position);
+        var jobVersion = job.Version;
+
+        job.RemoveExpense(second.Id);
+
+        Assert.Equal([first.Id, third.Id], job.Expenses.Select(each => each.Id));
+        Assert.Equal(positions, (first.Position, third.Position));
+        Assert.Equal(jobVersion + 1, job.Version);
+    }
+
+    [Fact]
+    public void RemoveExpense_removes_the_only_Expense()
+    {
+        var job = NewJob();
+        var expense = job.AddExpense("Mulch", 30m, UtcNow);
+
+        job.RemoveExpense(expense.Id);
+
+        Assert.Empty(job.Expenses);
+        Assert.Equal(2, job.Version);
+    }
+
+    [Fact]
+    public void RemoveExpense_with_an_id_that_is_not_an_Expense_of_the_Job_throws_an_ArgumentException_and_changes_nothing()
+    {
+        var job = NewJob();
+        var expense = job.AddExpense("Mulch", 30m, UtcNow);
+        var jobVersion = job.Version;
+
+        Assert.Throws<ArgumentException>(() => job.RemoveExpense(Guid.NewGuid()));
+
+        job.RemoveExpense(expense.Id);
+        Assert.Throws<ArgumentException>(() => job.RemoveExpense(expense.Id));
+
+        Assert.Empty(job.Expenses);
+        Assert.Equal(jobVersion + 1, job.Version);
+    }
+
+    [Fact]
+    public void An_Expense_added_after_a_removal_goes_after_the_highest_position_left()
+    {
+        var job = NewJob();
+        var first = job.AddExpense("Mulch", 30m, UtcNow);
+        var second = job.AddExpense("Fuel", 12.40m, UtcNow);
+        job.RemoveExpense(first.Id);
+
+        var added = job.AddExpense("Bags", 5m, UtcNow);
+
+        Assert.True(added.Position > second.Position);
+        Assert.Equal([second.Id, added.Id], job.Expenses.Select(each => each.Id));
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Completed)]
+    [InlineData(JobStatus.Canceled)]
+    public void UpdateExpense_and_RemoveExpense_work_on_a_Completed_and_a_Canceled_Job(JobStatus status)
+    {
+        var job = NewJob();
+        var edited = job.AddExpense("Mulch", 30m, UtcNow);
+        var removed = job.AddExpense("Fuel", 12.40m, UtcNow);
+        if (status == JobStatus.Canceled)
+        {
+            job.Cancel(Today);
+        }
+        else
+        {
+            job.Complete(Today);
+        }
+
+        var versionBefore = job.Version;
+
+        job.UpdateExpense(edited.Id, "Mulch and bags", 35m);
+        job.RemoveExpense(removed.Id);
+
+        Assert.Equal(status, job.Status);
+        Assert.Equal([edited], job.Expenses);
+        Assert.Equal(("Mulch and bags", 35m, 1), (edited.Name, edited.Amount, edited.Version));
+        Assert.Equal(versionBefore + 2, job.Version);
     }
 
     [Fact]
