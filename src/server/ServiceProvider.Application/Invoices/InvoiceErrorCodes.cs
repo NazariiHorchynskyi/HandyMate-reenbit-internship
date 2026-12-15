@@ -26,4 +26,13 @@ public static class InvoiceErrorCodes
 
     /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (409, Story 5.9); the saved answer comes with it.</summary>
     public const string AlreadyAnswered = "invoice.already_answered";
+
+    /// <summary>The Customer's rejection has no comment, or only spaces and line breaks, on <c>comment</c> (400, Story 5.10; the Estimate's twin is <c>estimate.comment_required</c>).</summary>
+    public const string CommentRequired = "invoice.comment_required";
+
+    /// <summary>The Customer's rejection comment is over 1,000 characters after trimming, or its body is over 16 KB, on <c>comment</c> (400, Story 5.10).</summary>
+    public const string CommentTooLong = "invoice.comment_too_long";
+
+    /// <summary>Revise of an Invoice that is not Rejected (Pending, Paid or Canceled), on <c>id</c> (400, Story 5.11).</summary>
+    public const string NotRevisable = "invoice.not_revisable";
 }

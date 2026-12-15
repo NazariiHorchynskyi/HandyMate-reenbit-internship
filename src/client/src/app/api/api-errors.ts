@@ -88,7 +88,8 @@ export function statusOf(error: unknown): number | undefined {
 /**
  * A failure of Generate link that means the screen is out of date: `400 validation.failed` with `fieldCode` (the
  * Estimate's `estimate.not_draft`, the Invoice's `invoice.not_pending`), `409` (changed elsewhere) or `404` (gone). The
- * Estimate and Invoice screens read the document again, with no banner (Design Note 5.3-T2, decision 1).
+ * Estimate and Invoice screens read the document again, with no banner (Design Note 5.3-T2, decision 1). The Invoice
+ * screen's Paid in cash answers the same failures the same way (Design Note 5.10-T2, decision 7).
  */
 export function readsAgainAfterGenerate(error: unknown, fieldCode: ApiFieldErrorCode): boolean {
   if (isNotFound(error)) {

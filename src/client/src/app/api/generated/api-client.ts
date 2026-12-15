@@ -2631,6 +2631,94 @@ export class InvoicesClient {
     }
 
     /**
+     * Revises a Rejected Invoice of the signed-in Provider: replaces its Line items and makes it Pending with a working link again (Story 5.11).
+     * @return OK
+     */
+    reviseInvoice(id: string, body: ReviseInvoiceRequest): Observable<InvoiceResponse> {
+        let url_ = this.baseUrl + "/api/invoices/{id}/revise";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processReviseInvoice(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processReviseInvoice(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<InvoiceResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<InvoiceResponse>;
+        }));
+    }
+
+    protected processReviseInvoice(response: HttpResponseBase): Observable<InvoiceResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as InvoiceResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Gives a Pending Invoice of the signed-in Provider its link for the Customer (Story 5.3).
      * @return OK
      */
@@ -5083,6 +5171,100 @@ export class PublicInvoicesClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * The Customer rejects the Invoice from its link with a comment (Story 5.10).
+     * @return OK
+     */
+    rejectPublicInvoice(token: string, body: RejectInvoiceRequest): Observable<PublicInvoiceResponse> {
+        let url_ = this.baseUrl + "/api/public/invoices/{token}/reject";
+        if (token === undefined || token === null)
+            throw new globalThis.Error("The parameter 'token' must be defined.");
+        url_ = url_.replace("{token}", encodeURIComponent("" + token));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRejectPublicInvoice(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRejectPublicInvoice(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<PublicInvoiceResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<PublicInvoiceResponse>;
+        }));
+    }
+
+    protected processRejectPublicInvoice(response: HttpResponseBase): Observable<PublicInvoiceResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as PublicInvoiceResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 410) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result410: any = null;
+            result410 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Gone", status, _responseText, _headers, result410);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -5849,6 +6031,10 @@ export interface InvoiceResponse {
     /** The day the Invoice was paid (by the Customer through the link, or recorded by the Provider), in the Provider's time zone, e.g. `2026-12-11`; null until the Invoice is Paid (Story 5.9). */
     paidOn: string | undefined;
     paymentMethod: PaymentMethod | undefined;
+    /** The day the Customer rejected the Invoice, as stored, in the Provider's time zone; null when it was never rejected or after Move to Active or Revise (Story 5.10). */
+    rejectedOn: string | undefined;
+    /** The Customer's comment with the rejection, as plain text; set only while `rejectedOn` is set, so null after a Revise (Story 5.10). */
+    customerComment: string | undefined;
 
     [key: string]: any;
 }
@@ -6236,6 +6422,16 @@ export interface RejectEstimateRequest {
     [key: string]: any;
 }
 
+/** Body of `POST /api/public/invoices/{token}/reject`: the Customer rejects the Invoice with a comment. */
+export interface RejectInvoiceRequest {
+    /** Required: the `version` of the Invoice the Customer's page read; another one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    version: number;
+    /** What to change, as typed: required, up to 1,000 characters after trimming, line breaks allowed; stored trimmed, as plain text. Missing or blank is `invoice.comment_required` and too long `invoice.comment_too_long`, on `comment`. */
+    comment: string | undefined;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/auth/resend-confirmation-by-link`: the user from the confirmation link. */
 export interface ResendConfirmationByLinkRequest {
     /** The `userId` from the link. */
@@ -6271,6 +6467,16 @@ export interface ReviseEstimateRequest {
     /** 1 to 20 Line items, in the order to show them; the same rules as a new Estimate. */
     items: LineItemRequest[] | undefined;
     /** Required: the `version` of the Estimate as last read; one that is not the Estimate's returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    version: number;
+
+    [key: string]: any;
+}
+
+/** Body of `POST /api/invoices/{id}/revise`: the full list of Line items of a Rejected Invoice; it replaces the old ones and makes the Invoice Pending again. */
+export interface ReviseInvoiceRequest {
+    /** 1 to 20 Line items, in the order to show them; the same rules as a new Invoice. */
+    items: LineItemRequest[] | undefined;
+    /** Required: the `version` of the Invoice as last read; another one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
     version: number;
 
     [key: string]: any;
@@ -6563,6 +6769,9 @@ export enum ApiFieldErrorCode {
     Invoice_link_expired = "invoice.link_expired",
     Invoice_canceled = "invoice.canceled",
     Invoice_already_answered = "invoice.already_answered",
+    Invoice_comment_required = "invoice.comment_required",
+    Invoice_comment_too_long = "invoice.comment_too_long",
+    Invoice_not_revisable = "invoice.not_revisable",
 }
 
 export enum ApiProblemDetailsCode {
@@ -6670,6 +6879,9 @@ export enum ApiProblemDetailsCode {
     Invoice_link_expired = "invoice.link_expired",
     Invoice_canceled = "invoice.canceled",
     Invoice_already_answered = "invoice.already_answered",
+    Invoice_comment_required = "invoice.comment_required",
+    Invoice_comment_too_long = "invoice.comment_too_long",
+    Invoice_not_revisable = "invoice.not_revisable",
 }
 
 export interface FileParameter {

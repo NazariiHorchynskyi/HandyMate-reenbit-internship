@@ -31,6 +31,8 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 
     private const string PaymentMethodCheckName = "CK_Invoices_PaymentMethod";
 
+    private const string RejectionCheckName = "CK_Invoices_Rejection";
+
     private const string QuantityCheckName = "CK_InvoiceLineItems_Quantity";
 
     // Base64Url is case-sensitive: a binary collation keeps "abc" and "ABC" two tokens, as the Estimate's.
@@ -54,6 +56,12 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
     private static readonly string PaymentMethodCheckSql =
         $"[PaymentMethod] IN ({string.Join(", ", Enum.GetNames<PaymentMethod>().Select(name => $"N'{name}'"))})";
 
+    // Story 5.10, Design Note 5.10/5.11-T1, decision 5: Rejected means a day and a comment; a day means a comment and Rejected or
+    // Canceled (Cancel keeps the rejection). A comment alone is fine: Revise keeps it. The PaidOn guard stays deferred.
+    private static readonly string RejectionCheckSql =
+        $"([Status] <> N'{nameof(InvoiceStatus.Rejected)}' OR ([RejectedOn] IS NOT NULL AND [CustomerComment] IS NOT NULL)) "
+        + $"AND ([RejectedOn] IS NULL OR ([CustomerComment] IS NOT NULL AND [Status] IN (N'{nameof(InvoiceStatus.Rejected)}', N'{nameof(InvoiceStatus.Canceled)}')))";
+
     private static readonly string QuantityCheckSql =
         string.Create(CultureInfo.InvariantCulture, $"[Quantity] BETWEEN 1 AND {EstimateRules.QuantityMax}");
 
@@ -64,6 +72,7 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         {
             table.HasCheckConstraint(StatusCheckName, StatusCheckSql);
             table.HasCheckConstraint(PaymentMethodCheckName, PaymentMethodCheckSql);
+            table.HasCheckConstraint(RejectionCheckName, RejectionCheckSql);
         });
 
         builder.HasKey(invoice => invoice.Id);

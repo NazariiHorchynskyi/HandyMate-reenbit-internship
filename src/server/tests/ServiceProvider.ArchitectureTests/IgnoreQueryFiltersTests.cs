@@ -26,6 +26,7 @@ public sealed class IgnoreQueryFiltersTests
             [
                 "ServiceProvider.Infrastructure.Identity.AccountService",
                 persistence + ".EstimateAnswerEmailOutbox",
+                persistence + ".InvoiceAnswerEmailOutbox",
                 persistence + ".PublicEstimateReader",
                 persistence + ".PublicEstimateRepository",
                 persistence + ".PublicInvoiceReader",

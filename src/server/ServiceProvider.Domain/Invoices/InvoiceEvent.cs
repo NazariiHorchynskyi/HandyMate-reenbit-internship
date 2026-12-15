@@ -4,7 +4,7 @@ namespace ServiceProvider.Domain.Invoices;
 
 /// <summary>
 /// The record of the Customer's answer to an Invoice (Story 5.9, Design Note 5.9-T1, decision 13), written in the same save as
-/// the answer and never changed. Made only by <see cref="Invoice.Pay"/>; the Provider's email on payment (Story 8.3) reads it.
+/// the answer and never changed. Made by <see cref="Invoice.Pay"/> and <see cref="Invoice.Reject"/>; the email to the Provider reads it.
 /// </summary>
 public sealed class InvoiceEvent : IProviderOwned
 {
@@ -28,10 +28,10 @@ public sealed class InvoiceEvent : IProviderOwned
     /// <summary>The day it happened, in the Provider's time zone (the same day as on the Invoice).</summary>
     public DateOnly On { get; private set; }
 
-    /// <summary>The Customer's comment; null for a payment (Story 5.10 writes the rejection's).</summary>
+    /// <summary>The Customer's comment of a rejection, as stored on the Invoice; null for a payment.</summary>
     public string? Comment { get; private set; }
 
-    internal static InvoiceEvent For(Invoice invoice, InvoiceEventType type, DateTimeOffset utcNow, DateOnly on)
+    internal static InvoiceEvent For(Invoice invoice, InvoiceEventType type, DateTimeOffset utcNow, DateOnly on, string? comment)
     {
         ArgumentNullException.ThrowIfNull(invoice);
 
@@ -44,6 +44,7 @@ public sealed class InvoiceEvent : IProviderOwned
             Type = type,
             OccurredAt = utcNow,
             On = on,
+            Comment = comment,
         };
     }
 }

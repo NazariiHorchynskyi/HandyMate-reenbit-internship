@@ -38,6 +38,9 @@ import { accessibleName, text } from '../jobs.testing';
  * `job_no_invoice_estimate_rejected`, `job_invoice_no_estimate`): the part is always drawn; with no Invoice it says
  * "No invoice yet." and shows **Add invoice** when `canAddInvoice` (an Active Job with no Estimate and no Invoice).
  * A Job with an Invoice and no Estimate says "No estimate." with no Add estimate.
+ *
+ * Design Note 5.10-T2 (layouts `job_invoice_rejected`, `job_completed_paid`): the row of a Rejected and of a Paid
+ * Invoice, and a Completed Job with the day it was paid on its card.
  */
 
 const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
@@ -363,5 +366,36 @@ describe('JobPage: the Invoice part', () => {
     await settle();
 
     expect(url()).toBe(`/jobs/${ID}/estimates/e-1`);
+  });
+
+  it('a Rejected Invoice shows its row with the Rejected chip, and the Job stays Active', async () => {
+    await open(
+      job({ estimate: ESTIMATE, invoice: { ...INVOICE, status: InvoiceStatus.Rejected } }),
+    );
+
+    const rows = controls('Invoice I-0001');
+    expect(rows).toHaveLength(1);
+    expect(text(rows[0])).toContain('Rejected');
+    expect(text(rows[0])).toContain('$282.43');
+    expect(text(root())).toMatch(/Created 11\/18\/2026\W*Active/);
+    expect(text(root())).not.toMatch(/Paid \d/);
+  });
+
+  it('a Completed Job with a Paid Invoice shows "Paid 11/24/2026" on its card and the Paid chip on the row', async () => {
+    await open(
+      job({
+        status: JobStatus.Completed,
+        paidOn: '2026-11-24',
+        estimate: ESTIMATE,
+        invoice: { ...INVOICE, status: InvoiceStatus.Paid },
+      }),
+    );
+
+    const whole = text(root());
+    expect(whole).toMatch(/Created 11\/18\/2026\W*Completed\W*Paid 11\/24\/2026/);
+    const rows = controls('Invoice I-0001');
+    expect(rows).toHaveLength(1);
+    expect(text(rows[0])).toContain('Paid');
+    expect(text(rows[0])).not.toContain('Pending');
   });
 });

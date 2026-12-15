@@ -349,6 +349,15 @@ internal static class ErrorCodes
     /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (409, Story 5.9); <c>answer</c> holds the saved answer.</summary>
     public const string InvoiceAlreadyAnswered = InvoiceErrorCodes.AlreadyAnswered;
 
+    /// <summary>The comment of the Customer's rejection of an Invoice is missing or blank (field error on <c>comment</c>, Story 5.10).</summary>
+    public const string InvoiceCommentRequired = InvoiceErrorCodes.CommentRequired;
+
+    /// <summary>The comment of the Customer's rejection of an Invoice is over 1,000 characters, or its body over 16 KB (field error on <c>comment</c>, Story 5.10).</summary>
+    public const string InvoiceCommentTooLong = InvoiceErrorCodes.CommentTooLong;
+
+    /// <summary>A revise of an Invoice that is not Rejected: Pending, Paid or Canceled (field error on <c>id</c>, Story 5.11).</summary>
+    public const string InvoiceNotRevisable = InvoiceErrorCodes.NotRevisable;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

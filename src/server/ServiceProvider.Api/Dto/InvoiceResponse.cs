@@ -27,6 +27,8 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="LinkExpiresAt">When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time (Story 5.3).</param>
 /// <param name="PaidOn">The day the Invoice was paid (by the Customer through the link, or recorded by the Provider), in the Provider's time zone, e.g. <c>2026-12-11</c>; null until the Invoice is Paid (Story 5.9).</param>
 /// <param name="PaymentMethod"><c>Online</c> (the Customer paid through the link) or <c>Cash</c> (the Provider recorded it); null until the Invoice is Paid (Story 5.9).</param>
+/// <param name="RejectedOn">The day the Customer rejected the Invoice, as stored, in the Provider's time zone; null when it was never rejected or after Move to Active or Revise (Story 5.10).</param>
+/// <param name="CustomerComment">The Customer's comment with the rejection, as plain text; set only while <c>rejectedOn</c> is set, so null after a Revise (Story 5.10).</param>
 public sealed record InvoiceResponse(
     Guid Id,
     Guid JobId,
@@ -48,7 +50,9 @@ public sealed record InvoiceResponse(
     string? Link,
     DateTimeOffset? LinkExpiresAt,
     DateOnly? PaidOn,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<PaymentMethod>))] PaymentMethod? PaymentMethod)
+    [property: JsonConverter(typeof(JsonStringEnumConverter<PaymentMethod>))] PaymentMethod? PaymentMethod,
+    DateOnly? RejectedOn,
+    string? CustomerComment)
 {
     public static InvoiceResponse From(InvoiceDetails invoice)
     {
@@ -75,6 +79,8 @@ public sealed record InvoiceResponse(
             invoice.Link,
             invoice.LinkExpiresAt,
             invoice.PaidOn,
-            invoice.PaymentMethod);
+            invoice.PaymentMethod,
+            invoice.RejectedOn,
+            invoice.CustomerComment);
     }
 }

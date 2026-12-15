@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 
+using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Email;
-using ServiceProvider.Application.Estimates.AnswerEmails;
 using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Tests.Email;
@@ -83,7 +83,7 @@ public sealed class EstimateAnswerEmailTests
     [InlineData("1234567.8", "$1,234,567.80")]
     public void Money_is_US_dollars_with_a_thousands_separator_and_two_decimals(string amount, string expected)
     {
-        Assert.Equal(expected, EstimateAnswerEmail.FormatMoney(decimal.Parse(amount, CultureInfo.InvariantCulture)));
+        Assert.Equal(expected, AnswerEmailText.FormatMoney(decimal.Parse(amount, CultureInfo.InvariantCulture)));
     }
 
     [Fact]
