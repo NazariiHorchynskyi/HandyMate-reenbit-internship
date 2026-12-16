@@ -1,3 +1,85 @@
+@use 'fields' as *;
+
+// Mockups of Stories 6.4 and 6.5, 11 Dec 2026; DESIGN.md "Profit figure". The heading, the card and the grey hint look as
+// in expenses-part.scss.
+
 :host {
   display: block;
+}
+
+// The grey heading over a part, as "Visits".
+.label {
+  @include typography('label');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-secondary);
+}
+
+// Grey text with no card, as "No expenses yet.".
+.hint {
+  @include typography('body');
+
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.card {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.figures {
+  margin: 0;
+}
+
+// The word on the left, the amount on the right; at large text the amount goes under the word, still on the right.
+.row {
+  @include typography('amount');
+
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-3);
+  align-items: baseline;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-block-end: 1px solid var(--color-border-default);
+  color: var(--color-ink-primary);
+
+  dt {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    margin: 0 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.result {
+  @include typography('amount-large');
+
+  &.profit {
+    color: var(--color-success);
+  }
+
+  &.loss {
+    color: var(--color-danger);
+  }
+}
+
+.private {
+  @include typography('meta');
+
+  display: flex;
+  gap: var(--spacing-1);
+  align-items: center;
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  color: var(--color-ink-secondary);
+}
+
+.lock {
+  --spacing-icon: 16px;
 }

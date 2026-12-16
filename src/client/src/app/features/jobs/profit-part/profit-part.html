@@ -1,1 +1,36 @@
-<section class="part"></section>
+<!-- `&ngsp;` keeps a space between the words of the part in its text, as copied or read out (Angular drops plain ones). -->
+<section class="part">
+  <h2 class="label">Profit</h2>
+  &ngsp;
+  @if (view(); as v) {
+    @if (v.kind === 'canceled') {
+      <p class="hint">Profit isn't counted for a canceled job.</p>
+    } @else if (v.kind === 'noInvoice') {
+      <p class="hint">The profit shows once this job has an invoice.</p>
+    } @else {
+      <div class="card">
+        <dl class="figures">
+          <div class="row">
+            <dt>Invoice (before tax)</dt>
+            &ngsp;
+            <dd>{{ money(v.invoiced) }}</dd>
+          </div>
+          &ngsp;
+          <div class="row">
+            <dt>Expenses</dt>
+            &ngsp;
+            <dd>{{ money(v.expenses) }}</dd>
+          </div>
+          &ngsp;
+          <div class="row result" [class]="v.result.kind">
+            <dt>{{ v.result.kind === 'loss' ? 'Loss' : 'Profit' }}</dt>
+            &ngsp;
+            <dd>{{ money(v.result.amount) }}</dd>
+          </div>
+        </dl>
+        &ngsp;
+        <p class="private"><app-icon class="lock" name="lock" />Only you see the profit.</p>
+      </div>
+    }
+  }
+</section>
