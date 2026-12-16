@@ -8206,15 +8206,7 @@
             "description": "The Job's title as it read then."
           },
           "total": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
+            "type": "number",
             "description": "The document's stored total, with tax: the same amount as the email.",
             "format": "double"
           },

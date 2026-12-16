@@ -105,7 +105,7 @@ describe('CUSTOMERS_ROUTES', () => {
     }
   }
 
-  it('opens the Archived customers screen at /customers/archived, not a card with the id "archived", with ‹ Customers, its title and the bell', async () => {
+  it('opens the Archived customers screen at /customers/archived, not a card with the id "archived", with ‹ Customers and its title, and no bell (a screen below a tab, 6.7-T2)', async () => {
     await harness.navigateByUrl('/customers/archived');
     harness.detectChanges();
 
@@ -114,7 +114,7 @@ describe('CUSTOMERS_ROUTES', () => {
     expect(getCustomer).not.toHaveBeenCalled();
     expect(header().querySelector('h1')?.textContent?.trim()).toBe('Archived customers');
     expect(header().querySelector('button[aria-label="Back to Customers"]')).not.toBeNull();
-    expect(header().querySelector('button.bell')).not.toBeNull();
+    expect(header().querySelector('button.bell')).toBeNull();
   });
 
   // BUG-019 (developer decision): a card opened from Archived customers says where its back goes.

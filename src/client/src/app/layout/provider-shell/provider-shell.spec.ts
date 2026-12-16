@@ -10,6 +10,8 @@ import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { AuthService, WEB_LOCKS } from '../../auth/auth.service';
 import { StickyActionBar } from '../../shared/ui/sticky-action-bar/sticky-action-bar';
+import { NotificationDotService } from '../../shared/notifications/notification-dot.service';
+import { answerHasNew } from '../../shared/notifications/notification-dot.testing';
 import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { ProviderShell } from './provider-shell';
@@ -18,6 +20,8 @@ const API = 'http://api.test';
 const ME_URL = `${API}/api/me`;
 const RESEND_URL = `${API}/api/auth/resend-confirmation`;
 const SIGN_OUT_URL = `${API}/api/auth/sign-out`;
+const HAS_NEW_URL = `${API}/api/notifications/has-new`;
+const NOTIFICATIONS_URL = `${API}/api/notifications`;
 
 type Me = { email: string; emailVerified: boolean } | 'error';
 
@@ -86,6 +90,8 @@ describe('ProviderShell', () => {
   });
 
   afterEach(() => {
+    // The bell's dot reads `has-new` on every navigation (6.7-T2): the specs that don't look at it leave it unanswered.
+    answerHasNew(backend);
     backend.verify();
     localStorage.clear();
   });
@@ -98,8 +104,8 @@ describe('ProviderShell', () => {
     return TestBed.inject(Router).url;
   }
 
-  /** Answers the GET /api/me that the shell sends when it starts. */
-  async function answerMe(me: Me): Promise<void> {
+  /** Answers the GET /api/me that the shell sends when it starts, and the bell's `has-new` with `hasNew`. */
+  async function answerMe(me: Me, hasNew = false): Promise<void> {
     await settle();
     const request = backend.expectOne(ME_URL);
     if (me === 'error') {
@@ -111,6 +117,7 @@ describe('ProviderShell', () => {
       request.flush(asBlob(me));
     }
     await settle();
+    answerHasNew(backend, hasNew);
     // The Jobs tab, when it is the open screen, asks for its list.
     for (const jobs of backend.match(`${API}/api/jobs`)) {
       jobs.flush(asBlob({ today: '2026-11-30', items: [] }));
@@ -120,9 +127,12 @@ describe('ProviderShell', () => {
   }
 
   /** Opens the shell on /more and answers its GET /api/me. */
-  async function openMore(me: Me = { email: 'a@example.com', emailVerified: true }): Promise<void> {
+  async function openMore(
+    me: Me = { email: 'a@example.com', emailVerified: true },
+    hasNew = false,
+  ): Promise<void> {
     await harness.navigateByUrl('/more');
-    await answerMe(me);
+    await answerMe(me, hasNew);
   }
 
   it('sends / to the first existing tab, Home', async () => {
@@ -438,14 +448,76 @@ describe('ProviderShell', () => {
       expect(query('h1')?.textContent?.trim()).toBe('More');
     });
 
-    it('the bell is a Notifications button that shows the toast "Coming soon"', async () => {
-      await openMore();
+    // Design Note 6.7-T2: the bell and the Notifications screen share the one NotificationDotService the shell provides.
+    describe('the bell and Notifications (6.7-T2)', () => {
+      function bell(): HTMLButtonElement | null {
+        return query<HTMLButtonElement>('app-screen-header button.bell');
+      }
 
-      query<HTMLButtonElement>('app-screen-header button[aria-label="Notifications"]')!.click();
-      harness.detectChanges();
+      it('reads GET /api/notifications/has-new when a screen opens and shows no dot while nothing is new', async () => {
+        await harness.navigateByUrl('/more');
+        await settle();
+        const read = backend.expectOne(HAS_NEW_URL);
+        expect(read.request.method).toBe('GET');
+        expect(read.request.headers.get('Authorization')).toBe('Bearer access-a');
+        expect(bell()!.getAttribute('aria-label'), 'no answer yet').toBe('Notifications');
 
-      expect(query('app-toast-outlet')?.textContent).toContain('Coming soon');
-      expect(url()).toBe('/more');
+        read.flush(asBlob({ hasNew: false }));
+        backend.expectOne(ME_URL).flush(asBlob({ email: 'a@example.com', emailVerified: true }));
+        await settle();
+        harness.detectChanges();
+
+        expect(bell()!.getAttribute('aria-label')).toBe('Notifications');
+        expect(bell()!.querySelector('.dot')).toBeNull();
+      });
+
+      it('shows the red dot and the name "Notifications, new" when has-new says true', async () => {
+        await openMore({ email: 'a@example.com', emailVerified: true }, true);
+
+        expect(bell()!.getAttribute('aria-label')).toBe('Notifications, new');
+        expect(bell()!.querySelector('.dot')).not.toBeNull();
+      });
+
+      it('shows no dot and no error when the read fails', async () => {
+        await harness.navigateByUrl('/more');
+        await settle();
+        backend
+          .expectOne(HAS_NEW_URL)
+          .flush(asBlob({ code: 'internal.error' }), { status: 500, statusText: 'Server Error' });
+        backend.expectOne(ME_URL).flush(asBlob({ email: 'a@example.com', emailVerified: true }));
+        await settle();
+        harness.detectChanges();
+
+        expect(bell()!.getAttribute('aria-label')).toBe('Notifications');
+        expect(query('app-banner')).toBeNull();
+      });
+
+      it('a tap opens /notifications as a new entry; its one POST turns the dot off and cancels a has-new in flight', async () => {
+        await openMore({ email: 'a@example.com', emailVerified: true }, true);
+
+        bell()!.click();
+        await waitFor(() => url() === '/notifications', 'the router to reach /notifications');
+        await settle();
+        const posted = backend.expectOne(NOTIFICATIONS_URL);
+        const pendingRead = backend.expectOne(HAS_NEW_URL);
+        expect(posted.request.method).toBe('POST');
+        expect(url()).toBe('/notifications');
+        const dot = harness.routeDebugElement!.injector.get(NotificationDotService);
+        expect(dot.hasNew(), 'still new until the POST answers').toBe(true);
+
+        posted.flush(asBlob({ notifications: [] }));
+        await settle();
+        harness.detectChanges();
+
+        expect(dot.hasNew()).toBe(false);
+        expect(pendingRead.cancelled, 'the older read is cancelled').toBe(true);
+        expect(query('h1')?.textContent?.trim()).toBe('Notifications');
+        expect(bell(), 'no bell on Notifications').toBeNull();
+        expect(
+          query('app-main-nav a[href="/more"]')?.getAttribute('aria-current'),
+          'More stays the active tab',
+        ).toBe('page');
+      });
     });
   });
 

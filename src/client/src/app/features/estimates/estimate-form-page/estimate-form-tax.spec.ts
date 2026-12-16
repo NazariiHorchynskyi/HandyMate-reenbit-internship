@@ -480,7 +480,7 @@ describe('DocumentFormPage: tax and totals', () => {
     expectTotals('$0.00', null, '$0.00');
   });
 
-  it('draws "‹ Estimate" on a row of its own with no bell on Tax & Time zone opened from the Estimate, and not from More', async () => {
+  it('draws "‹ Estimate" on a row of its own on Tax & Time zone opened from the Estimate, and not from More; no bell on either (a screen below More, 6.7-T2)', async () => {
     await openPopUp();
     await tap(button('Go to Settings', popUp()!), 'Go to Settings');
 
@@ -493,6 +493,6 @@ describe('DocumentFormPage: tax and totals', () => {
     await settle();
 
     expect(root().querySelector('app-screen-header .bar.stacked')).toBeNull();
-    expect(controlsNamed(root(), 'Notifications')).toHaveLength(1);
+    expect(controlsNamed(root(), 'Notifications'), 'no bell below More').toHaveLength(0);
   });
 });

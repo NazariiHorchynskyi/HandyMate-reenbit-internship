@@ -14,11 +14,14 @@ import {
   JobListResponse,
   JobStatus,
   SwaggerException,
+  TabNewsResponse,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { VISIT_NOW } from '../../../shared/time/visit-now';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
+import { SEARCH_URL_DELAY_MS } from '../../../shared/url-search/url-search';
 import { ToastOutlet } from '../../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import {
@@ -35,6 +38,8 @@ import { EstimatesListService } from '../estimates-list.service';
 import { ROWS, TODAY, estimateRow } from '../estimates-and-invoices.testing';
 import { LIST_FRESH_MS, LIST_READ_TIMEOUT_MS } from '../document-kinds';
 import { InvoicesListService } from '../invoices-list.service';
+import { DocumentTab } from '../document-tabs/document-tabs';
+import { TabNewsService } from '../tab-news.service';
 import { INVOICE_ROWS } from '../invoices.testing';
 
 /*
@@ -111,8 +116,18 @@ describe('EstimatesAndInvoicesPage', () => {
   let invoices: ReturnType<typeof vi.fn<() => Observable<InvoiceListResponse>>>;
   /** What each read of the Invoices answers, in turn (the last one repeats). */
   let invoiceAnswers: Observable<InvoiceListResponse>[];
+  /** The dots (6.7-T2): `GET …/news`, answered with `newsAnswer`, and `POST …/{tab}/seen`, answered with `seenAnswer`. */
+  let news: ReturnType<typeof vi.fn<() => Observable<TabNewsResponse>>>;
+  let seen: ReturnType<typeof vi.fn<(tab: DocumentTab) => Observable<void>>>;
+  let newsAnswer: Observable<TabNewsResponse>;
+  let seenAnswer: Observable<void>;
+  /** The router state the page opens with, for a screen opened by a tap (`{ from: 'notifications' }`); none by default. */
+  let openingState: Record<string, string> | undefined;
 
   beforeEach(() => {
+    openingState = undefined;
+    newsAnswer = of({ estimates: false, invoices: false });
+    seenAnswer = of(undefined);
     jobAnswers = [jobsAnswer([...TAKEN_JOBS, OPEN_JOB])];
     invoiceAnswers = [of({ items: [...INVOICE_ROWS] })];
     formGate = () => true;
@@ -136,6 +151,8 @@ describe('EstimatesAndInvoicesPage', () => {
     jobs = vi.fn(() => jobAnswers[Math.min(jobCall++, jobAnswers.length - 1)]);
     let invoiceCall = 0;
     invoices = vi.fn(() => invoiceAnswers[Math.min(invoiceCall++, invoiceAnswers.length - 1)]);
+    news = vi.fn(() => newsAnswer);
+    seen = vi.fn(() => seenAnswer);
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -181,12 +198,17 @@ describe('EstimatesAndInvoicesPage', () => {
         { provide: EstimatesListService, useValue: { list } },
         { provide: InvoicesListService, useValue: { list: invoices } },
         { provide: JobListService, useValue: { list: jobs } },
+        { provide: TabNewsService, useValue: { news, markSeen: seen } },
         { provide: VISIT_NOW, useValue: () => ({ date: TODAY, time: '10:00' }) },
       ],
     });
     TestBed.inject(Router).setUpLocationChangeListener();
     harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl(url);
+    if (openingState === undefined) {
+      await harness.navigateByUrl(url);
+    } else {
+      await TestBed.inject(Router).navigateByUrl(url, { state: openingState });
+    }
     await wait(0);
   }
 
@@ -298,8 +320,8 @@ describe('EstimatesAndInvoicesPage', () => {
   }
 
   describe('opening', () => {
-    // Changed in 4.14-T1 (Design Note 4.14-T1): the header of the other More screens, ‹ More (BUG-019), the title and the bell.
-    it('shows ‹ More, the title "Estimates & Invoices" and the bell, as the other More screens', async () => {
+    // Changed in 6.7-T2 (Design Note 6.7-T2): a screen below a tab has no bell (EXPERIENCE.md "Header"), as layouts 6 and 7 show.
+    it('shows ‹ More and the title "Estimates & Invoices", and no bell, as the other screens below More', async () => {
       await open();
 
       expect(TestBed.inject(Title).getTitle()).toBe('Estimates & Invoices');
@@ -309,7 +331,8 @@ describe('EstimatesAndInvoicesPage', () => {
       ).not.toBeNull();
       expect(headerBack(root(), 'More'), 'the worded "‹ More"').not.toBeNull();
       expect(root().querySelector('app-screen-header .bar.stacked')).toBeNull();
-      expect(root().querySelector('button[aria-label="Notifications"]')).not.toBeNull();
+      expect(root().querySelector('app-screen-header button.bell')).toBeNull();
+      expect(root().querySelector('button[aria-label^="Notifications"]')).toBeNull();
     });
 
     it('‹ More returns to More', async () => {
@@ -1707,6 +1730,235 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(page().querySelectorAll('app-banner')).toHaveLength(1);
       expect(document.activeElement).toBe(jobsBanner());
     });
+  });
+
+  // Design Note 6.7-T2, section 2, steps 9 to 12 (layouts `tabs_with_dots_360.png`, `estimates_and_invoices_from_notifications_360.png`).
+  describe('the dots on the tabs and the back from Notifications (6.7-T2)', () => {
+    /** The tab by its accessible name: "Invoices, new" with a dot, "Invoices" without. */
+    function tabNamed(name: string): HTMLButtonElement | undefined {
+      return tabs().find((candidate) => accessibleName(candidate) === name);
+    }
+
+    function dots(): string[] {
+      return tabs()
+        .filter((candidate) => candidate.querySelector('[aria-hidden="true"]') !== null)
+        .map((candidate) => text(candidate));
+    }
+
+    it('reads GET …/news once when the page opens, and not again for a switch, a search or a new list read', async () => {
+      await open();
+      expect(news).toHaveBeenCalledTimes(1);
+
+      tab('Invoices')!.click();
+      await wait(0);
+      tab('Estimates')!.click();
+      await wait(0);
+      await wait(LIST_FRESH_MS + 1000);
+      tab('Invoices')!.click();
+      await wait(0);
+
+      expect(news).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows a dot on the tab with news only: Invoices, while Estimates is open', async () => {
+      newsAnswer = of({ estimates: false, invoices: true });
+      await open();
+
+      expect(dots()).toEqual(['Invoices']);
+      expect(tabNamed('Invoices, new'), 'named with "new"').toBeTruthy();
+      expect(tabNamed('Estimates'), 'no "new"').toBeTruthy();
+      expect(tabNamed('Invoices')).toBeUndefined();
+    });
+
+    it('shows the dot of Estimates while Invoices is open', async () => {
+      newsAnswer = of({ estimates: true, invoices: false });
+      await open(`${LIST_URL}?tab=invoices`);
+
+      expect(dots()).toEqual(['Estimates']);
+      expect(tabNamed('Estimates, new')).toBeTruthy();
+    });
+
+    it('sends POST …/estimates/seen for the tab it opens on, and none for the other', async () => {
+      newsAnswer = of({ estimates: false, invoices: true });
+      await open();
+
+      expect(seen.mock.calls).toEqual([['estimates']]);
+    });
+
+    it('sends POST …/invoices/seen for an Invoices tab it opens on', async () => {
+      await open(`${LIST_URL}?tab=invoices`);
+
+      expect(seen.mock.calls).toEqual([['invoices']]);
+    });
+
+    it('a switch to Invoices sends its seen call and the dot goes at once, without waiting for the answer', async () => {
+      newsAnswer = of({ estimates: false, invoices: true });
+      await open();
+      const answer = new Subject<void>();
+      seenAnswer = answer;
+
+      tab('Invoices')!.click();
+      await wait(0);
+
+      expect(seen.mock.calls).toEqual([['estimates'], ['invoices']]);
+      expect(dots()).toEqual([]);
+      expect(tabNamed('Invoices'), 'named with no "new"').toBeTruthy();
+    });
+
+    it('sends a seen call each time a tab is shown, also on the way back, and the dot does not come back', async () => {
+      newsAnswer = of({ estimates: true, invoices: true });
+      await open();
+      expect(dots()).toEqual(['Invoices']);
+
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(dots()).toEqual([]);
+      tab('Estimates')!.click();
+      await wait(0);
+      tab('Invoices')!.click();
+      await wait(0);
+
+      expect(seen.mock.calls).toEqual([['estimates'], ['invoices'], ['estimates'], ['invoices']]);
+      expect(dots()).toEqual([]);
+    });
+
+    it('a tab changed by the URL, as the phone Back or Forward do, sends its seen call too', async () => {
+      newsAnswer = of({ estimates: false, invoices: true });
+      await open(`${LIST_URL}?tab=invoices`);
+      expect(seen.mock.calls).toEqual([['invoices']]);
+
+      await TestBed.inject(Router).navigateByUrl(LIST_URL);
+      await wait(0);
+
+      expect(selectedTab()).toBe('Estimates');
+      expect(seen.mock.calls).toEqual([['invoices'], ['estimates']]);
+    });
+
+    it('never shows a dot on the tab that is open, when news arrives after the page opened', async () => {
+      const answer = new Subject<TabNewsResponse>();
+      newsAnswer = answer;
+      await open();
+      expect(dots()).toEqual([]);
+
+      answer.next({ estimates: true, invoices: true });
+      answer.complete();
+      await wait(0);
+
+      expect(dots(), 'only the tab that is not open').toEqual(['Invoices']);
+    });
+
+    it('shows no dots when the news read fails, and no error', async () => {
+      newsAnswer = offline();
+      await open();
+
+      expect(dots()).toEqual([]);
+      expect(page().querySelector('app-banner')).toBeNull();
+      expect(toastText()).toBe('');
+      expect(seen.mock.calls).toEqual([['estimates']]);
+      expect(cards().length).toBeGreaterThan(0);
+    });
+
+    it('ignores a failed seen call: no error, the dot gone, the list as it was', async () => {
+      newsAnswer = of({ estimates: false, invoices: true });
+      await open();
+      seenAnswer = offline();
+
+      tab('Invoices')!.click();
+      await wait(0);
+
+      expect(dots()).toEqual([]);
+      expect(page().querySelector('app-banner')).toBeNull();
+      expect(toastText()).toBe('');
+      expect(selectedTab()).toBe('Invoices');
+    });
+
+    it('draws the dot as decoration: aria-hidden, no number', async () => {
+      newsAnswer = of({ estimates: false, invoices: true });
+      await open();
+
+      const dot = tabNamed('Invoices, new')!.querySelector('[aria-hidden="true"]');
+      expect(dot).not.toBeNull();
+      expect(text(dot!)).toBe('');
+    });
+
+    it('keeps the shell\'s own header: "‹ More" through the history, when opened from More', async () => {
+      await open();
+
+      expect(TestBed.inject(ScreenHeaderService).back()).toBeNull();
+      expect(headerBack(root(), 'More')).not.toBeNull();
+    });
+
+    it('opened from Notifications, "‹ More" always opens /more and never goes back through the history', async () => {
+      await openFromNotifications();
+      const historyBack = vi.spyOn(TestBed.inject(Location), 'back');
+
+      expect(TestBed.inject(ScreenHeaderService).back()).toEqual({
+        label: 'More',
+        url: '/more',
+        alwaysUrl: true,
+      });
+      headerBack(root(), 'More')!.click();
+      await wait(0);
+
+      expect(historyBack).not.toHaveBeenCalled();
+      expect(TestBed.inject(Router).url).toBe('/more');
+    });
+
+    it('opened from Notifications, a switch of tab keeps that back, and leaving gives the header back', async () => {
+      await openFromNotifications();
+
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(TestBed.inject(ScreenHeaderService).back()?.url).toBe('/more');
+
+      await harness.navigateByUrl('/more');
+      await wait(0);
+      expect(TestBed.inject(ScreenHeaderService).back()).toBeNull();
+    });
+
+    // Added in the 6.7-T2 build review: a tab switch or the search replaces the entry, and the page opened again on it
+    // (Back from a card) must still know it came from Notifications.
+    it('opened from Notifications, keeps "‹ More" to /more after a tab switch and Back from a card', async () => {
+      await openFromNotifications();
+      tab('Invoices')!.click();
+      await wait(0);
+
+      cards()[0].querySelector<HTMLAnchorElement>('a')!.click();
+      await wait(0);
+      expect(TestBed.inject(Router).url).toMatch(/^\/jobs\/[^/]+\/invoices\//);
+      TestBed.inject(Location).back();
+      await wait(0);
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe(`${LIST_URL}?tab=invoices`);
+      expect(TestBed.inject(ScreenHeaderService).back()).toEqual({
+        label: 'More',
+        url: '/more',
+        alwaysUrl: true,
+      });
+    });
+
+    it('opened from Notifications, keeps "‹ More" to /more after the search is written and Back from a card', async () => {
+      await openFromNotifications();
+      await type('faucet');
+      await wait(SEARCH_URL_DELAY_MS);
+      expect(TestBed.inject(Location).path()).toBe(`${LIST_URL}?q=faucet`);
+
+      cards()[0].querySelector<HTMLAnchorElement>('a')!.click();
+      await wait(0);
+      TestBed.inject(Location).back();
+      await wait(0);
+      await wait(0);
+
+      expect(TestBed.inject(Location).path()).toBe(`${LIST_URL}?q=faucet`);
+      expect(TestBed.inject(ScreenHeaderService).back()?.url).toBe('/more');
+    });
+
+    /** What "See all estimates & invoices" does: replaces the Notifications entry with this screen and `{ from: 'notifications' }`. */
+    async function openFromNotifications(): Promise<void> {
+      openingState = { from: 'notifications' };
+      await open();
+    }
   });
 
   describe('loading and error', () => {

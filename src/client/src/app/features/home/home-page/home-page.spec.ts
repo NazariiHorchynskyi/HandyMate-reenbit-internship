@@ -23,6 +23,7 @@ import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
@@ -317,11 +318,24 @@ describe('HomePage', () => {
     await settle();
   }
 
-  it('shows the date from VISIT_NOW as the header title, and no bell', async () => {
+  // Changed in 6.7-T2 (Design Note 6.7-T2): the bell comes back on Home, as on the other tab screens.
+  it('shows the date from VISIT_NOW as the header title, and the Notifications bell', async () => {
     await open();
 
     expect(title()).toBe('Mon, Nov 23');
-    expect(named(header(), 'Notifications')).toBeNull();
+    expect(named(header(), 'Notifications')).not.toBeNull();
+    expect(TestBed.inject(ScreenHeaderService).bell()).toBe(true);
+  });
+
+  it('shows the bell in every state: loading, loaded and failed', async () => {
+    const answer = new Subject<HomeResponse>();
+    getHome.mockReturnValue(answer);
+    await open();
+    expect(named(header(), 'Notifications'), 'loading').not.toBeNull();
+
+    answer.error(offline());
+    await settle();
+    expect(named(header(), 'Notifications'), 'failed').not.toBeNull();
   });
 
   it.each(['/api/me first', '/api/home first'])(
