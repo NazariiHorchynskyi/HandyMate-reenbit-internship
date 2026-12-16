@@ -2405,7 +2405,7 @@ As a Provider, I want an email when a customer answers or pays, so that I know a
   - a small line at the end: "You get this email because Frank's Heating & Air uses HandyMate.", with the business name from Company profile.
 - Given the link **Open the job in HandyMate**, when the Provider taps it, then the Job screen of that Job opens:
   - if the Provider isn't signed in, the sign-in screen opens first, and after signing in the same Job opens, not Home;
-  - if the Job was deleted, the "Job not found" screen opens;
+  - if the Job was deleted, the Job screen shows "This job no longer exists.", as in Stories 4.5 and 5.2;
   - the link holds only the address of the Job, never a sign-in token, so a forwarded email doesn't open the account.
 - Given the email, then the link is plain text, not a button, and it is the only link in the email.
 - Given the Provider's own actions, such as Paid in cash, Cancel job, Delete or Revise, then no email is sent.
