@@ -16,7 +16,7 @@
   color: var(--color-ink-secondary);
 }
 
-// The white card of the list.
+// The white card: the list, "Show all N expenses" and the Total.
 .card {
   box-sizing: border-box;
   margin: 0;
@@ -34,18 +34,20 @@
 }
 
 .list {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-// Each row of the list; a divider between the rows (job_expense_rows).
+// Each row of the card: an expense, "Show all" and the Total; a divider between the rows (job_expense_rows).
 .item {
   @include typography('body');
 
   box-sizing: border-box;
   color: var(--color-ink-primary);
 
-  & + & {
+  & + &,
+  .list + & {
     border-block-start: 1px solid var(--color-border-default);
   }
 }
@@ -102,6 +104,21 @@
   white-space: nowrap;
 }
 
+// "Show all N expenses ⌄" or "Show fewer ⌃": a text link whose text starts where the names do.
+.toggle-row {
+  padding: var(--spacing-1) var(--spacing-3);
+}
+
+.toggle {
+  @include text-action;
+
+  text-align: start;
+}
+
+.arrow {
+  --spacing-icon: 20px;
+}
+
 // The Total row: not a button; its amount lines up with the rows' amounts, so it leaves the room of the gap and ›.
 .total {
   display: flex;
@@ -109,6 +126,7 @@
   column-gap: var(--spacing-3);
   align-items: baseline;
   min-height: var(--spacing-control-height);
+  margin: 0;
   padding: var(--spacing-3) calc(var(--spacing-3) * 2 + var(--spacing-icon)) var(--spacing-3)
     var(--spacing-4);
   font-weight: 700;
