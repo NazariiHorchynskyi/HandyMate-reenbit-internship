@@ -653,3 +653,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t2-customer-invoice-page-and-payment-page.md`
   summary: Add a test that `CustomerInvoiceStore` drops a read answered for a token that is no longer current.
   evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
+  summary: Correct the comment on `tooMany` in `expense-sheet.ts`: it calls the behaviour temporary "until Story 6.3 hides Add expense at 20".
+  evidence: 6.3/6.4/6.5-T1 review: Add expense is now hidden at 20, and the sheet still closes with no banner when the 20th expense came from another device (decision 5). Only the comment is wrong; the approved spec kept the expense sheet unchanged.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
+  summary: Correct the XML doc of `Total` in `InvoiceSummaryResponse.cs` ("copied from the approved Estimate") and generate `openapi.json` and the client again.
+  evidence: 6.3/6.4/6.5-T1 review: an Invoice can be made without an Estimate and can be edited, so the text is wrong; it is older than this task.

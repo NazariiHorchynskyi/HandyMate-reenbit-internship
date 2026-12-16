@@ -2,7 +2,7 @@
 title: '6.3/6.4/6.5-T1 Expenses fold, the limit of 20, and the Job Profit'
 type: 'feature'
 created: '2026-12-16'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '9fac0f555097de49e0b9b65b0e2991a19b50a68e'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -67,16 +67,16 @@ Client (`src/client/src/app/`):
 ## Tasks & Acceptance
 
 **Execution** (each a commit):
-- [ ] Specs of the Total row -- read it with `li, .total`, and count expense rows as `li:not(.total)`, so they pass before and after the Total leaves the list: `expenses-part.spec.ts`, `expenses-part-rows.spec.ts`, `job-page-expenses.spec.ts`, `job-page-expenses-edit.spec.ts`.
-- [ ] Server tests, failing -- `invoice.subtotal` equals the Invoice's own `subtotal` after create and after edit; the two public tests add an expense to the Job first (these pass from the start: they guard privacy).
-- [ ] Server -- `Subtotal` in the summary; regenerate `openapi.json` and the client; `subtotal` in the four client test files, in the same commit so the client builds.
-- [ ] Client stubs that compile -- `job-profit.ts`, `profit-part/`, `MAX_EXPENSES`, the inputs and outputs of `expenses-part/`.
-- [ ] Client tests, failing -- new `job-profit.spec.ts`, `profit-part/profit-part.spec.ts`, `expenses-part/expenses-part-fold.spec.ts`, `job-page/job-page-expenses-fold.spec.ts`, `job-page/job-page-profit.spec.ts`; `job-page.spec.ts` expects the Profit heading after Expenses. Cover the matrix and the criteria below.
-- [ ] `shared/ui/icon/icon.ts` -- `chevron-down`, `chevron-up`.
-- [ ] `expenses-part/`, `expense-rules.ts` -- input `expanded`, output `toggled`; "Show all" inside the card, between the list and the Total; Add expense hidden at `MAX_EXPENSES`; `focus()` falls back to "Show all".
-- [ ] `job-profit.ts`, `profit-part/` -- the types of design note decision 4; one card, rows in `amount`, the result in `amount-large` (`success` / `danger`), the lock line in `meta`.
-- [ ] `job-page/` -- `expensesExpanded` (`linkedSignal` by id), `focusAfterRead` also for the Expenses part, `<app-profit-part>` after Expenses.
-- [ ] `.claude/rules/client.md`, `server.md`, `deferred-work.md` -- the new files and `subtotal`; close the entry on the Total row.
+- [x] Specs of the Total row -- read it with `li, .total`, and count expense rows as `li:not(.total)`, so they pass before and after the Total leaves the list: `expenses-part.spec.ts`, `expenses-part-rows.spec.ts`, `job-page-expenses.spec.ts`, `job-page-expenses-edit.spec.ts`.
+- [x] Server tests, failing -- `invoice.subtotal` equals the Invoice's own `subtotal` after create and after edit; the two public tests add an expense to the Job first (these pass from the start: they guard privacy).
+- [x] Server -- `Subtotal` in the summary; regenerate `openapi.json` and the client; `subtotal` in the four client test files, in the same commit so the client builds.
+- [x] Client stubs that compile -- `job-profit.ts`, `profit-part/`, `MAX_EXPENSES`, the inputs and outputs of `expenses-part/`.
+- [x] Client tests, failing -- new `job-profit.spec.ts`, `profit-part/profit-part.spec.ts`, `expenses-part/expenses-part-fold.spec.ts`, `job-page/job-page-expenses-fold.spec.ts`, `job-page/job-page-profit.spec.ts`; `job-page.spec.ts` expects the Profit heading after Expenses. Cover the matrix and the criteria below.
+- [x] `shared/ui/icon/icon.ts` -- `chevron-down`, `chevron-up`.
+- [x] `expenses-part/`, `expense-rules.ts` -- input `expanded`, output `toggled`; "Show all" inside the card, between the list and the Total; Add expense hidden at `MAX_EXPENSES`; `focus()` falls back to "Show all".
+- [x] `job-profit.ts`, `profit-part/` -- the types of design note decision 4; one card, rows in `amount`, the result in `amount-large` (`success` / `danger`), the lock line in `meta`.
+- [x] `job-page/` -- `expensesExpanded` (`linkedSignal` by id), `focusAfterRead` also for the Expenses part, `<app-profit-part>` after Expenses.
+- [x] `.claude/rules/client.md`, `server.md`, `deferred-work.md` -- the new files and `subtotal`; close the entry on the Total row.
 
 **Acceptance Criteria:**
 - Given a folded list of 5, when a 6th expense is saved, then it is the bottom row and the button reads "Show all 6 expenses".
@@ -95,10 +95,36 @@ Client (`src/client/src/app/`):
 - Don't touch the running Docker stack or make accounts in the running app. The server tests start their own database.
 - While building run only the touched specs (`npx ng test --watch=false --include <path>`); run the full Verification once at the end. Check the real exit codes, not those of a pipe.
 - A committed failing test is not changed later to fit the code. If one is wrong, fix it in its own commit and say so in the report.
+- Built: `subtotal` in the test data of eight client test files, not four; the Code Map missed `estimate-form-page.spec.ts`, `invoice-form.spec.ts`, `invoice-edit-form.spec.ts` and `invoice-revise-form.spec.ts`.
+- Built: the Profit figure stops growing at 12% of the screen width, so it stays in its card at 200% text at 360 px; nothing changes at the normal text size.
+- Built: `job-page/job-page-expenses.testing.ts`, shared by the two new Job screen specs.
 
 ## Spec Change Log
 
 ## Review Triage Log
+
+| Layer | Finding | Verdict | Route | Evidence |
+|-------|---------|---------|-------|----------|
+| verification-gap | No test checks the direction of the toggle's arrow | low | patch | Filed evidence: the tests only see an `app-icon`, so swapped or fixed arrows pass. The arrow's path is now checked in both states. |
+| edge-case | `focusAfterRead` survives a change of Job during the read | low | reject | Real, but it needs a history jump from one Job straight to another inside one read; the Visits part has worked this way since 3.7-T3. |
+| edge-case | A tap on blank space during the read: the focus still goes to Add expense | low | reject | Real: `<body>` has the focus in both cases. It needs a tap within one read, and the fix needs new state; the Visits part does the same. |
+| edge-case | "Show all" or a row has the focus during another reload, and the answer removes it | low | reject | Real, but it needs expenses deleted on another device during the read; the fix adds focus tracking to every reload. |
+| edge-case | An Invoice with no `subtotal` breaks the Job screen | false | reject | The contract makes `subtotal` required and the API always sends it, as `total`; no supported client and API pair gives an Invoice without it. |
+| edge-case | The spec says four client test files, eight were changed | low | reject | The fix edits this spec; the "Built" note already says eight. |
+| blind | "Show all" / "Show fewer" can move the Provider's place on the page | low | reject | Opening inserts the older rows where the list starts. After folding, the page ends less than a phone screen below the button, so it stays in view; only at about 200% text can it end just above the screen. |
+| blind | No pointer to the new rows after "Show all" | low | reject | The focus stays on the button by decision 1 of the approved note. |
+| blind | The toggle gives its state in its name and in `aria-expanded` | low | reject | Both are in the approved matrix. |
+| blind | The "temporary" comment on `tooMany` in `expense-sheet.ts` is out of date | low | defer | Real: this task is the one it waits for. The approved intent forbids changes to the expense sheet. Closing with no banner is decision 5. |
+| blind | The lock does not grow with the text | low | patch | Real: a fixed 16px beside text at 200%. Now `rem(16px)`. |
+| blind | The Profit figure stops growing at 12vw | low | reject | Real, and on purpose: at 64px "−$1,280.00" is wider than the card at 360 px and would break inside the number. Reported to the developer. |
+| blind | No test changes the expenses on a Paid Invoice | low | patch | Real: a criterion of Story 6.4 with only a read tested. An add and a delete were added. |
+| blind | The tests of the focus after a new read prove less than their names say | false | reject | The `expense.too_many` test fails without the new code. A flag left on after a failed read would give exactly "Show all 20 expenses", which the Try again test forbids. |
+| blind | The focus when the read takes "Show all" away is untested | low | patch | Real gap; the code is right. A test with 20 expenses and a read that brings 3 was added. |
+| blind | `subtotal` is not tested on Cancel job, Move to Active and Revise | low | reject | The summary is built in one place (`JobRepository`) and mapped in one (`InvoiceSummaryResponse.From`); create and edit already pin both. |
+| blind | The two decisions waiting for the BA are only in the design note | false | reject | The design note is where this project keeps them, and the developer passes them to the BA. |
+| blind | The XML doc of `Total` still says "copied from the approved Estimate" | low | defer | Real, but from before this change: wrong since an Invoice can be made without an Estimate and edited. |
+| blind | The part styles are copied once more | low | reject | The values come from shared tokens and the `typography` mixin; a shared part mixin would touch four other parts. |
+| blind | Test data is written out more than once | low | reject | Small builders in separate specs, as elsewhere in the client. |
 
 ## Design Notes
 
