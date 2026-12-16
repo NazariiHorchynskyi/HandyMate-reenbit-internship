@@ -1,5 +1,4 @@
-﻿#pragma warning disable CS9113 // Parameter is unread: a stub until the build task (Story 6.7, Design Note 6.7-T1).
-using ServiceProvider.Application.Providers;
+﻿using ServiceProvider.Application.Providers;
 
 namespace ServiceProvider.Application.Notifications.MarkTabSeen;
 
@@ -12,8 +11,14 @@ public sealed class MarkTabSeenCommandHandler(
     ICurrentProvider currentProvider,
     TimeProvider timeProvider)
 {
-    public Task HandleAsync(MarkTabSeenCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(MarkTabSeenCommand command, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(command);
+
+        // Every endpoint requires a token with a valid provider_id, so a missing one is a bug, not an expected outcome.
+        var providerId = currentProvider.ProviderId
+            ?? throw new InvalidOperationException("A tab can be marked seen only by a signed-in Provider.");
+
+        await repository.MarkTabSeenAsync(providerId, command.Tab, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

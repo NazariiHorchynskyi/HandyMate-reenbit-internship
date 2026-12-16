@@ -1,5 +1,4 @@
-﻿#pragma warning disable CS9113 // Parameter is unread: a stub until the build task (Story 6.7, Design Note 6.7-T1).
-namespace ServiceProvider.Application.Notifications.ReadNotifications;
+﻿namespace ServiceProvider.Application.Notifications.ReadNotifications;
 
 /// <summary>
 /// Reads the unread notifications of the signed-in Provider and marks exactly those read, in one transaction (Story 6.7, Design
@@ -9,8 +8,10 @@ namespace ServiceProvider.Application.Notifications.ReadNotifications;
 public sealed class ReadNotificationsCommandHandler(INotificationRepository repository, TimeProvider timeProvider)
 {
     /// <returns>The unread cards, newest first; empty when there are none. Those same rows are now read.</returns>
-    public Task<IReadOnlyList<NotificationItem>> HandleAsync(ReadNotificationsCommand command, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<NotificationItem>> HandleAsync(ReadNotificationsCommand command, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(command);
+
+        return await repository.ReadUnreadAsync(timeProvider.GetUtcNow(), cancellationToken);
     }
 }

@@ -19,7 +19,27 @@ public static class NotificationMapper
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="type"/> is not a known event type.</exception>
     public static Notification ForEstimate(Estimate estimate, EstimateEventType type, string jobTitle, DateTimeOffset occurredAt)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(estimate);
+
+        var notificationType = type switch
+        {
+            EstimateEventType.EstimateApproved => NotificationType.EstimateApproved,
+
+            // The Domain cannot see CustomerActionKind, so the names are mapped here (decision 9).
+            EstimateEventType.EstimateNotApproved => NotificationType.EstimateRejected,
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown estimate event type."),
+        };
+
+        return Notification.For(
+            estimate.ProviderId,
+            notificationType,
+            estimate.Id,
+            estimate.Number,
+            estimate.CustomerName,
+            jobTitle,
+            estimate.Total,
+            notificationType == NotificationType.EstimateRejected ? estimate.CustomerComment : null,
+            occurredAt);
     }
 
     /// <summary>The notification of an Invoice answer; the comment is the Invoice's, kept only for a rejection.</summary>
@@ -30,6 +50,24 @@ public static class NotificationMapper
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="type"/> is not a known event type.</exception>
     public static Notification ForInvoice(Invoice invoice, InvoiceEventType type, string jobTitle, DateTimeOffset occurredAt)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(invoice);
+
+        var notificationType = type switch
+        {
+            InvoiceEventType.InvoicePaid => NotificationType.InvoicePaid,
+            InvoiceEventType.InvoiceRejected => NotificationType.InvoiceRejected,
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown invoice event type."),
+        };
+
+        return Notification.For(
+            invoice.ProviderId,
+            notificationType,
+            invoice.Id,
+            invoice.Number,
+            invoice.CustomerName,
+            jobTitle,
+            invoice.Total,
+            notificationType == NotificationType.InvoiceRejected ? invoice.CustomerComment : null,
+            occurredAt);
     }
 }

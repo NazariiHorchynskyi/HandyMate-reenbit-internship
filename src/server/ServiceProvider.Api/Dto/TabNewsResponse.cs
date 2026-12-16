@@ -10,6 +10,8 @@ public sealed record TabNewsResponse(bool Estimates, bool Invoices)
 {
     public static TabNewsResponse From(TabNews news)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(news);
+
+        return new TabNewsResponse(news.Estimates, news.Invoices);
     }
 }

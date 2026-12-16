@@ -74,6 +74,25 @@ public sealed class Notification : IProviderOwned
         string? comment,
         DateTimeOffset occurredAt)
     {
-        throw new NotImplementedException();
+        ArgumentOutOfRangeException.ThrowIfEqual(providerId, Guid.Empty);
+        ArgumentException.ThrowIfNullOrWhiteSpace(documentNumber);
+        ArgumentNullException.ThrowIfNull(customerName);
+        ArgumentNullException.ThrowIfNull(jobTitle);
+
+        return new Notification
+        {
+            // A version 7 GUID, made from the time of the answer. Two answers of the same millisecond have no real order between
+            // them: the list breaks that tie by Id, which is stable (the same order on every call) but not "newest first".
+            Id = Guid.CreateVersion7(occurredAt),
+            ProviderId = providerId,
+            Type = type,
+            DocumentId = documentId,
+            DocumentNumber = documentNumber,
+            CustomerName = customerName,
+            JobTitle = jobTitle,
+            Total = total,
+            Comment = comment,
+            OccurredAt = occurredAt,
+        };
     }
 }

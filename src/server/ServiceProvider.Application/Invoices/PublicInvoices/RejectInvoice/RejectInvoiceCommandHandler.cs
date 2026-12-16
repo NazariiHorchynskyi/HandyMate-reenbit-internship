@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
+using ServiceProvider.Application.Notifications;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 
@@ -59,6 +60,10 @@ public sealed class RejectInvoiceCommandHandler(
             }
 
             repository.AddEvent(invoice.Reject(command.Comment, now, target.TimeZoneId));
+
+            // Inside the loop with the event (Story 6.7, Design Note 6.7-T1, risk 4): a lost save forgets it, so a retried save
+            // writes exactly one row.
+            repository.AddNotification(NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoiceRejected, target.JobTitle, now));
 
             if (await repository.SaveChangesAsync(cancellationToken) != InvoiceSaveResult.Saved)
             {
