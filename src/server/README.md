@@ -152,7 +152,7 @@ docker compose run --build --rm migrator
 
 ```sh
 dotnet test                          # all tests; needs Docker running (database tests)
-dotnet format --verify-no-changes    # code style check (CI)
+dotnet format --verify-no-changes    # code style check with BOM and line endings, local only (CI checks the layout in the build)
 dotnet format                        # fix code style
 ```
 

@@ -37,7 +37,7 @@ Update these tables whenever a version changes.
 | Log Analytics workspace | API `2023-09-01` | Container Apps logs |
 | Azure Monitor action groups | API `2023-01-01` | No alert uses the action group for now |
 | Cost Management budgets | API `2023-11-01` | |
-| GitHub Actions | `actions/checkout@v4`, `setup-dotnet@v4`, `setup-node@v4`, `upload-artifact@v4`, `download-artifact@v4`, `azure/login@v2` | `.github/workflows/ci-cd.yml` |
+| GitHub Actions | `actions/checkout@v4`, `setup-dotnet@v4`, `setup-node@v4`, `upload-artifact@v4`, `download-artifact@v4`, `azure/login@v2`, `docker/setup-buildx-action@v3`, `docker/bake-action@v6`, `docker/build-push-action@v6` | `.github/workflows/ci-cd.yml`; the Docker actions build the api, migrator and web images with the `type=gha` layer cache (an experiment, kept only if it saves about a minute a run) |
 | GitHub Container Registry | — | `api`, `migrator`, `web` images |
 
 ## Project Structure
@@ -58,7 +58,7 @@ infrastructure/
     └── budget.bicep          # Monthly cost budget on the resource group
 
 .github/workflows/
-├── ci-cd.yml                 # Jobs: .NET, Angular, Bicep, smoke test, web image check, publish images, deploy to staging
+├── ci-cd.yml                 # Jobs: changes (which check jobs a PR needs), .NET, Angular, Bicep, smoke test, web image check, publish images, deploy to staging
 └── pr-assignees.yml          # Adds the logins of the repository variable PR_ASSIGNEES (comma-separated) as assignees of every PR
 
 docker-compose.yml            # Local stack: sqlserver → migrator; api waits for migrator and mailpit; web waits for api
@@ -69,6 +69,13 @@ The Dockerfiles live with their projects: `src/server/Dockerfile` (api, migrator
 
 
 ## Patterns
+
+**CI runs only the checks a pull request needs** (`.github/workflows/ci-cd.yml`):
+
+- Pull requests into `main`, `feature/**` and `task/**` trigger it (a PR into `task/**` follows the rules of one into `feature/**`). The push and pull request triggers share one `paths-ignore` list (documentation: `_bmad-output/**`, `docs/**`, `qa/**`, `layouts/**`, `.claude/**`, `**/*.md`; no image or PDF patterns, because the app icons in `src/client/public/icons/` are shipped files), so a documentation-only change starts no run. Keep both lists equal.
+- The `changes` job lists the PR's files with `git -c core.quotePath=false diff --name-only --no-renames <base sha>...<head sha>` (a moved file lists both paths) and sets one output per job: `dotnet` (`src/server/**`), `angular` (`src/client/**`, `openapi.json`), `bicep` (`infrastructure/**`), `smoke` (`docker-compose.yml`, `src/server/Dockerfile`, `src/server/.dockerignore`), `web` (`src/client/Dockerfile`, `src/client/.dockerignore`, `src/client/nginx/**`, `src/client/ngsw-config.json`), `web_dev` (the `dev` stage: `src/client/Dockerfile`, `src/client/.dockerignore`). `.github/workflows/**` turns on every job, and a PR into `main` always runs `smoke`, `web` and `web_dev`. A push to `main` and Run workflow set every output to `true`. A draft PR skips `changes` and so every job; Ready for review starts the run.
+- Each check job skips itself with a job-level `if:` on its output, never a `paths:` filter, so it reports "Skipped", which counts as passed. A job that `needs` a job that can be skipped (`Smoke test`, `Web image`, `Publish images`, `Deploy`) adds `!failure() && !cancelled()`; `Publish images` also requires `Smoke test`, `Web image` and `Bicep` to have succeeded.
+- A new file type that can break a job needs a pattern in `changes`, or a task PR skips that job and the failure shows only on the PR into `main`.
 
 
 ## Preferences

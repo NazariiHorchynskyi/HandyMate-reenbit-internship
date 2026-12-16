@@ -335,7 +335,7 @@ git diff --exit-code -- ServiceProvider.Api/openapi.json   # the build rewrites 
 **Lint and format**
 
 ```sh
-dotnet format ServiceProvider.slnx --verify-no-changes     # check, as in CI
+dotnet format ServiceProvider.slnx --verify-no-changes     # check, before a PR (CI checks the layout through IDE0055 in the build, not the BOM or line endings)
 dotnet format ServiceProvider.slnx                         # fix
 ```
 

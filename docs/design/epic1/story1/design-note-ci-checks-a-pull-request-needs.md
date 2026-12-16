@@ -18,18 +18,18 @@ Changed files:
 ## 2. Data flow
 
 1. **Trigger.** A pull request into `main`, `feature/**` or `task/**`is opened, gets a push, is reopened or is marked **Ready for review** (`ready_for_review` is added to the trigger types). A push to `main` and Run workflow trigger as before. The `paths-ignore` list of the push trigger gains `layouts/**` and `.claude/**`, and the pull request trigger gets the same list. A PR that changes only documentation therefore starts no run at all.
-2. **`changes` job (new, about 10 s).** On a draft pull request it is skipped, and so is every job after it. On a push or Run workflow it sets every output to `true`. On a pull request it checks out the full history (`fetch-depth: 0`), lists the changed files with `git diff --name-only <base sha>...<head sha>` (the PR's own changes since the merge base), and sets one output per decision by matching the list against path patterns in a short bash step. No third-party action is used.
+2. **`changes` job (new, about 10 s).** On a draft pull request it is skipped, and so is every job after it. On a push or Run workflow it sets every output to `true`. On a pull request it checks out the full history (`fetch-depth: 0`), lists the changed files with `git -c core.quotePath=false diff --name-only --no-renames <base sha>...<head sha>` (the PR's own changes since the merge base; with `--no-renames` a moved file lists both paths, and with `core.quotePath=false` non-ASCII names are not quoted), and sets one output per decision by matching the list against path patterns in a short bash step. No third-party action is used.
 
    | Output | `true` on a pull request when a changed file matches |
    |---|---|
    | `dotnet` | `src/server/**`, `.github/workflows/**` |
    | `angular` | `src/client/**`, `src/server/ServiceProvider.Api/openapi.json`, `.github/workflows/**` |
    | `bicep` | `infrastructure/**`, `.github/workflows/**` |
-   | `smoke` | `docker-compose.yml`, `src/server/Dockerfile`, `.github/workflows/**`; or the base is `main` |
-   | `web` | `src/client/Dockerfile`, `src/client/nginx/**`, `src/client/ngsw-config.json`, `.github/workflows/**`; or the base is `main` |
-   | `web_dev` | `src/client/Dockerfile`, or the base is `main` |
+   | `smoke` | `docker-compose.yml`, `src/server/Dockerfile`, `src/server/.dockerignore`, `.github/workflows/**`; or the base is `main` |
+   | `web` | `src/client/Dockerfile`, `src/client/.dockerignore`, `src/client/nginx/**`, `src/client/ngsw-config.json`, `.github/workflows/**`; or the base is `main` |
+   | `web_dev` | `src/client/Dockerfile`, `src/client/.dockerignore`, or the base is `main` |
 
-   Documentation list (the `paths-ignore` of both triggers): `_bmad-output/**`, `docs/**`, `qa/**`, `layouts/**`, `.claude/**`, `**/*.md`, images and PDFs. A PR that also changes other files runs, and these paths match no job's list.
+   Documentation list (the `paths-ignore` of both triggers): `_bmad-output/**`, `docs/**`, `qa/**`, `layouts/**`, `.claude/**`, `**/*.md`. Images and PDFs are not listed on their own: those in the documentation folders are covered by the folders, and the only others are the app icons (`src/client/public/icons/`), which are shipped files and must run CI and deploy. A PR that also changes other files runs, and these paths match no job's list.
 3. **Check jobs.** Each job `needs: changes` and has a job-level `if:` on its output, never a `paths:` filter on the trigger. GitHub reports a skipped job as "Skipped", and a skipped job counts as passed. `Smoke test` (needs `.NET` and `Angular`) and `Web image` (needs `Angular`) use `if: ${{ !failure() && !cancelled() && needs.changes.outputs.<x> == 'true' }}`. Without `!failure()`, a skipped job they need would skip them too, for example `Angular` on a server-only PR into `main`.
 4. **Inside the jobs.**
    - `.NET` loses the `Check formatting` step (70–90 s). The Build step now fails on bad C# layout through IDE0055.

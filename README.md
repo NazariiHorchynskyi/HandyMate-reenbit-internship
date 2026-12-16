@@ -88,19 +88,19 @@ In Development the API allows browser requests from `http://localhost:4200`. The
 
 ## CI
 
-[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on pull requests into `main` or `feature/**`, on pushes to `main` and manually via *Run workflow*:
+[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on pull requests into `main`, `feature/**` or `task/**`, on pushes to `main` and manually via *Run workflow*. A draft pull request starts a run in which every job is skipped; *Ready for review* starts the real run. A change only to `**/*.md` files or the documentation folders (`_bmad-output/`, `docs/`, `qa/`, `layouts/`, `.claude/`) starts no run, and on a pull request the `changes` job runs only the jobs its files can break (see `.claude/rules/infrastructure.md`):
 
 | Job | Steps |
 | --- | --- |
-| .NET | restore, `dotnet format --verify-no-changes`, build (analyzers, warnings as errors), `openapi.json` up to date, tests, `dotnet list package --vulnerable --include-transitive` |
+| .NET | restore, build with analyzers and the C# layout rule IDE0055, warnings as errors (`dotnet format --verify-no-changes`, which also checks the BOM and line endings, is a local check only), `openapi.json` up to date, tests, `dotnet list package --vulnerable --include-transitive` |
 | Angular | `npm ci`, generated API client up to date, ESLint, Prettier check, tests (headless), build, `npm audit --audit-level=high` |
 | Bicep | `az bicep lint` and `build` for `infrastructure/main.bicep` |
 | Smoke test | Docker Compose (`sqlserver`, `migrator`, `api`), `/health/ready`, `/api/status`, the tests that need the database |
-| Web image | Builds the client Dockerfile (`dev` and `web` stages), runs the `web` image with an `API_URL` and a `BLOB_ORIGIN` and checks a deep link, `/config.json`, the security headers, that `/api/*` is 404, and that the container refuses a missing or bad `API_URL` or `BLOB_ORIGIN` |
+| Web image | Builds the client Dockerfile (`web` stage; `dev` too when the client Dockerfile or its `.dockerignore` changed, or the PR goes into `main`), runs the `web` image with an `API_URL` and a `BLOB_ORIGIN` and checks a deep link, `/config.json`, the security headers, that `/api/*` is 404, and that the container refuses a missing or bad `API_URL` or `BLOB_ORIGIN` |
 | Publish images | After a push to `main` (or *Run workflow* on `main`): pushes the `api`, `migrator` and `web` images to GitHub Container Registry. They are the images the smoke test and the web image check tested (handed over as workflow artifacts), not new builds |
 | Deploy to staging | After `Publish images`, only once the variable `AZURE_CLIENT_ID` is set (see `infrastructure/README.md`): migrations, then the API, then the web app, each followed by a call. Images are deployed by digest |
 
-The first three jobs run in parallel; the smoke test and the web image check wait for .NET and Angular.
+The first three jobs run in parallel after `changes`; the smoke test waits for .NET and Angular, and the web image check for Angular. They still run when those were skipped, but not when one failed or was cancelled.
 
 The production client image (`web` target, nginx) needs `API_URL`, the address the browser should call, and `BLOB_ORIGIN`, the origin of the file storage (the Company logo is an image on that host, so the CSP `img-src` and `connect-src` allow it; `img-src` also lists `blob:` on purpose, so the Company profile can show a logo that was chosen but not yet saved); it refuses to start without either. Locally it can be tried like this:
 

@@ -1,17 +1,30 @@
 name: CI/CD
 
+# A push or pull request that changes only documentation (the paths-ignore list, the same on both triggers) starts no run,
+# so it costs nothing and does not deploy. If it also changes any other file (code, infrastructure, workflow), the pipeline
+# runs, and the changes job decides which check jobs it needs. If required checks are ever added to main or feature/**, a
+# documentation-only PR would wait for them forever: then move this list from the trigger into the changes job.
 on:
   pull_request:
-    branches: [main, 'feature/**']
-  push:
-    branches: [main]
-    # A push that changes only documentation does not run the pipeline, so it does not deploy.
-    # If the push also changes any other file (code, infrastructure, workflow), the pipeline runs as usual.
-    # Pull requests are not filtered on purpose: a skipped required check would block merging a docs-only PR.
+    # A PR into a task branch (the build PR of a stack) follows the same rules as a PR into feature/**.
+    branches: [main, 'feature/**', 'task/**']
+    # ready_for_review: a draft runs nothing (see the changes job), so marking it ready starts the real run.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - '_bmad-output/**'
       - 'docs/**'
       - 'qa/**'
+      - 'layouts/**'
+      - '.claude/**'
+      - '**/*.md'
+  push:
+    branches: [main]
+    paths-ignore:
+      - '_bmad-output/**'
+      - 'docs/**'
+      - 'qa/**'
+      - 'layouts/**'
+      - '.claude/**'
       - '**/*.md'
   workflow_dispatch:
 
@@ -24,9 +37,88 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Decides which check jobs a pull request needs, from the files it changed since its merge base. A push to main and
+  # Run workflow (any branch) set every output to true, so they run every check job. A draft PR skips this job, and so
+  # every job after it. Each check job skips itself with a job-level if: a skipped job reports "Skipped", which counts as passed.
+  changes:
+    name: Changes
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      dotnet: ${{ steps.decide.outputs.dotnet }}
+      angular: ${{ steps.decide.outputs.angular }}
+      bicep: ${{ steps.decide.outputs.bicep }}
+      smoke: ${{ steps.decide.outputs.smoke }}
+      web: ${{ steps.decide.outputs.web }}
+      web_dev: ${{ steps.decide.outputs.web_dev }}
+    steps:
+      # The full history, so git diff finds the merge base of the PR's base and head.
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+
+      - name: Decide which jobs run
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          outputs="dotnet angular bicep smoke web web_dev"
+          run_everything() { for output in $outputs; do echo "$output=true" >> "$GITHUB_OUTPUT"; done; }
+
+          if [ "$EVENT" != pull_request ]; then
+            echo "Not a pull request ($EVENT): every check job runs."
+            run_everything
+            exit 0
+          fi
+
+          # Base...head: only the PR's own changes since the merge base, not what the base branch got meanwhile.
+          # --no-renames: a moved file lists both its old and new path, so moving a file out of a watched folder still counts.
+          # core.quotePath=false: a path with non-ASCII characters is printed as it is, not quoted, so the patterns match it.
+          if ! files=$(git -c core.quotePath=false diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA"); then
+            echo "::warning::Could not list the changed files, so every check job runs."
+            run_everything
+            exit 0
+          fi
+          echo "Changed files:"
+          echo "$files"
+
+          dotnet=false angular=false bicep=false smoke=false web=false web_dev=false
+          while IFS= read -r path; do
+            # In a case pattern * also matches /, so src/server/* covers every file under src/server.
+            case "$path" in
+              .github/workflows/*) dotnet=true angular=true bicep=true smoke=true web=true ;;
+            esac
+            case "$path" in src/server/*) dotnet=true ;; esac
+            case "$path" in src/client/* | src/server/ServiceProvider.Api/openapi.json) angular=true ;; esac
+            case "$path" in infrastructure/*) bicep=true ;; esac
+            # A .dockerignore shapes the build context of its Dockerfile, so it counts as that Dockerfile.
+            case "$path" in docker-compose.yml | src/server/Dockerfile | src/server/.dockerignore) smoke=true ;; esac
+            case "$path" in
+              src/client/Dockerfile | src/client/.dockerignore | src/client/nginx/* | src/client/ngsw-config.json) web=true ;;
+            esac
+            # The dev stage only checks the Dockerfile that local Compose uses.
+            case "$path" in src/client/Dockerfile | src/client/.dockerignore) web_dev=true ;; esac
+          done <<< "$files"
+
+          # A PR into main builds and runs both Docker jobs (with the dev stage), whatever it changed.
+          if [ "$BASE_REF" = main ]; then smoke=true web=true web_dev=true; fi
+
+          for output in $outputs; do
+            echo "$output=${!output}" | tee -a "$GITHUB_OUTPUT"
+          done
+
   dotnet:
     name: .NET
+    needs: [changes]
+    if: ${{ needs.changes.outputs.dotnet == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: src/server
@@ -42,9 +134,8 @@ jobs:
       - name: Restore
         run: dotnet restore ServiceProvider.slnx
 
-      - name: Check formatting
-        run: dotnet format ServiceProvider.slnx --verify-no-changes --no-restore
-
+      # The build also checks the C# layout: IDE0055 is a warning (src/server/.editorconfig) and warnings are errors,
+      # so there is no separate dotnet format step. The BOM and line endings are checked only by dotnet format, locally.
       - name: Build
         run: dotnet build ServiceProvider.slnx --configuration Release --no-restore
 
@@ -67,7 +158,10 @@ jobs:
 
   angular:
     name: Angular
+    needs: [changes]
+    if: ${{ needs.changes.outputs.angular == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: src/client
@@ -112,9 +206,12 @@ jobs:
 
   # Starts the same stack as local development (sqlserver -> migrator -> api) and calls the API.
   # Building the images here also checks the server Dockerfile (api and migrator targets).
+  # Runs when .NET or Angular was skipped, but not when one of them failed, timed out or was cancelled
+  # (a timed-out job ends cancelled, not failure, so !failure() alone would let it through).
   smoke:
     name: Smoke test
-    needs: [dotnet, angular]
+    needs: [changes, dotnet, angular]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.smoke == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -132,10 +229,44 @@ jobs:
           jwt_key="$(openssl rand -hex 32)"
           echo "::add-mask::$jwt_key"
           echo "JWT_SIGNING_KEY=$jwt_key" >> .env
+          # The bake step reads docker-compose.yml, whose required variables must be set before it.
+          echo "MSSQL_DB=serviceprovider" >> "$GITHUB_ENV"
+          echo "JWT_SIGNING_KEY=$jwt_key" >> "$GITHUB_ENV"
+
+      # Docker layer cache (an experiment, kept only if it saves about a minute a run): every run reads the type=gha cache,
+      # only a push to main or Run workflow writes it (mode=max, because the dotnet restore layers are in the build stage).
+      # The cache is set here, not in docker-compose.yml, so local docker compose up --build stays as it is.
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Choose the cache settings
+        id: cache
+        env:
+          WRITE_CACHE: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          {
+            echo 'set<<EOF'
+            for target in api migrator; do
+              echo "$target.tags=serviceprovider-$target"
+              echo "$target.cache-from=type=gha,scope=$target"
+              if [ "$WRITE_CACHE" = true ]; then echo "$target.cache-to=type=gha,scope=$target,mode=max"; fi
+            done
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      # The same images as docker compose build: the targets and contexts come from docker-compose.yml, and the tags are
+      # Compose's own names, so docker compose up --no-build and docker save find them.
+      - name: Build the api and migrator images
+        uses: docker/bake-action@v6
+        with:
+          source: .
+          files: docker-compose.yml
+          targets: api,migrator
+          load: true
+          set: ${{ steps.cache.outputs.set }}
 
       # --wait returns when api is healthy, which means the migrator finished and /health/ready returned 200.
       - name: Start sqlserver, migrator and api
-        run: docker compose up --build --detach --wait --wait-timeout 300 api
+        run: docker compose up --no-build --detach --wait --wait-timeout 300 api
 
       - name: Call /health/ready
         run: curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-connrefused http://localhost:5000/health/ready
@@ -166,7 +297,10 @@ jobs:
   # Lint rules are errors (infrastructure/bicepconfig.json). The Azure CLI is preinstalled on the runner.
   bicep:
     name: Bicep
+    needs: [changes]
+    if: ${{ needs.changes.outputs.bicep == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -176,20 +310,35 @@ jobs:
       - name: Build
         run: az bicep build --file infrastructure/main.bicep --stdout > /dev/null
 
-  # Builds both stages of the client Dockerfile and runs the production one the way Azure does: nginx with API_URL and BLOB_ORIGIN.
+  # Builds the production stage of the client Dockerfile and runs it the way Azure does: nginx with API_URL and BLOB_ORIGIN.
+  # The dev stage (local Compose only) is built when the Dockerfile changed or the PR goes into main.
+  # Runs when Angular was skipped, but not when it failed, timed out or was cancelled.
   web-image:
     name: Web image
-    needs: [angular]
+    needs: [changes, angular]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
+      # Before setup-buildx-action, so it uses the default Docker builder and needs no cache.
       - name: Build the dev stage
+        if: needs.changes.outputs.web_dev == 'true'
         run: docker build --target dev --tag web-dev-test src/client
 
+      # The Docker layer cache experiment, as in Smoke test: read always, written only by a push to main or Run workflow.
+      - uses: docker/setup-buildx-action@v3
+
       - name: Build the web image
-        run: docker build --target web --tag web-test src/client
+        uses: docker/build-push-action@v6
+        with:
+          context: src/client
+          target: web
+          load: true
+          tags: web-test
+          cache-from: type=gha,scope=web
+          cache-to: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'type=gha,scope=web,mode=max' || '' }}
 
       - name: Start the web image
         run: docker run --detach --name web-test --publish 8081:8080 --env API_URL=https://api.example.com --env BLOB_ORIGIN=https://files.example.com web-test
@@ -270,9 +419,14 @@ jobs:
   publish-images:
     name: Publish images
     needs: [smoke, bicep, web-image]
-    # A push to main, or Run workflow on main (to publish and deploy without a new merge).
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    # A push to main, or Run workflow on main (to publish and deploy without a new merge). Only when all three jobs
+    # succeeded: a skipped Smoke test or Web image has no tested image to publish.
+    if: >-
+      ${{ !failure() && !cancelled()
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+      && needs.smoke.result == 'success' && needs.web-image.result == 'success' && needs.bicep.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
@@ -323,7 +477,10 @@ jobs:
   deploy:
     name: Deploy to staging
     needs: [publish-images]
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    if: >-
+      ${{ !failure() && !cancelled()
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+      && needs.publish-images.result == 'success' && vars.AZURE_CLIENT_ID != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # One deploy at a time.
