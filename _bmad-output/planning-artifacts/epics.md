@@ -1904,6 +1904,7 @@ As a Provider, I want to change or delete a Pending Estimate, so that I can fix 
 - Given a Pending Estimate, then the Estimate screen shows **Edit** on the right of the header; when the Provider taps it, then the same form opens (Story 4.1) with the saved items and with the title "Estimate E-0001".
 - Given the edit form, then **Save** is active only when it has at least one Line item and something has changed: the Line items, or the tax in Settings when the Estimate has a Taxable Line item (Story 4.3).
 - Given the Estimate was changed on another device since the edit form opened, when the Provider taps **Save**, then the shared "changed on another device" behaviour from Story 1.7 applies (NFR21).
+- Given the edit form is open and meanwhile the Customer approves or rejects the Estimate, or it is canceled, when the Provider taps **Save** or **Reload**, then the change isn't saved, the Estimate screen opens with its new status and the toast "This estimate can't be changed any more." shows with no icon (BA decision, 16 Dec 2026; was: the screen opened with no message).
 - Given the form of a saved Pending Estimate, then it has **Delete**, a full-width button with a red outline, above Cancel and Save.
 - Given a saved Pending Estimate is changed and saved, then the Estimate screen opens; the Estimate keeps its number, its created date and its link; the link shows the new version (Story 4.7).
 - Given a Pending Estimate, when the Provider taps **Delete**, then a pop-up asks "Delete this estimate?" with **Keep estimate** first (filled blue, in focus) and **Delete** below it (white, red text and red border) (UX-DR15; BA decision, 7 Dec 2026; was: **Delete** and **Cancel**).
@@ -2186,6 +2187,7 @@ As a Provider, I want to change a Pending Invoice and its items, so that the bil
 - Given Line items, then changing or removing them never changes My Items (D4 slide 3; Story 4.2).
 - Given the edit form, then **Save** is active as in Story 4.4.
 - Given the Invoice was changed on another device since the edit form opened, when the Provider taps **Save**, then the shared "changed on another device" behaviour from Story 1.7 applies (NFR21).
+- Given the edit form is open and meanwhile the Customer pays or rejects the Invoice, or it is marked paid in cash or canceled, when the Provider taps **Save** or **Reload**, then the change isn't saved, the Invoice screen opens with its new status and the toast "This invoice can't be changed any more." shows with no icon, as in Story 4.4 (BA decision, 16 Dec 2026; was: the screen opened with no message).
 - Given the Provider has changed something, when they tap **Cancel**, then the same unsaved changes question as in My Items is shown (Story 4.1).
 - Given the Invoice is saved, then the Invoice screen opens; the Invoice stays **Pending**, with the new total, the same number and the same link; the link shows the new version (D4 slides 2, 3, 9).
 
