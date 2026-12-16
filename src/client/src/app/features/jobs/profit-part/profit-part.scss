@@ -53,12 +53,17 @@
   dd {
     margin: 0 0 0 auto;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    text-align: end;
+    // Only an amount too long for a line of its own breaks, so it never leaves the card.
+    overflow-wrap: anywhere;
   }
 }
 
 .result {
   @include typography('amount-large');
+
+  // At large text on a phone the figure stops growing before "−$1,280.00" would leave the card.
+  font-size: min(var(--typography-amount-large-font-size), 12vw);
 
   &.profit {
     color: var(--color-success);
