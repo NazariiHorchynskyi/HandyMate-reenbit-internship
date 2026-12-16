@@ -44,7 +44,7 @@ public sealed class EmailStartupTests
         using var factory = new ApiFactory("Development", emailSender: new RecordingEmailSender());
         using var client = factory.CreateClient();
         // Signed in: without a token an unknown path returns 401 (fallback policy), which would hide the 404.
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()).Token;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var response = await client.PostAsync("/dev/test-email", content: null, CancellationToken.None);

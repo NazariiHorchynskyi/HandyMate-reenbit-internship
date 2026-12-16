@@ -85,6 +85,12 @@ public sealed partial class RefreshTokenStore(AppDbContext dbContext, ILogger<Re
             .Where(t => t.UserId == userId && t.RevokedAt == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.RevokedAt, utcNow), cancellationToken);
 
+    // Expiry is not checked: an access token never outlives the refresh token issued with it.
+    public Task<bool> IsSessionActiveAsync(Guid userId, Guid familyId, CancellationToken cancellationToken) =>
+        dbContext.RefreshTokens.AnyAsync(
+            t => t.FamilyId == familyId && t.UserId == userId && t.RevokedAt == null,
+            cancellationToken);
+
     /// <summary>SHA-256 of the token text, as stored in <c>RefreshTokens.TokenHash</c>.</summary>
     internal static byte[] Hash(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));
 

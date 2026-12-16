@@ -178,6 +178,35 @@ public sealed class RefreshTokenStoreTests
         Assert.Null((await otherUser.FindAsync(otherUsers.Id)).RevokedAt);
     }
 
+    [Fact]
+    public async Task IsSessionActive_is_true_until_the_session_is_revoked_also_after_a_rotation()
+    {
+        await using var fixture = await DatabaseFixture.CreateAsync();
+        var familyId = Guid.NewGuid();
+        var first = await fixture.CreateStoredAsync(familyId);
+        await fixture.Store.TryMarkUsedAsync(first.Id, UtcNow, CancellationToken.None);
+        await fixture.CreateStoredAsync(familyId);
+
+        var rotated = await fixture.Store.IsSessionActiveAsync(fixture.UserId, familyId, CancellationToken.None);
+        await fixture.Store.RevokeFamilyAsync(familyId, UtcNow, RefreshTokenRevocationReason.SignOut, CancellationToken.None);
+        var revoked = await fixture.Store.IsSessionActiveAsync(fixture.UserId, familyId, CancellationToken.None);
+
+        Assert.True(rotated);
+        Assert.False(revoked);
+    }
+
+    [Fact]
+    public async Task IsSessionActive_is_false_for_an_unknown_session_and_for_another_users_one()
+    {
+        await using var fixture = await DatabaseFixture.CreateAsync();
+        await using var otherUser = await DatabaseFixture.CreateAsync();
+        var familyId = Guid.NewGuid();
+        await otherUser.CreateStoredAsync(familyId);
+
+        Assert.False(await fixture.Store.IsSessionActiveAsync(fixture.UserId, Guid.NewGuid(), CancellationToken.None));
+        Assert.False(await fixture.Store.IsSessionActiveAsync(fixture.UserId, familyId, CancellationToken.None));
+    }
+
     private sealed class DatabaseFixture : IAsyncDisposable
     {
         private readonly IServiceScope _scope;

@@ -63,6 +63,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
   summary: After a password change (as after a reset) other devices keep a working access token for up to 1 hour, because the security stamp is not checked per request.
   evidence: Review finding E3; pre-existing behaviour shared with Story 1.4 (Design Note 1.4-T1 risk 2, Design Note 1.9-T1 risk 2).
+  closed: Done in BUG-025 (#605, `docs/design/epic1/story4/design-note-sign-out-other-devices.md`), not with the security stamp: the access token carries its session id (`sid`), and every request with one checks that the session is not revoked.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
   summary: A refresh on another device that rotates its token while a password change (or reset) revokes all tokens can insert a token row the revoke does not see, so that session survives.
   evidence: Follow-up review 2026-11-16 (adversarial and edge-case lenses); `RevokeAllAsync` is one UPDATE with no lock shared with the refresh path. Fix needs a lock or a per-user "sessions valid after" checked by refresh (Story 1.3 code).

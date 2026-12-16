@@ -124,7 +124,7 @@ public sealed class JwtBearerOptionsSetupTests
 
     private static string Issue(DateTimeOffset now, JwtSettings? settings = null) =>
         new JwtTokenService(Options.Create(settings ?? Settings), new FixedTimeProvider(now))
-            .IssueAccessToken(UserId, ProviderId)
+            .IssueAccessToken(UserId, ProviderId, Guid.NewGuid())
             .Token;
 
     private static Task<TokenValidationResult> ValidateAsync(string token) =>

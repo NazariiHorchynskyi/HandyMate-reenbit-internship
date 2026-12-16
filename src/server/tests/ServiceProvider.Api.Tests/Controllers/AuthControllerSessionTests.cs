@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -258,6 +259,24 @@ public sealed class AuthControllerSessionTests
     }
 
     [Fact]
+    public async Task Sign_out_rejects_the_access_token_of_this_session_at_once_and_keeps_the_other_one()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var email = await SignUpAsync(client);
+        var thisDevice = await SignInAsync(client, email);
+        var otherDevice = await SignInAsync(client, email);
+
+        using var signedOut = await client.PostAsJsonAsync(SignOutUrl, new { refreshToken = thisDevice.RefreshToken });
+        using var other = await SendProbeAsync(client, otherDevice.AccessToken);
+        using var signedOutSession = await SendProbeAsync(client, thisDevice.AccessToken);
+
+        await AssertNoContentAsync(signedOut);
+        Assert.Equal(HttpStatusCode.OK, other.StatusCode);
+        await AssertProblemAsync(signedOutSession, ErrorCodes.Unauthorized);
+    }
+
+    [Fact]
     public async Task Sign_out_twice_and_with_an_unknown_token_returns_the_same_204()
     {
         using var factory = await DatabaseFactoryAsync();
@@ -298,6 +317,13 @@ public sealed class AuthControllerSessionTests
         using var response = await client.PostAsJsonAsync(SignInUrl, new { email, password = Password });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await ReadSessionAsync(response);
+    }
+
+    private static async Task<HttpResponseMessage> SendProbeAsync(HttpClient client, string accessToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/" + ProtectedProbeController.Path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await client.SendAsync(request);
     }
 
     private static async Task<Session> ReadSessionAsync(HttpResponseMessage response) =>

@@ -322,6 +322,26 @@ public sealed partial class EmailConfirmationTests
     }
 
     [Fact]
+    public async Task Resend_signs_nobody_out()
+    {
+        // A new link changes the security stamp; a session must not depend on it (BUG-025).
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
+        using var client = factory.CreateClient();
+        var (_, accessToken) = await SignUpAsync(client);
+        await Task.Delay(ShortResendDelay);
+
+        using var resend = await ResendAsync(client, accessToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var me = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Accepted, resend.StatusCode);
+        Assert.Equal(2, sender.Sent.Count);
+        Assert.Equal(HttpStatusCode.OK, me.StatusCode);
+    }
+
+    [Fact]
     public async Task Resend_sends_only_to_the_user_in_the_token()
     {
         var sender = new RecordingEmailSender();
@@ -461,7 +481,7 @@ public sealed partial class EmailConfirmationTests
     }
 
     [Fact]
-    public async Task Resend_for_a_deleted_user_returns_202_and_sends_nothing()
+    public async Task Resend_for_a_deleted_user_returns_401_unauthorized_and_sends_nothing()
     {
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
@@ -472,7 +492,8 @@ public sealed partial class EmailConfirmationTests
 
         using var response = await ResendAsync(client, accessToken);
 
-        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        // The sessions are deleted with the user, so the access token belongs to none (BUG-025).
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         // Only the email sent by sign-up.
         Assert.Single(sender.Sent);
     }
@@ -556,7 +577,7 @@ public sealed partial class EmailConfirmationTests
 
     private static HttpClient SignedInClient(ApiFactory factory)
     {
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()).Token;
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;

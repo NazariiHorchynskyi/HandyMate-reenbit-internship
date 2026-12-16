@@ -253,7 +253,7 @@ export class AuthClient {
     }
 
     /**
-     * Ends the session on this device: the refresh token and every token rotated from it stop working (Story 1.3).
+     * Ends the session on this device: the refresh token, every token rotated from it and the access tokens of the session stop working at once (Story 1.3).
      * @return No Content
      */
     signOut(body: SignOutRequest): Observable<void> {

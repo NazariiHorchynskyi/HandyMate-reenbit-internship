@@ -43,7 +43,7 @@ public sealed class EmailConfirmationController(
     }
 
     /// <summary>Sends a new confirmation link to the signed-in user if the email is not confirmed yet (Story 1.2).</summary>
-    /// <remarks>Needs an access token and no body: the email is the one of the user in the token. Always <c>202</c>, whether or not an email was sent (a confirmed or deleted user, or a request inside the one-email-per-minute limit, sends nothing), so the client must not promise that an email was sent.</remarks>
+    /// <remarks>Needs an access token and no body: the email is the one of the user in the token. Always <c>202</c> for a signed-in user, whether or not an email was sent (a confirmed email, or a request inside the one-email-per-minute limit, sends nothing), so the client must not promise that an email was sent.</remarks>
     [HttpPost("resend-confirmation", Name = "ResendConfirmation")]
     [EnableRateLimiting(ResendConfirmationRateLimitSettings.PolicyName)]
     [ProducesResponseType(StatusCodes.Status202Accepted)]

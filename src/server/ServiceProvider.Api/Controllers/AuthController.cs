@@ -87,7 +87,7 @@ public sealed class AuthController(
         return ToActionResult(await refreshHandler.HandleAsync(new RefreshSessionCommand(request.RefreshToken), cancellationToken));
     }
 
-    /// <summary>Ends the session on this device: the refresh token and every token rotated from it stop working (Story 1.3).</summary>
+    /// <summary>Ends the session on this device: the refresh token, every token rotated from it and the access tokens of the session stop working at once (Story 1.3).</summary>
     /// <remarks>Needs no access token, so a user whose access token has just expired can still sign out. Always returns <c>204</c>, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing out twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.</remarks>
     [HttpPost("sign-out", Name = "SignOut")]
     [AllowAnonymous]
@@ -103,7 +103,7 @@ public sealed class AuthController(
     }
 
     /// <summary>Changes the password of the signed-in user and gives this device a new session (Story 1.9).</summary>
-    /// <remarks>Unlike the other actions here it needs an access token: the user and the Provider come from the token, the body carries no id; without a valid token, or for a user that no longer exists, it returns <c>401 auth.unauthorized</c>. On success returns a new session (<c>Cache-Control: no-store</c>): every refresh token of the user stops working, so other devices are signed out at their next refresh; every open reset and confirmation link stops working; the "Your password was changed" email is sent to the account's address. Every field error at once as <c>validation.failed</c>: <c>auth.current_password_wrong</c> on <c>currentPassword</c> (empty or wrong; never <c>401</c>), <c>auth.password_too_weak</c> or <c>auth.password_unchanged</c> (equal to the current one) on <c>newPassword</c>. Limit: <c>RateLimiting:ChangePassword</c>.</remarks>
+    /// <remarks>Unlike the other actions here it needs an access token: the user and the Provider come from the token, the body carries no id; without a valid token, or for a user that no longer exists, it returns <c>401 auth.unauthorized</c>. On success returns a new session (<c>Cache-Control: no-store</c>): every older session of the user is revoked with its access token, so other devices are signed out at once, at their next request; every open reset and confirmation link stops working; the "Your password was changed" email is sent to the account's address. Every field error at once as <c>validation.failed</c>: <c>auth.current_password_wrong</c> on <c>currentPassword</c> (empty or wrong; never <c>401</c>), <c>auth.password_too_weak</c> or <c>auth.password_unchanged</c> (equal to the current one) on <c>newPassword</c>. Limit: <c>RateLimiting:ChangePassword</c>.</remarks>
     [HttpPost("change-password", Name = "ChangePassword")]
     [EnableRateLimiting(ChangePasswordRateLimitSettings.PolicyName)]
     [ProducesResponseType<AuthSessionResponse>(StatusCodes.Status200OK)]

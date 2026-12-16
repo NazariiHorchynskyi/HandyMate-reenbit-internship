@@ -13,13 +13,14 @@ public sealed class JwtTokenServiceTests
     private static readonly DateTimeOffset UtcNowSeconds = new(2026, 11, 3, 14, 30, 15, TimeSpan.Zero);
     private static readonly Guid UserId = Guid.NewGuid();
     private static readonly Guid ProviderId = Guid.NewGuid();
+    private static readonly Guid SessionId = Guid.NewGuid();
 
     private static readonly JwtSettings Settings = new() { SigningKey = InfrastructureServices.TestSigningKey };
 
     [Fact]
     public void IssueAccessToken_ExpiresOneHourAfterNow()
     {
-        var accessToken = CreateService().IssueAccessToken(UserId, ProviderId);
+        var accessToken = CreateService().IssueAccessToken(UserId, ProviderId, SessionId);
         var jwt = new JsonWebToken(accessToken.Token);
 
         Assert.Equal(UtcNowSeconds.AddHours(1), accessToken.ExpiresAt);
@@ -28,12 +29,13 @@ public sealed class JwtTokenServiceTests
     }
 
     [Fact]
-    public void IssueAccessToken_ContainsUserProviderIssuerAndAudience()
+    public void IssueAccessToken_ContainsUserProviderSessionIssuerAndAudience()
     {
-        var jwt = new JsonWebToken(CreateService().IssueAccessToken(UserId, ProviderId).Token);
+        var jwt = new JsonWebToken(CreateService().IssueAccessToken(UserId, ProviderId, SessionId).Token);
 
         Assert.Equal(UserId.ToString(), jwt.Subject);
         Assert.Equal(ProviderId.ToString(), jwt.GetClaim(JwtTokenService.ProviderIdClaim).Value);
+        Assert.Equal(SessionId.ToString(), jwt.GetClaim(JwtRegisteredClaimNames.Sid).Value);
         Assert.Equal(Settings.Issuer, jwt.Issuer);
         Assert.Equal(Settings.Audience, Assert.Single(jwt.Audiences));
         Assert.False(string.IsNullOrEmpty(jwt.Id));
@@ -45,8 +47,8 @@ public sealed class JwtTokenServiceTests
     {
         var service = CreateService();
 
-        var first = new JsonWebToken(service.IssueAccessToken(UserId, ProviderId).Token);
-        var second = new JsonWebToken(service.IssueAccessToken(UserId, ProviderId).Token);
+        var first = new JsonWebToken(service.IssueAccessToken(UserId, ProviderId, SessionId).Token);
+        var second = new JsonWebToken(service.IssueAccessToken(UserId, ProviderId, SessionId).Token);
 
         Assert.NotEqual(first.Id, second.Id);
     }
@@ -54,7 +56,7 @@ public sealed class JwtTokenServiceTests
     [Fact]
     public async Task IssueAccessToken_SignatureIsValid_WithConfiguredKey()
     {
-        var token = CreateService().IssueAccessToken(UserId, ProviderId).Token;
+        var token = CreateService().IssueAccessToken(UserId, ProviderId, SessionId).Token;
 
         var result = await ValidateAsync(token, Settings.SigningKey);
 
@@ -64,7 +66,7 @@ public sealed class JwtTokenServiceTests
     [Fact]
     public async Task IssueAccessToken_SignatureIsInvalid_WithAnotherKey()
     {
-        var token = CreateService().IssueAccessToken(UserId, ProviderId).Token;
+        var token = CreateService().IssueAccessToken(UserId, ProviderId, SessionId).Token;
 
         var result = await ValidateAsync(token, "another-key-another-key-another-key-0000");
 

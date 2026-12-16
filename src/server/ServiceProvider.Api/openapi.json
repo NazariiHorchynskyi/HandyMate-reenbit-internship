@@ -266,7 +266,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Ends the session on this device: the refresh token and every token rotated from it stop working (Story 1.3).",
+        "summary": "Ends the session on this device: the refresh token, every token rotated from it and the access tokens of the session stop working at once (Story 1.3).",
         "description": "Needs no access token, so a user whose access token has just expired can still sign out. Always returns `204`, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing out twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.",
         "operationId": "SignOut",
         "requestBody": {
@@ -322,7 +322,7 @@
           "Auth"
         ],
         "summary": "Changes the password of the signed-in user and gives this device a new session (Story 1.9).",
-        "description": "Unlike the other actions here it needs an access token: the user and the Provider come from the token, the body carries no id; without a valid token, or for a user that no longer exists, it returns `401 auth.unauthorized`. On success returns a new session (`Cache-Control: no-store`): every refresh token of the user stops working, so other devices are signed out at their next refresh; every open reset and confirmation link stops working; the \"Your password was changed\" email is sent to the account's address. Every field error at once as `validation.failed`: `auth.current_password_wrong` on `currentPassword` (empty or wrong; never `401`), `auth.password_too_weak` or `auth.password_unchanged` (equal to the current one) on `newPassword`. Limit: `RateLimiting:ChangePassword`.",
+        "description": "Unlike the other actions here it needs an access token: the user and the Provider come from the token, the body carries no id; without a valid token, or for a user that no longer exists, it returns `401 auth.unauthorized`. On success returns a new session (`Cache-Control: no-store`): every older session of the user is revoked with its access token, so other devices are signed out at once, at their next request; every open reset and confirmation link stops working; the \"Your password was changed\" email is sent to the account's address. Every field error at once as `validation.failed`: `auth.current_password_wrong` on `currentPassword` (empty or wrong; never `401`), `auth.password_too_weak` or `auth.password_unchanged` (equal to the current one) on `newPassword`. Limit: `RateLimiting:ChangePassword`.",
         "operationId": "ChangePassword",
         "requestBody": {
           "content": {
@@ -1362,7 +1362,7 @@
           "EmailConfirmation"
         ],
         "summary": "Sends a new confirmation link to the signed-in user if the email is not confirmed yet (Story 1.2).",
-        "description": "Needs an access token and no body: the email is the one of the user in the token. Always `202`, whether or not an email was sent (a confirmed or deleted user, or a request inside the one-email-per-minute limit, sends nothing), so the client must not promise that an email was sent.",
+        "description": "Needs an access token and no body: the email is the one of the user in the token. Always `202` for a signed-in user, whether or not an email was sent (a confirmed email, or a request inside the one-email-per-minute limit, sends nothing), so the client must not promise that an email was sent.",
         "operationId": "ResendConfirmation",
         "responses": {
           "202": {
@@ -4122,7 +4122,7 @@
           "PasswordReset"
         ],
         "summary": "Sets a new password from a reset link and signs the user in (Story 1.4).",
-        "description": "On success returns a new session, the link and every other open reset link stop working, every other session is signed out at its next refresh, and the email counts as confirmed. A password that breaks D2 returns `validation.failed` with `auth.password_too_weak` on `newPassword`. A wrong, changed, expired or already used link returns `auth.reset_link_invalid`.",
+        "description": "On success returns a new session, the link and every other open reset link stop working, every older session is revoked with its access token, so other devices are signed out at once, at their next request, and the email counts as confirmed. A password that breaks D2 returns `validation.failed` with `auth.password_too_weak` on `newPassword`. A wrong, changed, expired or already used link returns `auth.reset_link_invalid`.",
         "operationId": "ResetPassword",
         "requestBody": {
           "content": {

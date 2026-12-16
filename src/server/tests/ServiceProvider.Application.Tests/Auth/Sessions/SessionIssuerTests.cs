@@ -18,7 +18,7 @@ public sealed class SessionIssuerTests
 
     public SessionIssuerTests()
     {
-        _tokenService.IssueAccessToken(UserId, ProviderId).Returns(AccessToken);
+        _tokenService.IssueAccessToken(UserId, ProviderId, Arg.Any<Guid>()).Returns(AccessToken);
         _store
             .CreateAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(call => new IssuedRefreshToken("refresh-token", call.ArgAt<DateTimeOffset>(3)));
@@ -56,6 +56,16 @@ public sealed class SessionIssuerTests
         await _issuer.IssueAsync(UserId, ProviderId, familyId, CancellationToken.None);
 
         await _store.Received(1).CreateAsync(UserId, familyId, UtcNow, UtcNow.AddDays(7), Arg.Any<CancellationToken>());
+        _tokenService.Received(1).IssueAccessToken(UserId, ProviderId, familyId);
+    }
+
+    [Fact]
+    public async Task New_sign_in_gives_both_tokens_the_same_family()
+    {
+        await _issuer.IssueAsync(UserId, ProviderId, familyId: null, CancellationToken.None);
+
+        var family = (Guid)Assert.Single(_store.ReceivedCalls()).GetArguments()[1]!;
+        _tokenService.Received(1).IssueAccessToken(UserId, ProviderId, family);
     }
 
     [Fact]

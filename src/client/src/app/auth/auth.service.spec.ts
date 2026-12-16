@@ -969,6 +969,36 @@ describe('AuthService', () => {
       expect(String(navigateByUrl.mock.calls[0][0])).toContain('reason=expired');
     });
 
+    it('when another device ended the session, refreshes after the 401, opens P-01 as expired once and rejects', async () => {
+      // BUG-025: the access token has time left here, but the server already rejects it. With Web Locks, so a refresh
+      // inside the lock that the change holds would hang this test.
+      locks = queuedLocks([]);
+      const { auth, http } = setUp();
+      const navigateByUrl = vi
+        .spyOn(TestBed.inject(Router), 'navigateByUrl')
+        .mockResolvedValue(true);
+      auth.setSession(session('old'));
+
+      const change = auth.changePassword('Password1', 'NewPassword2');
+      const rejected = expect(change).rejects.toMatchObject({ code: 'auth.unauthorized' });
+      await settle();
+      http.expectOne(CHANGE_URL).flush(problem(401, 'auth.unauthorized'), {
+        status: 401,
+        statusText: 'Unauthorized',
+      });
+      await settle();
+      http.expectOne(REFRESH_URL).flush(problem(401, 'auth.refresh_token_invalid'), {
+        status: 401,
+        statusText: 'Unauthorized',
+      });
+
+      await rejected;
+      expect(auth.getValidAccessToken()).toBeNull();
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+      expect(navigateByUrl).toHaveBeenCalledTimes(1);
+      expect(String(navigateByUrl.mock.calls[0][0])).toContain('reason=expired');
+    });
+
     it('rejects an answer without a session and keeps the stored token', async () => {
       const { auth, http } = setUp();
       auth.setSession(session('old'));

@@ -4,8 +4,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -13,6 +15,7 @@ using Microsoft.IdentityModel.Tokens;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Infrastructure.Auth;
 
 namespace ServiceProvider.Api.Tests.Auth;
@@ -28,7 +31,7 @@ public sealed class AuthenticationTests
     {
         using var factory = CreateFactory();
         using var client = factory.CreateClient();
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(UserId, ProviderId).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(UserId, ProviderId, Guid.NewGuid()).Token;
 
         using var response = await SendProbeAsync(client, token);
 
@@ -129,6 +132,75 @@ public sealed class AuthenticationTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("not-a-guid")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public async Task Correctly_signed_token_without_a_valid_session_id_returns_401(string? sessionId)
+    {
+        // BUG-025: such a token (e.g. one from before the fix) cannot be matched to a session, so nothing could cancel it.
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await SendProbeAsync(client, SignWithTestKey(ProviderId.ToString(), sessionId));
+
+        await AssertUnauthorizedAsync(response);
+        Assert.Equal("Bearer error=\"invalid_token\"", response.Headers.WwwAuthenticate.ToString());
+    }
+
+    [Fact]
+    public async Task Session_that_cannot_be_checked_returns_500_and_never_reaches_the_endpoint()
+    {
+        // BUG-025: the token may be fine and the server is at fault, so not 401; and a check that failed lets nobody in.
+        // The probe uses no database, so only the session check can fail here.
+        using var factory = new ApiFactory(
+            connectionString: ApiFactory.UnreachableConnectionString,
+            configureServices: ProtectedProbeController.AddTo);
+        using var client = factory.CreateClient();
+
+        using var response = await SendProbeAsync(client, SignWithTestKey(ProviderId.ToString()));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.Unexpected, problem.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Request_aborted_during_the_session_check_logs_no_error()
+    {
+        // BUG-025: a phone that loses its connection, or leaves the screen, is not a server error.
+        var checkStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var logs = new RecordingLoggerProvider();
+        using var factory = new ApiFactory(configureServices: services =>
+        {
+            ProtectedProbeController.AddTo(services);
+            services.AddSingleton<ILoggerProvider>(logs);
+            services.AddScoped<IRefreshTokenStore>(provider => new StoreThatWaitsForTheAbort(
+                checkStarted,
+                provider.GetRequiredService<IHttpContextAccessor>().HttpContext!.RequestAborted));
+        });
+        using var client = factory.CreateClient();
+        using var leaving = new CancellationTokenSource();
+
+        var request = SendProbeAsync(client, SignWithTestKey(ProviderId.ToString()), leaving.Token);
+        await checkStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await leaving.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
+        await WaitForAsync(() => logs.Text.Contains("Request finished", StringComparison.Ordinal));
+
+        // Only what handles the request: with no database, the start of the API logs errors of its own.
+        string[] requestErrors =
+        [
+            "Error Microsoft.AspNetCore.Authentication.",
+            "Error Microsoft.AspNetCore.Diagnostics.",
+            "Error ServiceProvider.Api.",
+        ];
+        Assert.DoesNotContain(
+            logs.Text.Split('\n'),
+            line => requestErrors.Any(category => line.StartsWith(category, StringComparison.Ordinal)));
+    }
+
+    [Theory]
     [InlineData("GET", "/api/status")]
     [InlineData("GET", "/health/live")]
     [InlineData("GET", "/health/ready")]
@@ -202,7 +274,30 @@ public sealed class AuthenticationTests
 
     private static ApiFactory CreateFactory() => new(configureServices: ProtectedProbeController.AddTo);
 
-    private static Task<HttpResponseMessage> SendProbeAsync(HttpClient client, string? token)
+    /// <summary>The check lasts until the client is gone, then stops if it was given the request's token, as a query does.</summary>
+    private sealed class StoreThatWaitsForTheAbort(TaskCompletionSource started, CancellationToken requestAborted) : ActiveSessionStore
+    {
+        public override async Task<bool> IsSessionActiveAsync(Guid userId, Guid familyId, CancellationToken cancellationToken)
+        {
+            var aborted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var registration = requestAborted.Register(aborted.SetResult);
+            started.SetResult();
+            await aborted.Task;
+            cancellationToken.ThrowIfCancellationRequested();
+            return true;
+        }
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (!condition())
+        {
+            await Task.Delay(20, timeout.Token);
+        }
+    }
+
+    private static Task<HttpResponseMessage> SendProbeAsync(HttpClient client, string? token, CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/" + ProtectedProbeController.Path);
         if (token is not null)
@@ -210,19 +305,22 @@ public sealed class AuthenticationTests
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
-        return client.SendAsync(request);
+        return client.SendAsync(request, cancellationToken);
     }
 
     private static string IssueAt(DateTimeOffset now, string signingKey) =>
         new JwtTokenService(Options.Create(new JwtSettings { SigningKey = signingKey }), new FixedTimeProvider(now))
-            .IssueAccessToken(UserId, ProviderId)
+            .IssueAccessToken(UserId, ProviderId, Guid.NewGuid())
             .Token;
 
     /// <summary>
     /// A token signed with the API's test key, like a real one but with any (or no) provider_id value;
-    /// an array value becomes several provider_id claims.
+    /// an array value becomes several provider_id claims. The session id is valid.
     /// </summary>
-    private static string SignWithTestKey(object? providerId)
+    private static string SignWithTestKey(object? providerId) => SignWithTestKey(providerId, Guid.NewGuid().ToString());
+
+    /// <summary>The same with any (or no) session id (<c>sid</c>) value.</summary>
+    private static string SignWithTestKey(object? providerId, string? sessionId)
     {
         var settings = new JwtSettings { SigningKey = ApiFactory.TestSigningKey };
         var now = DateTime.UtcNow;
@@ -234,6 +332,11 @@ public sealed class AuthenticationTests
         if (providerId is not null)
         {
             claims[JwtTokenService.ProviderIdClaim] = providerId;
+        }
+
+        if (sessionId is not null)
+        {
+            claims[JwtRegisteredClaimNames.Sid] = sessionId;
         }
 
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor

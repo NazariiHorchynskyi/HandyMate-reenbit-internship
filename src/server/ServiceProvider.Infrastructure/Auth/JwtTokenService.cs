@@ -17,7 +17,7 @@ public sealed class JwtTokenService(IOptions<JwtSettings> options, TimeProvider 
     // Thread-safe and stateless, so one instance is shared.
     private static readonly JsonWebTokenHandler TokenHandler = new();
 
-    public AccessToken IssueAccessToken(Guid userId, Guid providerId)
+    public AccessToken IssueAccessToken(Guid userId, Guid providerId, Guid sessionId)
     {
         var settings = options.Value;
 
@@ -37,6 +37,7 @@ public sealed class JwtTokenService(IOptions<JwtSettings> options, TimeProvider 
             {
                 [JwtRegisteredClaimNames.Sub] = userId.ToString(),
                 [ProviderIdClaim] = providerId.ToString(),
+                [JwtRegisteredClaimNames.Sid] = sessionId.ToString(),
                 [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString(),
             },
             SigningCredentials = new SigningCredentials(CreateSigningKey(settings), SecurityAlgorithms.HmacSha256),

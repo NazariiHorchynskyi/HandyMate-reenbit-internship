@@ -4,7 +4,10 @@
 public interface ITokenService
 {
     /// <summary>Issues a short-lived access token (1 hour, decision D4) for the user and their Provider.</summary>
-    AccessToken IssueAccessToken(Guid userId, Guid providerId);
+    /// <param name="userId">The Identity user.</param>
+    /// <param name="providerId">The user's Provider.</param>
+    /// <param name="sessionId">The sign-in the token belongs to: the family of the refresh token issued with it.</param>
+    AccessToken IssueAccessToken(Guid userId, Guid providerId, Guid sessionId);
 }
 
 /// <param name="Token">The signed JWT, sent as <c>Authorization: Bearer &lt;token&gt;</c>.</param>
