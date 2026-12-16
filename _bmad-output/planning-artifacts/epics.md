@@ -1915,10 +1915,12 @@ As a Provider, I want each Job to have one Estimate, so that the Job, its Estima
 
 **Acceptance Criteria:**
 
-- Given a Job with no Estimate and no Invoice, then the Estimate part of the Job shows "No estimate yet." and **Add estimate** (Story 4.1).
+- Given an **Active** Job with no Estimate and no Invoice, then the Estimate part of the Job shows "No estimate yet." and **Add estimate** (Story 4.1).
 - Given a Job that has an Estimate, then the Estimate part shows one row: "Estimate E-0001", "Created MM/DD/YYYY", the total with tax, the status label and › on the right; **Add estimate** isn't shown.
 - Given the Estimate row on the Job, when the Provider taps it, then the Estimate screen opens with "‹ Job".
 - Given a Job that already has an Invoice, then **Add estimate** isn't shown: an Estimate can't be added after the Invoice.
+- Given the Provider has opened the Estimate form from the Job and meanwhile the Job gets an Estimate or an Invoice (for example on another device), when they tap **Save** or **Reload**, then the Estimate isn't saved, the form closes and the Job shows the toast "This job already has an estimate." or "This job already has an invoice." with no icon, as the Invoice form in Story 5.2 (BA decision, 16 Dec 2026; was: with an Estimate, that Estimate opened with no message).
+- Given the Provider has opened the Estimate form from the Job and meanwhile the Job is deleted (for example on another device), when they tap **Save**, then the Estimate isn't saved, the form closes and the Job screen shows "This job no longer exists.", as the Invoice form in Story 5.2 (BA decision, 16 Dec 2026; was: the "Couldn't save" banner with **Try again**).
 - Given the Job's Pending Estimate is deleted, then the Job shows "No estimate yet." and **Add estimate** again.
 
 ### Story 4.6: Estimate screen and the link
@@ -2075,7 +2077,7 @@ As a Provider, I want the Invoice to be ready as soon as the Customer approves t
 - Given the Job screen, then the Invoice part shows "Invoice I-0001", "Created MM/DD/YYYY", the total and the Pending label, and › on the right; a tap opens the Invoice screen (Story 5.3) (D4 slide 6; Story 3.4).
 - Given a Job, then it has one Estimate and one Invoice; the Invoice's Customer name, address and phone come from the Job and can't be edited on the Invoice (D4 slide 6; FR18, FR38).
 - Given Line items on the Invoice, then they look and work as on the Estimate (Story 4.2): changing or removing them never changes My Items, and changes in My Items never change saved Line items; there is no hint about it on the screen (D4 slide 3; BA decision, 7 Dec 2026).
-- Given the tax and totals, then they work exactly as on Estimates (Story 4.3) (FR27, FR44).
+- Given the tax and totals, then they work exactly as on Estimates (Story 4.3); the pop-up "Set up tax rate" says "This invoice has taxable items, but your tax rate isn't set up yet." (FR27, FR44).
 - Given the Invoice, then it has no Photos: they are out of the MVP (FR39; MVP Scope v1.1 Invoice card).
 - Given saving fails, then what the Provider entered stays on the screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**; if the record changed on another device, saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR16; NFR21 `[ASSUMPTION]`; UX-DR38).
 - Given another Provider's Invoice id, when it is requested, then it returns not-found (NFR8).
@@ -2087,12 +2089,14 @@ As a Provider, I want to invoice directly in the Job, skipping the Estimate, so 
 
 **Acceptance Criteria:**
 
-- Given a Job with no Estimate and no Invoice, then its Invoice part shows "No invoice yet." and **Add invoice** (D4 slide 1; Story 3.4).
-- Given the Provider taps **Add invoice**, then the Invoice form opens (Story 5.7) with the Customer and the Job description taken from the Job; "Number and date after Save · Due on receipt" is shown until Save (D4 slide 1; D4 11:07, 12:32).
-- Given the Provider saves it, then the Invoice is **Pending**, gets the next number and the created date, and shows in the Job's Invoice part (D4 slide 1).
+- Given an **Active** Job with no Estimate and no Invoice, then its Invoice part shows "No invoice yet." and **Add invoice** (D4 slide 1; Story 3.4).
+- Given the Provider taps **Add invoice**, then the Invoice form opens on a full screen with "‹ Job" and the title "New invoice" (as Story 4.1; Story 5.7) with the Customer and the Job description taken from the Job; they can't be changed on the Invoice and there is no Customer picker (as Story 4.1); "Number and date after Save · Due on receipt" is shown until Save (D4 slide 1; D4 11:07, 12:32).
+- Given a new Invoice with no items, then the form looks as in Story 4.1: two empty grey rows ("Item", "$0.00 × 0"), totals $0.00, **Choose items** filled blue, and **Save** inactive.
+- Given the Provider saves the new Invoice, then the Invoice is **Pending**, gets the next number and the created date, and shows in the Job's Invoice part; the Invoice screen opens (Story 5.3) with "‹ Job", the Pending label and **Generate link**; the Customer gets nothing until the Provider shares the link (as Story 4.1) (D4 slide 1).
 - Given the Job has an Invoice added this way, then its Estimate part shows "No estimate.", **Add estimate** isn't shown and no Estimate can be added, as for Estimates in Story 4.5 (D4 slide 1; agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
 - Given an Estimate that is Pending or Rejected, then no Invoice can be added directly to its Job: the Invoice part shows "No invoice yet." and **Add invoice** isn't shown; the Invoice is created when the Estimate is approved (Story 5.1) (agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
-- Given the Provider has the Invoice form open and meanwhile the Job gets an Estimate (for example on another device), when they tap **Save**, then the Invoice isn't saved, the form closes and the Job shows the toast "This job already has an estimate." with no icon, as "This job already has an invoice." in Story 4.5 (BA decision, 8 Dec 2026).
+- Given the Provider has opened the Invoice form from the Job and meanwhile the Job gets an Estimate or an Invoice (for example on another device), when they tap **Save** or **Reload**, then the Invoice isn't saved, the form closes and the Job shows the toast "This job already has an estimate." or "This job already has an invoice." with no icon, as the Estimate form in Story 4.5 (BA decision, 8 Dec 2026; BA decision, 16 Dec 2026).
+- Given the Provider has opened the Invoice form from the Job and meanwhile the Job is deleted (for example on another device), when they tap **Save**, then the Invoice isn't saved, the form closes and the Job screen shows "This job no longer exists.", as the Estimate form in Story 4.5 (BA decision, 16 Dec 2026).
 - Given a Job that already has an Invoice, then a second Invoice can't be added: **Add invoice** isn't shown (FR18).
 - Given where an Invoice can be started, then it is only in a Job or from the Invoices tab (Story 5.6); not from a Customer card (D4 slide 1; BA decision, 7 Dec 2026).
 
