@@ -1902,8 +1902,10 @@ As a Provider, I want to change or delete a Pending Estimate, so that I can fix 
 **Acceptance Criteria:**
 
 - Given a Pending Estimate, then the Estimate screen shows **Edit** on the right of the header; when the Provider taps it, then the same form opens (Story 4.1) with the saved items and with the title "Estimate E-0001".
+- Given the edit form, then **Save** is active only when it has at least one Line item and something has changed: the Line items, or the tax in Settings when the Estimate has a Taxable Line item (Story 4.3).
+- Given the Estimate was changed on another device since the edit form opened, when the Provider taps **Save**, then the shared "changed on another device" behaviour from Story 1.7 applies (NFR21).
 - Given the form of a saved Pending Estimate, then it has **Delete**, a full-width button with a red outline, above Cancel and Save.
-- Given a saved Pending Estimate is changed and saved, then it keeps its number, its created date and its link; the link shows the new version (Story 4.7).
+- Given a saved Pending Estimate is changed and saved, then the Estimate screen opens; the Estimate keeps its number, its created date and its link; the link shows the new version (Story 4.7).
 - Given a Pending Estimate, when the Provider taps **Delete**, then a pop-up asks "Delete this estimate?" with **Keep estimate** first (filled blue, in focus) and **Delete** below it (white, red text and red border) (UX-DR15; BA decision, 7 Dec 2026; was: **Delete** and **Cancel**).
 - Given the pop-up, when the Provider taps **Delete**, then the Estimate is deleted and the Provider returns to where they opened it from: the Job, which shows "No estimate yet." again, or the Estimates list.
 - Given a deleted Pending Estimate that had a link, when the Customer opens the link, then they see "This link has expired." (Story 4.7).
@@ -2182,9 +2184,10 @@ As a Provider, I want to change a Pending Invoice and its items, so that the bil
 - Given the Invoice has 20 Line items, then **Choose items** is inactive and "An invoice can have up to 20 items." is shown under it; in the Item picker, a selection that would take the Invoice over 20 Line items isn't selected and the sheet shows "An invoice can have up to 20 items." (as Story 4.2; BA decision, 10 Dec 2026).
 - Given the Item picker, when the Provider taps **Add new item**, then the same form as in My Items opens with **Save to My Items** ticked; the same name with another price is fine; for another price on this Invoice only, the Provider unticks Save to My Items; when it is ticked, the toast "Saved to My Items." shows (D4 slide 3; as Story 4.2).
 - Given Line items, then changing or removing them never changes My Items (D4 slide 3; Story 4.2).
-- Given the form, then **Save** is active when it has at least one Line item, as Story 4.1.
+- Given the edit form, then **Save** is active as in Story 4.4.
+- Given the Invoice was changed on another device since the edit form opened, when the Provider taps **Save**, then the shared "changed on another device" behaviour from Story 1.7 applies (NFR21).
 - Given the Provider has changed something, when they tap **Cancel**, then the same unsaved changes question as in My Items is shown (Story 4.1).
-- Given the Invoice is saved, then it stays **Pending**, with the new total, the same number and the same link; the link shows the new version (D4 slides 2, 3, 9).
+- Given the Invoice is saved, then the Invoice screen opens; the Invoice stays **Pending**, with the new total, the same number and the same link; the link shows the new version (D4 slides 2, 3, 9).
 
 ### Story 5.8: Delete a Pending Invoice and add it again
 
