@@ -1,0 +1,7 @@
+# Line endings: LF in the repository and in every working copy. CI no longer runs dotnet format, which used to catch
+# CRLF in C# files, so this keeps line endings right without a check. src/client/.gitattributes says the same for the client.
+* text=auto eol=lf
+
+# The one file the BMAD installer stores with CRLF; kept as it is, so it is never rewritten. Do not mark whole folders -text:
+# a CRLF working copy of an LF file would then show as changed on every line.
+.claude/skills/bmad-brainstorming/assets/brain-methods.csv -text
