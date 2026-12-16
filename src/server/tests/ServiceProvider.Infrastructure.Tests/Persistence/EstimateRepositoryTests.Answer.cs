@@ -3,7 +3,6 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Infrastructure.Persistence;
-using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
@@ -117,7 +116,7 @@ public sealed partial class EstimateRepositoryTests
         var repository = new PublicEstimateRepository(dbContext);
 
         Assert.Null(await repository.FindByTokenAsync(swapped, CancellationToken.None));
-        Assert.Null(await repository.FindByTokenAsync(EstimateLinkToken.New(), CancellationToken.None));
+        Assert.Null(await repository.FindByTokenAsync(DocumentLinkToken.New(), CancellationToken.None));
     }
 
     // Story 4.12 (Design Note 4.12-T1): an answer, Cancel job and Move to Active leave a Draft with events; Delete job removes the

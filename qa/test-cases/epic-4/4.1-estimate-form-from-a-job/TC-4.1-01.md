@@ -27,6 +27,6 @@
 | Field | Value |
 |---|---|
 | **Environment** | Staging · build not recorded · iPhone 12 Pro, iOS 27.2.1, Safari, region Ukraine · Samsung Galaxy A31, Android: not run yet |
-| **Status** | Failed on the iPhone (step 6); Android not run |
+| **Status** | Passed on the iPhone (step 6 failed first, Passed on the BUG-016 retest of 2026-12-15); Android not run |
 | **Bug ID** | [BUG-016](../../../bugs/epic-4/4.1-estimate-form-from-a-job/BUG-016.md) (#512) |
-| **Tested by · Date** | QA-1 (iPhone) · 2026-12-09 |
+| **Tested by · Date** | QA-1 (iPhone) · 2026-12-09, retest 2026-12-15 |

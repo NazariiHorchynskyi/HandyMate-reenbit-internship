@@ -3,5 +3,8 @@
   <div class="meta">
     <span class="created">Created {{ created() }}</span>
     <app-status-chip [word]="look().word" [family]="look().family" />
+    @if (paid(); as line) {
+      <span class="paid">{{ line }}</span>
+    }
   </div>
 </section>

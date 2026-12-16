@@ -1,0 +1,7 @@
+// The grey page of an Invoice link: a column as tall as the screen, so each page's sticky bar sits on the bottom edge.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}

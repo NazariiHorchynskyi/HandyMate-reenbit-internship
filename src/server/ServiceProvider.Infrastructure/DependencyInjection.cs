@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
+using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Auth.PasswordReset;
 using ServiceProvider.Application.Auth.Sessions;
@@ -18,11 +19,12 @@ using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Estimates;
-using ServiceProvider.Application.Estimates.AnswerEmails;
 using ServiceProvider.Application.Estimates.ListEstimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Home.GetHome;
 using ServiceProvider.Application.Invoices;
+using ServiceProvider.Application.Invoices.ListInvoices;
+using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.ListJobs;
 using ServiceProvider.Application.Jobs.ListVisitsOnDate;
@@ -81,8 +83,11 @@ public static class DependencyInjection
         services.AddScoped<IEstimateReader, EstimateReader>();
         services.AddScoped<IEstimateListReader, EstimateListReader>();
         services.AddScoped<IPublicEstimateReader, PublicEstimateReader>();
+        services.AddScoped<IPublicInvoiceReader, PublicInvoiceReader>();
         services.AddScoped<IPublicEstimateRepository, PublicEstimateRepository>();
+        services.AddScoped<IPublicInvoiceRepository, PublicInvoiceRepository>();
         services.AddScoped<IInvoiceReader, InvoiceReader>();
+        services.AddScoped<IInvoiceListReader, InvoiceListReader>();
         services.AddScoped<IVisitListReader, VisitListReader>();
         services.AddScoped<IJobListReader, JobListReader>();
         services.AddScoped<IHomeReader, HomeReader>();
@@ -155,6 +160,7 @@ public static class DependencyInjection
         services.AddSingleton<ClientLinkBuilder>();
         services.AddSingleton<IClientLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
         services.AddSingleton<IEstimateLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
+        services.AddSingleton<IInvoiceLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
 
         // One email per address per interval. A singleton: the slots are kept in memory, shared by all requests.
         services.AddOptions<ResendThrottleOptions>()
@@ -201,20 +207,21 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordResetEmailQueue>(provider => provider.GetRequiredService<PasswordResetEmailQueue>());
 
         // The email to the Provider when the Customer answers (Design Note 4.10-T1): the answer events are the outbox, a worker
-        // polls them. EstimateAnswerEmail:PollInterval (default 10 seconds); EstimateAnswerEmail:Enabled turns it off in tests.
-        services.AddOptions<EstimateAnswerEmailOptions>()
-            .Bind(configuration.GetSection(EstimateAnswerEmailOptions.SectionName))
+        // polls them. AnswerEmail:PollInterval (default 10 seconds); AnswerEmail:Enabled turns it off in tests.
+        services.AddOptions<AnswerEmailOptions>()
+            .Bind(configuration.GetSection(AnswerEmailOptions.SectionName))
             .Validate(options => options.PollInterval > TimeSpan.Zero,
-                $"{EstimateAnswerEmailOptions.SectionName}__{nameof(EstimateAnswerEmailOptions.PollInterval)} must be greater than zero.")
+                $"{AnswerEmailOptions.SectionName}__{nameof(AnswerEmailOptions.PollInterval)} must be greater than zero.")
             .ValidateOnStart();
-        services.AddScoped<IEstimateAnswerEmailOutbox, EstimateAnswerEmailOutbox>();
+        services.AddScoped<IAnswerEmailOutbox, EstimateAnswerEmailOutbox>();
+        services.AddScoped<IAnswerEmailOutbox, InvoiceAnswerEmailOutbox>();
 
         // Not during build-time openapi.json generation: it starts the host without email settings (see above), and the
         // workers need the sender. Nothing is queued there, and no database to poll.
         if (!IsBuildTimeDocumentGeneration)
         {
             services.AddHostedService<PasswordResetEmailWorker>();
-            services.AddHostedService<EstimateAnswerEmailWorker>();
+            services.AddHostedService<AnswerEmailWorker>();
         }
 
         services.AddSingleton<IEmailSender>(provider =>

@@ -127,7 +127,7 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
         // link again (decision 1); unique when set (EF Core filters the index on IS NOT NULL). A
         // concurrency token, so the second of two first Generates (WHERE LinkToken IS NULL) fails and one token is kept.
         builder.Property(estimate => estimate.LinkToken)
-            .HasMaxLength(EstimateLinkToken.Length)
+            .HasMaxLength(DocumentLinkToken.Length)
             .IsUnicode(false)
             .UseCollation(LinkTokenCollation)
             .IsConcurrencyToken();
@@ -137,7 +137,7 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
         // The Customer's answer (Design Note 4.8-T1): the day in the Provider's time zone and the comment of a rejection, as plain text.
         builder.Property(estimate => estimate.ApprovedOn);
         builder.Property(estimate => estimate.NotApprovedOn);
-        builder.Property(estimate => estimate.CustomerComment).HasMaxLength(EstimateRules.CommentMaxLength);
+        builder.Property(estimate => estimate.CustomerComment).HasMaxLength(DocumentRules.CommentMaxLength);
 
         builder.Navigation(estimate => estimate.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
     }

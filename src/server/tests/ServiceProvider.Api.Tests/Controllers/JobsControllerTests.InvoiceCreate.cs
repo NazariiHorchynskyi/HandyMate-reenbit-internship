@@ -8,7 +8,6 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
-using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence;
@@ -25,7 +24,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 public sealed partial class JobsControllerTests
 {
     private static readonly string[] DirectInvoicePropertyNames =
-        ["address", "createdOn", "customerName", "customerPhone", "id", "items", "jobId", "number", "status", "subtotal", "tax", "taxName", "taxRate", "total", "version"];
+        ["address", "company", "createdOn", "customerComment", "customerName", "customerPhone", "id", "items", "jobDescription", "jobId", "link", "linkExpiresAt", "number", "paidOn", "paymentMethod", "rejectedOn", "status", "subtotal", "tax", "taxName", "taxRate", "total", "version"];
 
     [Fact]
     public async Task CreateInvoice_returns_201_with_the_Pending_Invoice_its_Location_and_the_read_returns_the_same_Invoice()
@@ -502,6 +501,10 @@ public sealed partial class JobsControllerTests
     private sealed class RacingInvoiceRepository(IInvoiceRepository inner, JobRaces races) : IInvoiceRepository
     {
         public void Add(Invoice invoice) => inner.Add(invoice);
+
+        public void Remove(Invoice invoice) => inner.Remove(invoice);
+
+        public Task<Invoice?> FindAsync(Guid invoiceId, CancellationToken cancellationToken) => inner.FindAsync(invoiceId, cancellationToken);
 
         public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
         {

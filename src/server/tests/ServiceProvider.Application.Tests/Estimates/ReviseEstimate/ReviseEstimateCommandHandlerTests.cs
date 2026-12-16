@@ -300,12 +300,13 @@ public sealed class ReviseEstimateCommandHandlerTests
         97.99m,
         2,
         [],
-        new EstimateCompany(null, null, [], null),
+        new DocumentCompany(null, null, [], null),
         null,
         null,
         null,
         null,
-        null);
+        null,
+        false);
 
     // Counts the reads of "now", so the handler is shown to read the clock once.
     private sealed class CountingTimeProvider(DateTimeOffset utcNow) : TimeProvider

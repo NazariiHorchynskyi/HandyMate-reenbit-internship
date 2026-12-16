@@ -3,11 +3,12 @@ using Microsoft.Extensions.Options;
 
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices;
 
 namespace ServiceProvider.Infrastructure.Client;
 
-/// <summary>Builds links to client pages from <c>Client:BaseUrl</c>: the email links and the Estimate page link (Design Note 4.6-T1).</summary>
-public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClientLinkBuilder, IEstimateLinkBuilder
+/// <summary>Builds links to client pages from <c>Client:BaseUrl</c>: the email links and the Estimate and Invoice page links (Design Notes 4.6-T1, 5.3-T1).</summary>
+public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClientLinkBuilder, IEstimateLinkBuilder, IInvoiceLinkBuilder
 {
     /// <summary>
     /// The client page that confirms the email. One constant: if the client page task uses another route, this is the only line to change.
@@ -20,13 +21,12 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
     /// <summary>The Customer's page of an Estimate (Story 4.7 builds it): <c>/e/{token}</c>. One constant, like <see cref="VerifyEmailPath"/>.</summary>
     public const string EstimatePagePath = "/e";
 
-    public Uri EstimatePageLink(string token)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(token);
+    /// <summary>The Customer's page of an Invoice (Story 5.9 builds it): <c>/i/{token}</c>. One constant, like <see cref="VerifyEmailPath"/>.</summary>
+    public const string InvoicePagePath = "/i";
 
-        // The token is Base64Url, safe in a path; escaped anyway so no value can change the path.
-        return new Uri($"{BaseUrl}{EstimatePagePath}/{Uri.EscapeDataString(token)}");
-    }
+    public Uri InvoicePageLink(string token) => PageLink(InvoicePagePath, token);
+
+    public Uri EstimatePageLink(string token) => PageLink(EstimatePagePath, token);
 
     public Uri EmailConfirmationLink(Guid userId, string token) => Build(VerifyEmailPath, userId, token);
 
@@ -36,6 +36,15 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
     public Uri ForgotPasswordLink() => new($"{BaseUrl}{ResetPasswordPath}");
 
     private string BaseUrl => options.Value.BaseUrl.TrimEnd('/');
+
+    // The Customer's page of a document: {BaseUrl}{path}/{token}.
+    private Uri PageLink(string path, string token)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(token);
+
+        // The token is Base64Url, safe in a path; escaped anyway so no value can change the path.
+        return new Uri($"{BaseUrl}{path}/{Uri.EscapeDataString(token)}");
+    }
 
     private Uri Build(string path, Guid userId, string token)
     {

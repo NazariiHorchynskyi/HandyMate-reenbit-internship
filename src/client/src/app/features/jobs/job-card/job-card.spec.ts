@@ -20,7 +20,12 @@ describe('JobCard', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  function show(inputs: { description?: string; createdOn?: string; status?: JobStatus }): void {
+  function show(inputs: {
+    description?: string;
+    createdOn?: string;
+    status?: JobStatus;
+    paidOn?: string | null;
+  }): void {
     fixture = TestBed.createComponent(JobCard);
     set({
       description: 'Fix the leak',
@@ -110,5 +115,29 @@ describe('JobCard', () => {
     );
     expect(chip).toBeDefined();
     expect(text(root())).toContain('Created 11/18/2026');
+  });
+
+  // Design Note 5.10-T2, decision 5 (layout `job_completed_paid`): the day the Invoice was paid, as the Jobs list row.
+  it('shows "Paid MM/DD/YYYY" for a Completed Job with paidOn, after the chip, from the YYYY-MM-DD text', () => {
+    show({ status: JobStatus.Completed, paidOn: '2026-11-24' });
+
+    const whole = text(root());
+    expect(whole).toMatch(/Created 11\/18\/2026\W*Completed\W*Paid 11\/24\/2026$/);
+    const chip = root().querySelector('.chip-success')!;
+    const paid = [...root().querySelectorAll('*')].find(
+      (element) => text(element) === 'Paid 11/24/2026',
+    );
+    expect(paid).toBeDefined();
+    expect(chip.compareDocumentPosition(paid!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no paid line for a Completed Job with no paidOn, nor for an Active or Canceled Job', () => {
+    show({ status: JobStatus.Completed, paidOn: null });
+    expect(text(root())).not.toContain('Paid');
+
+    for (const status of [JobStatus.Active, JobStatus.Canceled]) {
+      set({ status, paidOn: '2026-11-24' });
+      expect(text(root()), status).not.toContain('Paid');
+    }
   });
 });

@@ -57,6 +57,7 @@ const ESTIMATE: EstimateResponse = {
   approvedOn: undefined,
   notApprovedOn: undefined,
   customerComment: undefined,
+  hasInvoice: false,
   items: ITEMS.map(
     (item, index) => ({ ...item, id: `i-${index}` }) as EstimateResponse['items'][0],
   ),

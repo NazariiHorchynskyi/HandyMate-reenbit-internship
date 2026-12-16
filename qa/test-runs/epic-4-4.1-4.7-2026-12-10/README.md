@@ -53,6 +53,12 @@ On the iPhone: Passed **18** · Failed **5** · Total **23**. Android not run, s
 | [BUG-021](../../bugs/epic-4/4.3-tax-and-totals-on-an-estimate/BUG-021.md): Edit estimate, Save inactive after a tax rate change | #535 | 4.3 | Major · Medium | TC-4.3-03 |
 | [BUG-022](../../bugs/epic-4/4.2-line-items-on-an-estimate/BUG-022.md): over the limit the picker says "You can add 1 more items." | #536 | 4.2 | Minor · Low | TC-4.2-05 |
 
+## Retests of 2026-12-15
+
+All four bugs were fixed and retested on staging on 2026-12-15 on the same iPhone; all passed and are Closed: [BUG-016](../../bugs/epic-4/4.1-estimate-form-from-a-job/BUG-016.md) (PR #548), [BUG-017](../../bugs/epic-4/4.6-estimate-screen-and-the-link/BUG-017.md) (PR #534), [BUG-021](../../bugs/epic-4/4.3-tax-and-totals-on-an-estimate/BUG-021.md) (PR #552), [BUG-022](../../bugs/epic-4/4.2-line-items-on-an-estimate/BUG-022.md) (PR #574). So on the iPhone all **23** cases now pass; the five cases above keep "Failed" in this table as the result of 2026-12-10. Android not run.
+
+Test data after the retests: `Sales tax` 15.75%; J1 E-0001 Pending, Mulch $90.00 × 2 + Lawn mowing $65.00 × 3, tax 15.75% $28.35, Total $403.35. The 20-item Estimate was not saved.
+
 ## Notes on the run
 
 - **Limit text, BA decision of 10 Dec 2026.** Over 20 items the picker should say "An estimate can have up to 20 items." (was "You can add N more items."). Story 4.2, Story 5.7 (the same for an Invoice), EXPERIENCE.md and TC-4.2-05 were updated.

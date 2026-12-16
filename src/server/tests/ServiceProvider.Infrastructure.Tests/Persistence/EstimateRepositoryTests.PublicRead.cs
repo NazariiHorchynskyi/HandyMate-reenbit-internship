@@ -1,6 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
-using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Estimates;
@@ -76,7 +75,7 @@ public sealed partial class EstimateRepositoryTests
 
         Assert.Null(await PublicReadAsync(swapped));
         Assert.Null(await PublicStateAsync(swapped));
-        Assert.Null(await PublicReadAsync(EstimateLinkToken.New()));
+        Assert.Null(await PublicReadAsync(DocumentLinkToken.New()));
     }
 
     [Fact]

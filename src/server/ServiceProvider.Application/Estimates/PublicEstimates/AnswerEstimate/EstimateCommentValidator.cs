@@ -11,13 +11,13 @@ public static class EstimateCommentValidator
     /// <summary>No errors, or one: <c>estimate.comment_required</c> or <c>estimate.comment_too_long</c> on <see cref="CommentField"/>.</summary>
     public static IReadOnlyList<EstimateError> Validate(string? comment)
     {
-        var clean = EstimateRules.CleanComment(comment);
+        var clean = DocumentRules.CleanComment(comment);
         if (clean is null)
         {
             return [new EstimateError(EstimateErrorCodes.CommentRequired, CommentField)];
         }
 
-        return clean.Length > EstimateRules.CommentMaxLength
+        return clean.Length > DocumentRules.CommentMaxLength
             ? [new EstimateError(EstimateErrorCodes.CommentTooLong, CommentField)]
             : [];
     }

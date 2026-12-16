@@ -53,7 +53,7 @@ public sealed partial class JobsControllerTests
         var invoiceUrl = $"{InvoicesUrl}/{summary.GetProperty("id").GetGuid()}";
         var invoice = await GetOkAsync(client, provider, invoiceUrl);
         Assert.Equal(
-            ["address", "createdOn", "customerName", "customerPhone", "id", "items", "jobId", "number", "status", "subtotal", "tax", "taxName", "taxRate", "total", "version"],
+            ["address", "company", "createdOn", "customerComment", "customerName", "customerPhone", "id", "items", "jobDescription", "jobId", "link", "linkExpiresAt", "number", "paidOn", "paymentMethod", "rejectedOn", "status", "subtotal", "tax", "taxName", "taxRate", "total", "version"],
             PropertyNames(invoice));
         Assert.Equal(jobId, invoice.GetProperty("jobId").GetGuid());
         foreach (var name in new[] { "customerName", "customerPhone", "address", "subtotal", "taxName", "taxRate", "tax", "total" })

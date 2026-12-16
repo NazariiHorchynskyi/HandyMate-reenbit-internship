@@ -201,7 +201,8 @@ describe('CustomersPage', () => {
 
     expect(rowNames()).toEqual([]);
     expect(counter()).toBe('0 customers found');
-    expect(query('.no-match-title')?.textContent?.trim()).toBe("No one called 'Greg'.");
+    expect(query('app-no-match h2')?.textContent?.trim()).toBe("No one called 'Greg'.");
+    expect(query('app-no-match button')?.textContent?.trim()).toBe("Add 'Greg' as a new customer");
   });
 
   it('with no match, Add opens the form with the text as Name, and Cancel closes it without asking', async () => {

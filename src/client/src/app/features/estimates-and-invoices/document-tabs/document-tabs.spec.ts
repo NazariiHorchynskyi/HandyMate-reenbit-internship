@@ -1,6 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { Mock } from 'vitest';
-import { DocumentTab, DocumentTabs } from './document-tabs';
+import { ESTIMATES_LIST_URL, INVOICES_LIST_URL } from '../../../shared/estimates/estimate-urls';
+import { DocumentTab, DocumentTabs, documentTabOf, tabParamOf } from './document-tabs';
+
+// `INVOICES_LIST_URL` lives in `shared/`, which cannot import this feature's `tabParamOf`, so its `?tab=` value is
+// pinned here: if the tab's parameter ever changes, "‹ Invoices" would open the Estimates tab (Design Note 5.6-T1).
+describe('INVOICES_LIST_URL', () => {
+  it('opens the Invoices tab of Estimates & Invoices, as the page builds it', () => {
+    const url = new URL(INVOICES_LIST_URL, 'https://app.test');
+
+    expect(url.pathname).toBe(ESTIMATES_LIST_URL);
+    expect(url.searchParams.get('tab')).toBe(tabParamOf('invoices'));
+    expect(documentTabOf(url.searchParams.get('tab'))).toBe('invoices');
+  });
+});
 
 describe('DocumentTabs', () => {
   let fixture: ComponentFixture<DocumentTabs>;

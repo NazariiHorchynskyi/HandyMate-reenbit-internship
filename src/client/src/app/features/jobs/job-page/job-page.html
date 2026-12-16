@@ -72,6 +72,7 @@
               [description]="j.description"
               [createdOn]="j.createdOn"
               [status]="j.status"
+              [paidOn]="j.paidOn"
             />
             <section class="block">
               <h2 class="label">Customer</h2>
@@ -97,7 +98,8 @@
             <app-invoice-part
               class="block"
               [invoice]="j.invoice"
-              [canAdd]="canAddInvoice(j.status, !!j.estimate, !!j.invoice)"
+              [canAdd]="canAddInvoice(j.status, !!j.estimate, !!j.invoice, j.estimate?.status)"
+              [busy]="addingInvoice()"
               (add)="addInvoice()"
               (opened)="openInvoice()"
             />
