@@ -657,6 +657,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
   summary: Correct the comment on `tooMany` in `expense-sheet.ts`: it calls the behaviour temporary "until Story 6.3 hides Add expense at 20".
   evidence: 6.3/6.4/6.5-T1 review: Add expense is now hidden at 20, and the sheet still closes with no banner when the 20th expense came from another device (decision 5). Only the comment is wrong; the approved spec kept the expense sheet unchanged.
+  closed: Done in 6.3/6.4/6.5-T1 after the review, with the developer's agreement: the comment now says when `tooMany` still happens.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
   summary: Correct the XML doc of `Total` in `InvoiceSummaryResponse.cs` ("copied from the approved Estimate") and generate `openapi.json` and the client again.

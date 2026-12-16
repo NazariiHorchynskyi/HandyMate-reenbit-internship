@@ -390,7 +390,7 @@ export class ExpenseSheet {
           action: 'reload',
         });
         return undefined;
-      // `tooMany` is temporary: it closes with no banner only until Story 6.3 hides Add expense at 20 (decision 4).
+      // `tooMany`: the 20th expense came from another device. No banner: the new read hides Add expense.
       case 'tooMany':
       case 'gone':
         this.banner.set(null);
