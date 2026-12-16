@@ -1936,7 +1936,7 @@ As a Provider, I want to see my Estimate the way the Customer will see it and ge
 
 **Acceptance Criteria:**
 
-- Given an Estimate, then its screen shows the status label on top and then the same page the Customer sees: the company block, "Estimate E-0001", the Job title in bold, "Created MM/DD/YYYY", the For card, the items with S/M and the tax label, Subtotal, tax and Total. There is no separate Preview.
+- Given an Estimate, then its screen shows the status label on top and then the same page the Customer sees: the company block, "Estimate E-0001", "Created MM/DD/YYYY", the Job title in bold, the For card, the items with S/M and the tax label, Subtotal, tax and Total. There is no separate Preview.
 - Given the Estimate screen, then the header shows "‹ Job" or "‹ Estimates", depending on where it was opened, and "Estimate E-0001" as the title.
 - Given a Pending Estimate with no link yet, then **Generate link** is at the bottom.
 - Given **Generate link**, when the Provider taps it, then a link is created that works for 7 days; the bottom then shows "The link works until MM/DD/YYYY." and **Copy link**.
@@ -1954,7 +1954,7 @@ As a Customer, I want to open the Estimate from the link I got, so that I can se
 **Acceptance Criteria:**
 
 - Given a working link, when the Customer opens it, then the Estimate page opens with no sign-in and no account.
-- Given the Estimate page, then it shows, top to bottom: the company block: logo or initials, business name, the phone as a link that starts a call, and the address; "Estimate E-0001", the Job title in bold and "Created MM/DD/YYYY"; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line (only when something is taxable) and Total.
+- Given the Estimate page, then it shows, top to bottom: the company block: logo or initials, business name, the phone as a link that starts a call, and the address; "Estimate E-0001", "Created MM/DD/YYYY" and the Job title in bold; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line (only when something is taxable) and Total.
 - Given a Pending Estimate, then **Reject** (outlined) and **Approve** (filled blue) are at the bottom (Stories 4.8, 4.9).
 - Given an Estimate the Customer already answered, then the page shows the answer and no buttons (Stories 4.8, 4.9).
 - Given the Provider changed the Estimate while the page is open, then a banner shows "This estimate was just updated." and "Refresh the page to see the latest version." with **Refresh**; a tap shows the latest version.
@@ -2115,7 +2115,7 @@ As a Provider, I want to see the Invoice as the Customer will see it and share i
 
 **Acceptance Criteria:**
 
-- Given a Pending Invoice, then the Invoice screen shows, top to bottom: "‹ Job" (or "‹ Invoices" from the list), the title "Invoice I-0001" and **Edit** on the right of the header; the Pending label; the company block: logo or initials, business name, phone and address; "Invoice I-0001", the Job title in bold and "Created MM/DD/YYYY · Due on receipt"; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line and Total; **Paid in cash** (outlined, full width) under Total (Story 8.9); **Generate link** (filled blue) at the bottom (D4 slides 2, 6, 10).
+- Given a Pending Invoice, then the Invoice screen shows, top to bottom: "‹ Job" (or "‹ Invoices" from the list), the title "Invoice I-0001" and **Edit** on the right of the header; the Pending label; the company block: logo or initials, business name, phone and address; "Invoice I-0001", "Created MM/DD/YYYY · Due on receipt" and the Job title in bold; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line and Total; **Paid in cash** (outlined, full width) under Total (Story 8.9); **Generate link** (filled blue) at the bottom (D4 slides 2, 6, 10).
 - Given the Provider taps **Generate link**, then **Copy link** replaces it, with the line "The link works until MM/DD/YYYY." above it, as on the Estimate screen; a tap on **Copy link** copies the link and shows the toast "Link copied." (D4 slide 6; BA decision, 8 Dec 2026).
 - Given the link, then it works for 7 days from **Generate link**; the Provider shares it in any app: text, email or messenger; the app sends nothing to the Customer and there is no Sent status (D4 slide 6; FR41, FR42).
 - Given the link is generated, then **Paid in cash** stays under Total: it is on every Pending Invoice, with or without a link (BA decision, 7 Dec 2026).
@@ -2218,7 +2218,7 @@ As a Customer, I want to open the Invoice from the link and pay it, so that I do
 **Acceptance Criteria:**
 
 - Given a working link, when the Customer opens it, then the Invoice page opens with no sign-in and no account (D4 slide 6).
-- Given the Invoice page, then it shows, top to bottom: the company block: logo or initials, business name, the phone as a link that starts a call, and the address; "Invoice I-0001", the Job title in bold and "Created MM/DD/YYYY · Due on receipt"; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line and Total (D4 slides 6, 7).
+- Given the Invoice page, then it shows, top to bottom: the company block: logo or initials, business name, the phone as a link that starts a call, and the address; "Invoice I-0001", "Created MM/DD/YYYY · Due on receipt" and the Job title in bold; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line and Total (D4 slides 6, 7).
 - Given the items, then the S badge is amber and the M badge is blue, as in My Items and on the Invoice form; Taxable is green text on a light green fill and Not taxable is grey text on a light grey fill, with no outline (BA decision, 9 Dec 2026).
 - Given a Pending Invoice, then **Reject** (outlined) and **Pay $187.43** (filled blue, with the total) are at the bottom (D4 slides 6, 7).
 - Given the Customer taps **Pay $187.43**, then the simulated Payment page opens (Story 8.2); after **Pay** there, the Invoice becomes **Paid** and the page shows "✓ Paid MM/DD/YYYY." with no buttons (D4 slide 7; D4 19:25–19:49; BA decision, 7 Dec 2026).
