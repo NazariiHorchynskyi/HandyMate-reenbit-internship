@@ -47,10 +47,12 @@ public sealed partial class NotificationsControllerTests
     [Fact]
     public async Task A_send_that_keeps_failing_leaves_the_card_alone()
     {
-        // The worker runs and every send throws; the answer and its card were saved before any of that.
+        // The worker runs and every send throws; the answer and its card were saved before any of that. The database is this
+        // test's own: a failing worker on the shared one would claim the answer events of the email tests of the public
+        // controllers and delay them past the time those tests wait.
         var sender = new RecordingEmailSender { Failure = new EmailSendException("No mail server in this test.") };
         using var factory = new ApiFactory(
-            connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
+            connectionString: await SqlServerTestDatabase.GetOwnMigratedDatabaseConnectionStringAsync(),
             settings: new Dictionary<string, string?>
             {
                 ["AnswerEmail:Enabled"] = "true",
@@ -62,8 +64,7 @@ public sealed partial class NotificationsControllerTests
 
         await PostAsync(client, $"/api/public/estimates/{estimate.Token}/approve", new { version = 0 });
 
-        // Wait until the worker has really tried to send an answer email and failed; the shared database also holds the answers
-        // of other tests, so any "approved" attempt shows the worker is running and failing.
+        // Wait until the worker has really tried to send the answer email and failed.
         var deadline = DateTime.UtcNow.AddSeconds(15);
         while (!sender.Attempts.Any(message => message.Subject.Contains("approved", StringComparison.Ordinal)) && DateTime.UtcNow < deadline)
         {
