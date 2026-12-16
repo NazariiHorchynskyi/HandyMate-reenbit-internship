@@ -1,6 +1,7 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
 @use 'functions' as *;
+@use 'see-all' as *;
 
 // The Home screen (`layouts/home/`; Design Note 3.8-T2 layouts, section 4): the greeting on the grey background, the
 // heading with "N of M", the cards 8 px apart, and See all jobs 24 px below the last card. The page fills the height
@@ -120,27 +121,11 @@
   color: var(--color-ink-secondary);
 }
 
-// Light blue, as wide as the cards, 48 px, radius 10.
+// Light blue, as wide as the cards, 48 px, radius 10 (the shared look of _see-all.scss), 24 px below the last card.
 .see-all {
-  @include typography('button');
+  @include see-all;
 
-  box-sizing: border-box;
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--spacing-tap-target);
   margin-block-start: var(--spacing-5);
-  padding-inline: var(--spacing-4);
-  border-radius: var(--rounded-md);
-  color: var(--color-primary);
-  background-color: var(--color-primary-tint);
-  text-align: center;
-  text-decoration: none;
-
-  &:active {
-    background-color: var(--color-surface-sunken);
-  }
 }
 
 // Only the message and Try again, centred (Design Note 3.8-T2 layouts, C1).

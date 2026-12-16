@@ -1,0 +1,75 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+@use 'see-all' as *;
+
+// Layouts: layouts/notifications/*_360.png (Design Note 6.7-T2). The cards have their own component; the page keeps the
+// column (16 px at the sides and above, 24 px under the list) and the pinned See all, which the list scrolls under.
+
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  @include page-column;
+
+  flex: 1 0 auto;
+  padding-block: var(--spacing-4) var(--spacing-5);
+
+  @include desktop-up {
+    padding-inline: var(--spacing-margin-desktop);
+  }
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Loading: three cards of three lines.
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin-block-end: var(--spacing-2);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.skeleton-card .line {
+  width: 40%;
+
+  &.wide {
+    width: 90%;
+  }
+
+  &.medium {
+    width: 70%;
+  }
+
+  &.short {
+    width: 55%;
+  }
+}
+
+// The light blue link, 56 px, in the bar; at large text its words wrap to as many lines as they need.
+.see-all {
+  @include see-all;
+
+  min-height: var(--spacing-control-height);
+  padding-block: var(--spacing-2);
+}
+
+// On desktop the bar is a plain block: it keeps the page's side padding.
+@include desktop-up {
+  app-sticky-action-bar {
+    padding-inline: var(--spacing-margin-desktop);
+    padding-block-end: var(--spacing-5);
+  }
+}

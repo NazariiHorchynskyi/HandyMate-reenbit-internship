@@ -82,6 +82,8 @@ export function injectUrlSearch(): UrlSearch {
           queryParams: { q: writtenQ || null },
           queryParamsHandling: 'merge',
           replaceUrl: true,
+          // The entry is replaced, not left: it keeps its router state, as `writePending` does.
+          state: stateOf(location),
         });
       }, SEARCH_URL_DELAY_MS);
     },
@@ -105,4 +107,12 @@ export function injectUrlSearch(): UrlSearch {
       return { q: writtenQ || null };
     },
   };
+}
+
+/** The router state of the current entry, to keep on a write that replaces it; none when it has none. */
+function stateOf(location: Location): Record<string, unknown> | undefined {
+  const state: unknown = location.getState();
+  return typeof state === 'object' && state !== null
+    ? { ...(state as Record<string, unknown>) }
+    : undefined;
 }
