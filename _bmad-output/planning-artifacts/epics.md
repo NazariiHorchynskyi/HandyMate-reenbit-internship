@@ -330,7 +330,7 @@ FR67: **Could.** Home shows the sum of Invoices marked Paid this month, simulate
 
 FR68: Large labelled tabs at the bottom on a phone, and a side bar on a computer (MVP Scope v1.1 App navigation; M20 1:57):
 - Home, Jobs, **Add job** in the middle, Customers, More;
-- More has two groups: Work (Estimates & Invoices, My Items) and Settings (Company profile, Tax & time zone, Account);
+- More has two groups: Work (Estimates & Invoices, My Items) and Settings (Company profile, Tax & Time zone, Account);
 - a Job can be created only from Add job;
 - tabs appear as their screens are delivered;
 - there is no hamburger menu, no side drawer and no Calendar tab (Story 1.6, 1 Dec 2026); the notification bell in the header of the tab screens comes with Story 6.7 (BA decision, 11 Dec 2026; was: no notification bell, Story 1.6).
@@ -408,7 +408,7 @@ UX-DR5: Two-tone focus indicator on every focusable element (2 px white gap + 3 
 
 UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue"; Release 2 with Read-only mode). Buttons are at least 48 px (MVP Scope v1.1 Non-functional requirements). Every button has a pressed state: it changes colour while tapped (M05 00:18:44); no button or link has a "+" sign or a plus icon in its label, including the Add actions (BA decision, 30 Nov 2026).
 UX-DR7: Navigation — bottom tab bar (< 1024 px) and a side bar (≥ 1024 px) with five labelled items: Home, Jobs, Add job (in the middle; label "Add job", BA decision, 24 Nov 2026), Customers, More; a Job can be created only from Add job; there is no Calendar tab (MVP Scope v1.1 App navigation; M20 1:57); the notification bell in the header comes with Story 6.7 (BA decision, 11 Dec 2026). Tabs appear as their screens are delivered. The Add job item is a blue pill button in the middle of the bar (BA decision, 24 Nov 2026). The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with the title; one level down, "‹ <previous screen>" on the left, for example "‹ Home", "‹ Jobs", "‹ More" or "‹ Estimates"; no notification bell (Story 1.6, 1 Dec 2026). No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
-UX-DR8: More menu (P-17) — two groups: **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & time zone, Account); each row shows a blue line icon, its name and › on the right, with no hint under the name; a row opens its screen with "‹ More" (Story 1.6, 1 Dec 2026). Estimates & Invoices is one screen with two tabs, Estimates and Invoices, statuses as labels on the cards (Story 4.13). The Lists group is gone; the Profit overview and Payments log are out of the MVP. Get paid by card and Subscription are Release 2.
+UX-DR8: More menu (P-17) — two groups: **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & Time zone, Account); each row shows a blue line icon, its name and › on the right, with no hint under the name; a row opens its screen with "‹ More" (Story 1.6, 1 Dec 2026). Estimates & Invoices is one screen with two tabs, Estimates and Invoices, statuses as labels on the cards (Story 4.13). The Lists group is gone; the Profit overview and Payments log are out of the MVP. Get paid by card and Subscription are Release 2.
 UX-DR9: Sticky action bar — pinned bottom bar with at most one primary and one secondary; other actions behind a "More actions" bottom sheet whose items depend on status.
 UX-DR10: List row and Job row layouts (64 px min; name in body-strong, meta line, chevron on the right). The Job row shows the Job description, the Customer, the address, the visit date and, on its own line, the purpose of that Visit, with no Estimate or Invoice status and no three-dot button; Completed rows show a green "Paid MM/DD/YYYY" and Canceled rows a red "Canceled MM/DD/YYYY" instead of the visit (Story 3.7; BA decision, 24 Nov 2026) (FR24; MVP Scope v1.1 Job list view, Postponed Functionality). The Payments log row (refunds in ink with "−" and the word "Refund", never red) is out of the MVP.
 UX-DR11: Status chip — word + one of five colour families, per the mapping table: Estimate Pending (grey) / Approved (green) / Rejected (amber) / Canceled (red) (E4S); Invoice Pending (grey) / Rejected (amber) / Paid (green) / Canceled (red) (D4 slides 6–11); Job Active / Completed / Canceled (MVP Scope v1.1 Estimate status, Invoice status, Job status). Active is light blue (Info family), Completed green, Canceled red (BA decision, 24 Nov 2026); The Version marker "Not delivered" is removed (no emailing); the Paid-Invoice flags are Release 2; the "Expected" label is removed (FR58). Payment method shown as meta text, not a chip; how the cash method is shown `[OPEN — OQ-51]`.
@@ -809,7 +809,7 @@ As a Provider, I want one clear menu at the bottom of every screen, so that I ca
 
 **More**
 
-- Given the bottom bar, when the Provider taps **More**, then the More screen opens with two groups: **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & time zone, Account).
+- Given the bottom bar, when the Provider taps **More**, then the More screen opens with two groups: **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & Time zone, Account).
 - Given the More screen, then each row shows a blue line icon, its name and › on the right, with no hint under the name.
 - Given the More screen, when the Provider taps a row, then its screen opens with "‹ More" on the left.
 - Given the More screen, when the Provider taps **Estimates & Invoices**, then the screen opens with "‹ More", the title "Estimates & Invoices" and two tabs at the top, **Estimates** and **Invoices**; it opens on Estimates (Story 4.13). Statuses are shown as labels on the cards, not as tabs.
@@ -1884,13 +1884,13 @@ As a Provider, I want the tax and totals worked out for me from my Settings, so 
 
 **Acceptance Criteria:**
 
-- Given the form, then the tax line shows the tax name and rate from Settings, for example "Sales tax (8.25%)", and can't be changed on the Estimate; the name and rate are changed only in More → Tax & time zone.
+- Given the form, then the tax line shows the tax name and rate from Settings, for example "Sales tax (8.25%)", and can't be changed on the Estimate; the name and rate are changed only in More → Tax & Time zone.
 - Given Line items, then Subtotal is the sum of quantity × unit price of all Line items.
 - Given Line items, then the tax is the rate × the sum of the **Taxable** Line items only, rounded half-up to the cent.
 - Given Line items, then Total = Subtotal + tax; all three update as soon as an item is added, removed or its quantity changes.
 - Given no Line item is Taxable, then the Estimate has no tax line, on the form and on the Customer's page.
 - Given the Estimate has a Taxable Line item and the tax rate in Settings isn't set up or is 0%, when the Provider taps **Save**, then the Estimate isn't saved and a pop-up shows "Set up tax rate", "This estimate has taxable items, but your tax rate isn't set up yet." and one button, **Go to Settings**.
-- Given the pop-up, when the Provider taps **Go to Settings**, then Tax & time zone opens with "‹ Estimate" on the left; after saving the rate, "‹ Estimate" returns to the form with everything entered still there.
+- Given the pop-up, when the Provider taps **Go to Settings**, then Tax & Time zone opens with "‹ Estimate" on the left; after saving the rate, "‹ Estimate" returns to the form with everything entered still there.
 - Given a rate of 0% in Settings, then Estimates with no Taxable items save as usual.
 - Given an Estimate is saved, then its tax rate is fixed on it; a later change in Settings changes a Pending Estimate only after the next Edit and Save, and never changes an Approved Estimate.
 
