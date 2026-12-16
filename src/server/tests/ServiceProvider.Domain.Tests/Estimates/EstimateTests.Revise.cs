@@ -69,7 +69,7 @@ public sealed partial class EstimateTests
         estimate.Revise(provider, now, [Valve]);
 
         Assert.Equal(now.AddDays(7), estimate.LinkExpiresAt);
-        Assert.True(EstimateRules.IsLinkWorking(estimate.LinkExpiresAt, now));
+        Assert.True(DocumentRules.IsLinkWorking(estimate.LinkExpiresAt, now));
     }
 
     [Fact]

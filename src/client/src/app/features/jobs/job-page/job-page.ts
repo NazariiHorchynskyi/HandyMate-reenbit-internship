@@ -15,7 +15,7 @@ import {
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom, map } from 'rxjs';
-import { isNotFound } from '../../../api/api-errors';
+import { isBadRequest, isNotFound } from '../../../api/api-errors';
 import {
   ERROR_MESSAGES,
   JOB_STATUS_SAVE_ERROR_MESSAGE,
@@ -27,6 +27,7 @@ import {
   ApiFieldErrorCode,
   ApiProblemDetails,
   ApiProblemDetailsCode,
+  ExpenseResponse,
   JobResponse,
   JobStatus,
   UpdateVisitRequest,
@@ -50,6 +51,9 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { EstimatePart } from '../estimate-part/estimate-part';
+import { addAmount, subtractAmount } from '../expense-rules';
+import { ExpenseSheet } from '../expense-sheet/expense-sheet';
+import { ExpensesPart } from '../expenses-part/expenses-part';
 import { InvoicePart } from '../invoice-part/invoice-part';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
@@ -73,10 +77,11 @@ type JobAction = 'cancel' | 'moveToActive' | 'delete';
 
 /**
  * A Job action that failed and shows a banner: "Couldn't save…" with Try again, the conflict with Reload, or a delete
- * the server refused, with the reason (the Job is read again at the same time).
+ * the server refused, with the reason (the Job is read again at the same time). `addInvoice` is Add invoice again
+ * (`from-estimate`, Design Note 5.7/5.8-T2) with no signal: "Couldn't save…" with Try again, as the status actions.
  */
 type JobFailure =
-  | { readonly kind: 'save' | 'conflict'; readonly action: JobAction }
+  | { readonly kind: 'save' | 'conflict'; readonly action: JobAction | 'addInvoice' }
   | { readonly kind: 'refused'; readonly message: string };
 
 /** The `400` codes of a status rule (Design Note 3.5-T1b): the Job is not in the status the screen showed. */
@@ -176,6 +181,8 @@ type Attempt =
     Banner,
     ConfirmDialog,
     EstimatePart,
+    ExpenseSheet,
+    ExpensesPart,
     InvoicePart,
     JobCard,
     JobCustomerPart,
@@ -206,6 +213,8 @@ export class JobPage {
   private readonly location = inject(Location);
   private readonly visitSheet = viewChild(VisitSheet);
   private readonly visitsPart = viewChild(VisitsPart);
+  private readonly expenseSheet = viewChild(ExpenseSheet);
+  private readonly expensesPart = viewChild(ExpensesPart);
   /** The Edit job sheet, once its `@defer` block has loaded it. */
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
@@ -226,6 +235,11 @@ export class JobPage {
   /** A status change or a delete is on its way (and stays so once the Job is deleted: the page is about to go). */
   protected readonly actionSaving = signal(false);
   /**
+   * Add invoice again is on its way (`from-estimate`, then the opening of the new Invoice): only this shows Add
+   * invoice's spinner and `aria-busy`, so another Job action on its way (Try again of Cancel job) does not.
+   */
+  protected readonly addingInvoice = signal(false);
+  /**
    * The Job on screen is being read again (a Reload, or the read after Edit job or a refused action): it stays on
    * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer.
    */
@@ -238,7 +252,7 @@ export class JobPage {
    * about to change.
    */
   protected readonly busy = computed(
-    () => this.actionSaving() || this.saving() || this.job.isLoading(),
+    () => this.actionSaving() || this.addingInvoice() || this.saving() || this.job.isLoading(),
   );
   /** The last Job action failed and shows a banner. */
   protected readonly failure = signal<JobFailure | null>(null);
@@ -276,6 +290,14 @@ export class JobPage {
   protected readonly sheetOpen = linkedSignal({ source: this.id, computation: () => false });
   /** The Edit job sheet shows over the screen. */
   protected readonly editOpen = linkedSignal({ source: this.id, computation: () => false });
+  /**
+   * The expense sheet shows over the screen (Design Note 6.1-T2, 6.2-T2): `'add'` for Add expense, the Expense being
+   * edited for Edit expense, `null` when it is closed.
+   */
+  protected readonly expenseOpen = linkedSignal<string, ExpenseResponse | 'add' | null>({
+    source: this.id,
+    computation: () => null,
+  });
   /** The index in the Job's `visits` of the Visit open in the sheet; `null` for Add visit. */
   private readonly editedIndex = signal<number | null>(null);
   /** The Visit open in the sheet; `null` for Add visit. */
@@ -310,16 +332,17 @@ export class JobPage {
   private attempt: Attempt | null = null;
 
   /**
-   * The one history entry for the sheet that is open over the Job, the Visit sheet or Edit job (the helper is shared
-   * with My Items). The menu and the dialogs have none.
+   * The one history entry for the sheet that is open over the Job, the Visit sheet, Edit job or Add expense (the helper
+   * is shared with My Items). The menu and the dialogs have none.
    */
   private readonly history = new OverlayHistory({
     key: OVERLAY_ENTRY_KEY,
-    isOpen: () => this.sheetOpen() || this.editOpen(),
+    isOpen: () => this.sheetOpen() || this.editOpen() || this.expenseOpen() !== null,
     onBack: () => this.onBack(),
     onAway: () => {
       this.closeSheet();
       this.closeEdit();
+      this.closeExpense(false);
     },
   });
 
@@ -372,7 +395,7 @@ export class JobPage {
   }
 
   protected addVisit(): void {
-    if (this.saving() || this.job.isLoading() || this.actionSaving()) {
+    if (this.busy()) {
       return;
     }
     this.openSheet(null);
@@ -380,12 +403,7 @@ export class JobPage {
 
   /** A Visit card was tapped: the sheet opens for the Visit at `index` in the Job's `visits`. */
   protected openVisit(index: number): void {
-    if (
-      this.saving() ||
-      this.job.isLoading() ||
-      this.actionSaving() ||
-      this.job.value()?.visits[index] === undefined
-    ) {
+    if (this.busy() || this.job.value()?.visits[index] === undefined) {
       return;
     }
     this.openSheet(index);
@@ -435,6 +453,16 @@ export class JobPage {
    * entry back.
    */
   private onBack(): void {
+    if (this.expenseOpen() !== null) {
+      // Its ✕: closes an empty sheet, asks "Discard changes?" when something is typed, nothing while it saves.
+      const sheet = this.expenseSheet();
+      if (sheet) {
+        sheet.requestClose();
+      } else {
+        this.closeExpense();
+      }
+      return;
+    }
     if (this.editOpen()) {
       // Its ✕: closes an unchanged form, asks "Discard changes?" on a changed one, nothing while it saves.
       const form = this.jobForm();
@@ -639,6 +667,136 @@ export class JobPage {
   }
 
   /**
+   * **Add expense** (Design Note 6.1-T2): the Add expense sheet opens over the Job, with its history entry. Nothing while
+   * the Job is read again or an action is on its way (`busy`), as **Add visit**.
+   */
+  protected addExpense(): void {
+    if (this.busy() || !this.job.hasValue() || this.expenseOpen() !== null) {
+      return;
+    }
+    this.expenseOpen.set('add');
+    this.history.enter();
+  }
+
+  /**
+   * A tap on an expense row (Design Note 6.2-T2): Edit expense opens over the Job with its history entry. Nothing while
+   * the Job is read again or an action is on its way (`busy`), or while a sheet is open.
+   */
+  protected openExpense(expense: ExpenseResponse): void {
+    if (this.busy() || !this.job.hasValue() || this.expenseOpen() !== null) {
+      return;
+    }
+    this.expenseOpen.set(expense);
+    this.history.enter();
+  }
+
+  /**
+   * Closes the expense sheet and gives its history entry back. The focus goes back to the row that opened Edit expense,
+   * or to **Add expense** (which opened Add expense, and stays after a Delete or a new read, when the row may be gone:
+   * `toAdd`); not when the page is left (`focus` false).
+   */
+  protected closeExpense(focus = true, toAdd = false): void {
+    const open = this.expenseOpen();
+    if (open === null) {
+      return;
+    }
+    this.expenseOpen.set(null);
+    this.history.leave();
+    if (focus) {
+      const rowId = open === 'add' || toAdd ? null : open.id;
+      afterNextRender(
+        () =>
+          rowId === null ? this.expensesPart()?.focus() : this.expensesPart()?.focusRow(rowId),
+        { injector: this.injector },
+      );
+    }
+  }
+
+  /**
+   * The Expense was saved (decision 1): it goes at the end of the Job's `expenses`, the Total is added in whole cents,
+   * `hasExpenses` becomes true and `version` goes up by 1, as the server raises it for an add. No second read, no
+   * toast; the sheet closes. On the next read the Total comes from the server's `expensesTotal`.
+   */
+  protected onExpenseSaved(expense: ExpenseResponse): void {
+    const current = this.job.value();
+    const open = this.expenseOpen();
+    if (open === null) {
+      return;
+    }
+    if (current !== undefined && open === 'add') {
+      this.job.set({
+        ...current,
+        expenses: [...current.expenses, expense],
+        expensesTotal: addAmount(current.expensesTotal, expense.amount),
+        hasExpenses: true,
+        version: current.version + 1,
+      });
+    } else if (current !== undefined) {
+      // Edit (Design Note 6.2-T2): the row is replaced in place, the Total moves by the difference in whole cents.
+      const old = current.expenses.find((e) => e.id === expense.id);
+      if (old === undefined) {
+        // The row is not in the Job on screen: nothing to merge into, so the Job is read again (as Reload).
+        this.readAgainAfterExpense();
+        return;
+      }
+      this.job.set({
+        ...current,
+        expenses: current.expenses.map((e) => (e.id === expense.id ? expense : e)),
+        expensesTotal: addAmount(subtractAmount(current.expensesTotal, old.amount), expense.amount),
+        version: current.version + 1,
+      });
+    }
+    this.closeExpense();
+  }
+
+  /**
+   * The Expense was deleted (Design Note 6.2-T2): the row goes, the Total drops by its amount in whole cents,
+   * `hasExpenses` is whether any is left and `version` goes up by 1. No second read, no toast; the sheet closes and the
+   * focus goes to **Add expense**.
+   */
+  protected onExpenseDeleted(id: string): void {
+    const current = this.job.value();
+    if (this.expenseOpen() === null) {
+      return;
+    }
+    if (current !== undefined) {
+      const gone = current.expenses.find((e) => e.id === id);
+      if (gone === undefined) {
+        // The row is not in the Job on screen: the Job is read again rather than given a `version` it never had.
+        this.readAgainAfterExpense();
+        return;
+      }
+      const left = current.expenses.filter((e) => e.id !== id);
+      this.job.set({
+        ...current,
+        expenses: left,
+        expensesTotal: subtractAmount(current.expensesTotal, gone.amount),
+        hasExpenses: left.length > 0,
+        version: current.version + 1,
+      });
+    }
+    this.closeExpense(true, true);
+  }
+
+  /**
+   * The expense sheet (Add or Edit expense) asks for a new read (Reload of its amber banner, a `404`, `expense.too_many`;
+   * decisions 3 and 4): the sheet closes and the Job is read again. A `404` then shows "This job no longer exists.".
+   */
+  protected onExpenseReload(): void {
+    if (this.expenseOpen() === null) {
+      return;
+    }
+    this.readAgainAfterExpense();
+  }
+
+  /** Closes the expense sheet (the focus to **Add expense**) and reads the Job again. */
+  private readAgainAfterExpense(): void {
+    this.closeExpense(true, true);
+    this.failure.set(null);
+    this.job.reload();
+  }
+
+  /**
    * **Add estimate**: the new Estimate form of this Job. Nothing while the Job is read again or an action is on its way
    * (`busy`), as **Add invoice** and the Job menu: the form would open on a Job that is about to change.
    */
@@ -650,21 +808,56 @@ export class JobPage {
   }
 
   /**
-   * **Add invoice**: the new Invoice form of this Job. Nothing while the Job is read again or an action is on its way
-   * (`busy`), as the Job menu: the form would open on a Job that is about to change.
+   * **Add invoice**: the new Invoice form of a Job with no Estimate; for a Job with an Approved Estimate (its Invoice
+   * was deleted, Design Note 5.7/5.8-T2, decision 4) `from-estimate` once, with nothing to type, then the new Invoice's
+   * screen with "‹ Job" and no toast. A refusal of that call (any `400`, such as `invoice.estimate_not_approved`,
+   * `job.locked` or one with no body; any `409`, such as `invoice.already_exists`; a `404`) reads the Job again, so it shows what is true now, with
+   * no banner. Any other failure (no signal, a `500`) shows "Couldn't save…" with **Try again**, which taps Add invoice
+   * again, as Cancel job and Move to Active do. Nothing while the Job is read again or an action is on its way (`busy`), as the Job menu: the Job is about to
+   * change.
    */
-  protected addInvoice(): void {
-    if (this.busy()) {
+  protected async addInvoice(): Promise<void> {
+    const job = this.job.value();
+    if (
+      this.busy() ||
+      !job ||
+      !canAddInvoice(job.status, !!job.estimate, !!job.invoice, job.estimate?.status)
+    ) {
       return;
     }
-    void this.router.navigate(['invoices', 'new'], { relativeTo: this.route });
+    if (!job.estimate) {
+      void this.router.navigate(['invoices', 'new'], { relativeTo: this.route });
+      return;
+    }
+    this.addingInvoice.set(true);
+    let invoiceId: string;
+    try {
+      invoiceId = (await firstValueFrom(this.jobs.addInvoiceFromEstimate(job.id))).id;
+    } catch (error: unknown) {
+      if (!this.destroyRef.destroyed) {
+        this.addingInvoice.set(false);
+        this.onAddInvoiceFailed(error);
+      }
+      return;
+    }
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    this.failure.set(null);
+    // Busy until the Invoice's screen has opened: the Job on screen still shows Add invoice, and a second tap would
+    // only be refused (`invoice.already_exists`). When that navigation does not happen, the Job is read again.
+    const went = await this.openDocument('invoices', invoiceId).catch(() => false);
+    if (!went && !this.destroyRef.destroyed) {
+      this.addingInvoice.set(false);
+      this.job.reload();
+    }
   }
 
   /** The Estimate's row: its screen. */
   protected openEstimate(): void {
     const estimate = this.job.value()?.estimate;
     if (estimate) {
-      this.openDocument('estimates', estimate.id);
+      void this.openDocument('estimates', estimate.id);
     }
   }
 
@@ -672,7 +865,7 @@ export class JobPage {
   protected openInvoice(): void {
     const invoice = this.job.value()?.invoice;
     if (invoice) {
-      this.openDocument('invoices', invoice.id);
+      void this.openDocument('invoices', invoice.id);
     }
   }
 
@@ -680,9 +873,9 @@ export class JobPage {
    * The screen of a document of this Job (`estimates/{id}` or `invoices/{id}`), as a new history entry. It passes on
    * the return target "‹ Job" (this URL), which the Estimate screen hands on to its edit form, where Delete returns to.
    */
-  private openDocument(segment: 'estimates' | 'invoices', id: string): void {
+  private openDocument(segment: 'estimates' | 'invoices', id: string): Promise<boolean> {
     const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
-    void this.router.navigate([segment, id], {
+    return this.router.navigate([segment, id], {
       relativeTo: this.route,
       state: returnStateOf(target),
     });
@@ -760,12 +953,41 @@ export class JobPage {
     void this.sendAction('moveToActive');
   }
 
-  /** **Try again** in the "Couldn't save…" banner: the same action, with the version of the Job shown. */
+  /**
+   * **Try again** in the "Couldn't save…" banner: the same action, with the version of the Job shown. For Add invoice
+   * again, a Job read meanwhile that no longer takes it from its Estimate (it has an Invoice, its Estimate is gone, it
+   * is not Active) sends nothing: the banner goes and the Job is read again, so the screen shows what is true now.
+   */
   protected retry(): void {
     const failure = this.failure();
-    if (failure && failure.kind !== 'refused') {
-      void this.sendAction(failure.action);
+    if (!failure || failure.kind === 'refused' || this.busy()) {
+      return;
     }
+    if (failure.action !== 'addInvoice') {
+      void this.sendAction(failure.action);
+      return;
+    }
+    const job = this.job.value();
+    if (job?.estimate && canAddInvoice(job.status, true, !!job.invoice, job.estimate.status)) {
+      void this.addInvoice();
+      return;
+    }
+    this.failure.set(null);
+    this.job.reload();
+  }
+
+  /**
+   * A failed Add invoice again: the server refused it (the Job changed meanwhile), so the Job is read again with no
+   * banner; else (no signal, a `500`) "Couldn't save…" with Try again, and the Job stays as shown.
+   */
+  private onAddInvoiceFailed(error: unknown): void {
+    if (isBadRequest(error) || isConflict(error) || isNotFound(error)) {
+      this.failure.set(null);
+      this.job.reload();
+      return;
+    }
+    this.failure.set({ kind: 'save', action: 'addInvoice' });
+    afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
   }
 
   /** **Reload** in the conflict banner of a status change. */

@@ -8,7 +8,7 @@ using ServiceProvider.Infrastructure.Persistence.Configurations;
 namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
-/// Adds an Invoice and saves it through <see cref="AppDbContext"/> (Story 5.2, Design Note 5.2-T1). The Job, the Provider and the Customer are
+/// Adds an Invoice (Story 5.2, Design Note 5.2-T1), finds one (Story 5.3, Design Note 5.3-T1) and saves it through <see cref="AppDbContext"/>. The Job, the Provider and the Customer are
 /// loaded through their own repositories on the same context, so one <see cref="SaveChangesAsync"/> writes the Invoice with its
 /// Line items and the Provider's new number and version in one transaction.
 /// </summary>
@@ -17,6 +17,13 @@ internal sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposi
     private const int ForeignKeyViolation = 547;
 
     public void Add(Invoice invoice) => dbContext.Invoices.Add(invoice);
+
+    // The owned Line items go with it (OwnsMany): one DELETE each, in the same save.
+    public void Remove(Invoice invoice) => dbContext.Invoices.Remove(invoice);
+
+    // Tracked, with the Line items, through the isolation filter: another Provider's Invoice is null, as a missing one.
+    public Task<Invoice?> FindAsync(Guid invoiceId, CancellationToken cancellationToken) =>
+        dbContext.Invoices.Include(invoice => invoice.Items).SingleOrDefaultAsync(invoice => invoice.Id == invoiceId, cancellationToken);
 
     public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -27,9 +34,9 @@ internal sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposi
         }
         catch (DbUpdateConcurrencyException)
         {
-            // The Provider's UPDATE matched no row: its Version (a concurrency token) changed after the load, so another save
-            // won (a profile edit, another Estimate or Invoice that took a number). Forget everything tracked, so the next load
-            // reads the rows as they are now.
+            // An UPDATE matched no row, so another save won: the Provider's Version (a concurrency token) changed after the load (a
+            // profile edit, another Estimate or Invoice that took a number), or the Invoice's Version or LinkToken (both concurrency
+            // tokens) changed, or the Invoice was deleted. Forget everything tracked, so the next load reads the rows as they are now.
             dbContext.ChangeTracker.Clear();
             return InvoiceSaveResult.ChangedElsewhere;
         }

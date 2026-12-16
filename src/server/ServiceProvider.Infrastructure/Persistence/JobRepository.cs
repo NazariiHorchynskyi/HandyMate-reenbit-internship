@@ -90,7 +90,7 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
             .SelectMany(job => job.Expenses)
             .OrderBy(expense => expense.Position)
             .ThenBy(expense => expense.Id)
-            .Select(expense => new ExpenseDetails(expense.Id, expense.Name, expense.Amount))
+            .Select(expense => new ExpenseDetails(expense.Id, expense.Name, expense.Amount, expense.Version))
             .ToListAsync(cancellationToken);
 
         // A Draft Estimate and a Pending Invoice go with their Job (Story 3.6 with 4.1 and 5.1, Design Note 5.1-T1, decision 3);
@@ -144,16 +144,29 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
 
     // Tracked, through the isolation filter; the owned Visits and Expenses (Story 6.1) load with their Job, and so does its
     // Estimate (with its Line items), which Cancel and MoveToActive change in the same save (Story 4.1), and its Invoice (with
-    // its Line items), which the delete guard reads and Remove deletes (Story 5.1). A Visit added to or removed from the Job is
-    // inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it; an added Expense is inserted
-    // by the next save too, and only the Job's Version guards it (an Expense has no Version). Split queries: the Visits and
-    // both documents' Line items in one query would return Visits x Estimate items x Invoice items rows (review of PR #490).
+    // its Line items), which they change in the same save too (Story 5.4), the delete guard reads and Remove deletes (Story 5.1).
+    // A Visit added to or removed from the Job is inserted or deleted by the next save, and the Job's and the Visits' Version
+    // tokens guard it; an Expense added, edited or removed is inserted, updated or deleted by the next save too, guarded by the
+    // Job's Version (every Expense change raises it) and, for an edit or a delete, by the Expense's own Version (Story 6.2).
+    // Split queries: the Visits and both documents' Line items in one query would return Visits x Estimate items x Invoice items
+    // rows (review of PR #490).
     public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) =>
         dbContext.Jobs
             .Include(job => job.Estimate)
             .Include(job => job.Invoice)
             .AsSplitQuery()
             .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
+
+    // Only the Expenses: the edit and the delete of an Expense need neither the Visits nor the documents. Version is still the
+    // Job's concurrency token and each Expense has its own, so the save is guarded as with FindAsync.
+    public Task<Job?> FindWithExpensesAsync(Guid jobId, CancellationToken cancellationToken) =>
+        dbContext.Jobs
+            .Include(job => job.Expenses)
+            .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
+
+    // Tracked, through the isolation filter, with nothing else loaded: Complete touches no document, so it is safe here only.
+    public Task<Job?> FindToCompleteAsync(Guid jobId, CancellationToken cancellationToken) =>
+        dbContext.Jobs.SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
 
     // Marks Version as modified with the value it has, so the UPDATE is SET Version = <same> WHERE Id = @id AND Version = <read>: the
     // concurrency token is checked, nothing changes and nothing is raised. The Job is tracked (FindAsync), so this adds no row.

@@ -1,10 +1,9 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
-@use 'functions' as *;
 
 // Layouts: layouts/customer-estimate/. A grey page with no header and no tab bar: one column (the banner or the answer
 // line, then the sheet), and the sticky bar with Reject and Approve last, on the bottom edge. The end states are one
-// card, centred in the screen.
+// card, centred in the screen (shared/documents/customer-link/: the card, the banner and the answer lines).
 
 :host {
   display: flex;
@@ -44,38 +43,6 @@
   border-radius: var(--rounded-lg);
 }
 
-// "This estimate was just updated." in bold on its own line, the next sentence under it, Refresh under both.
-.notice {
-  margin-block-end: var(--spacing-3);
-}
-
-.notice-title {
-  display: block;
-}
-
-// "You approved this estimate on MM/DD/YYYY.": a green block with a check, above the sheet.
-.answer {
-  @include typography('body-strong');
-
-  display: flex;
-  gap: var(--spacing-3);
-  align-items: flex-start;
-  margin: 0 0 var(--spacing-3);
-  padding: var(--spacing-4);
-  border-radius: var(--rounded-md);
-  color: var(--color-ink-primary);
-  background-color: var(--color-success-tint);
-  overflow-wrap: anywhere;
-}
-
-.answer-icon {
-  margin-block-start: calc(
-    (var(--typography-body-font-size) * var(--typography-body-line-height) - var(--spacing-icon)) /
-      2
-  );
-  color: var(--color-success);
-}
-
 // Reject and Approve side by side; at large text each takes a whole row, Reject first (as the form footer).
 .buttons {
   display: flex;
@@ -89,14 +56,6 @@
 
 .primary {
   @include button-primary;
-
-  // "Send" with nothing typed (layout reject_sheet_empty): grey and inactive. Sending is `aria-disabled`, not
-  // `disabled`, so a working button keeps its blue.
-  &:disabled {
-    color: var(--color-ink-disabled);
-    background-color: var(--color-surface-sunken);
-    cursor: default;
-  }
 }
 
 .secondary {
@@ -114,78 +73,6 @@ app-sticky-action-bar {
   }
 }
 
-// The end states: one white card, centred in the screen.
-.end {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  padding-block: var(--spacing-5);
-}
-
-.card {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  align-items: center;
-  padding: var(--spacing-5) var(--spacing-4);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--rounded-lg);
-  background-color: var(--color-surface-base);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.card-icon {
-  width: rem(32px);
-  height: rem(32px);
-  color: var(--color-ink-secondary);
-
-  &.danger {
-    color: var(--color-danger);
-  }
-}
-
-.card-words {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-}
-
-.card-title {
-  @include typography('body-strong');
-
-  margin: 0;
-  font-weight: 700;
-  color: var(--color-ink-primary);
-
-  // The title takes the focus by script only (tabindex -1, never a Tab stop), so a screen reader reads the card: no
-  // focus ring, as the page host, the sheets and the dialogs.
-  &:focus {
-    outline: none;
-  }
-}
-
-.card-text {
-  margin: 0;
-  color: var(--color-ink-secondary);
-}
-
-// An outlined button as wide as its words.
-.retry {
-  @include button-secondary;
-
-  width: auto;
-  padding-inline: var(--spacing-5);
-}
-
-// "You rejected this estimate on MM/DD/YYYY.": the amber twin of the green line, with the left edge of the quoted comment.
-.answer.rejected {
-  border-inline-start: rem(4px) solid var(--color-warning);
-  background-color: var(--color-warning-tint);
-}
-
 // The Approve dialog's sentence (projected into the confirm dialog): the number never breaks, the Total is bold.
 .dialog-line {
   margin: 0;
@@ -199,29 +86,8 @@ app-sticky-action-bar {
   white-space: nowrap;
 }
 
-// The Reject sheet: the comment field, its hint and the no-signal line.
-.field {
-  min-width: 0;
-}
-
-.input {
-  @include field-input;
-}
-
-.comment {
-  min-height: rem(112px);
-  font-family: inherit;
-  resize: vertical;
-}
-
-// Right-aligned under the field, as in the layouts (this page only).
-.hint {
-  @include field-hint;
-
-  text-align: end;
-}
-
-// "Couldn't send…" with the alert icon: in the dialog between the Total and the buttons, in the sheet's footer above Try again.
+// "Couldn't send…" with the alert icon: in the Approve dialog between the Total and the buttons (the Reject sheet has its
+// own, in shared/documents/customer-link/customer-reject-sheet/).
 .send-failed {
   @include typography('body');
 
@@ -234,10 +100,4 @@ app-sticky-action-bar {
 
 .dialog-total + .send-failed {
   margin-block-start: var(--spacing-3);
-}
-
-.sheet-footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
 }

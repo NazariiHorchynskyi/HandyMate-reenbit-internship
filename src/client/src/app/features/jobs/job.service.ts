@@ -1,12 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
+  AddExpenseRequest,
   AddVisitRequest,
   CreateJobRequest,
   DayVisitResponse,
+  ExpenseResponse,
+  ExpensesClient,
+  InvoiceResponse,
+  InvoicesClient,
   JobListResponse,
   JobResponse,
   JobsClient,
+  UpdateExpenseRequest,
   UpdateJobRequest,
   UpdateVisitRequest,
   VisitResponse,
@@ -26,6 +32,8 @@ import {
 export class JobService {
   private readonly client = inject(JobsClient);
   private readonly visits = inject(VisitsClient);
+  private readonly expenses = inject(ExpensesClient);
+  private readonly invoices = inject(InvoicesClient);
 
   /** `POST /api/jobs`: the saved Job (`201`, the same body as `GET /api/jobs/{id}`). */
   create(body: CreateJobRequest): Observable<JobResponse> {
@@ -77,6 +85,39 @@ export class JobService {
   }
 
   /**
+   * `POST /api/jobs/{jobId}/expenses` (`ExpensesClient`): the added Expense (`201`); the server raises the Job's
+   * `version` by 1 (Design Note 6.1-T2). A failed call fails the Observable as `create` does: `400 validation.failed`
+   * with the `expense.*` codes on `name` and `amount`, or `expense.too_many` on `expenses`; `409
+   * resource.changed_elsewhere`; `404 resource.not_found`. `toExpenseError` maps it.
+   */
+  addExpense(jobId: string, body: AddExpenseRequest): Observable<ExpenseResponse> {
+    return this.expenses.addExpense(jobId, body);
+  }
+
+  /**
+   * `PUT /api/jobs/{jobId}/expenses/{expenseId}` with the name, the amount and the `version` of the Expense as last
+   * read: the saved Expense (`200`); the server raises the Expense's and the Job's `version` by 1 (Design Note 6.2-T2).
+   * A failed call fails as `addExpense` does: `400 validation.failed` with the `expense.*` codes on `name` and
+   * `amount`, `409 resource.changed_elsewhere`, `404 resource.not_found`. `toExpenseError` maps it.
+   */
+  updateExpense(
+    jobId: string,
+    expenseId: string,
+    body: UpdateExpenseRequest,
+  ): Observable<ExpenseResponse> {
+    return this.expenses.updateExpense(jobId, expenseId, body);
+  }
+
+  /**
+   * `DELETE /api/jobs/{jobId}/expenses/{expenseId}?version=n`: nothing (`204`); the server raises the Job's `version`
+   * by 1. A failed call fails as `updateExpense` does: `404` for an Expense that is already gone, `409` for one
+   * edited since the read.
+   */
+  deleteExpense(jobId: string, expenseId: string, version: number): Observable<void> {
+    return this.expenses.deleteExpense(jobId, expenseId, version);
+  }
+
+  /**
    * `POST /api/jobs/{id}/cancel` with the `version` of the Job as last read: the Canceled Job (`200`). A failed call
    * fails the Observable as `create` does: `409 resource.changed_elsewhere`, or `400 validation.failed` with
    * `job.completed_locked` or `job.already_canceled` on `id` (Design Note 3.5-T1b), or a `404`.
@@ -111,6 +152,14 @@ export class JobService {
    */
   delete(id: string): Observable<void> {
     return this.client.deleteJob(id);
+  }
+
+  /**
+   * `POST /api/jobs/{jobId}/invoices/from-estimate` with no body (5.7/5.8-T1): the new Pending Invoice made from the
+   * Job's Approved Estimate (Design Note 5.7/5.8-T2: Add invoice on the Job screen calls it).
+   */
+  addInvoiceFromEstimate(jobId: string): Observable<InvoiceResponse> {
+    return this.invoices.createInvoiceFromEstimate(jobId);
   }
 
   /**

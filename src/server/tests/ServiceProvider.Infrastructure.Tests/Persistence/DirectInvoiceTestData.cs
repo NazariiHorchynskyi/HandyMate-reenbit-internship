@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.CatalogItems;
@@ -7,6 +8,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Infrastructure.Client;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
 using ServiceProvider.Tests.Shared;
@@ -120,6 +122,29 @@ internal static class DirectInvoiceTestData
         return await repository.SaveChangesAsync(CancellationToken.None);
     }
 
+    /// <summary>Makes the Estimate's link and approves it as the Customer does, saving the answer, its event and the Invoice (Story 5.1) in one save.</summary>
+    internal static async Task ApproveEstimateAsync(Guid providerId, Guid estimateId)
+    {
+        var approvedAt = DateTimeOffset.UtcNow;
+        string token;
+        await using (var owned = await CreateContextAsync(providerId))
+        {
+            var repository = new EstimateRepository(owned);
+            var stored = (await repository.FindAsync(estimateId, CancellationToken.None))!;
+            stored.GenerateLink(approvedAt);
+            Assert.Equal(Application.Estimates.EstimateSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
+            token = stored.LinkToken!;
+        }
+
+        await using var anonymous = await CreateContextAsync(currentProviderId: null);
+        var publicRepository = new PublicEstimateRepository(anonymous);
+        var target = (await publicRepository.FindByTokenAsync(token, CancellationToken.None))!;
+        var source = (await publicRepository.FindInvoiceSourceAsync(target.Estimate, CancellationToken.None))!;
+        publicRepository.AddEvent(target.Estimate.Approve(approvedAt, target.TimeZoneId));
+        publicRepository.AddInvoice(Invoice.CreateFromEstimate(source.Provider, source.Job, target.Estimate, approvedAt));
+        Assert.Equal(Application.Estimates.EstimateSaveResult.Saved, await publicRepository.SaveChangesAsync(CancellationToken.None));
+    }
+
     internal static async Task<Provider> LoadProviderAsync(Guid providerId)
     {
         await using var dbContext = await CreateContextAsync(providerId);
@@ -132,10 +157,12 @@ internal static class DirectInvoiceTestData
         return await dbContext.Jobs.AsNoTracking().SingleAsync(job => job.Id == jobId);
     }
 
+    private static readonly ClientLinkBuilder LinkBuilder = new(Options.Create(new ClientOptions { BaseUrl = "https://app.example.com" }));
+
     internal static async Task<Application.Invoices.InvoiceDetails?> ReadInvoiceAsync(Guid providerId, Guid invoiceId)
     {
         await using var dbContext = await CreateContextAsync(providerId);
-        return await new InvoiceReader(dbContext).GetAsync(invoiceId, CancellationToken.None);
+        return await new InvoiceReader(dbContext, new FakeFileStorage(), LinkBuilder, TimeProvider.System).GetAsync(invoiceId, CancellationToken.None);
     }
 
     internal static async Task<Application.Jobs.JobDetails?> ReadJobAsync(Guid providerId, Guid jobId)

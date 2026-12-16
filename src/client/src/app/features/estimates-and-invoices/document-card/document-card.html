@@ -1,0 +1,17 @@
+<a class="card" [routerLink]="link()" [state]="state()" (click)="opened.emit()">
+  <span class="text">
+    <span class="top">
+      <span class="title">{{ document().jobTitle }}</span>
+      <span class="total">{{ total() }}</span>
+    </span>
+    <span class="customer">{{ document().customerName }}</span>
+    @if (document().address) {
+      <span class="address">{{ document().address }}</span>
+    }
+    <span class="bottom">
+      <span class="number">{{ document().number }} · {{ date() }}</span>
+      <app-status-chip class="chip" [word]="status().word" [family]="status().family" />
+    </span>
+  </span>
+  <app-icon class="chevron" name="chevron-right" />
+</a>

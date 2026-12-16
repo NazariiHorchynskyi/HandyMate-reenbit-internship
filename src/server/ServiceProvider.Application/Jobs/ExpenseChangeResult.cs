@@ -1,7 +1,7 @@
 ﻿namespace ServiceProvider.Application.Jobs;
 
 /// <summary>
-/// Outcome of adding an Expense (Story 6.1, Design Note 6.1-T1): the saved Expense, errors, not found, or changed elsewhere.
+/// Outcome of adding an Expense (Story 6.1, Design Note 6.1-T1) or editing one (Story 6.2, Design Note 6.2-T1): the saved Expense, errors, not found, or changed elsewhere.
 /// Expected outcomes, not exceptions; the API maps each one to a response.
 /// </summary>
 public sealed class ExpenseChangeResult

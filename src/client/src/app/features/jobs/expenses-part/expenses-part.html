@@ -1,0 +1,35 @@
+<!-- `&ngsp;` keeps a space between the words of the part in its text, as copied or read out (Angular drops plain ones). -->
+<section class="part">
+  <h2 class="label">Expenses</h2>
+  &ngsp;
+  @if (rows().length > 0) {
+    <ul class="card list">
+      @for (row of rows(); track row.id) {
+        <li class="item">
+          <button
+            #rowButton
+            class="row-button"
+            type="button"
+            [attr.data-expense-id]="row.expense.id"
+            [attr.aria-label]="row.name + ', ' + row.amount"
+            (click)="opened.emit(row.expense)"
+          >
+            <span class="text"
+              ><span class="name">{{ row.name }}</span
+              >&ngsp;<span class="amount">{{ row.amount }}</span></span
+            >
+            <app-icon class="chevron" name="chevron-right" />
+          </button>
+        </li>
+      }
+      <li class="item total">
+        <span class="name">Total</span>&ngsp;<span class="amount">{{ totalText() }}</span>
+      </li>
+    </ul>
+    &ngsp;
+  } @else {
+    <p class="empty">No expenses yet.</p>
+    &ngsp;
+  }
+  <button #addButton class="add" type="button" (click)="add.emit()">Add expense</button>
+</section>

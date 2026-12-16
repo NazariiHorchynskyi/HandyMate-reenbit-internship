@@ -82,8 +82,8 @@ public sealed class Job : IProviderOwned
     internal void AttachEstimate(Estimate estimate) => Estimate = estimate;
 
     /// <summary>
-    /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/> and <see cref="Invoices.Invoice.Create"/>; it never raises
-    /// <see cref="Version"/>. It is loaded only when a caller asks for it.
+    /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/> and <see cref="Invoices.Invoice.Create"/>; <see cref="Cancel"/>
+    /// and <see cref="MoveToActive"/> change its status in the same save (Story 5.4), which raises the Invoice's own Version, never the Job's <see cref="Version"/>. It is loaded only when a caller asks for it.
     /// </summary>
     public Invoice? Invoice { get; private set; }
 
@@ -264,6 +264,8 @@ public sealed class Job : IProviderOwned
     /// Adds an Expense after the others in the added order (<see cref="Expense.Position"/> one above the highest) and raises
     /// <see cref="Version"/> by 1, so a second device that read the Job before cannot add a 21st Expense (Story 6.1, Design
     /// Note 6.1-T1, decision A). The Job's status is not checked: an Active, a Completed and a Canceled Job all take one.
+    /// Every Expense change (add, <see cref="UpdateExpense"/>, <see cref="RemoveExpense"/>) raises <see cref="Version"/> by 1
+    /// (Design Note 6.2-T1, decisions B and C), so the Job's version always tells that its Expenses changed.
     /// </summary>
     /// <param name="name">Required; trimmed, one line, up to 100 characters.</param>
     /// <param name="amount">More than 0 and up to 999,999.99, with at most 2 decimals (<see cref="ExpenseRules.IsValidAmount"/>).</param>
@@ -274,17 +276,7 @@ public sealed class Job : IProviderOwned
     public Expense AddExpense(string name, decimal amount, DateTimeOffset utcNow)
     {
         // The values first (decision C), so a broken value is an ArgumentException even at the limit.
-        var cleanName = GuardOneLineText(name, ExpenseRules.NameMaxLength, nameof(name))
-            ?? throw new ArgumentException("An Expense name is required.", nameof(name));
-
-        if (!ExpenseRules.IsValidAmount(amount))
-        {
-            throw new ArgumentException(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"The amount must be more than 0 and at most {ExpenseRules.AmountMax} with at most {ExpenseRules.AmountDecimals} decimal places."),
-                nameof(amount));
-        }
+        var (cleanName, cleanAmount) = GuardExpense(name, amount);
 
         if (_expenses.Count >= ExpenseRules.MaxExpenses)
         {
@@ -293,19 +285,61 @@ public sealed class Job : IProviderOwned
 
         var position = _expenses.Count == 0 ? 0 : _expenses.Max(each => each.Position) + 1;
 
-        // A version 7 GUID, made from the current time. The amount is stored at 2 decimal places (80.250 as 80.25, equal by
-        // value), so the add answer shows what the database and every later read give.
-        var added = Expense.Create(
-            Guid.CreateVersion7(utcNow), Id, position, cleanName, decimal.Round(amount, ExpenseRules.AmountDecimals));
+        // A version 7 GUID, made from the current time; GuardExpense has already rounded the amount to 2 decimal places.
+        var added = Expense.Create(Guid.CreateVersion7(utcNow), Id, position, cleanName, cleanAmount);
         _expenses.Add(added);
         Version++;
         return added;
     }
 
     /// <summary>
+    /// Replaces the name and the amount of one Expense (Story 6.2, Design Note 6.2-T1, decision B): the Expense's
+    /// <see cref="Expense.Version"/> and <see cref="Version"/> each rise by 1, as every Expense change (<see cref="AddExpense"/>,
+    /// edit, <see cref="RemoveExpense"/>) raises <see cref="Version"/> by 1; a stale copy is told by the Expense's own version.
+    /// <see cref="Expense.Position"/>, and so the order, does not change. The Job's status is not checked: an Expense of an
+    /// Active, a Completed and a Canceled Job can be edited.
+    /// </summary>
+    /// <param name="expenseId">An Expense of this Job.</param>
+    /// <param name="name">Required; trimmed, one line, up to 100 characters, as in <see cref="AddExpense"/>.</param>
+    /// <param name="amount">More than 0 and up to 999,999.99, with at most 2 decimals (<see cref="ExpenseRules.IsValidAmount"/>).</param>
+    /// <returns>
+    /// True when the Expense changed. False when the trimmed name and the rounded amount equal the stored ones: nothing is
+    /// changed and neither <see cref="Expense.Version"/> nor <see cref="Version"/> rises.
+    /// </returns>
+    /// <exception cref="ArgumentException">The id is not an Expense of this Job, or a value breaks a rule.</exception>
+    public bool UpdateExpense(Guid expenseId, string name, decimal amount)
+    {
+        var stored = FindExpense(expenseId);
+        var (cleanName, cleanAmount) = GuardExpense(name, amount);
+
+        if (stored.Name == cleanName && stored.Amount == cleanAmount)
+        {
+            return false;
+        }
+
+        stored.Update(cleanName, cleanAmount);
+        Version++;
+        return true;
+    }
+
+    /// <summary>
+    /// Removes one Expense and raises <see cref="Version"/> by 1 (Story 6.2, Design Note 6.2-T1, decision C), as every Expense
+    /// change (<see cref="AddExpense"/>, <see cref="UpdateExpense"/>, delete) does, and as <see cref="RemoveVisit"/> does. The
+    /// other Expenses keep their <see cref="Expense.Position"/>.
+    /// The Job's status is not checked, and the only Expense can be removed.
+    /// </summary>
+    /// <param name="expenseId">An Expense of this Job.</param>
+    /// <exception cref="ArgumentException">The id is not an Expense of this Job.</exception>
+    public void RemoveExpense(Guid expenseId)
+    {
+        _expenses.Remove(FindExpense(expenseId));
+        Version++;
+    }
+
+    /// <summary>
     /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
-    /// <see cref="Version"/> rises by 1; its Estimate, in any status, becomes Canceled (<see cref="Estimate.Cancel"/>). The Visits
-    /// are not touched.
+    /// <see cref="Version"/> rises by 1; its Estimate, in any status, becomes Canceled (<see cref="Estimate.Cancel"/>), and so does its
+    /// Invoice unless it is Paid (<see cref="Invoices.Invoice.Cancel"/>). The Visits are not touched.
     /// </summary>
     /// <param name="today">Today in the Provider's time zone (<see cref="JobRules.TodayIn"/>), worked out by the caller.</param>
     /// <exception cref="JobStatusRuleException">
@@ -335,7 +369,8 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// Moves a Canceled Job back to Active: <see cref="CanceledOn"/> is cleared and <see cref="Version"/> rises by 1; its
-    /// Estimate comes back as a Draft without the Customer's answer (<see cref="Estimate.Reactivate"/>). The Visits are not touched.
+    /// Estimate comes back as a Draft without the Customer's answer (<see cref="Estimate.Reactivate"/>) and its Canceled Invoice as
+    /// Pending (<see cref="Invoices.Invoice.Reactivate"/>), both with the link stopped until Generate link. The Visits are not touched.
     /// </summary>
     /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotCanceled"/> for an Active or a Completed Job.</exception>
     public void MoveToActive()
@@ -353,8 +388,8 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// Completes an Active Job once it is paid (Epic 8 calls it directly): <see cref="Status"/> becomes Completed,
-    /// <see cref="PaidOn"/> is <paramref name="paidOn"/> and <see cref="Version"/> rises by 1. The Visits and the Estimate are
-    /// not touched.
+    /// <see cref="PaidOn"/> is <paramref name="paidOn"/> and <see cref="Version"/> rises by 1. The Visits, the Estimate and the
+    /// Invoice are not touched.
     /// </summary>
     /// <param name="paidOn">The day the payment was made; any real date.</param>
     /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotActive"/> for a Canceled or a Completed Job.</exception>
@@ -433,23 +468,25 @@ public sealed class Job : IProviderOwned
 
     // The one cascade of a status change to the Job's documents (Story 4.12, Design Note 4.12-T1; FR20), run last by Cancel,
     // MoveToActive and Complete, so a refused change never reaches it; the documents are saved with the Job in one save. The
-    // Estimate raises its own Version, never Job.Version. Story 5.4 adds the Invoice here (5.4-T1; until then a Pending Invoice stays
-    // Pending, Design Note 5.1-T1); the delete side is JobRepository.Remove.
+    // documents raise their own Version, never Job.Version; the Invoice follows as the Estimate (Story 5.4, Design Note 5.4-T1). The
+    // delete side is JobRepository.Remove.
     private void CarryStatusToDocuments()
     {
         switch (Status)
         {
             case JobStatus.Canceled:
-                // Canceled whatever the Customer answered; the link stops at once.
+                // Canceled whatever the Customer answered; the link stops at once. A Paid Invoice is left as it is.
                 Estimate?.Cancel();
+                Invoice?.Cancel();
                 break;
             case JobStatus.Active:
                 // Today only MoveToActive gets here. Reactivate changes only a Canceled Estimate: a Draft again, the answer
-                // cleared, the link stopped until Generate link.
+                // cleared, the link stopped until Generate link; the Invoice likewise comes back Pending.
                 Estimate?.Reactivate();
+                Invoice?.Reactivate();
                 break;
             case JobStatus.Completed:
-                // Completing a paid Job leaves its Estimate as it is.
+                // Completing a paid Job leaves its Estimate and Invoice as they are.
                 break;
             default:
                 throw new InvalidOperationException($"No document rule for the Job status {Status}.");
@@ -483,6 +520,30 @@ public sealed class Job : IProviderOwned
     private Visit FindVisit(Guid visitId) =>
         _visits.Find(visit => visit.Id == visitId)
             ?? throw new ArgumentException("The Visit is not a Visit of this Job.", nameof(visitId));
+
+    private Expense FindExpense(Guid expenseId) =>
+        _expenses.Find(expense => expense.Id == expenseId)
+            ?? throw new ArgumentException("The Expense is not an Expense of this Job.", nameof(expenseId));
+
+    // The Expense rules of an add and an edit (ExpenseRules): the name trimmed, one line, up to 100 characters; the amount more
+    // than 0 up to 999,999.99 with at most 2 decimals, stored at 2 decimal places (80.250 as 80.25, equal by value), so the
+    // answer shows what the database and every later read give.
+    private static (string Name, decimal Amount) GuardExpense(string name, decimal amount)
+    {
+        var cleanName = GuardOneLineText(name, ExpenseRules.NameMaxLength, nameof(name))
+            ?? throw new ArgumentException("An Expense name is required.", nameof(name));
+
+        if (!ExpenseRules.IsValidAmount(amount))
+        {
+            throw new ArgumentException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"The amount must be more than 0 and at most {ExpenseRules.AmountMax} with at most {ExpenseRules.AmountDecimals} decimal places."),
+                nameof(amount));
+        }
+
+        return (cleanName, decimal.Round(amount, ExpenseRules.AmountDecimals));
+    }
 
     private static string? GuardAddress(string? address)
     {

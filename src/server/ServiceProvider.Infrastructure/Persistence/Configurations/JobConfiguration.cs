@@ -93,8 +93,8 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.Navigation(job => job.Visits).HasField("_visits").UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // Owned rows in their own table, as the Visits (Story 6.1, Design Note 6.1-T1, decision A): they load and save with the
-        // Job, are covered by its isolation filter and go with it by the cascade. An added Expense raises the Job's Version,
-        // so the Job's concurrency token holds the limit of 20 when two devices add at once. No Version of their own yet.
+        // Job, are covered by its isolation filter and go with it by the cascade. Every Expense change (add, edit, delete)
+        // raises the Job's Version, so the Job's concurrency token holds the limit of 20 when two devices add at once.
         builder.OwnsMany(job => job.Expenses, expenses =>
         {
             expenses.ToTable("Expenses", table => table.HasCheckConstraint(AmountCheckName, AmountCheckSql));
@@ -104,8 +104,12 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             expenses.Property(expense => expense.Name).HasMaxLength(ExpenseRules.NameMaxLength).IsRequired();
             expenses.Property(expense => expense.Amount).HasPrecision(AmountPrecision, ExpenseRules.AmountDecimals);
 
-            // The order the Expenses were added in: the Job read lists them by it.
+            // The order the Expenses were added in: the Job read lists them by it; an edit keeps it.
             expenses.Property(expense => expense.Position).IsRequired();
+
+            // Raised by the Domain on every edit of this Expense (Story 6.2, Design Note 6.2-T1, decision A) and checked by EF
+            // Core on its UPDATE and DELETE, as on the Visits; existing rows start at 0.
+            expenses.Property(expense => expense.Version).IsConcurrencyToken().HasDefaultValue(0).ValueGeneratedNever();
         });
         builder.Navigation(job => job.Expenses).HasField("_expenses").UsePropertyAccessMode(PropertyAccessMode.Field);
     }

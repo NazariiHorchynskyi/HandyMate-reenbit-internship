@@ -704,7 +704,9 @@ describe('ItemPicker', () => {
 
       await search(NO_MATCH);
 
-      expect(text(dialog())).toContain('No items found.');
+      expect(dialog().querySelector('app-no-match h3')?.textContent?.trim()).toBe(
+        'No items found.',
+      );
       expect(text(dialog())).not.toContain('No items yet');
       expect(rows()).toEqual([]);
       expect(findButton('Add new item')).not.toBeNull();

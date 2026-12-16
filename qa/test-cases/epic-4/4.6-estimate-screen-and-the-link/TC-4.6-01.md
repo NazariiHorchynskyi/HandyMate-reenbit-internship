@@ -25,8 +25,8 @@
 | Field | Value |
 |---|---|
 | **Environment** | Staging · build not recorded · iPhone 12 Pro, iOS 27.2.1, Safari, region Ukraine · Samsung Galaxy A31, Android: not run yet |
-| **Status** | Failed on the iPhone (step 1); Android not run |
+| **Status** | Passed on the iPhone (step 1 failed first, Passed on the BUG-017 retest of 2026-12-15); Android not run |
 | **Bug ID** | [BUG-017](../../../bugs/epic-4/4.6-estimate-screen-and-the-link/BUG-017.md) (#514) |
-| **Tested by · Date** | QA-1 (iPhone) · 2026-12-10 |
+| **Tested by · Date** | QA-1 (iPhone) · 2026-12-10, retest 2026-12-15 |
 
 **Run note:** the link was valid until 12/17/2026.

@@ -62,6 +62,37 @@ export class DocumentFormService {
     return this.invoices.createInvoice(jobId, { items: [...items] });
   }
 
+  /** `GET /api/invoices/{id}`: the Invoice of the Edit invoice form (Design Note 5.7/5.8-T2). */
+  getInvoice(id: string): Observable<InvoiceResponse> {
+    return this.invoices.getInvoice(id);
+  }
+
+  /** `PUT /api/invoices/{id}` with the Line items and the `version` as read (5.7/5.8-T1): the changed Pending Invoice. */
+  updateInvoice(
+    id: string,
+    version: number,
+    items: readonly LineItemRequest[],
+  ): Observable<InvoiceResponse> {
+    return this.invoices.updateInvoice(id, { items: [...items], version });
+  }
+
+  /**
+   * `POST /api/invoices/{id}/revise` of a Rejected Invoice (5.10/5.11-T1) with the Line items and the `version` as read:
+   * the Invoice, Pending again with a new link (`200`). Here, not in `InvoiceService`: `shared/` never imports a feature.
+   */
+  reviseInvoice(
+    id: string,
+    version: number,
+    items: readonly LineItemRequest[],
+  ): Observable<InvoiceResponse> {
+    return this.invoices.reviseInvoice(id, { items: [...items], version });
+  }
+
+  /** `DELETE /api/invoices/{id}?version=N` of a Pending Invoice (5.7/5.8-T1, `204`). */
+  deleteInvoice(id: string, version: number): Observable<void> {
+    return this.invoices.deleteInvoice(id, version);
+  }
+
   /** `DELETE /api/estimates/{id}?version=N` of a Draft Estimate (`204`). */
   delete(id: string, version: number): Observable<void> {
     return this.estimates.deleteEstimate(id, version);

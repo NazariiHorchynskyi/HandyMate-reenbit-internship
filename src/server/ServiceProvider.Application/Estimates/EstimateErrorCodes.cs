@@ -37,6 +37,6 @@ public static class EstimateErrorCodes
     /// <summary>A rejection with an empty comment or one of spaces only, on <c>comment</c> (Design Note 4.8-T1).</summary>
     public const string CommentRequired = "estimate.comment_required";
 
-    /// <summary>A rejection with a comment over <see cref="Domain.Estimates.EstimateRules.CommentMaxLength"/> characters after trimming, on <c>comment</c> (Design Note 4.8-T1).</summary>
+    /// <summary>A rejection with a comment over <see cref="Domain.Estimates.DocumentRules.CommentMaxLength"/> characters after trimming, on <c>comment</c> (Design Note 4.8-T1).</summary>
     public const string CommentTooLong = "estimate.comment_too_long";
 }

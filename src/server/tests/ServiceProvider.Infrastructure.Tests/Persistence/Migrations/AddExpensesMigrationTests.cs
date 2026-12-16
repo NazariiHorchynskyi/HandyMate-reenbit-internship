@@ -17,7 +17,7 @@ namespace ServiceProvider.Infrastructure.Tests.Persistence.Migrations;
 /// <summary>
 /// The <c>AddExpenses</c> migration (Story 6.1, Design Note 6.1-T1, section 1): the <c>Expenses</c> table of a Job's owned
 /// Expenses, its foreign key to <c>Jobs</c> with cascade, and the <c>CHECK</c> <c>CK_Expenses_Amount</c> (more than 0 and up
-/// to 999999.99). The tests read and write the shared test database, which every migration has been applied to, with plain
+/// to 999999.99); <c>Version</c> comes with <c>AddExpenseVersion</c> (Story 6.2). The tests read and write the shared test database, which every migration has been applied to, with plain
 /// SQL; they name no migration. Every write runs in a transaction that is rolled back when the test ends.
 /// </summary>
 public sealed class AddExpensesMigrationTests
@@ -48,6 +48,7 @@ public sealed class AddExpensesMigrationTests
                 new ColumnRow("JobId", "uniqueidentifier", null, null, null, "NO"),
                 new ColumnRow("Name", "nvarchar", 100, null, null, "NO"),
                 new ColumnRow("Position", "int", null, null, null, "NO"),
+                new ColumnRow("Version", "int", null, null, null, "NO"),
             ],
             columns);
     }

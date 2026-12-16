@@ -67,6 +67,22 @@ server {
         expires -1;
     }
 
+    # The Customer's links (/e/{token}, /i/{token}, /i/{token}/pay): the token in the path is a key to the document, so
+    # these requests are never written to the access log (Design Note 5.9-T2, decision 7). index.html is served here
+    # as a non-last try_files file, so there is no internal redirect to /index.html, which would log the original
+    # request line there. `expires -1` as /index.html; `^~` keeps the regex location above out.
+    location ^~ /e/ {
+        access_log off;
+        expires -1;
+        try_files /index.html =404;
+    }
+
+    location ^~ /i/ {
+        access_log off;
+        expires -1;
+        try_files /index.html =404;
+    }
+
     location / {
         try_files $uri /index.html;
     }
