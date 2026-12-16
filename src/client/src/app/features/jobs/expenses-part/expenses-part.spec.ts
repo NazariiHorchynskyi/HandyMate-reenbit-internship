@@ -117,11 +117,17 @@ describe('ExpensesPart', () => {
     expect(root().querySelector('b')).toBeNull();
   });
 
-  it('has no button on a row: edit and delete come with Story 6.2', async () => {
+  it('has a button on each expense row, none on the Total row, and the one Add expense button besides', async () => {
     await create(EXPENSES, 1315);
 
-    expect(root().querySelectorAll('li button, li a')).toHaveLength(0);
-    expect(root().querySelectorAll('button')).toHaveLength(1);
+    const items = [...root().querySelectorAll('li')];
+    expect(items).toHaveLength(4);
+    expect(items.slice(0, 3).map((item) => item.querySelectorAll('button').length)).toEqual([
+      1, 1, 1,
+    ]);
+    expect(items[3].querySelectorAll('button, a')).toHaveLength(0);
+    expect(root().querySelectorAll('button')).toHaveLength(4);
+    expect(buttons('Add expense')).toHaveLength(1);
   });
 
   it('Add expense emits add, with and without expenses', async () => {

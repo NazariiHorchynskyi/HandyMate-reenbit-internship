@@ -10,6 +10,7 @@ import {
   JobListResponse,
   JobResponse,
   JobsClient,
+  UpdateExpenseRequest,
   UpdateJobRequest,
   UpdateVisitRequest,
   VisitResponse,
@@ -88,6 +89,20 @@ export class JobService {
    */
   addExpense(jobId: string, body: AddExpenseRequest): Observable<ExpenseResponse> {
     return this.expenses.addExpense(jobId, body);
+  }
+
+  /** `PUT /api/jobs/{jobId}/expenses/{expenseId}`: the saved Expense (`200`). Stub (Design Note 6.2-T2). */
+  updateExpense(
+    jobId: string,
+    expenseId: string,
+    body: UpdateExpenseRequest,
+  ): Observable<ExpenseResponse> {
+    throw new Error(`Not implemented: ${jobId} ${expenseId} ${body.name}`);
+  }
+
+  /** `DELETE /api/jobs/{jobId}/expenses/{expenseId}?version=n`: nothing (`204`). Stub (Design Note 6.2-T2). */
+  deleteExpense(jobId: string, expenseId: string, version: number): Observable<void> {
+    throw new Error(`Not implemented: ${jobId} ${expenseId} ${version}`);
   }
 
   /**
