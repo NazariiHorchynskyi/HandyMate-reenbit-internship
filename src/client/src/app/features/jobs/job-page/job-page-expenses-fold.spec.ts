@@ -229,6 +229,23 @@ describe('JobPage: the Expenses fold and the limit of 20', () => {
       expect(screen.control('Add expense')).not.toBeNull();
     });
 
+    it('a new read that takes "Show all" away puts the focus on Add expense', async () => {
+      await open(jobWith(expenses(20)));
+      updateExpense.mockReturnValue(throwError(GONE));
+      const answer = new Subject<JobResponse>();
+      get.mockReturnValue(answer);
+
+      await screen.changeAmount('Expense 20, $5.00', '7');
+      expect(screen.focused()).toBe(SHOW_ALL_20);
+
+      answer.next(jobWith(expenses(3)));
+      answer.complete();
+      await screen.settle();
+
+      expect(screen.shownExpenses()).toEqual(names(1, 2, 3));
+      expect(screen.focused()).toBe('Add expense');
+    });
+
     it('the 20th from another device: after the read Add expense is gone and the focus is on "Show all 20 expenses"', async () => {
       await open(jobWith(expenses(19)));
       addExpense.mockReturnValue(throwError(TOO_MANY));
