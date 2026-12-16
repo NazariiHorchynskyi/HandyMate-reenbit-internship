@@ -211,9 +211,9 @@ describe('JobPage: Expenses', () => {
     return found;
   }
 
-  /** The rows of the Expenses part, each as its visible text. */
+  /** The rows of the Expenses part and its Total row, each as its visible text. */
   function rows(): string[] {
-    return [...part().querySelectorAll('li')].map((row) => text(row));
+    return [...part().querySelectorAll('li, .total')].map((row) => text(row));
   }
 
   function addExpenseButton(): HTMLElement | null {

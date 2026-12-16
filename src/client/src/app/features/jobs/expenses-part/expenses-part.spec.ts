@@ -46,9 +46,9 @@ describe('ExpensesPart', () => {
     return found[0];
   }
 
-  /** The rows of the list, each as its visible text. */
+  /** The rows of the list and the Total row, each as its visible text. */
   function rows(): string[] {
-    return [...root().querySelectorAll('li')].map((row) => text(row));
+    return [...root().querySelectorAll('li, .total')].map((row) => text(row));
   }
 
   function heading(): HTMLElement | null {
@@ -120,12 +120,11 @@ describe('ExpensesPart', () => {
   it('has a button on each expense row, none on the Total row, and the one Add expense button besides', async () => {
     await create(EXPENSES, 1315);
 
-    const items = [...root().querySelectorAll('li')];
-    expect(items).toHaveLength(4);
-    expect(items.slice(0, 3).map((item) => item.querySelectorAll('button').length)).toEqual([
-      1, 1, 1,
-    ]);
-    expect(items[3].querySelectorAll('button, a')).toHaveLength(0);
+    const items = [...root().querySelectorAll('li:not(.total)')];
+    expect(items.map((item) => item.querySelectorAll('button').length)).toEqual([1, 1, 1]);
+    const total = root().querySelector('.total');
+    expect(total, 'the Total row').not.toBeNull();
+    expect(total!.querySelectorAll('button, a')).toHaveLength(0);
     expect(root().querySelectorAll('button')).toHaveLength(4);
     expect(buttons('Add expense')).toHaveLength(1);
   });
