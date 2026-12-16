@@ -29,7 +29,10 @@ public sealed partial class PublicEstimatesControllerTests
         var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
         using var factory = await FactoryAsync(clock);
         using var client = factory.CreateClient();
-        var (_, token, _) = await MakeLinkAsync(client);
+        var (jobId, token, _, accessToken) = await LinkAsync(client);
+
+        // An Expense of the Job is the Provider's own (Story 6.4): the Customer never sees it or the profit.
+        await SendAsync(client, accessToken, HttpMethod.Post, $"/api/jobs/{jobId}/expenses", new { name = "Dumpster rental", amount = 60m });
 
         using var response = await client.GetAsync(Url(token));
         using var version = await client.GetAsync($"{Url(token)}/version");
@@ -43,7 +46,7 @@ public sealed partial class PublicEstimatesControllerTests
         var items = view.GetProperty("items").EnumerateArray().Single();
         Assert.Equal(ItemNames, Names(items));
         var raw = view.ToString();
-        foreach (var forbidden in new[] { "status", "notes", "email", "expense", "profit", "\"id\"" })
+        foreach (var forbidden in new[] { "status", "notes", "email", "expense", "dumpster", "profit", "\"id\"" })
         {
             Assert.DoesNotContain(forbidden, raw, StringComparison.OrdinalIgnoreCase);
         }
