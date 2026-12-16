@@ -147,6 +147,12 @@ export type IconName =
         @case ('chevron-left') {
           <path d="M15 6l-6 6 6 6" />
         }
+        @case ('chevron-down') {
+          <path d="M6 9l6 6 6-6" />
+        }
+        @case ('chevron-up') {
+          <path d="M6 15l6-6 6 6" />
+        }
         @case ('home') {
           <path d="M3 10.5 12 3l9 7.5" />
           <path d="M5.5 8.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V8.5" />

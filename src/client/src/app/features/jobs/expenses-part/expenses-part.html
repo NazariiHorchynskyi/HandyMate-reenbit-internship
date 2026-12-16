@@ -3,33 +3,53 @@
   <h2 class="label">Expenses</h2>
   &ngsp;
   @if (rows().length > 0) {
-    <ul class="card list">
-      @for (row of rows(); track row.id) {
-        <li class="item">
-          <button
-            #rowButton
-            class="row-button"
-            type="button"
-            [attr.data-expense-id]="row.expense.id"
-            [attr.aria-label]="row.name + ', ' + row.amount"
-            (click)="opened.emit(row.expense)"
-          >
-            <span class="text"
-              ><span class="name">{{ row.name }}</span
-              >&ngsp;<span class="amount">{{ row.amount }}</span></span
+    <div class="card">
+      <ul class="list">
+        @for (row of rows(); track row.id) {
+          <li class="item">
+            <button
+              #rowButton
+              class="row-button"
+              type="button"
+              [attr.data-expense-id]="row.expense.id"
+              [attr.aria-label]="row.name + ', ' + row.amount"
+              (click)="opened.emit(row.expense)"
             >
-            <app-icon class="chevron" name="chevron-right" />
+              <span class="text"
+                ><span class="name">{{ row.name }}</span
+                >&ngsp;<span class="amount">{{ row.amount }}</span></span
+              >
+              <app-icon class="chevron" name="chevron-right" />
+            </button>
+            &ngsp;
+          </li>
+        }
+      </ul>
+      @if (canFold()) {
+        <div class="item">
+          <button
+            #toggleButton
+            class="toggle"
+            type="button"
+            [attr.aria-expanded]="expanded()"
+            (click)="toggled.emit()"
+          >
+            {{ expanded() ? 'Show fewer' : 'Show all ' + expenses().length + ' expenses' }}
+            <app-icon class="arrow" [name]="expanded() ? 'chevron-up' : 'chevron-down'" />
           </button>
-        </li>
+        </div>
       }
-      <li class="item total">
+      &ngsp;
+      <p class="item total">
         <span class="name">Total</span>&ngsp;<span class="amount">{{ totalText() }}</span>
-      </li>
-    </ul>
+      </p>
+    </div>
     &ngsp;
   } @else {
     <p class="empty">No expenses yet.</p>
     &ngsp;
   }
-  <button #addButton class="add" type="button" (click)="add.emit()">Add expense</button>
+  @if (canAdd()) {
+    <button #addButton class="add" type="button" (click)="add.emit()">Add expense</button>
+  }
 </section>

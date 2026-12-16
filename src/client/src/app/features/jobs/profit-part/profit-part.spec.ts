@@ -48,7 +48,7 @@ describe('ProfitPart', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  /** The element whose own text is `words`, e.g. the result's word. */
+  /** The row (the word and its amount) whose word is `words`, e.g. "Profit". */
   function rowOf(words: string): HTMLElement {
     const word = [...root().querySelectorAll<HTMLElement>('dt')].find(
       (candidate) => text(candidate) === words,
@@ -112,6 +112,17 @@ describe('ProfitPart', () => {
     expect(rowOf('Loss').classList).toContain('loss');
     expect(rowOf('Loss').classList).not.toContain('profit');
     expect(text(root())).not.toContain('Profit $');
+  });
+
+  it('styles every figure as a row, and only the Profit as the result', async () => {
+    await show({ invoice: INVOICE, expensesTotal: 75 });
+
+    for (const words of ['Invoice (before tax)', 'Expenses']) {
+      expect(rowOf(words).classList, words).toContain('row');
+      expect(rowOf(words).classList, words).not.toContain('result');
+    }
+    expect(rowOf('Profit').classList).toContain('row');
+    expect(rowOf('Profit').classList).toContain('result');
   });
 
   it('hides the lock from a screen reader', async () => {

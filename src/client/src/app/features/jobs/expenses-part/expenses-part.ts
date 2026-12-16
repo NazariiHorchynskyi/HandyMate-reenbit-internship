@@ -11,6 +11,10 @@ import {
 import { ExpenseResponse } from '../../../api/generated/api-client';
 import { formatCurrency } from '../../../shared/formatting/formatting';
 import { Icon } from '../../../shared/ui/icon/icon';
+import { MAX_EXPENSES } from '../expense-rules';
+
+/** How many expenses, the newest, a folded list shows. */
+const FOLDED_ROWS = 3;
 
 /**
  * The Expenses part of the Job screen, after the Invoice part, in every Job status (Design Note 6.1-T2; layouts
@@ -18,12 +22,17 @@ import { Icon } from '../../../shared/ui/icon/icon';
  * - the grey heading "Expenses", as the other parts;
  * - no expenses: "No expenses yet." as grey text with no card, as "No invoice yet." in the Invoice part;
  * - with expenses: one card with a row per expense (the name on the left, the amount on the right, in the order given)
- *   and the Total row in bold, the Total as the server sent it, never worked out again here;
- * - **Add expense** under the card or the text, a text link on the left as **Add visit**; it emits `add`.
+ *   and the Total row in bold, under the list and not in it, the Total of all of them as the server sent it, never worked
+ *   out again here;
+ * - with more than 3 expenses only the 3 newest, then "Show all N expenses ⌄" (`toggled`); with `expanded` all of them,
+ *   then "Show fewer ⌃" (Design Note 6.3/6.4/6.5-T1; mockups of Story 6.3). It is one button in both states, so it keeps
+ *   the focus; the Job screen keeps the state;
+ * - **Add expense** under the card or the text, a text link on the left as **Add visit**; it emits `add`. With
+ *   `MAX_EXPENSES` it is not there, with no message.
  *
  * A row wraps, so at large text the amount goes under the name, on the right. Each expense row is one button with › that
  * emits `opened` with the Expense (Design Note 6.2-T2; layout `job_expense_rows`); the Total row has none and its
- * amount lines up with the rows' amounts. The fold and the limit of 20 are Story 6.3.
+ * amount lines up with the rows' amounts.
  */
 @Component({
   selector: 'app-expenses-part',
@@ -37,22 +46,27 @@ export class ExpensesPart {
   readonly expenses = input<readonly ExpenseResponse[]>([]);
   /** The Job's `expensesTotal`, in USD. */
   readonly total = input(0);
-  /** The whole list shows ("Show fewer"), not only the 3 newest expenses. Stub (Design Note 6.3/6.4/6.5-T1). */
+  /** The whole list shows, not only the 3 newest expenses. */
   readonly expanded = input(false);
 
-  /** "Show all N expenses" or "Show fewer" was tapped. Stub (Design Note 6.3/6.4/6.5-T1). */
+  /** "Show all N expenses" or "Show fewer" was tapped. */
   readonly toggled = output<void>();
   /** A row was tapped: the Expense to edit (Design Note 6.2-T2). */
   readonly opened = output<ExpenseResponse>();
   /** Add expense was tapped. */
   readonly add = output<void>();
 
-  private readonly addButton = viewChild.required<ElementRef<HTMLButtonElement>>('addButton');
+  private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
+  private readonly toggleButton = viewChild<ElementRef<HTMLButtonElement>>('toggleButton');
   private readonly rowButtons = viewChildren<ElementRef<HTMLButtonElement>>('rowButton');
 
-  /** Each expense with its amount as "$1,240.00". */
+  /** There are more expenses than the folded list shows. */
+  protected readonly canFold = computed(() => this.expenses().length > FOLDED_ROWS);
+  protected readonly canAdd = computed(() => this.expenses().length < MAX_EXPENSES);
+
+  /** Each expense on screen with its amount as "$1,240.00": all of them, or the newest when the list is folded. */
   protected readonly rows = computed(() =>
-    this.expenses().map((expense) => ({
+    (this.expanded() ? this.expenses() : this.expenses().slice(-FOLDED_ROWS)).map((expense) => ({
       id: expense.id,
       expense,
       name: expense.name,
@@ -68,8 +82,8 @@ export class ExpensesPart {
       ?.nativeElement.focus();
   }
 
-  /** Puts the focus on Add expense. */
+  /** Puts the focus on Add expense, or on "Show all" / "Show fewer" when the Job has `MAX_EXPENSES`. */
   focus(): void {
-    this.addButton().nativeElement.focus();
+    (this.addButton() ?? this.toggleButton())?.nativeElement.focus();
   }
 }

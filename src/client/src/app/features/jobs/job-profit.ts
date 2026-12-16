@@ -1,4 +1,5 @@
-import { JobResponse } from '../../api/generated/api-client';
+import { JobResponse, JobStatus } from '../../api/generated/api-client';
+import { subtractAmount } from './expense-rules';
 
 /*
  * The Job Profit (Design Note 6.3/6.4/6.5-T1, decision 4): what the Job made after its expenses, worked out from the
@@ -24,14 +25,29 @@ export type ProfitView =
       readonly result: JobProfit;
     };
 
-/** The Invoice without the sales tax minus the expenses. Stub. */
+/**
+ * The Invoice without the sales tax minus the expenses, in whole cents. It is a loss only when the expenses are bigger:
+ * exactly $0.00 is a profit.
+ */
 export function jobProfit(invoiceSubtotal: number, expensesTotal: number): JobProfit {
-  throw new Error(`Not implemented: ${invoiceSubtotal} ${expensesTotal}`);
+  const amount = subtractAmount(invoiceSubtotal, expensesTotal);
+  return { kind: amount < 0 ? 'loss' : 'profit', amount };
 }
 
-/** What the Profit part shows for `job`. Stub. */
+/** A Canceled Job is checked first; then the Invoice, in any status. */
 export function profitView(
   job: Pick<JobResponse, 'status' | 'invoice' | 'expensesTotal'>,
 ): ProfitView {
-  throw new Error(`Not implemented: ${job.status}`);
+  if (job.status === JobStatus.Canceled) {
+    return { kind: 'canceled' };
+  }
+  if (!job.invoice) {
+    return { kind: 'noInvoice' };
+  }
+  return {
+    kind: 'invoiced',
+    invoiced: job.invoice.subtotal,
+    expenses: job.expensesTotal,
+    result: jobProfit(job.invoice.subtotal, job.expensesTotal),
+  };
 }

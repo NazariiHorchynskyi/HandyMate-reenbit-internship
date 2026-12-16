@@ -107,9 +107,12 @@
               class="block"
               [expenses]="j.expenses"
               [total]="j.expensesTotal"
+              [expanded]="expensesExpanded()"
+              (toggled)="toggleExpenses()"
               (add)="addExpense()"
               (opened)="openExpense($event)"
             />
+            <app-profit-part class="block" [job]="j" />
           </div>
           @if (sheetOpen()) {
             <app-visit-sheet
