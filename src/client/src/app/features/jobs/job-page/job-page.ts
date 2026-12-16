@@ -732,8 +732,12 @@ export class JobPage {
       });
     } else if (current !== undefined) {
       // Edit (Design Note 6.2-T2): the row is replaced in place, the Total moves by the difference in whole cents.
-      const old =
-        current.expenses.find((e) => e.id === expense.id) ?? (open === 'add' ? expense : open);
+      const old = current.expenses.find((e) => e.id === expense.id);
+      if (old === undefined) {
+        // The row is not in the Job on screen: nothing to merge into, so the Job is read again (as Reload).
+        this.readAgainAfterExpense();
+        return;
+      }
       this.job.set({
         ...current,
         expenses: current.expenses.map((e) => (e.id === expense.id ? expense : e)),
@@ -756,14 +760,16 @@ export class JobPage {
     }
     if (current !== undefined) {
       const gone = current.expenses.find((e) => e.id === id);
+      if (gone === undefined) {
+        // The row is not in the Job on screen: the Job is read again rather than given a `version` it never had.
+        this.readAgainAfterExpense();
+        return;
+      }
       const left = current.expenses.filter((e) => e.id !== id);
       this.job.set({
         ...current,
         expenses: left,
-        expensesTotal:
-          gone === undefined
-            ? current.expensesTotal
-            : subtractAmount(current.expensesTotal, gone.amount),
+        expensesTotal: subtractAmount(current.expensesTotal, gone.amount),
         hasExpenses: left.length > 0,
         version: current.version + 1,
       });
@@ -779,6 +785,11 @@ export class JobPage {
     if (this.expenseOpen() === null) {
       return;
     }
+    this.readAgainAfterExpense();
+  }
+
+  /** Closes the expense sheet (the focus to **Add expense**) and reads the Job again. */
+  private readAgainAfterExpense(): void {
     this.closeExpense(true, true);
     this.failure.set(null);
     this.job.reload();

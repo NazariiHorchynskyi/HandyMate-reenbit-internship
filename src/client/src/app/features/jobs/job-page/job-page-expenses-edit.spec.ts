@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, RouterOutlet, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
 import {
   ApiProblemDetailsCode,
@@ -516,6 +516,76 @@ describe('JobPage: Expenses', () => {
       expect(sheet()).not.toBeNull();
       expect(text(openSheet())).toContain(SAVE_NETWORK_ERROR_MESSAGE.split('.')[0]);
       expect(rows()).toEqual(['Mulch, 12 bags $60.00', 'Fuel $15.00', 'Total $75.00']);
+    });
+  });
+
+  describe('edge cases of the Job on screen', () => {
+    /** Takes an expense out of the Job the page holds, as a read that finished while the sheet was open would. */
+    function dropFromScreen(id: string): void {
+      const page = harness.fixture.debugElement.query(By.directive(JobPage)).componentInstance as {
+        job: { value(): JobResponse | undefined; set(value: JobResponse): void };
+      };
+      const current = page.job.value()!;
+      page.job.set({ ...current, expenses: current.expenses.filter((e) => e.id !== id) });
+      harness.detectChanges();
+    }
+
+    it('a tap on a row does nothing while the Job is read again', async () => {
+      await open(jobWithExpenses());
+      const page = harness.fixture.debugElement.query(By.directive(JobPage));
+      const answer = new Subject<JobResponse>();
+      get.mockReturnValue(answer);
+      (page.componentInstance as unknown as { reload(): void }).reload();
+      harness.detectChanges();
+
+      rowButton('Fuel, $15.00').click();
+      harness.detectChanges();
+
+      expect(sheet()).toBeNull();
+
+      answer.next(jobWithExpenses());
+      answer.complete();
+      await settle();
+      expect(sheet()).toBeNull();
+    });
+
+    it('a Save whose row is no longer in the Job closes the sheet and reads the Job again, with no merge', async () => {
+      await open(jobWithExpenses());
+      updateExpense.mockReturnValue(of({ ...FUEL, amount: 22.5, version: 1 }));
+      get.mockReturnValue(
+        of(jobWithExpenses({ expenses: [MULCH], expensesTotal: 60, version: 3 })),
+      );
+
+      await openRow('Fuel, $15.00');
+      dropFromScreen('x-2');
+      await typeAmount('22.50');
+      await save();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await settle();
+
+      expect(sheet()).toBeNull();
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(rows()).toEqual(['Mulch, 12 bags $60.00', 'Total $60.00']);
+      expect(heldJobVersion()).toBe(3);
+    });
+
+    it('a Delete whose row is no longer in the Job closes the sheet and reads the Job again, with no new version', async () => {
+      await open(jobWithExpenses());
+      deleteExpense.mockReturnValue(of(undefined));
+      get.mockReturnValue(
+        of(jobWithExpenses({ expenses: [MULCH], expensesTotal: 60, version: 3 })),
+      );
+
+      await openRow('Fuel, $15.00');
+      dropFromScreen('x-2');
+      await tap(openSheet(), 'Delete');
+      await tap(confirm()!, 'Delete');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await settle();
+
+      expect(sheet()).toBeNull();
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(heldJobVersion()).toBe(3);
     });
   });
 
