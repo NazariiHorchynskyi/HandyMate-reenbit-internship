@@ -597,6 +597,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
   summary: The Expenses part's Total row is an `<li>` in the same list as the expenses, so a screen reader counts it as one more expense.
   evidence: `expenses-part.html` puts Total in the `<ul>`; the committed part and page specs read rows through `li` incl. Total, so a fix needs a test change.
+  closed: Done in 6.3/6.4/6.5-T1 (`spec-6-3-t1-expenses-fold-and-job-profit.md`): the Total row is a `<p>` under the list, inside the same card; `expenses-part-fold.spec.ts` checks that the list holds only expenses.
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
   summary: `.claude/rules/client.md` does not say the Job page owns the Add expense sheet, its history entry, the merge with `version` + 1 and the reload.
   evidence: The 6.1-T2 rules entry names the new files and `addExpense` only.
@@ -652,3 +653,16 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t2-customer-invoice-page-and-payment-page.md`
   summary: Add a test that `CustomerInvoiceStore` drops a read answered for a token that is no longer current.
   evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
+  summary: Correct the comment on `tooMany` in `expense-sheet.ts`: it calls the behaviour temporary "until Story 6.3 hides Add expense at 20".
+  evidence: 6.3/6.4/6.5-T1 review: Add expense is now hidden at 20, and the sheet still closes with no banner when the 20th expense came from another device (decision 5). Only the comment is wrong; the approved spec kept the expense sheet unchanged.
+  closed: Done in 6.3/6.4/6.5-T1 after the review, with the developer's agreement: the comment now says when `tooMany` still happens.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
+  summary: Correct the XML doc of `Total` in `InvoiceSummaryResponse.cs` ("copied from the approved Estimate") and generate `openapi.json` and the client again.
+  evidence: 6.3/6.4/6.5-T1 review: an Invoice can be made without an Estimate and can be edited, so the text is wrong; it is older than this task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
+  summary: Give the client's lists drawn with `list-style: none` the role `list`, so VoiceOver in Safari announces them as lists.
+  evidence: 6.3/6.4/6.5-T1 `bmad-review`: Safari is known to drop the list meaning of a `<ul>` with `list-style: none` unless it has `role="list"`, and no list of the client has the role. Not checked on an iPhone; a check with VoiceOver on the Job screen's Expenses settles it.

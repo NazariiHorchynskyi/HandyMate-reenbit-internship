@@ -32,6 +32,10 @@ class Host {
   readonly part = viewChild.required(ExpensesPart);
 }
 
+/** The drawn paths of ⌄ and ⌃ (`app-icon` does not show its `name` in the DOM). */
+const ARROW_DOWN = 'M6 9l6 6 6-6';
+const ARROW_UP = 'M6 15l6-6 6 6';
+
 /** `count` expenses of $5.00: "Expense 1", the oldest, to "Expense N", the newest. */
 function expenses(count: number): ExpenseResponse[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -101,6 +105,8 @@ describe('ExpensesPart: the fold and the limit', () => {
     await show(5);
     const toggle = button('Show all 5 expenses');
     expect(toggle, 'Show all 5 expenses').not.toBeNull();
+    const arrow = () => toggle!.querySelector('app-icon path')?.getAttribute('d');
+    expect(arrow()).toBe(ARROW_DOWN);
     toggle!.focus();
 
     toggle!.click();
@@ -110,6 +116,7 @@ describe('ExpensesPart: the fold and the limit', () => {
     expect(text(total()!)).toBe('Total $25.00');
     expect(accessibleName(toggle!)).toBe('Show fewer');
     expect(toggle!.getAttribute('aria-expanded')).toBe('true');
+    expect(arrow()).toBe(ARROW_UP);
     expect(document.activeElement).toBe(toggle);
 
     toggle!.click();
@@ -118,6 +125,7 @@ describe('ExpensesPart: the fold and the limit', () => {
     expect(shown()).toEqual(['Expense 3', 'Expense 4', 'Expense 5']);
     expect(accessibleName(toggle!)).toBe('Show all 5 expenses');
     expect(toggle!.getAttribute('aria-expanded')).toBe('false');
+    expect(arrow()).toBe(ARROW_DOWN);
     expect(document.activeElement).toBe(toggle);
   });
 

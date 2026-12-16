@@ -1,3 +1,96 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Mockups of Stories 6.4 and 6.5, 11 Dec 2026. The heading, the card and the grey hint look as in expenses-part.scss. The
+// rows and the result follow the mockups (frames 4 and 6 of Story 6.4), not the larger `amount` and `amount-large` of
+// DESIGN.md "Profit figure" (BA decision, 16 Dec 2026).
+
 :host {
   display: block;
+}
+
+// The grey heading over a part, as "Visits".
+.label {
+  @include typography('label');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-secondary);
+}
+
+// Grey text with no card, as "No expenses yet.": `body`, not the `meta` of DESIGN.md (Design Note 6.3/6.4/6.5-T1, decision
+// 7, waiting for the BA's confirmation).
+.hint {
+  @include typography('body');
+
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.card {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.figures {
+  margin: 0;
+}
+
+// The word on the left, the amount on the right, as the expense rows; at large text the amount goes under the word, still
+// on the right.
+.row {
+  @include typography('body');
+
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-3);
+  align-items: baseline;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-block-end: 1px solid var(--color-border-default);
+  color: var(--color-ink-primary);
+
+  dt {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    margin: 0 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    // Only an amount too long for a line of its own breaks, so it never leaves the card.
+    overflow-wrap: anywhere;
+  }
+}
+
+// "Profit" in green or "Loss" in red: a step larger than the rows, and bold.
+.result {
+  @include typography('title');
+
+  // At 200% text at 360 px the full 44 px is 2 px too wide for "−$1,280.00": the minus would stand alone on a line. Nothing
+  // changes at the normal text size.
+  font-size: min(var(--typography-title-font-size), 12vw);
+
+  &.profit {
+    color: var(--color-success);
+  }
+
+  &.loss {
+    color: var(--color-danger);
+  }
+}
+
+.private {
+  @include typography('meta');
+
+  display: flex;
+  gap: var(--spacing-1);
+  align-items: center;
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  color: var(--color-ink-secondary);
+}
+
+.lock {
+  --spacing-icon: #{rem(16px)};
 }
