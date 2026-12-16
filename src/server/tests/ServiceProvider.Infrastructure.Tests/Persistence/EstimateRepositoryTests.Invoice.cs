@@ -84,6 +84,39 @@ public sealed partial class EstimateRepositoryTests
         Assert.Equal("EstimateApproved", Assert.Single(await EventsAsync(estimate.Id)).Type);
         Assert.Equal((1, 1), ((await LoadProviderAsync(seed.Provider.Id)).LastInvoiceNumber, await CountInvoicesAsync(seed.Provider.Id)));
         Assert.Equal(9m, (await LoadProviderAsync(seed.Provider.Id)).TaxSettings.Rate);
+
+        // The card is saved in the same save as the event, so the lost first save left none and the retry wrote exactly one.
+        Assert.Equal(1, await CountNotificationsAsync(seed.Provider.Id, estimate.Id));
+    }
+
+    // A card is a copy and has no foreign key to its document (Design Note 6.7-T1), so deleting the Job with its Estimate and
+    // Invoice leaves the card in the Provider's list.
+    [Fact]
+    public async Task The_card_of_an_approval_stays_when_its_Job_with_the_Estimate_and_the_Invoice_is_deleted()
+    {
+        var (seed, estimate, token) = await LinkedDraftAsync();
+        await using (var dbContext = await CreateContextAsync(currentProviderId: null))
+        {
+            var result = await AnswerThroughHandlerAsync(dbContext, new PublicEstimateRepository(dbContext), token, estimate.Version);
+            Assert.Equal(AnswerEstimateOutcome.Answered, result.Outcome);
+        }
+
+        Assert.Equal(1, await CountNotificationsAsync(seed.Provider.Id, estimate.Id));
+
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 6)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.MoveToActive());
+        await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
+        {
+            var repository = new JobRepository(dbContext);
+            var stored = (await repository.FindAsync(seed.JobId, CancellationToken.None))!;
+            stored.GuardDelete();
+            repository.Remove(stored);
+            Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        Assert.Null(await ReadJobAsync(seed.Provider.Id, seed.JobId));
+        Assert.Equal((0, 0), (await CountEstimatesAsync(seed.Provider.Id), await CountInvoicesAsync(seed.Provider.Id)));
+        Assert.Equal(1, await CountNotificationsAsync(seed.Provider.Id, estimate.Id));
     }
 
     // The Estimate itself changed between the handler's load and its save: the next attempt fails the version check, so the
@@ -255,6 +288,14 @@ public sealed partial class EstimateRepositoryTests
         await using var dbContext = await CreateContextAsync(currentProviderId: null);
         return await dbContext.Database
             .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM Invoices WHERE ProviderId = {providerId}")
+            .SingleAsync();
+    }
+
+    private static async Task<int> CountNotificationsAsync(Guid providerId, Guid documentId)
+    {
+        await using var dbContext = await CreateContextAsync(currentProviderId: null);
+        return await dbContext.Database
+            .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM Notifications WHERE ProviderId = {providerId} AND DocumentId = {documentId}")
             .SingleAsync();
     }
 
