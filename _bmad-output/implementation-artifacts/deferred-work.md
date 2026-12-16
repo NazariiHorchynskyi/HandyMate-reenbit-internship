@@ -632,23 +632,5 @@
   evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
-  summary: `.claude/rules/infrastructure.md`: its "Smoke test, as in CI" block still shows `docker compose up --build` while CI builds with bake and starts with `--no-build`.
-  evidence: Review finding BH5 of the CI task (#636); agent-context file, so left for Flow step 6. (The `web_dev` wording of BH4 was fixed after bmad-review.)
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
-  summary: `CLAUDE.md` Commands says "These are the same checks CI runs" above `dotnet format ... --verify-no-changes`, which CI no longer runs (the layout is checked by IDE0055 in the build).
-  evidence: Review finding BH5 of the CI task (#636); agent-context file, so left for Flow step 6.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
-  summary: `CLAUDE.md` step 7 (stack of PRs) does not say the merge order (PR 2 into PR 1's branch first, then PR 1 into `feature/<story>`), what PR 1 holds when a task has no failing tests, or that a PR 1 with only documentation starts no CI run.
-  evidence: Review findings BH10 and B2-9 of the CI task (#636); agent-context file, so left for Flow step 6.
-
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
   summary: Watch the first push-to-main run after the CI task (#636) merges: `Save the tested api and migrator images`, the gha cache write, `Publish images` and `Deploy to staging` must run, not skip. Unverified; would be high if they skip. Also note how much the cache write adds to `Smoke test` and `Web image` on these pushes: the first write (on the throwaway branch) added about 4.5 minutes; if repeat writes stay above about 1.5 minutes, the cache saves less than it costs and the three Docker actions should go.
   evidence: Review finding VG2 of the CI task (#636); these steps run only on `main` and cannot run before the merge.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
-  summary: README.md CI table: the Smoke test row says it runs "the tests that need the database", but those run in the .NET job (`dotnet test`, Testcontainers).
-  evidence: Review finding B2-7b of the CI task (#636); a line that predates this change.
-

@@ -36,9 +36,10 @@ camp-2026-mmartsinko/
 │   ├── server/              # ASP.NET Core Web API, Clean Architecture (Domain, Application, Infrastructure, Api) + tests
 │   └── client/              # Angular SPA; the typed API client is generated from the server's openapi.json
 ├── infrastructure/          # Azure staging environment as Bicep (Container Apps, SQL, Email, Key Vault, Storage)
-├── .github/workflows/       # CI/CD pipeline: checks, smoke test, image publishing, staging deployment; PR assignees
+├── .github/workflows/       # CI/CD pipeline: a pull request runs only the checks its files need; smoke test, image publishing, staging deployment; PR assignees
 ├── docker-compose.yml       # Full local stack: sqlserver, migrator, mailpit, azurite, storage-init, api, web
 ├── .env.example             # Template for the git-ignored .env used by Docker Compose
+├── .gitattributes           # Line endings: LF in the repository and every working copy (BMAD installer files left as they are)
 ├── docs/
 │   ├── design/              # Design note for each task, by epic and story (epic<N>/story<M>/)
 │   └── discovery/           # Original discovery documents from 27 Oct 2026 (out of date)
@@ -79,10 +80,11 @@ Follow these steps for every task, in order. Don't move to the next step until t
 5. **Suggest manual check flows.** When the review is done, if the task has behaviour a person can check (a screen, an endpoint, a browser or device flow), suggest minimal manual check flows: one short line per check, with the action and the expected result, and no setup steps beyond what is new. If nothing can be checked by hand, say so.
 6. **After the task is completed, update the Tech Stack and Project Structure.** Compare them with what the task changed: packages or versions added, removed or upgraded, and folders, projects or key files added, moved or removed. If anything is different, update the Tech Stack and Project Structure sections here and in the matching `.claude/rules/` file. If nothing changed, say so and leave the sections as they are.
 7. **Offer to prepare a stack of PRs.** Once the docs are up to date, suggest splitting the task's commits into a stack of at most 3 branches, one PR each, and show the plan as a table (PR, branch, base, commits, approximate lines; the lines are information only) before creating anything. Start only when the developer agrees.
-   - **Recommended, 2 PRs:** PR 1, `task/<short-task-name>-design-and-tests-#<issue>`: the design note, the layouts and the failing tests. PR 2, `task/<short-task-name>-build-#<issue>`: the build and the review fixes, in separate commits (one for the build, one or more for the fixes).
+   - **Recommended, 2 PRs:** PR 1, `task/<short-task-name>-design-and-tests-#<issue>`: the design note, the layouts and the failing tests. PR 2, `task/<short-task-name>-build-#<issue>`: the build and the review fixes, in separate commits (one for the build, one or more for the fixes). When a task has no failing tests, PR 1 holds the design note and the layouts only; a PR that changes only documentation and layouts starts no CI run.
    - **A third PR** only when the task needs it. It comes last, after PR 2, and is based on PR 2's branch: `task/<short-task-name>-<part>-#<issue>`, where `<part>` says what it holds. A refactor the build depends on goes into PR 2 as its own commit.
    - **Bases:** first rebase the task's commits onto the latest story branch (`feature/<story>`), or onto the top branch of an earlier task's stack that is still open; PR 1's branch is based on it, and each next branch on the one before. Each branch is created linked to the task's issue (see Core requirements), with the branch before it as `--base`.
-   - **Checks:** after a rebase, confirm the files are unchanged or run the checks again. The table marks PR 1 as failing CI on purpose (the failing tests): it must not be merged before PR 2, or `feature/<story>` turns red.
+   - **Checks:** after a rebase, confirm the files are unchanged or run the checks again. A PR into a `task/**` branch is checked like one into `feature/**`. When PR 1 holds failing tests, the table marks it as failing CI on purpose: it must not be merged before PR 2, or `feature/<story>` turns red.
+   - **Merge order:** from the top of the stack down. Merge PR 2 into PR 1's branch first (a third PR into PR 2's branch before that); PR 1 then holds the build, its CI run starts again, and PR 1 is merged into `feature/<story>` once that run is green.
    - Never push or open the PRs until the developer says yes.
 8. **Offer to prepare the PR description.** Once the task is done and the docs are up to date, suggest writing the pull request description with the `pr-description` skill (`/pr-description <task or issue link>`), one for each PR of the stack. Start only when the developer agrees.
 
@@ -100,11 +102,11 @@ docker compose down                  # stop, keep the database
 docker compose down -v               # stop and delete the database
 ```
 
-**Check everything after completing task before a PR.** These are the same checks CI runs:
+**Check everything after completing task before a PR.** These are the checks CI runs, plus `dotnet format`, which runs only here (CI checks the C# layout through IDE0055 in the build, but not the BOM):
 
 ```sh
 cd src/server
-dotnet format ServiceProvider.slnx --verify-no-changes
+dotnet format ServiceProvider.slnx --verify-no-changes  # local only: also the BOM and line endings
 dotnet build ServiceProvider.slnx -c Release          # also rewrites openapi.json: commit it if it changed
 dotnet test ServiceProvider.slnx -c Release
 dotnet list ServiceProvider.slnx package --vulnerable --include-transitive

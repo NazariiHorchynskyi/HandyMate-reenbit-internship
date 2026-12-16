@@ -102,7 +102,7 @@ docker compose down                                   # stop, keep the database
 docker compose down -v                                # stop and delete the database (also needed to change the SA password)
 ```
 
-**Smoke test, as in CI**
+**Smoke test** (CI builds the api and migrator images with bake and the gha layer cache first, then starts them with `--no-build`; locally `--build` does both)
 
 ```sh
 docker compose up --build --detach --wait --wait-timeout 300 api
