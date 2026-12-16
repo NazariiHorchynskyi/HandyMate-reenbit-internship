@@ -146,3 +146,17 @@ The server half is tested and built first: the generated type makes `subtotal` r
 
 **Manual checks:**
 - The Job screen at 360 px and 200% text: 0, 2, 5 and 20 expenses; no Invoice, Profit, Loss, Canceled.
+
+**Manual results (2026-12-16, by the developer in the running app, 360 px):**
+1. No Invoice: the Profit hint is grey, with no card. Passed.
+2. 5 expenses: the 3 newest, "Show all 5 expenses", Total $150.00. Passed.
+3. A tap on the right side of the "Show all" row opens the list; the button reads "Show fewer". Passed.
+4. After an edit the list stays open (Total $155.00); after leaving the Job and coming back it is folded. Passed.
+5. Invoice total $132.72 with 6% tax on one item: "Invoice (before tax)" $132.00. Passed.
+6. Loss −$23.00 in red; after an expense is deleted, at once Profit $27.00 in green. Passed.
+7. Cancel job: only "Profit isn't counted for a canceled job.", the expenses and Add expense stay, the Invoice is Canceled. Move to Active: the Invoice is Pending and Profit $27.00 is back. Passed.
+8. 20 expenses: Add expense is gone with no message (Total $121.00, Profit $11.00); after one is deleted it is back. Passed.
+9. The Customer's Invoice page shows no expenses and no Profit. Passed.
+10. 200% text: the Profit amounts go under the words, on the right; the lock stands in the middle of its two lines (accepted); after "Show fewer" the "Show all 19 expenses" row stays on screen. Passed. In the Expenses part the amounts end before the room of ›, also in the Total row, so they stand further left than in the Profit part. Measured: the same positions as on `feature/6.2-edit-and-delete-an-expense`, where the Total lines up under the amounts by design (6.2-T2, layout `job_expense_rows`). Not changed by this task.
+
+Seen at 200% text and the same on `main`, not part of this task: the status chip covers "Created …" in the Job card, and the labels of the bottom menu break inside a word.
