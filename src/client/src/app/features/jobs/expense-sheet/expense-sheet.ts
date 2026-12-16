@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
@@ -29,13 +30,25 @@ import { firstValueFrom } from 'rxjs';
 import { SAVE_NETWORK_ERROR_MESSAGE, errorMessageFor } from '../../../api/error-messages';
 import { ApiProblemDetailsCode, ExpenseResponse } from '../../../api/generated/api-client';
 import { Banner } from '../../../shared/ui/banner/banner';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import { MoneyField } from '../../../shared/ui/money-field/money-field';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { errorMessages } from '../../../shared/validation/validation-messages';
-import { EXPENSE_FIELDS, ExpenseError, ExpenseField, toExpenseError } from '../expense-errors';
-import { cleanExpenseName, expenseAmountError, expenseNameError } from '../expense-rules';
+import {
+  EXPENSE_DELETE_ERROR_MESSAGE,
+  EXPENSE_FIELDS,
+  ExpenseError,
+  ExpenseField,
+  toExpenseError,
+} from '../expense-errors';
+import {
+  cleanExpenseName,
+  expenseAmountError,
+  expenseNameError,
+  sameExpense,
+} from '../expense-rules';
 import { JobService } from '../job.service';
 
 /** What the Provider types: the name as typed (never cut or trimmed in the field) and the amount, `null` when empty. */
@@ -51,8 +64,11 @@ const EXPENSE_ERROR = {
   server: 'server',
 } as const;
 
-function emptyModel(): ExpenseModel {
-  return { name: '', amount: null };
+/** Empty for Add expense; the saved name and amount for Edit expense. */
+function modelOf(expense: ExpenseResponse | null): ExpenseModel {
+  return expense === null
+    ? { name: '', amount: null }
+    : { name: expense.name, amount: expense.amount };
 }
 
 /** The client rules of the sheet (Design Note 6.1-T2, decision 7): one error per field. No `maxlength` on the name. */
@@ -74,8 +90,11 @@ const expenseSchema = schema<ExpenseModel>((path) => {
 interface SheetBanner {
   readonly variant: 'warning' | 'danger';
   readonly text: string;
-  /** `retry`: Try again, Save once more; `reload`: Reload, the Job is read again. */
-  readonly action: 'retry' | 'reload' | null;
+  /**
+   * `retry`: Try again, Save once more; `retryDelete`: Try again, the same Delete once more; `reload`: Reload, the Job
+   * is read again.
+   */
+  readonly action: 'retry' | 'retryDelete' | 'reload' | null;
 }
 
 /**
@@ -93,10 +112,17 @@ interface SheetBanner {
  *   with its text. What was typed stays.
  * - Cancel, ✕, Esc and Back (`requestClose()`) close at once with nothing typed, else ask "Discard changes?" (the
  *   shared footer); the scrim does nothing then.
+ *
+ * Edit expense (Design Note 6.2-T2; layouts `layouts/edit-expense/`): with the `expense` input the sheet is the same
+ * sheet, titled "Edit expense", filled with the saved values and with no hints; `dirty` compares with them. Save sends
+ * `updateExpense` with the Expense's `version` (and, with no change, closes and sends nothing). **Delete** asks "Delete
+ * this expense?" and sends `deleteExpense`: `deleted` with the id; no signal: the red banner with Try again (the same
+ * `DELETE`); `409`: the amber banner with Reload; `404`: `reloadRequested`; any other code: the red banner. Back closes
+ * the dialog first; nothing closes while a request is on its way.
  */
 @Component({
   selector: 'app-expense-sheet',
-  imports: [Banner, FieldError, FormField, FormFooter, FormRoot, MoneyField, Sheet],
+  imports: [Banner, ConfirmDialog, FieldError, FormField, FormFooter, FormRoot, MoneyField, Sheet],
   templateUrl: './expense-sheet.html',
   styleUrl: './expense-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,14 +151,22 @@ export class ExpenseSheet {
 
   /** The Save is on its way: nothing else is sent, the fields are read-only, and nothing closes. */
   protected readonly saving = signal(false);
+  /** The Delete is on its way (the dialog is busy): as `saving`. */
+  protected readonly deleting = signal(false);
+  /** A request is on its way. */
+  protected readonly busy = computed(() => this.saving() || this.deleting());
+  /** "Delete this expense?" shows over the sheet. */
+  protected readonly confirmingDelete = signal(false);
+  /** Edit expense: the Expense is given; Add expense: `null`. */
+  protected readonly editing = computed(() => this.expense() !== null);
 
-  private readonly model = signal<ExpenseModel>(emptyModel());
+  private readonly model = linkedSignal<ExpenseModel>(() => modelOf(this.expense()));
 
   protected readonly form = form(
     this.model,
     (path) => {
       apply(path, expenseSchema);
-      readonly(path, () => this.saving());
+      readonly(path, () => this.busy());
     },
     {
       submission: {
@@ -160,6 +194,7 @@ export class ExpenseSheet {
   protected readonly bannerActionLabel = computed(() => {
     switch (this.banner()?.action) {
       case 'retry':
+      case 'retryDelete':
         return 'Try again';
       case 'reload':
         return 'Reload';
@@ -168,15 +203,49 @@ export class ExpenseSheet {
     }
   });
 
-  /** Something is typed; spaces alone in the name are nothing. */
+  /**
+   * Add expense: something is typed (spaces alone in the name are nothing). Edit expense: the cleaned name or the amount
+   * in cents differs from the saved Expense.
+   */
   protected readonly dirty = computed(() => {
     const { name, amount } = this.model();
-    return cleanExpenseName(name) !== '' || amount !== null;
+    const saved = this.expense();
+    return saved === null
+      ? cleanExpenseName(name) !== '' || amount !== null
+      : !sameExpense(name, amount, saved);
   });
 
-  /** Browser Back: as ✕. */
+  /**
+   * Browser Back: as ✕, but "Delete this expense?" closes first (as Keep expense), and nothing closes while a request is
+   * on its way.
+   */
   requestClose(): void {
+    if (this.deleting()) {
+      return;
+    }
+    if (this.confirmingDelete()) {
+      this.confirmingDelete.set(false);
+      return;
+    }
     this.footer()?.requestClose();
+  }
+
+  protected askDelete(): void {
+    if (!this.busy()) {
+      this.confirmingDelete.set(true);
+    }
+  }
+
+  /** Keep expense, Esc or the scrim of "Delete this expense?": the dialog closes, nothing is sent. */
+  protected keepExpense(): void {
+    if (!this.deleting()) {
+      this.confirmingDelete.set(false);
+    }
+  }
+
+  /** Delete in "Delete this expense?": sends the `DELETE` with the Expense's `version`, the dialog busy. */
+  protected confirmDelete(): void {
+    void this.sendDelete();
   }
 
   /** Enter in a field does nothing: the keyboard's Go key never saves by accident, and no line break is typed. */
@@ -187,11 +256,16 @@ export class ExpenseSheet {
   /** The action of the top banner: Try again sends Save once more, Reload asks for the Job to be read again. */
   protected runBannerAction(): void {
     const action = this.banner()?.action;
-    if (this.saving() || action === null || action === undefined) {
+    if (this.busy() || action === null || action === undefined) {
       return;
     }
     if (action === 'reload') {
       this.reloadRequested.emit();
+      return;
+    }
+    if (action === 'retryDelete') {
+      this.retrying = true;
+      void this.sendDelete();
       return;
     }
     this.retrying = true;
@@ -200,15 +274,24 @@ export class ExpenseSheet {
 
   /** Save: sends what is typed, once. Server errors for a field are shown under it by Signal Forms. */
   private async send(): Promise<TreeValidationResult> {
-    if (this.saving()) {
+    if (this.busy()) {
       return undefined;
     }
     this.prepare();
     const { name, amount } = this.model();
+    const saved = this.expense();
+    if (saved !== null && sameExpense(name, amount, saved)) {
+      // Nothing changed: nothing to send (Design Note 6.2-T2, decision E).
+      this.closed.emit();
+      return undefined;
+    }
     this.saving.set(true);
     try {
+      const body = { name: cleanExpenseName(name), amount: amount ?? 0 };
       const expense = await firstValueFrom(
-        this.jobs.addExpense(this.jobId(), { name: cleanExpenseName(name), amount: amount ?? 0 }),
+        saved === null
+          ? this.jobs.addExpense(this.jobId(), body)
+          : this.jobs.updateExpense(this.jobId(), saved.id, { ...body, version: saved.version }),
       );
       if (!this.destroyRef.destroyed) {
         this.saved.emit(expense);
@@ -221,6 +304,66 @@ export class ExpenseSheet {
       if (!this.destroyRef.destroyed) {
         this.saving.set(false);
       }
+    }
+  }
+
+  /** Delete: one request at a time; every answer but `204` closes the dialog and shows its banner or asks for a read. */
+  private async sendDelete(): Promise<void> {
+    const saved = this.expense();
+    if (saved === null || this.busy()) {
+      return;
+    }
+    if (!this.retrying) {
+      this.banner.set(null);
+    }
+    this.deleting.set(true);
+    try {
+      await firstValueFrom(this.jobs.deleteExpense(this.jobId(), saved.id, saved.version), {
+        defaultValue: undefined,
+      });
+      if (!this.destroyRef.destroyed) {
+        this.deleted.emit(saved.id);
+      }
+    } catch (error) {
+      if (!this.destroyRef.destroyed) {
+        this.confirmingDelete.set(false);
+        this.onDeleteFailed(toExpenseError(error));
+      }
+    } finally {
+      this.retrying = false;
+      if (!this.destroyRef.destroyed) {
+        this.deleting.set(false);
+      }
+    }
+  }
+
+  private onDeleteFailed(error: ExpenseError): void {
+    switch (error.kind) {
+      case 'network':
+        this.showBanner({
+          variant: 'danger',
+          text: EXPENSE_DELETE_ERROR_MESSAGE,
+          action: 'retryDelete',
+        });
+        return;
+      case 'conflict':
+        this.showBanner({
+          variant: 'warning',
+          text: errorMessageFor(ApiProblemDetailsCode.Resource_changed_elsewhere),
+          action: 'reload',
+        });
+        return;
+      case 'gone':
+      case 'tooMany':
+        this.banner.set(null);
+        this.reloadRequested.emit();
+        return;
+      case 'fields':
+        this.showBanner({ variant: 'danger', text: error.errors[0].message, action: null });
+        return;
+      case 'banner':
+        this.showBanner({ variant: 'danger', text: error.message, action: null });
+        return;
     }
   }
 

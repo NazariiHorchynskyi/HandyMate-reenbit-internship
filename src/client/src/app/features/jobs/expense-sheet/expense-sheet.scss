@@ -25,3 +25,8 @@
 .hint {
   @include field-hint;
 }
+
+// Edit expense: full width, red outline, as Delete visit (delete_expense_confirm, edit_expense).
+.delete-button {
+  @include button-danger;
+}

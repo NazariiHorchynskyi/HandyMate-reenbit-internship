@@ -91,18 +91,27 @@ export class JobService {
     return this.expenses.addExpense(jobId, body);
   }
 
-  /** `PUT /api/jobs/{jobId}/expenses/{expenseId}`: the saved Expense (`200`). Stub (Design Note 6.2-T2). */
+  /**
+   * `PUT /api/jobs/{jobId}/expenses/{expenseId}` with the name, the amount and the `version` of the Expense as last
+   * read: the saved Expense (`200`); the server raises the Expense's and the Job's `version` by 1 (Design Note 6.2-T2).
+   * A failed call fails as `addExpense` does: `400 validation.failed` with the `expense.*` codes on `name` and
+   * `amount`, `409 resource.changed_elsewhere`, `404 resource.not_found`. `toExpenseError` maps it.
+   */
   updateExpense(
     jobId: string,
     expenseId: string,
     body: UpdateExpenseRequest,
   ): Observable<ExpenseResponse> {
-    throw new Error(`Not implemented: ${jobId} ${expenseId} ${body.name}`);
+    return this.expenses.updateExpense(jobId, expenseId, body);
   }
 
-  /** `DELETE /api/jobs/{jobId}/expenses/{expenseId}?version=n`: nothing (`204`). Stub (Design Note 6.2-T2). */
+  /**
+   * `DELETE /api/jobs/{jobId}/expenses/{expenseId}?version=n`: nothing (`204`); the server raises the Job's `version`
+   * by 1. A failed call fails as `updateExpense` does: `404` for an Expense that is already gone, `409` for one
+   * edited since the read.
+   */
   deleteExpense(jobId: string, expenseId: string, version: number): Observable<void> {
-    throw new Error(`Not implemented: ${jobId} ${expenseId} ${version}`);
+    return this.expenses.deleteExpense(jobId, expenseId, version);
   }
 
   /**
