@@ -1,4 +1,6 @@
-﻿using ServiceProvider.Domain.Notifications;
+﻿using System.Text;
+
+using ServiceProvider.Domain.Notifications;
 
 namespace ServiceProvider.Application.Notifications.ReadNotifications;
 
@@ -21,4 +23,13 @@ public sealed record NotificationItem(
     string JobTitle,
     decimal Total,
     string? Comment,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt)
+{
+    // ToString() shows the id and the type only: the name, the title and the comment are personal data, and an accidental log
+    // must not carry them.
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Id = ").Append(Id).Append(", Type = ").Append(Type);
+        return true;
+    }
+}

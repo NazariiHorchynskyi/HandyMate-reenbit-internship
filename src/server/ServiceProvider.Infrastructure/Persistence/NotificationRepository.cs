@@ -1,4 +1,5 @@
-﻿#pragma warning disable CS9113 // Parameter is unread: a stub until the build task (Story 6.7, Design Note 6.7-T1).
+﻿using Microsoft.EntityFrameworkCore;
+
 using ServiceProvider.Application.Notifications;
 using ServiceProvider.Application.Notifications.ReadNotifications;
 using ServiceProvider.Domain.Providers;
@@ -13,9 +14,64 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// </summary>
 internal sealed class NotificationRepository(AppDbContext dbContext) : INotificationRepository
 {
-    public Task<IReadOnlyList<NotificationItem>> ReadUnreadAsync(DateTimeOffset readAt, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public async Task<IReadOnlyList<NotificationItem>> ReadUnreadAsync(DateTimeOffset readAt, CancellationToken cancellationToken)
+    {
+        // Mark first, then read what was marked: the UPDATE is one atomic statement, so two requests at the same moment can never
+        // both take the same row (the second one finds ReadAt already set). No list of ids is sent, so there is no limit on the
+        // number of rows. One transaction, so a failed read does not leave cards marked read and never shown.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-    public Task MarkTabSeenAsync(Guid providerId, ProviderTab tab, DateTimeOffset seenAt, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+        await dbContext.Notifications
+            .Where(notification => notification.ReadAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(notification => notification.ReadAt, readAt), cancellationToken);
+
+        var items = await dbContext.Notifications.AsNoTracking()
+            .Where(notification => notification.ReadAt == readAt)
+            .OrderByDescending(notification => notification.OccurredAt)
+            .ThenByDescending(notification => notification.Id)
+            .Select(notification => new NotificationItem(
+                notification.Id,
+                notification.Type,
+                notification.DocumentId,
+                notification.DocumentNumber,
+                notification.CustomerName,
+                notification.JobTitle,
+                notification.Total,
+                notification.Comment,
+                notification.OccurredAt))
+            .ToListAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return items;
+    }
+
+    public async Task MarkTabSeenAsync(Guid providerId, ProviderTab tab, DateTimeOffset seenAt, CancellationToken cancellationToken)
+    {
+        // The row usually exists: one statement through the filter, which never touches another Provider's row.
+        var updated = await dbContext.ProviderTabSeen
+            .Where(row => row.ProviderId == providerId && row.Tab == tab)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.SeenAt, seenAt), cancellationToken);
+        if (updated > 0)
+        {
+            return;
+        }
+
+        var inserted = ProviderTabSeen.For(providerId, tab, seenAt);
+        try
+        {
+            // The first time this Provider opens the tab. The save guard checks the ProviderId written.
+            dbContext.ProviderTabSeen.Add(inserted);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (SaveFailure.DuplicateIndexOf(exception) is not null)
+        {
+            // Another request of the same Provider inserted the row in between (the key refused the second INSERT): forget only
+            // the row that failed and write the time over the row that won, so the tab is seen either way. Any other database
+            // error is not this race and goes on up.
+            dbContext.Entry(inserted).State = EntityState.Detached;
+            await dbContext.ProviderTabSeen
+                .Where(row => row.ProviderId == providerId && row.Tab == tab)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.SeenAt, seenAt), cancellationToken);
+        }
+    }
 }

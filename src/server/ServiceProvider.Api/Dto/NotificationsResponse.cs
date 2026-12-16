@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Text;
+using System.Text.Json.Serialization;
 
 using ServiceProvider.Application.Notifications.ReadNotifications;
 using ServiceProvider.Domain.Notifications;
@@ -12,7 +13,16 @@ public sealed record NotificationsResponse(IReadOnlyList<NotificationResponse> N
 {
     public static NotificationsResponse From(IReadOnlyList<NotificationItem> items)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(items);
+
+        return new NotificationsResponse([.. items.Select(NotificationResponse.From)]);
+    }
+
+    // ToString() shows the count only: the cards carry personal data, and an accidental log must not carry it.
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Notifications = ").Append(Notifications.Count);
+        return true;
     }
 }
 
@@ -39,7 +49,25 @@ public sealed record NotificationResponse(
 {
     public static NotificationResponse From(NotificationItem item)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(item);
+
+        return new NotificationResponse(
+            item.Id,
+            item.Type,
+            item.DocumentId,
+            item.DocumentNumber,
+            item.CustomerName,
+            item.JobTitle,
+            item.Total,
+            item.Comment,
+            item.OccurredAt);
+    }
+
+    // ToString() shows the id and the type only: the rest is personal data, and an accidental log must not carry it.
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Id = ").Append(Id).Append(", Type = ").Append(Type);
+        return true;
     }
 }
 
