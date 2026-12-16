@@ -1524,7 +1524,7 @@
           "EstimatesAndInvoices"
         ],
         "summary": "Records that the Provider opened one tab now, which clears that tab's dot (Story 6.7).",
-        "description": "Never cached (`Cache-Control: no-store`). `tab` is `estimates` or `invoices`; anything else is 404. Only that tab's dot clears, and a later answer of its documents brings it back. No notification is read or changed. There is no body.",
+        "description": "Never cached (`Cache-Control: no-store`). `tab` is `estimates` or `invoices`; anything else is 404. Only that tab's dot clears, and a later answer of its documents brings it back. No notification is read or changed. There is no body in the request or in the answer, which is `204`.",
         "operationId": "MarkEstimatesAndInvoicesTabSeen",
         "parameters": [
           {
@@ -1537,8 +1537,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "401": {
             "description": "Unauthorized",
@@ -8254,7 +8254,7 @@
           "InvoiceRejected",
           "InvoicePaid"
         ],
-        "description": "What a Notification tells the Provider about (Story 6.7, Design Note 6.7-T1, decision 9). Its own enum: the\nDomain cannot see the email's `CustomerActionKind`, so `EstimateEventType.EstimateNotApproved` is mapped to\nNotificationType.EstimateRejected. Stored by name; the database `CHECK CK_Notifications_Type` allows only these names."
+        "description": "What a Notification tells the Provider about (Story 6.7, Design Note 6.7-T1, decision 9). Its own enum: the\r\nDomain cannot see the email's `CustomerActionKind`, so `EstimateEventType.EstimateNotApproved` is mapped to\r\nNotificationType.EstimateRejected. Stored by name; the database `CHECK CK_Notifications_Type` allows only these names."
       },
       "OnboardingRequest": {
         "required": [

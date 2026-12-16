@@ -133,7 +133,8 @@ public sealed partial class NotificationsControllerTests
     private static async Task SeenAsync(HttpClient client, string accessToken, string tab)
     {
         using var response = await SendAsync(client, accessToken, HttpMethod.Post, $"/api/estimates-and-invoices/{tab}/seen");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Empty(await response.Content.ReadAsStringAsync());
     }
 }

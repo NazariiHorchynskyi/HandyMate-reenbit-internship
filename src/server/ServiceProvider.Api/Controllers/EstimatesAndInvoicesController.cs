@@ -31,9 +31,9 @@ public sealed class EstimatesAndInvoicesController(
     }
 
     /// <summary>Records that the Provider opened one tab now, which clears that tab's dot (Story 6.7).</summary>
-    /// <remarks>Never cached (<c>Cache-Control: no-store</c>). <c>tab</c> is <c>estimates</c> or <c>invoices</c>; anything else is 404. Only that tab's dot clears, and a later answer of its documents brings it back. No notification is read or changed. There is no body.</remarks>
+    /// <remarks>Never cached (<c>Cache-Control: no-store</c>). <c>tab</c> is <c>estimates</c> or <c>invoices</c>; anything else is 404. Only that tab's dot clears, and a later answer of its documents brings it back. No notification is read or changed. There is no body in the request or in the answer, which is <c>204</c>.</remarks>
     [HttpPost("{tab}/seen", Name = "MarkEstimatesAndInvoicesTabSeen")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
@@ -47,7 +47,7 @@ public sealed class EstimatesAndInvoicesController(
         }
 
         await markTabSeenHandler.HandleAsync(new MarkTabSeenCommand(parsed), cancellationToken);
-        return Ok();
+        return NoContent();
     }
 
     // Only the two lower-case names of the route; nothing else is a tab, so Enum.TryParse's numbers and casings are not used.
