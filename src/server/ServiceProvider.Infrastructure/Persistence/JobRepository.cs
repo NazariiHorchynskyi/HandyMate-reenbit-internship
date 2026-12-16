@@ -68,7 +68,7 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                 each.Version))
             .SingleOrDefaultAsync(cancellationToken);
 
-        // The Invoice summary (Story 5.1) the same way: its stored Total.
+        // The Invoice summary (Story 5.1) the same way: its stored Subtotal (for the Job Profit, Story 6.4) and Total.
         var invoice = await dbContext.Invoices
             .AsNoTracking()
             .Where(each => each.JobId == jobId)
@@ -77,6 +77,7 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                 each.Number,
                 each.Status,
                 each.CreatedOn,
+                each.Subtotal,
                 each.Total,
                 each.Version))
             .SingleOrDefaultAsync(cancellationToken);

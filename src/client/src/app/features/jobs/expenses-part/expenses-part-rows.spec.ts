@@ -40,7 +40,7 @@ describe('ExpensesPart rows', () => {
     for (const button of rowButtons()) {
       expect(button.querySelector('app-icon')).not.toBeNull();
     }
-    const total = [...root().querySelectorAll('li')].at(-1)!;
+    const total = [...root().querySelectorAll('li, .total')].at(-1)!;
     expect(text(total)).toBe('Total $75.00');
     expect(total.querySelector('button, app-icon')).toBeNull();
   });

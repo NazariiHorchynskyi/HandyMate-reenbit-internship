@@ -91,6 +91,7 @@ const INVOICE = {
   number: 'I-0001',
   status: InvoiceStatus.Pending,
   createdOn: '2026-12-09',
+  subtotal: 275,
   total: 275,
   version: 0,
 };
