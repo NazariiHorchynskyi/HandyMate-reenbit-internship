@@ -7909,6 +7909,7 @@
           "number",
           "status",
           "createdOn",
+          "subtotal",
           "total",
           "version"
         ],
@@ -7930,6 +7931,11 @@
             "type": "string",
             "description": "The day the Invoice was made in the Provider's time zone, e.g. `2026-12-07`.",
             "format": "date"
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "The stored total without the sales tax, in USD: what the Job Profit is worked out from.",
+            "format": "double"
           },
           "total": {
             "type": "number",

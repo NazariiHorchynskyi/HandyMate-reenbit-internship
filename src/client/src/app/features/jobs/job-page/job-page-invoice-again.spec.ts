@@ -56,6 +56,7 @@ const NEW_INVOICE_SUMMARY: InvoiceSummaryResponse = {
   number: 'I-0002',
   status: InvoiceStatus.Pending,
   createdOn: '2026-12-10',
+  subtotal: 155,
   total: 162.43,
   version: 0,
 };

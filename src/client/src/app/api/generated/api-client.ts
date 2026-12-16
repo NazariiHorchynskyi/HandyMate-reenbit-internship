@@ -6361,6 +6361,8 @@ export interface InvoiceSummaryResponse {
     status: InvoiceStatus;
     /** The day the Invoice was made in the Provider's time zone, e.g. `2026-12-07`. */
     createdOn: string;
+    /** The stored total without the sales tax, in USD: what the Job Profit is worked out from. */
+    subtotal: number;
     /** The stored total in USD, copied from the approved Estimate. */
     total: number;
     /** The edit-conflict version of the Invoice as read now. */
