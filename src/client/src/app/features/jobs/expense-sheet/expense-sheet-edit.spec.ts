@@ -430,6 +430,28 @@ describe('ExpenseSheet in edit mode', () => {
       expect(deleteExpense).not.toHaveBeenCalled();
     });
 
+    it('stays disabled while a Save is on its way, and a tap sends no DELETE', async () => {
+      const answer = new Subject<ExpenseResponse>();
+      updateExpense.mockReturnValue(answer);
+      await create();
+      await changeAmount('16.00');
+
+      await save();
+
+      const button = mustButton(sheet(), 'Delete');
+      expect(button.disabled).toBe(true);
+      button.click();
+      await settle();
+      expect(confirm()).toBeNull();
+      expect(deleteExpense).not.toHaveBeenCalled();
+      expect(updateExpense).toHaveBeenCalledTimes(1);
+
+      answer.next({ ...SAVED, amount: 16, version: SAVED.version + 1 });
+      answer.complete();
+      await flush();
+      expect(saved).toHaveLength(1);
+    });
+
     it('Keep expense closes the dialog, sends nothing and keeps the sheet and its values', async () => {
       await create();
       await changeAmount('16.00');
