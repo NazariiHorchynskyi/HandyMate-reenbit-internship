@@ -114,6 +114,15 @@ describe('ProfitPart', () => {
     expect(text(root())).not.toContain('Profit $');
   });
 
+  it('draws the rows as the expense rows and the result a step larger, as the mockups', async () => {
+    await show({ invoice: INVOICE, expensesTotal: 75 });
+
+    const fontSize = (words: string) => getComputedStyle(rowOf(words)).fontSize;
+    expect(fontSize('Invoice (before tax)')).toBe('var(--typography-body-font-size)');
+    expect(fontSize('Expenses')).toBe('var(--typography-body-font-size)');
+    expect(fontSize('Profit')).toContain('--typography-title-font-size');
+  });
+
   it('hides the lock from a screen reader', async () => {
     await show({ invoice: INVOICE });
 

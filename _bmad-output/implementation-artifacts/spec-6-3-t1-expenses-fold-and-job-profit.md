@@ -74,7 +74,7 @@ Client (`src/client/src/app/`):
 - [x] Client tests, failing -- new `job-profit.spec.ts`, `profit-part/profit-part.spec.ts`, `expenses-part/expenses-part-fold.spec.ts`, `job-page/job-page-expenses-fold.spec.ts`, `job-page/job-page-profit.spec.ts`; `job-page.spec.ts` expects the Profit heading after Expenses. Cover the matrix and the criteria below.
 - [x] `shared/ui/icon/icon.ts` -- `chevron-down`, `chevron-up`.
 - [x] `expenses-part/`, `expense-rules.ts` -- input `expanded`, output `toggled`; "Show all" inside the card, between the list and the Total; Add expense hidden at `MAX_EXPENSES`; `focus()` falls back to "Show all".
-- [x] `job-profit.ts`, `profit-part/` -- the types of design note decision 4; one card, rows in `amount`, the result in `amount-large` (`success` / `danger`), the lock line in `meta`.
+- [x] `job-profit.ts`, `profit-part/` -- the types of design note decision 4; one card, rows in `body`, the result in `title` (`success` / `danger`), the lock line in `meta`.
 - [x] `job-page/` -- `expensesExpanded` (`linkedSignal` by id), `focusAfterRead` also for the Expenses part, `<app-profit-part>` after Expenses.
 - [x] `.claude/rules/client.md`, `server.md`, `deferred-work.md` -- the new files and `subtotal`; close the entry on the Total row.
 
@@ -96,7 +96,7 @@ Client (`src/client/src/app/`):
 - While building run only the touched specs (`npx ng test --watch=false --include <path>`); run the full Verification once at the end. Check the real exit codes, not those of a pipe.
 - A committed failing test is not changed later to fit the code. If one is wrong, fix it in its own commit and say so in the report.
 - Built: `subtotal` in the test data of eight client test files, not four; the Code Map missed `estimate-form-page.spec.ts`, `invoice-form.spec.ts`, `invoice-edit-form.spec.ts` and `invoice-revise-form.spec.ts`.
-- Built: the Profit figure stops growing at 12% of the screen width, so it stays in its card at 200% text at 360 px; nothing changes at the normal text size.
+- Built: the Profit figure stops growing at 12% of the screen width (43.2 px instead of 44 px at 360 px and 200% text), so "−$1,280.00" stays on one line; nothing changes at the normal text size.
 - Built: `job-page/job-page-expenses.testing.ts`, shared by the two new Job screen specs.
 
 ## Spec Change Log
@@ -104,6 +104,7 @@ Client (`src/client/src/app/`):
 - 2026-12-16, agreed with the developer after the review: one comment in `expense-sheet.ts` is corrected. It called the close with no banner temporary until this task. The behaviour of the expense sheet is unchanged.
 - 2026-12-16, accepted by the developer: at 200% text the Profit figure stops at 12% of the screen width (43 px at 360 px), so "−$1,280.00" stays on one line in its card. It is one more exception to the last acceptance criterion.
 - 2026-12-16, after `bmad-review`: "Show all" and "Show fewer" take the whole row, so a tap anywhere on it works.
+- 2026-12-16, BA decision: the Profit part follows the mockups of Story 6.4 (frames 4 and 6), not DESIGN.md "Profit figure". The rows are in `body`, not `amount`, and the result in `title`, not `amount-large` (design note decision 12). The limit of 12% of the screen width was measured again and stays: without it the minus of "−$1,280.00" goes to a line of its own.
 
 ## Review Triage Log
 

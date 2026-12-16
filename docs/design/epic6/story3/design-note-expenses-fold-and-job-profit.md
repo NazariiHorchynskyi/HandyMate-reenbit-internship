@@ -193,6 +193,9 @@ No new layouts: the three mockup PDFs of 11 Dec 2026 cover every state.
     - Existing tests that change: `job-page.spec.ts` expects no "Profit" heading today; four client test files that build an Invoice summary (`invoice-part.spec.ts`, `job-page-invoice.spec.ts`, `job-page-invoice-again.spec.ts`, `job-page-status.spec.ts`) get `subtotal`, which the generated type requires; the tests that read the Total row change as in decision 3.
 11. **The tests of editing and deleting on the Job screen are part of this task,** not a follow-up PR.  
     **Reason:** 6.2-T2 is merged, so the tap on a row and the sheet they need are in the base.
+12. **The numbers of the Profit part look as in the mockups (frames 4 and 6 of Story 6.4), not as in DESIGN.md "Profit figure".** *BA decision, 16 Dec 2026.*  
+    "Invoice (before tax)" and "Expenses" are in `body`, as the expense rows; the result is in `title`, in green or red. DESIGN.md asks for `amount` and the larger `amount-large`. The lock stays grey, as on the Customer card.  
+    At 200% text at 360 px the result stops at 12% of the screen width (43.2 px, not 44 px): at 44 px "−$1,280.00" is 2 px wider than the card allows, and the minus would stand alone on a line.
 
 ## 5. Risks and impact
 1. **The sync PR is not merged into the feature branch yet.** Its changes are already in this branch. If it is merged with a squash, `main` counts as not merged and the same conflicts come back.
