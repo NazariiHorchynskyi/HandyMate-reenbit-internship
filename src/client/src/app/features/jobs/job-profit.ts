@@ -34,10 +34,7 @@ export function jobProfit(invoiceSubtotal: number, expensesTotal: number): JobPr
   return { kind: amount < 0 ? 'loss' : 'profit', amount };
 }
 
-/**
- * What the Profit part shows for `job`. Canceled is checked first, so a Canceled Invoice never shows numbers; then the
- * Invoice, in any status. An Estimate never counts.
- */
+/** A Canceled Job is checked first; then the Invoice, in any status. */
 export function profitView(
   job: Pick<JobResponse, 'status' | 'invoice' | 'expensesTotal'>,
 ): ProfitView {
