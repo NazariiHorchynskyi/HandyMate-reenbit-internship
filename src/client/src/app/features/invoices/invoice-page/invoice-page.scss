@@ -1,3 +1,4 @@
+@use 'breakpoints' as *;
 @use 'fields' as *;
 @use 'tab-page' as *;
 
@@ -23,9 +24,19 @@
   margin-block-end: var(--spacing-4);
 }
 
-// The status chip above the sheet, at its own width.
+// The status chip above the sheet, at its own width. It takes the focus from code after Paid in cash (never from
+// Tab): no ring then, but a keyboard user still sees one.
 .status {
   display: flex;
+  margin-block-end: var(--spacing-3);
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+// The quoted comment of a Rejected Invoice, between the chip and the sheet (layout `provider_rejected`).
+.comment {
   margin-block-end: var(--spacing-3);
 }
 
@@ -44,4 +55,26 @@
   display: block;
   height: 24rem;
   border-radius: var(--rounded-lg);
+}
+
+// Revise of a Rejected Invoice: the primary button in the sticky bar, as the Estimate screen's (layout
+// `provider_rejected`). On desktop the bar is a plain block that keeps the page's side padding.
+.primary {
+  @include button-primary;
+}
+
+@include desktop-up {
+  app-sticky-action-bar {
+    padding-inline: var(--spacing-margin-desktop);
+    padding-block-end: var(--spacing-5);
+  }
+}
+
+// The Paid in cash dialog's sentence (projected into the confirm dialog): the number and the Total never break.
+.dialog-line {
+  margin: 0;
+}
+
+.nowrap {
+  white-space: nowrap;
 }

@@ -18,7 +18,7 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -473,6 +473,8 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_Invoices_PaymentMethod", "[PaymentMethod] IN (N'Online', N'Cash')");
 
+                            t.HasCheckConstraint("CK_Invoices_Rejection", "([Status] <> N'Rejected' OR ([RejectedOn] IS NOT NULL AND [CustomerComment] IS NOT NULL)) AND ([RejectedOn] IS NULL OR ([CustomerComment] IS NOT NULL AND [Status] IN (N'Rejected', N'Canceled')))");
+
                             t.HasCheckConstraint("CK_Invoices_Status", "[Status] IN (N'Pending', N'Rejected', N'Paid', N'Canceled')");
                         });
                 });
@@ -485,6 +487,20 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                     b.Property<string>("Comment")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("EmailAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTimeOffset?>("EmailDueAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EmailFailedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EmailSentAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<Guid>("InvoiceId")
                         .HasColumnType("uniqueidentifier");
@@ -510,9 +526,13 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProviderId");
 
+                    b.HasIndex("EmailDueAt", "OccurredAt")
+                        .HasDatabaseName("IX_InvoiceEvents_EmailDue")
+                        .HasFilter("[EmailSentAt] IS NULL AND [EmailFailedAt] IS NULL");
+
                     b.ToTable("InvoiceEvents", null, t =>
                         {
-                            t.HasCheckConstraint("CK_InvoiceEvents_Type", "[Type] IN (N'InvoicePaid')");
+                            t.HasCheckConstraint("CK_InvoiceEvents_Type", "[Type] IN (N'InvoicePaid', N'InvoiceRejected')");
                         });
                 });
 
@@ -1001,7 +1021,7 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                     b.HasOne("ServiceProvider.Domain.Invoices.Invoice", null)
                         .WithMany()
                         .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_InvoiceEvents_Invoices_InvoiceId");
 

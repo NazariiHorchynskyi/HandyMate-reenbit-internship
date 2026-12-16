@@ -269,14 +269,15 @@ describe('InvoicePage with the link', () => {
       },
     );
 
-    it('a tap shows the toast "Coming soon" without the check, and sends nothing', async () => {
+    // Changed in 5.10-T2: the dialog and its outcomes are in invoice-page-answers.spec.ts.
+    it('a tap opens the dialog "Paid in cash?" with no toast, and sends nothing', async () => {
       await open();
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
-      await tapWithFakeTimers('Paid in cash');
+      await tap('Paid in cash');
 
-      expect(toastText()).toBe('Coming soon');
-      expect(root().querySelector('app-toast-outlet .icon'), 'no check').toBeNull();
+      const dialog = root().querySelector('[role="alertdialog"]');
+      expect(dialog && text(dialog)).toContain('Paid in cash?');
+      expect(toastText()).toBe('');
       expect(generateLink).not.toHaveBeenCalled();
       expect(get).toHaveBeenCalledOnce();
     });
@@ -338,8 +339,8 @@ describe('InvoicePage with the link', () => {
   });
 
   describe('other statuses', () => {
+    // Changed in 5.10-T2: Rejected now has Revise (invoice-page-answers.spec.ts).
     it.each([
-      [InvoiceStatus.Rejected, 'Rejected'],
       [InvoiceStatus.Paid, 'Paid'],
       [InvoiceStatus.Canceled, 'Canceled'],
     ])('%s shows its chip, no footer button and no Paid in cash', async (status, word) => {

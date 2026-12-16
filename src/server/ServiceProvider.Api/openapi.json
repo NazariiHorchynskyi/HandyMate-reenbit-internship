@@ -2681,6 +2681,119 @@
         }
       }
     },
+    "/api/invoices/{id}/revise": {
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Revises a Rejected Invoice of the signed-in Provider: replaces its Line items and makes it Pending with a working link again (Story 5.11).",
+        "description": "Send the full list of `items` and the `version` last read. The answer is `200` with the Invoice read back (the same body as the read): `status` `Pending`, the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), `subtotal`, `tax` and `total` worked out as for an edit, `version` raised by 1, `rejectedOn` and `customerComment` null (the comment stays stored until the next rejection); the number, `createdOn`, the Customer's name and phone, the address, the Job and the link token do not change, and `linkExpiresAt` is 7 × 24 hours from now, even if the old link had expired, so the same link works again. The checks run in this order: a missing or another Provider's Invoice is `404 resource.not_found`; a `version` that is not the Invoice's is `409 resource.changed_elsewhere`; an Invoice that is not Rejected (Pending, Paid or Canceled) is `400 validation.failed` with `invoice.not_revisable` on `id`; then the item and tax checks of an edit (`PUT /api/invoices/{id}`): `estimate.items_required` or `estimate.too_many_items` on `items`, every bad Line item field on `items[i].field`, and last `estimate.tax_rate_required` on `items`. The same items as before are allowed. Nothing is saved on an error. A save that lost a race with another change of the Invoice is `409 resource.changed_elsewhere` and is not repeated; an Invoice deleted right after the save is `404 resource.not_found`. A body without `version`, or with it as text, is `400 validation.failed` without field errors.",
+        "operationId": "ReviseInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseInvoiceRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseInvoiceRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseInvoiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invoices/{id}/link": {
       "post": {
         "tags": [
@@ -5390,6 +5503,128 @@
         }
       }
     },
+    "/api/public/invoices/{token}/reject": {
+      "post": {
+        "tags": [
+          "PublicInvoices"
+        ],
+        "summary": "The Customer rejects the Invoice from its link with a comment (Story 5.10).",
+        "description": "No sign-in; an access token sent along is ignored. The body is `{ version, comment }`. The checks run in this order: a badly shaped or unknown token, or a deleted Invoice, is `404 invoice.link_expired` (the same body as the read); a Canceled Invoice is `410 invoice.canceled`; an Invoice already Paid or Rejected is `409 invoice.already_answered` with the saved answer in `invoiceAnswer` (`paidOn`, `rejectedOn`, `customerComment`), whatever the version and the link time; a Pending Invoice whose link has expired, or has no link time, is the same `404`; another `version` is `409 resource.changed_elsewhere` (the Provider changed the Invoice: reload it); then, last, the comment: missing, empty or spaces only is `400 validation.failed` with `invoice.comment_required` on `comment`, and over 1,000 characters after trimming, or a body over 16 KB, the same with `invoice.comment_too_long`. The comment is stored trimmed, line breaks inside kept, as plain text. The answer is `200` with the Customer's view, as the read, with `rejectedOn` the Provider's day, `customerComment` and `version` raised by 1. The Invoice becomes Rejected and one `InvoiceRejected` event is saved, in one transaction; its Job is not changed. Of two answers at once one is saved and the other is `409 invoice.already_answered`; a change of the Invoice at the same moment makes the rejection `409 resource.changed_elsewhere`, and nothing is stored. The same rate limit (one counter with the Estimate routes) and headers as the reads.",
+        "operationId": "RejectPublicInvoice",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectInvoiceRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectInvoiceRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectInvoiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicInvoiceResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicInvoiceResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicInvoiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "tags": [
@@ -5715,7 +5950,10 @@
               "invoice.estimate_not_approved",
               "invoice.link_expired",
               "invoice.canceled",
-              "invoice.already_answered"
+              "invoice.already_answered",
+              "invoice.comment_required",
+              "invoice.comment_too_long",
+              "invoice.not_revisable"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -5878,7 +6116,10 @@
               "invoice.estimate_not_approved",
               "invoice.link_expired",
               "invoice.canceled",
-              "invoice.already_answered"
+              "invoice.already_answered",
+              "invoice.comment_required",
+              "invoice.comment_too_long",
+              "invoice.not_revisable"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -7130,7 +7371,9 @@
           "link",
           "linkExpiresAt",
           "paidOn",
-          "paymentMethod"
+          "paymentMethod",
+          "rejectedOn",
+          "customerComment"
         ],
         "type": "object",
         "properties": {
@@ -7245,6 +7488,17 @@
                 "$ref": "#/components/schemas/PaymentMethod"
               }
             ]
+          },
+          "rejectedOn": {
+            "type": "string",
+            "description": "The day the Customer rejected the Invoice, as stored, in the Provider's time zone; null when it was never rejected or after Move to Active or Revise (Story 5.10).",
+            "format": "date",
+            "nullable": true
+          },
+          "customerComment": {
+            "type": "string",
+            "description": "The Customer's comment with the rejection, as plain text; set only while `rejectedOn` is set, so null after a Revise (Story 5.10).",
+            "nullable": true
           }
         },
         "description": "An Invoice, as `GET /api/invoices/{id}` returns it (Story 5.1): a copy of the approved Estimate, never worked out again."
@@ -8198,6 +8452,26 @@
         },
         "description": "Body of `POST /api/public/estimates/{token}/reject`: the Customer rejects the Estimate with a comment."
       },
+      "RejectInvoiceRequest": {
+        "required": [
+          "version",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Invoice the Customer's page read; another one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "description": "What to change, as typed: required, up to 1,000 characters after trimming, line breaks allowed; stored trimmed, as plain text. Missing or blank is `invoice.comment_required` and too long `invoice.comment_too_long`, on `comment`.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/public/invoices/{token}/reject`: the Customer rejects the Invoice with a comment."
+      },
       "ResendConfirmationByLinkRequest": {
         "required": [
           "userId"
@@ -8282,6 +8556,29 @@
           }
         },
         "description": "Body of `POST /api/estimates/{id}/revise`: the full list of Line items of a Not approved Estimate; it replaces the old ones and the Estimate becomes a Draft again."
+      },
+      "ReviseInvoiceRequest": {
+        "required": [
+          "items",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineItemRequest"
+            },
+            "description": "1 to 20 Line items, in the order to show them; the same rules as a new Invoice.",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Invoice as last read; another one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `POST /api/invoices/{id}/revise`: the full list of Line items of a Rejected Invoice; it replaces the old ones and makes the Invoice Pending again."
       },
       "SignInRequest": {
         "required": [

@@ -105,7 +105,7 @@ public sealed partial class JobsControllerTests
         using var client = factory.CreateClient();
         var provider = await SignUpWithTaxAsync(client);
         var id = await ApprovedInvoiceIdAsync(client, provider);
-        await ChangeInvoiceAsync(factory, id, $"Status = '{status}'");
+        await ChangeInvoiceAsync(factory, id, status == "Rejected" ? "Status = 'Rejected', RejectedOn = '2026-12-04', CustomerComment = 'Too high'" : $"Status = '{status}'");
         var before = await GetOkAsync(client, provider, InvoiceUrl(id));
 
         using var response = await SendAsync(client, provider, HttpMethod.Post, InvoiceLinkUrl(id));

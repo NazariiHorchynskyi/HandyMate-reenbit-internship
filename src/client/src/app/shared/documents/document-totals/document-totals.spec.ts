@@ -22,6 +22,8 @@ const SALES_TAX: DocumentTaxLine = { name: 'Sales tax', rate: 8.25, amount: 7.43
       [total]="total()"
       [taxLine]="taxLine()"
       [approvedOn]="approvedOn()"
+      [paidOn]="paidOn()"
+      [paidLabel]="paidLabel()"
     />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +33,8 @@ class Host {
   readonly total = signal('$282.43');
   readonly taxLine = signal<DocumentTaxLine | null>(SALES_TAX);
   readonly approvedOn = signal<string | null>(null);
+  readonly paidOn = signal<string | null>(null);
+  readonly paidLabel = signal('Paid');
 }
 
 describe('DocumentTotals', () => {
@@ -114,5 +118,26 @@ describe('DocumentTotals', () => {
     await show(SALES_TAX);
 
     expect(text(root())).toMatch(/Total\s*\$282\.43\s*Approved on\s*11\/21\/2026/);
+  });
+
+  // Added in 5.10-T2 (Design Note 5.10-T2, decision 3; layouts `provider_paid`, `provider_paid_in_cash`).
+  it('shows "Paid" and the date under Total for a Paid Invoice, as the "Approved on" row, and nothing of it otherwise', async () => {
+    await show(SALES_TAX);
+    expect(text(root())).not.toContain('Paid');
+
+    fixture.componentInstance.paidOn.set('11/24/2026');
+    await show(SALES_TAX);
+
+    expect(text(root())).toMatch(/Total\s*\$282\.43\s*Paid\s*11\/24\/2026$/);
+    expect(text(root())).not.toContain('Paid in cash');
+    expect(root().querySelector('.total-line.approved')).not.toBeNull();
+  });
+
+  it('shows the label it is given ("Paid in cash") and the date under Total', async () => {
+    fixture.componentInstance.paidOn.set('11/24/2026');
+    fixture.componentInstance.paidLabel.set('Paid in cash');
+    await show(SALES_TAX);
+
+    expect(text(root())).toMatch(/Total\s*\$282\.43\s*Paid in cash\s*11\/24\/2026$/);
   });
 });

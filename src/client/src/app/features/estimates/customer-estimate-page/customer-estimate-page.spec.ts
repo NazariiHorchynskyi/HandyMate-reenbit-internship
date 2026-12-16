@@ -626,6 +626,23 @@ describe('CustomerEstimatePage', () => {
       expect(getPublicEstimate).toHaveBeenCalledTimes(2);
     });
 
+    it('a 400 with a comment field error on Approve closes the dialog and reads the Estimate again', async () => {
+      approvePublicEstimate.mockReturnValueOnce(
+        throwError(() => ({
+          ...problem(400, ApiProblemDetailsCode.Validation_failed),
+          errors: [{ field: 'comment', code: ApiProblemDetailsCode.Estimate_comment_required }],
+        })),
+      );
+      await open();
+
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(dialog()).toBeNull();
+      expect(getPublicEstimate).toHaveBeenCalledTimes(2);
+      expect(text(root())).not.toContain("Couldn't send");
+      expect(controlsNamed(root(), 'Approve')).toHaveLength(1);
+    });
+
     it('an end card or a re-shown document leaves no dialog open', async () => {
       await open();
       await openDialog();

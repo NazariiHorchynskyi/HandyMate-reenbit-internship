@@ -11,4 +11,7 @@ public enum InvoiceRule
 
     /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (Story 5.9, Design Note 5.9-T1).</summary>
     AlreadyAnswered,
+
+    /// <summary>The Invoice is not Rejected (Pending, Paid or Canceled), so it can't be revised (Story 5.11, Design Note 5.10/5.11-T1).</summary>
+    NotRevisable,
 }

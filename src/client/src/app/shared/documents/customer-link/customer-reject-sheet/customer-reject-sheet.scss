@@ -1,0 +1,58 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Layouts: reject_sheet, reject_sheet_empty, reject_sheet_large_text (Design Notes 4.8-T2 and 5.10-T2). No box of its
+// own: the shared sheet lays itself out over the page.
+:host {
+  display: contents;
+}
+
+.field {
+  min-width: 0;
+}
+
+.input {
+  @include field-input;
+}
+
+.comment {
+  min-height: rem(112px);
+  font-family: inherit;
+  resize: vertical;
+}
+
+// Right-aligned under the field, as in the layouts.
+.hint {
+  @include field-hint;
+
+  text-align: end;
+}
+
+// "Couldn't send…" with the alert icon, in the footer above Try again.
+.send-failed {
+  @include typography('body');
+
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.sheet-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.primary {
+  @include button-primary;
+
+  // "Send" with nothing typed (layout reject_sheet_empty): grey and inactive. Sending is `aria-disabled`, not
+  // `disabled`, so a working button keeps its blue.
+  &:disabled {
+    color: var(--color-ink-disabled);
+    background-color: var(--color-surface-sunken);
+    cursor: default;
+  }
+}

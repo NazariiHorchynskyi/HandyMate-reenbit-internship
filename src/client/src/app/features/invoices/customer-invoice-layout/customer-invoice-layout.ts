@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { customerPageHead } from '../../../shared/documents/customer-link/customer-page-head';
-import { ToastOutlet } from '../../../shared/ui/toast/toast-outlet';
-import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CustomerInvoiceStore } from '../customer-invoice.store';
 
 /**
@@ -11,14 +9,13 @@ import { CustomerInvoiceStore } from '../customer-invoice.store';
  * (`''`) and the Payment page (`pay`), with no header, no tab bar and no sign-in. It provides the `CustomerInvoiceStore`
  * both pages show, and reads the Invoice again whenever the `token` changes (a link opened in the same tab). While it
  * lives, the robots meta is `noindex` and the Provider app's install tags are out of `<head>` (`customerPageHead`), so
- * moving between the two pages keeps them as they are. It also provides a `ToastService` with its outlet, for the
- * "Coming soon" of **Reject** (until 5.10-T2).
+ * moving between the two pages keeps them as they are.
  */
 @Component({
   selector: 'app-customer-invoice-layout',
-  imports: [RouterOutlet, ToastOutlet],
-  providers: [CustomerInvoiceStore, ToastService],
-  template: '<router-outlet /><app-toast-outlet />',
+  imports: [RouterOutlet],
+  providers: [CustomerInvoiceStore],
+  template: '<router-outlet />',
   styleUrl: './customer-invoice-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

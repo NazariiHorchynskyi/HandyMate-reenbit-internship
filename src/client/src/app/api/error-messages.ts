@@ -10,6 +10,12 @@ const ADDRESS_INVALID_MESSAGE =
   'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! - #';
 
 /**
+ * A Customer's rejection comment over 1,000 characters after trimming: the server's `estimate.comment_too_long` and
+ * `invoice.comment_too_long`, and the shared reject sheet's own check before it sends (Design Note 5.10-T2).
+ */
+export const REJECT_COMMENT_TOO_LONG_MESSAGE = 'This is too long. Please shorten it.';
+
+/**
  * Texts shown to the user for the stable error codes the API returns in `ApiProblemDetails.code`.
  * `ApiProblemDetailsCode` is generated from the server's `ErrorCodes`, so a new server code
  * does not compile here until it gets a text.
@@ -159,6 +165,7 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_not_draft]: "This estimate can't be changed any more.",
   // A revise of an Estimate that is not Not approved, on id (Story 4.11, Design Note 4.11-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_not_revisable]: "This estimate can't be revised any more.",
+  [ApiProblemDetailsCode.Invoice_not_revisable]: "This invoice can't be revised any more.",
   // Generate link, Edit or Delete of an Invoice that is not Pending (Rejected, Paid or Canceled), on id (Design Notes 5.3-T1
   // and 5.7/5.8-T1): one text for the code; the screen reads the Invoice again.
   [ApiProblemDetailsCode.Invoice_not_pending]: "This invoice can't be changed any more.",
@@ -179,7 +186,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // answer instead of this text; it is a fallback. The two comment codes come back as field errors on `comment`.
   [ApiProblemDetailsCode.Estimate_already_answered]: 'You have already answered this estimate.',
   [ApiProblemDetailsCode.Estimate_comment_required]: 'Please tell us what to change.',
-  [ApiProblemDetailsCode.Estimate_comment_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Estimate_comment_too_long]: REJECT_COMMENT_TOO_LONG_MESSAGE,
+  // The same for an Invoice's rejection (Story 5.10, Design Note 5.10/5.11-T1): field errors on `comment`.
+  [ApiProblemDetailsCode.Invoice_comment_required]: 'Please tell us what to change.',
+  [ApiProblemDetailsCode.Invoice_comment_too_long]: REJECT_COMMENT_TOO_LONG_MESSAGE,
   // A Job with an Invoice takes no Estimate (Design Note 4.5-T1, from Epic 5): shown as a toast when the new Estimate
   // form goes back to the Job.
   [ApiProblemDetailsCode.Job_invoiced]: 'This job already has an invoice.',

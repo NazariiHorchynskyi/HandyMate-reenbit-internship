@@ -1,6 +1,5 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
-@use 'functions' as *;
 
 // Layouts: layouts/customer-estimate/. A grey page with no header and no tab bar: one column (the banner or the answer
 // line, then the sheet), and the sticky bar with Reject and Approve last, on the bottom edge. The end states are one
@@ -57,14 +56,6 @@
 
 .primary {
   @include button-primary;
-
-  // "Send" with nothing typed (layout reject_sheet_empty): grey and inactive. Sending is `aria-disabled`, not
-  // `disabled`, so a working button keeps its blue.
-  &:disabled {
-    color: var(--color-ink-disabled);
-    background-color: var(--color-surface-sunken);
-    cursor: default;
-  }
 }
 
 .secondary {
@@ -95,29 +86,8 @@ app-sticky-action-bar {
   white-space: nowrap;
 }
 
-// The Reject sheet: the comment field, its hint and the no-signal line.
-.field {
-  min-width: 0;
-}
-
-.input {
-  @include field-input;
-}
-
-.comment {
-  min-height: rem(112px);
-  font-family: inherit;
-  resize: vertical;
-}
-
-// Right-aligned under the field, as in the layouts (this page only).
-.hint {
-  @include field-hint;
-
-  text-align: end;
-}
-
-// "Couldn't send…" with the alert icon: in the dialog between the Total and the buttons, in the sheet's footer above Try again.
+// "Couldn't send…" with the alert icon: in the Approve dialog between the Total and the buttons (the Reject sheet has its
+// own, in shared/documents/customer-link/customer-reject-sheet/).
 .send-failed {
   @include typography('body');
 
@@ -130,10 +100,4 @@ app-sticky-action-bar {
 
 .dialog-total + .send-failed {
   margin-block-start: var(--spacing-3);
-}
-
-.sheet-footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
 }
