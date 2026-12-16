@@ -16,6 +16,7 @@ on:
       - 'qa/**'
       - 'layouts/**'
       - '.claude/**'
+      - '_bmad/**'
       - '**/*.md'
   push:
     branches: [main]
@@ -25,6 +26,7 @@ on:
       - 'qa/**'
       - 'layouts/**'
       - '.claude/**'
+      - '_bmad/**'
       - '**/*.md'
   workflow_dispatch:
 
@@ -53,11 +55,14 @@ jobs:
       web: ${{ steps.decide.outputs.web }}
       web_dev: ${{ steps.decide.outputs.web_dev }}
     steps:
-      # The full history, so git diff finds the merge base of the PR's base and head.
+      # The full history of commits, so git diff finds the merge base of the PR's base and head. git diff --name-only reads
+      # only commits and trees, so no file contents are downloaded (blob:none) and only .github is checked out.
       - uses: actions/checkout@v4
         if: github.event_name == 'pull_request'
         with:
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github
 
       - name: Decide which jobs run
         id: decide
@@ -69,27 +74,44 @@ jobs:
         run: |
           set -euo pipefail
           outputs="dotnet angular bicep smoke web web_dev"
-          run_everything() { for output in $outputs; do echo "$output=true" >> "$GITHUB_OUTPUT"; done; }
+          # Sets the outputs and writes them to the run's summary page with the reason, so a skipped job shows why
+          # (a skip on purpose and a rule that missed a file otherwise look the same on the PR).
+          write_outputs() {
+            for output in $outputs; do echo "$output=${!output}" | tee -a "$GITHUB_OUTPUT"; done
+            {
+              echo "### Which check jobs run"
+              echo
+              echo "$1"
+              echo
+              echo "| Output | Runs |"
+              echo "| --- | --- |"
+              for output in $outputs; do echo "| $output | ${!output} |"; done
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+          run_everything() { for output in $outputs; do printf -v "$output" true; done; write_outputs "$1"; }
 
           if [ "$EVENT" != pull_request ]; then
             echo "Not a pull request ($EVENT): every check job runs."
-            run_everything
+            run_everything "Not a pull request ($EVENT): every check job runs."
             exit 0
           fi
 
           # Base...head: only the PR's own changes since the merge base, not what the base branch got meanwhile.
           # --no-renames: a moved file lists both its old and new path, so moving a file out of a watched folder still counts.
-          # core.quotePath=false: a path with non-ASCII characters is printed as it is, not quoted, so the patterns match it.
-          if ! files=$(git -c core.quotePath=false diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA"); then
+          # -z: the paths are NUL-separated and printed as they are, never quoted, so any file name (non-ASCII, a quote,
+          # a backslash, a tab) still matches its pattern.
+          changed="$RUNNER_TEMP/changed-files"
+          if ! git diff -z --name-only --no-renames "$BASE_SHA...$HEAD_SHA" > "$changed"; then
             echo "::warning::Could not list the changed files, so every check job runs."
-            run_everything
+            run_everything "Could not list the changed files, so every check job runs."
             exit 0
           fi
-          echo "Changed files:"
-          echo "$files"
+          count=$(tr -cd '\0' < "$changed" | wc -c)
+          echo "Changed files ($count):"
+          tr '\0' '\n' < "$changed"
 
           dotnet=false angular=false bicep=false smoke=false web=false web_dev=false
-          while IFS= read -r path; do
+          while IFS= read -r -d '' path; do
             # In a case pattern * also matches /, so src/server/* covers every file under src/server.
             case "$path" in
               .github/workflows/*) dotnet=true angular=true bicep=true smoke=true web=true ;;
@@ -104,14 +126,12 @@ jobs:
             esac
             # The dev stage only checks the Dockerfile that local Compose uses.
             case "$path" in src/client/Dockerfile | src/client/.dockerignore) web_dev=true ;; esac
-          done <<< "$files"
+          done < "$changed"
 
           # A PR into main builds and runs both Docker jobs (with the dev stage), whatever it changed.
           if [ "$BASE_REF" = main ]; then smoke=true web=true web_dev=true; fi
 
-          for output in $outputs; do
-            echo "$output=${!output}" | tee -a "$GITHUB_OUTPUT"
-          done
+          write_outputs "$count changed files, base branch $BASE_REF."
 
   dotnet:
     name: .NET
@@ -214,6 +234,10 @@ jobs:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.smoke == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Docker's v6 actions upload a build record artifact and write a build summary on every run by default; neither is used.
+      DOCKER_BUILD_RECORD_UPLOAD: false
+      DOCKER_BUILD_SUMMARY: false
     steps:
       - uses: actions/checkout@v4
 
@@ -222,16 +246,13 @@ jobs:
           # Throwaway database on the runner; the password meets the SQL Server policy and is not logged.
           password="Ci-$(openssl rand -hex 8)-Aa1"
           echo "::add-mask::$password"
-          echo "MSSQL_SA_PASSWORD=$password" >> "$GITHUB_ENV"
           echo "MSSQL_DB=serviceprovider" > .env
           echo "MSSQL_SA_PASSWORD=$password" >> .env
           # Read by the API from the feature branches with sign-in (Jwt__SigningKey, at least 32 bytes); unused until they are merged.
           jwt_key="$(openssl rand -hex 32)"
           echo "::add-mask::$jwt_key"
           echo "JWT_SIGNING_KEY=$jwt_key" >> .env
-          # The bake step reads docker-compose.yml, whose required variables must be set before it.
-          echo "MSSQL_DB=serviceprovider" >> "$GITHUB_ENV"
-          echo "JWT_SIGNING_KEY=$jwt_key" >> "$GITHUB_ENV"
+          # The values stay in .env, which Compose reads; they never go to GITHUB_ENV, where every later step could read them.
 
       # Docker layer cache (an experiment, kept only if it saves about a minute a run): every run reads the type=gha cache,
       # only a push to main or Run workflow writes it (mode=max, because the dotnet restore layers are in the build stage).
@@ -245,11 +266,13 @@ jobs:
         run: |
           {
             echo 'set<<EOF'
+            # One scope for both: api and migrator share the build stage (dotnet restore), so it is stored once. Only api writes
+            # it (two writers to one scope would overwrite each other), and the shared build stage is part of api's export.
             for target in api migrator; do
               echo "$target.tags=serviceprovider-$target"
-              echo "$target.cache-from=type=gha,scope=$target"
-              if [ "$WRITE_CACHE" = true ]; then echo "$target.cache-to=type=gha,scope=$target,mode=max"; fi
+              echo "$target.cache-from=type=gha,scope=server"
             done
+            if [ "$WRITE_CACHE" = true ]; then echo "api.cache-to=type=gha,scope=server,mode=max"; fi
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
@@ -257,6 +280,12 @@ jobs:
       # Compose's own names, so docker compose up --no-build and docker save find them.
       - name: Build the api and migrator images
         uses: docker/bake-action@v6
+        # docker-compose.yml requires these variables but the build uses none of them, so placeholders keep the real values
+        # out of this step.
+        env:
+          MSSQL_SA_PASSWORD: unused-at-build
+          MSSQL_DB: unused-at-build
+          JWT_SIGNING_KEY: unused-at-build
         with:
           source: .
           files: docker-compose.yml
@@ -319,6 +348,10 @@ jobs:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # As in Smoke test: no build record artifact and no build summary from Docker's actions.
+      DOCKER_BUILD_RECORD_UPLOAD: false
+      DOCKER_BUILD_SUMMARY: false
     steps:
       - uses: actions/checkout@v4
 

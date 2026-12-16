@@ -18,7 +18,7 @@ Changed files:
 ## 2. Data flow
 
 1. **Trigger.** A pull request into `main`, `feature/**` or `task/**`is opened, gets a push, is reopened or is marked **Ready for review** (`ready_for_review` is added to the trigger types). A push to `main` and Run workflow trigger as before. The `paths-ignore` list of the push trigger gains `layouts/**` and `.claude/**`, and the pull request trigger gets the same list. A PR that changes only documentation therefore starts no run at all.
-2. **`changes` job (new, about 10 s).** On a draft pull request it is skipped, and so is every job after it. On a push or Run workflow it sets every output to `true`. On a pull request it checks out the full history (`fetch-depth: 0`), lists the changed files with `git -c core.quotePath=false diff --name-only --no-renames <base sha>...<head sha>` (the PR's own changes since the merge base; with `--no-renames` a moved file lists both paths, and with `core.quotePath=false` non-ASCII names are not quoted), and sets one output per decision by matching the list against path patterns in a short bash step. No third-party action is used.
+2. **`changes` job (new, about 10 s).** On a draft pull request it is skipped, and so is every job after it. On a push or Run workflow it sets every output to `true`. On a pull request it checks out the full history (`fetch-depth: 0`), lists the changed files with `git diff -z --name-only --no-renames <base sha>...<head sha>` (the PR's own changes since the merge base; with `--no-renames` a moved file lists both paths, and with `-z` every name is printed as it is, never quoted), and sets one output per decision by matching the list against path patterns in a short bash step. The checkout downloads no file contents (`filter: blob:none`) and checks out only `.github`. The decision and its reason also go to the run's summary page, so a skipped job shows why. No third-party action is used.
 
    | Output | `true` on a pull request when a changed file matches |
    |---|---|
@@ -29,14 +29,14 @@ Changed files:
    | `web` | `src/client/Dockerfile`, `src/client/.dockerignore`, `src/client/nginx/**`, `src/client/ngsw-config.json`, `.github/workflows/**`; or the base is `main` |
    | `web_dev` | `src/client/Dockerfile`, `src/client/.dockerignore`, or the base is `main` |
 
-   Documentation list (the `paths-ignore` of both triggers): `_bmad-output/**`, `docs/**`, `qa/**`, `layouts/**`, `.claude/**`, `**/*.md`. Images and PDFs are not listed on their own: those in the documentation folders are covered by the folders, and the only others are the app icons (`src/client/public/icons/`), which are shipped files and must run CI and deploy. A PR that also changes other files runs, and these paths match no job's list.
-3. **Check jobs.** Each job `needs: changes` and has a job-level `if:` on its output, never a `paths:` filter on the trigger. GitHub reports a skipped job as "Skipped", and a skipped job counts as passed. `Smoke test` (needs `.NET` and `Angular`) and `Web image` (needs `Angular`) use `if: ${{ !failure() && !cancelled() && needs.changes.outputs.<x> == 'true' }}`. Without `!failure()`, a skipped job they need would skip them too, for example `Angular` on a server-only PR into `main`.
+   Documentation list (the `paths-ignore` of both triggers): `_bmad-output/**`, `docs/**`, `qa/**`, `layouts/**`, `.claude/**`, `_bmad/**` (the BMAD tooling, never shipped), `**/*.md`. Images and PDFs are not listed on their own: those in the documentation folders are covered by the folders, and the only others are the app icons (`src/client/public/icons/`), which are shipped files and must run CI and deploy. A PR that also changes other files runs, and these paths match no job's list.
+3. **Check jobs.** Each job `needs: changes` and has a job-level `if:` on its output, never a `paths:` filter on the trigger. GitHub reports a skipped job as "Skipped", and a skipped job counts as passed. `Smoke test` (needs `.NET` and `Angular`) and `Web image` (needs `Angular`) use `if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.<x> == 'true' }}`. Without such a guard, a skipped job they need would skip them too, for example `Angular` on a server-only PR into `main`. `!failure()` alone is not enough: a job that hits its timeout ends `cancelled`, not `failure`, and would let them run after untested code.
 4. **Inside the jobs.**
    - `.NET` loses the `Check formatting` step (70–90 s). The Build step now fails on bad C# layout through IDE0055.
    - `Web image` builds the `dev` stage only when `web_dev` is `true`.
    - Every job has `timeout-minutes`: `changes` 5, `.NET` 20, `Angular` 15, `Bicep` 5, `Publish images` 15. `Smoke test` 20, `Web image` 20 and `Deploy` 30 are unchanged.
-5. **After a merge to `main`.** Every check job runs, then `Publish images` and `Deploy to staging` as before. Their conditions get the same `!failure() && !cancelled()` guard. `Publish images` also requires `needs.smoke.result == 'success'` and `needs.web-image.result == 'success'`, so it never publishes without the tested images.
-6. **Docker layer cache (measured experiment).** Only a push to `main` writes the `type=gha` cache for the api, migrator and web images. Every run reads it. Only the `dotnet restore` and `npm ci` layers come from it; `dotnet publish` and `npm run build` still run.
+5. **After a merge to `main`.** Every check job runs, then `Publish images` and `Deploy to staging` as before. Their conditions get a `!failure() && !cancelled()` guard. `Publish images` also requires `needs.smoke.result`, `needs.web-image.result` and `needs.bicep.result` to be `success`, so it never publishes without the tested images; `Deploy` requires `needs.publish-images.result == 'success'`.
+6. **Docker layer cache (measured experiment).** A push to `main` or Run workflow writes the `type=gha` cache for the server images (one scope, `server`, written by the api build, because api and migrator share the restore stage) and the web image. Every run reads it. Docker's build record artifact and build summary are turned off. Only the `dotnet restore` and `npm ci` layers come from it; `dotnet publish` and `npm run build` still run.
 
 ## 3. Alternatives
 
@@ -74,7 +74,7 @@ Changed files:
 - **Pros:**
   - A skipped job still reports a check, and a skipped check counts as passed, so a required check never blocks a PR. `main` has no branch protection now, but this stays correct if it is added.
 - **Cons:**
-  - Needs `!failure() && !cancelled()` on every job that `needs` a job that can be skipped.
+  - Needs a guard on every job that `needs` a job that can be skipped (`!failure() && !cancelled()`, and for `Smoke test` and `Web image` also no `cancelled` need, because a timed-out job ends `cancelled`).
 
 #### Option B2: `paths:` filters on the `pull_request` trigger
 
@@ -182,8 +182,8 @@ The trigger lists only `main` and `feature/**`. Yet 31 of the last 60 PRs were b
 1. **Detecting changes: Option A1, a `changes` job with `git diff`.**  
    **Reason:** it is what the issue asks for, has no third-party dependency, is easy to read and try locally, and the history is small enough to clone in full.
 
-2. **Skipping: Option B1, a job-level `if:`, with `!failure() && !cancelled()` on `Smoke test`, `Web image`, `Publish images` and `Deploy`.**  
-   **Reason:** a skipped job counts as passed, so nothing blocks a merge, and the jobs after a skipped job still run when they should. `Publish images` also checks that `Smoke test` and `Web image` succeeded, so a skipped image job can never lead to publishing old or missing images.
+2. **Skipping: Option B1, a job-level `if:`: `!cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')` on `Smoke test` and `Web image`, `!failure() && !cancelled()` with explicit results on `Publish images` and `Deploy`.**  
+   **Reason:** a skipped job counts as passed, so nothing blocks a merge, and the jobs after a skipped job still run when they should, but never after a need that failed, timed out or was cancelled. `Publish images` also checks that `Smoke test`, `Web image` and `Bicep` succeeded, so a skipped image job can never lead to publishing old or missing images.
 
 3. **PRs into `task/**`: Option C2, add `'task/**'` to the trigger branches. A PR into a task branch follows exactly the same rules as a PR into `feature/**`.**  
    **Reason:** decided by the developer. The new stack puts the build in PR 2, which is based on PR 1's branch, so the build is checked when its PR is opened, and only the jobs its files can break run. Only a PR into `main` gets the extra rule for `Smoke test` and `Web image`.
@@ -192,7 +192,7 @@ The trigger lists only `main` and `feature/**`. Yet 31 of the last 60 PRs were b
    **Reason:** decided by the developer: a documentation-only PR runs no CI at all, into any base. `main` has no branch protection or required checks, so a PR without checks can still be merged. Every other PR into `main` runs both Docker jobs. This differs from the issue, which asks for no `paths:` filter on the pull request trigger; the PR description says so.
 
 5. **Docker layer cache: Option E2, an experiment that is measured.**  
-   **Reason:** it leaves `docker-compose.yml` and local development alone, and Docker's actions handle the cache token. A push to `main` writes the cache (`mode=max`, because the restore layers are in the build stage), and every run reads it. Pull requests can read caches only from their own branch, their base and `main`. The cache is kept only if it saves at least about 1 minute per run and the repository cache stays well under 10 GB (3.5 GB used now). Otherwise it is removed and the PR says why.
+   **Reason:** it leaves `docker-compose.yml` and local development alone, and Docker's actions handle the cache token. A push to `main` or Run workflow writes the cache (`mode=max`, because the restore layers are in the build stage; the server images share one scope written by the api build), and every run reads it. It is measured by seeding it with one Run workflow and then timing a pull request run, which only reads it. Pull requests can read caches only from their own branch, their base and `main`. The cache is kept only if it saves at least about 1 minute per run and the repository cache stays well under 10 GB (3.5 GB used now). Otherwise it is removed and the PR says why.
 
 6. **Formatting: Option F2, IDE0055 in the build.**  
    **Reason:** it removes 70–90 s from every .NET run, and the build already enforces every other style rule. The local `dotnet format ServiceProvider.slnx --verify-no-changes` stays in `CLAUDE.md` for the BOM and line endings.
@@ -214,10 +214,10 @@ The trigger lists only `main` and `feature/**`. Yet 31 of the last 60 PRs were b
 ## 5. Risks and impact
 
 1. **A path rule misses a file that can break a job:** a task PR skips a job it needed, and the failure shows up only on the PR into `main` or after the merge. Examples: `src/server/global.json` used by the Angular job's NSwag, or root files such as `.gitattributes` and `.env.example`, which match no list. A push to `main` and every PR into `main` still run everything that matters, and Run workflow on a branch runs everything on demand.
-2. **A job skipped by mistake after a skipped job:** without `!failure() && !cancelled()`, `Smoke test` and `Web image` would quietly skip on a server-only PR into `main`. Checks 2, 3 and 8 below cover this.
+2. **A job skipped by mistake after a skipped job, or run after a timed-out one:** without the guard, `Smoke test` and `Web image` would quietly skip on a server-only PR into `main`; with `!failure()` alone, they would run after a `.NET` or `Angular` job that timed out. Checks 2, 3 and 8 below cover the first; a forced timeout covers the second.
 3. **Publishing with missing images:** the guard on `Publish images` is loosened. The explicit `result == 'success'` checks for `Smoke test` and `Web image` keep it from publishing without them.
 4. **A draft PR shows every check as skipped:** a draft cannot be merged, and "Ready for review" starts the real run. A PR merged straight after being marked ready, before its run finishes, is a team habit to avoid.
-5. **Formatting:** the BOM and line-ending check happens only locally now. A badly formatted file also stops a local build or test run until `dotnet format` fixes it.
+5. **Formatting:** the BOM check happens only locally now; a root `.gitattributes` (`* text=auto eol=lf`) keeps line endings at LF without a check. A badly formatted file also stops a local build or test run until `dotnet format` fixes it. Generated EF migrations are not affected: an `AddColumn` migration with its Designer file and the regenerated model snapshot built with 0 warnings (checked 2026-12-16).
 6. **The Docker cache does not pay off,** or it crowds out the npm and NuGet caches (10 GB per repository, least recently used first). It is an experiment with a keep-or-drop rule, and the result goes into the PR. `bake` reads `docker-compose.yml`, so the `.env` step must run before the build.
 7. **Billed minutes:** a documentation-only PR costs 0 instead of about 21. Every other PR pays at least 1 minute for the `changes` job, so a client-only PR costs about 5.
 8. **Breaking the pipeline itself:** any change to `.github/workflows/**` runs every job, so this task's own PR exercises the full path. The skip paths are checked on a throwaway branch with draft PRs.
@@ -226,7 +226,7 @@ The trigger lists only `main` and `feature/**`. Yet 31 of the last 60 PRs were b
 
 ## 6. Technologies
 
-- GitHub Actions: `pull_request` (types `opened`, `synchronize`, `reopened`, `ready_for_review`), job outputs, `needs`, `if:` with `!failure()`, `!cancelled()` and `needs.<job>.result`, and `timeout-minutes`.
+- GitHub Actions: `pull_request` (types `opened`, `synchronize`, `reopened`, `ready_for_review`), job outputs, the step summary, `needs`, `if:` with `!failure()`, `!cancelled()`, `contains(needs.*.result, …)` and `needs.<job>.result`, and `timeout-minutes`.
 - `actions/checkout@v4` with `fetch-depth: 0`, `git diff --name-only`, bash.
 - Docker Buildx with the `gha` cache backend: `docker/setup-buildx-action@v3`, `docker/bake-action@v6`, `docker/build-push-action@v6` (experiment).
 - .NET 10 SDK analyzers: IDE0055 with `EnforceCodeStyleInBuild` and `TreatWarningsAsErrors`.

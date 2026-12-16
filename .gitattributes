@@ -1,0 +1,7 @@
+# Line endings: LF in the repository and in every working copy. CI no longer runs dotnet format, which used to catch
+# CRLF in C# files, so this keeps line endings right without a check. src/client/.gitattributes says the same for the client.
+* text=auto eol=lf
+
+# Files the BMAD installer generates are kept exactly as it writes them.
+_bmad/** -text
+.claude/skills/** -text

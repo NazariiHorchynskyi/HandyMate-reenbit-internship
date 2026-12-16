@@ -632,8 +632,8 @@
   evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
-  summary: `.claude/rules/infrastructure.md` says a `.github/workflows/**` change turns on every job, but the `changes` job does not set `web_dev` for it; its "Smoke test, as in CI" block still shows `docker compose up --build` while CI builds with bake and starts with `--no-build`.
-  evidence: Review findings BH4 and BH5 of the CI task (#636); agent-context file, so left for Flow step 6.
+  summary: `.claude/rules/infrastructure.md`: its "Smoke test, as in CI" block still shows `docker compose up --build` while CI builds with bake and starts with `--no-build`.
+  evidence: Review finding BH5 of the CI task (#636); agent-context file, so left for Flow step 6. (The `web_dev` wording of BH4 was fixed after bmad-review.)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
   summary: `CLAUDE.md` Commands says "These are the same checks CI runs" above `dotnet format ... --verify-no-changes`, which CI no longer runs (the layout is checked by IDE0055 in the build).
@@ -644,7 +644,7 @@
   evidence: Review findings BH10 and B2-9 of the CI task (#636); agent-context file, so left for Flow step 6.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
-  summary: Measure the Docker layer cache experiment (two Run workflow runs on a throwaway branch, repository cache size) and keep it only if it saves about 1 minute a run; otherwise remove `docker/setup-buildx-action`, `docker/bake-action`, `docker/build-push-action` and their row entry in `.claude/rules/infrastructure.md`.
+  summary: Measure the Docker layer cache experiment as a pull request sees it: seed the cache with one Run workflow on a throwaway branch, then time a pull request run (which only reads it) against one without the cache, and record `gh cache list` sizes and the NuGet and npm cache hits of `.NET` and `Angular` before and after (the `server` and `web` scopes must not push them out of the 10 GB limit). Keep it only if it saves about 1 minute a run; otherwise remove `docker/setup-buildx-action`, `docker/bake-action`, `docker/build-push-action` and their row entry in `.claude/rules/infrastructure.md`.
   evidence: Review finding BH7 of the CI task (#636); the rules file already lists the actions as kept before the measurement.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
@@ -655,6 +655,3 @@
   summary: README.md CI table: the Smoke test row says it runs "the tests that need the database", but those run in the .NET job (`dotnet test`, Testcontainers).
   evidence: Review finding B2-7b of the CI task (#636); a line that predates this change.
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
-  summary: `.claude/rules/infrastructure.md` says the jobs that need a skippable job add `!failure() && !cancelled()`; `Smoke test` and `Web image` now use `!cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')` (a timed-out job ends `cancelled`).
-  evidence: Follow-up of review finding EC2-1 of the CI task (#636); agent-context file, so left for Flow step 6.

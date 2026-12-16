@@ -148,3 +148,21 @@ Review pass 2:
 
 **Manual checks (if no CLI):**
 - The 12 checks from issue #636 on a throwaway branch, with the cache measurement from two Run workflow runs on that branch.
+
+## After the build (bmad-review, 2026-12-16)
+
+The developer chose 13 of the bmad-review findings; they are fixed in a separate commit on top of the build. The frozen intent above is unchanged except where the developer decided otherwise here.
+
+- Ignore list: `_bmad/**` added to both triggers (developer's decision).
+- `changes` job: `git diff -z` (no quoting for any file name; replaces `core.quotePath=false`), a blobless checkout of `.github` only, and the decision written to the run's summary page.
+- Smoke test: no secret goes to `GITHUB_ENV` any more (the values stay in `.env`; bake gets placeholders); one cache scope `server`, written by the api build only; Docker's build record artifact and build summary off in Smoke test and Web image.
+- `.gitattributes` at the root: `* text=auto eol=lf`, BMAD installer files excluded (`-text`).
+- The design note, `.claude/rules/infrastructure.md` and README describe the stronger guard of Smoke test and Web image, Bicep in the publish condition, who writes the cache, and the `web_dev` exception of a workflow change.
+- Generated EF migrations checked against IDE0055: an `AddColumn` migration, its Designer file and the regenerated snapshot built with 0 warnings, so no `.editorconfig` exception is needed.
+- Not taken: `src/server/global.json` for `Angular`, and `web_dev` for a workflow change (developer's choice).
+- `review_loop_iteration: 1` counts loopbacks: pass 1 looped back (the icon decision), pass 2 only patched.
+
+**Open verification (the status `done` covers the build and its review, not these):**
+- The 12 checks of issue #636 on a throwaway branch with draft PRs, plus a forced `.NET` timeout: Docs only, Draft, Upstream failure and the timeout rows of the I/O matrix depend on GitHub and have never run.
+- The Docker layer cache measurement (`deferred-work.md`).
+- The first push to `main` after the merge: `Save the tested api and migrator images`, the cache write, `Publish images` and `Deploy to staging` must run, not skip (`deferred-work.md`).

@@ -88,7 +88,7 @@ In Development the API allows browser requests from `http://localhost:4200`. The
 
 ## CI
 
-[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on pull requests into `main`, `feature/**` or `task/**`, on pushes to `main` and manually via *Run workflow*. A draft pull request starts a run in which every job is skipped; *Ready for review* starts the real run. A change only to `**/*.md` files or the documentation folders (`_bmad-output/`, `docs/`, `qa/`, `layouts/`, `.claude/`) starts no run, and on a pull request the `changes` job runs only the jobs its files can break (see `.claude/rules/infrastructure.md`):
+[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on pull requests into `main`, `feature/**` or `task/**`, on pushes to `main` and manually via *Run workflow*. A draft pull request starts a run in which every job is skipped; *Ready for review* starts the real run. A change only to `**/*.md` files or the documentation and tooling folders (`_bmad-output/`, `docs/`, `qa/`, `layouts/`, `.claude/`, `_bmad/`) starts no run, and on a pull request the `changes` job runs only the jobs its files can break (see `.claude/rules/infrastructure.md`):
 
 | Job | Steps |
 | --- | --- |
