@@ -39,7 +39,7 @@ camp-2026-mmartsinko/
 ├── .github/workflows/       # CI/CD pipeline: a pull request runs only the checks its files need; smoke test, image publishing, staging deployment; PR assignees
 ├── docker-compose.yml       # Full local stack: sqlserver, migrator, mailpit, azurite, storage-init, api, web
 ├── .env.example             # Template for the git-ignored .env used by Docker Compose
-├── .gitattributes           # Line endings: LF in the repository and every working copy (BMAD installer files left as they are)
+├── .gitattributes           # Line endings: LF in the repository and every working copy
 ├── docs/
 │   ├── design/              # Design note for each task, by epic and story (epic<N>/story<M>/)
 │   └── discovery/           # Original discovery documents from 27 Oct 2026 (out of date)
@@ -102,11 +102,11 @@ docker compose down                  # stop, keep the database
 docker compose down -v               # stop and delete the database
 ```
 
-**Check everything after completing task before a PR.** These are the checks CI runs, plus `dotnet format`, which runs only here (CI checks the C# layout through IDE0055 in the build, but not the BOM):
+**Check everything after completing task before a PR.** These are the checks CI runs, plus `dotnet format`, which runs only here (CI checks the C# layout through IDE0055 in the build, but not the BOM or the order of using directives):
 
 ```sh
 cd src/server
-dotnet format ServiceProvider.slnx --verify-no-changes  # local only: also the BOM and line endings
+dotnet format ServiceProvider.slnx --verify-no-changes  # local only: also the BOM, line endings and using order
 dotnet build ServiceProvider.slnx -c Release          # also rewrites openapi.json: commit it if it changed
 dotnet test ServiceProvider.slnx -c Release
 dotnet list ServiceProvider.slnx package --vulnerable --include-transitive

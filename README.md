@@ -92,7 +92,7 @@ In Development the API allows browser requests from `http://localhost:4200`. The
 
 | Job | Steps |
 | --- | --- |
-| .NET | restore, build with analyzers and the C# layout rule IDE0055, warnings as errors (`dotnet format --verify-no-changes`, which also checks the BOM and line endings, is a local check only), `openapi.json` up to date, tests, `dotnet list package --vulnerable --include-transitive` |
+| .NET | restore, build with analyzers and the C# layout rule IDE0055, warnings as errors (`dotnet format --verify-no-changes`, which also checks the BOM, line endings and using-directive order, is a local check only), `openapi.json` up to date, tests, `dotnet list package --vulnerable --include-transitive` |
 | Angular | `npm ci`, generated API client up to date, ESLint, Prettier check, tests (headless), build, `npm audit --audit-level=high` |
 | Bicep | `az bicep lint` and `build` for `infrastructure/main.bicep` |
 | Smoke test | Builds the `api` and `migrator` images (bake, with the layer cache), starts them with Docker Compose (`sqlserver`, `migrator`, `api`) and calls `/health/ready` and `/api/status`; the tests that need the database run in the .NET job |

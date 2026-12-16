@@ -155,7 +155,8 @@ csharp_using_directive_placement = outside_namespace:silent
 #### C# Formatting Rules ####
 
 # Layout as dotnet format would write it (IDE0055). A warning here, and TreatWarningsAsErrors (Directory.Build.props) makes it
-# fail the build, so CI checks the layout in the build instead of a separate dotnet format step. The BOM and line endings are
+# fail the build, so CI checks the layout in the build instead of a separate dotnet format step. IDE0055 does not check the order of
+# using directives; that, the BOM and line endings are
 # checked only by dotnet format ServiceProvider.slnx --verify-no-changes, locally.
 dotnet_diagnostic.IDE0055.severity = warning
 

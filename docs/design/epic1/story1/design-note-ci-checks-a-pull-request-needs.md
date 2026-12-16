@@ -23,9 +23,9 @@ Changed files:
    | Output | `true` on a pull request when a changed file matches |
    |---|---|
    | `dotnet` | `src/server/**`, `.github/workflows/**` |
-   | `angular` | `src/client/**`, `src/server/ServiceProvider.Api/openapi.json`, `.github/workflows/**` |
+   | `angular` | `src/client/**`, `src/server/ServiceProvider.Api/openapi.json`, `src/server/global.json`, `.github/workflows/**` |
    | `bicep` | `infrastructure/**`, `.github/workflows/**` |
-   | `smoke` | `docker-compose.yml`, `src/server/Dockerfile`, `src/server/.dockerignore`, `.github/workflows/**`; or the base is `main` |
+   | `smoke` | `docker-compose.yml`, `src/server/Dockerfile`, `src/server/.dockerignore`, `src/server/dotnet-tools.json`, `src/server/global.json`, `.github/workflows/**`; or the base is `main` |
    | `web` | `src/client/Dockerfile`, `src/client/.dockerignore`, `src/client/nginx/**`, `src/client/ngsw-config.json`, `.github/workflows/**`; or the base is `main` |
    | `web_dev` | `src/client/Dockerfile`, `src/client/.dockerignore`, or the base is `main` |
 
@@ -165,7 +165,7 @@ The trigger lists only `main` and `feature/**`. Yet 31 of the last 60 PRs were b
 #### Option F1: Keep `dotnet format --verify-no-changes`
 
 - **Pros:**
-  - Also checks the UTF-8 BOM and line endings.
+  - Also checks the UTF-8 BOM, line endings and the order of using directives.
 - **Cons:**
   - 70–90 s per run, and it repeats the style and analyzer checks that the build already runs (`EnforceCodeStyleInBuild` is on).
 
@@ -174,7 +174,7 @@ The trigger lists only `main` and `feature/**`. Yet 31 of the last 60 PRs were b
 - **Pros:**
   - Costs nothing in CI. Tried on a copy: clean code builds with 0 warnings, and bad indentation fails the build.
 - **Cons:**
-  - The BOM and line-ending check is lost in CI.
+  - The BOM, line-ending and using-order checks are lost in CI.
   - A badly formatted file now also fails a local build.
 
 ## 4. Chosen approach and why
@@ -195,7 +195,7 @@ The trigger lists only `main` and `feature/**`. Yet 31 of the last 60 PRs were b
    **Reason:** it leaves `docker-compose.yml` and local development alone, and Docker's actions handle the cache token. A push to `main` or Run workflow writes the cache (`mode=max`, because the restore layers are in the build stage; the server images share one scope written by the api build), and every run reads it. It is measured by seeding it with one Run workflow and then timing a pull request run, which only reads it. Measured 2026-12-16 on the throwaway branch (seed: Run workflow 49845533700; reads: re-runs of #650 and #649): with the cache, `Smoke test` took 176 s instead of 208 s and `Web image` 57 s instead of 113 s (2 billed minutes less when both run); the Docker cache takes 1.11 GB, 4.6 GB in all with the NuGet and npm caches, which stayed. The first write cost about 4.5 extra minutes (`Smoke test` 345 s, `Web image` 247 s); a later write uploads only changed layers. Kept (developer, 2026-12-16). Pull requests can read caches only from their own branch, their base and `main`. The cache is kept only if it saves at least about 1 minute per run and the repository cache stays well under 10 GB (3.5 GB used now). Otherwise it is removed and the PR says why.
 
 6. **Formatting: Option F2, IDE0055 in the build.**  
-   **Reason:** it removes 70–90 s from every .NET run, and the build already enforces every other style rule. The local `dotnet format ServiceProvider.slnx --verify-no-changes` stays in `CLAUDE.md` for the BOM and line endings.
+   **Reason:** it removes 70–90 s from every .NET run, and the build already enforces every other style rule. The local `dotnet format ServiceProvider.slnx --verify-no-changes` stays in `CLAUDE.md` for the BOM, line endings and using-directive order.
 
 7. **Draft PRs, the `dev` stage and timeouts as in the issue.**  
    **Reason:** a draft is not ready for review, so it runs nothing until "Ready for review". The `dev` stage only checks the Dockerfile used by local Compose. The timeouts are about twice the longest of the last 30 runs.
@@ -217,7 +217,7 @@ The trigger lists only `main` and `feature/**`. Yet 31 of the last 60 PRs were b
 2. **A job skipped by mistake after a skipped job, or run after a timed-out one:** without the guard, `Smoke test` and `Web image` would quietly skip on a server-only PR into `main`; with `!failure()` alone, they would run after a `.NET` or `Angular` job that timed out. Checks 2, 3 and 8 below cover the first; a forced timeout covers the second.
 3. **Publishing with missing images:** the guard on `Publish images` is loosened. The explicit `result == 'success'` checks for `Smoke test` and `Web image` keep it from publishing without them.
 4. **A draft PR shows every check as skipped:** a draft cannot be merged, and "Ready for review" starts the real run. A PR merged straight after being marked ready, before its run finishes, is a team habit to avoid.
-5. **Formatting:** the BOM check happens only locally now; a root `.gitattributes` (`* text=auto eol=lf`) keeps line endings at LF without a check. A badly formatted file also stops a local build or test run until `dotnet format` fixes it. Generated EF migrations are not affected: an `AddColumn` migration with its Designer file and the regenerated model snapshot built with 0 warnings (checked 2026-12-16).
+5. **Formatting:** the BOM and using-directive order are checked only locally now; a root `.gitattributes` (`* text=auto eol=lf`) keeps line endings at LF without a check. A badly formatted file also stops a local build or test run until `dotnet format` fixes it. Generated EF migrations are not affected: an `AddColumn` migration with its Designer file and the regenerated model snapshot built with 0 warnings (checked 2026-12-16).
 6. **The Docker cache does not pay off,** or it crowds out the npm and NuGet caches (10 GB per repository, least recently used first). It is an experiment with a keep-or-drop rule, and the result goes into the PR. `bake` reads `docker-compose.yml`, so the `.env` step must run before the build.
 7. **Billed minutes:** a documentation-only PR costs 0 instead of about 21. Every other PR pays at least 1 minute for the `changes` job, so a client-only PR costs about 5.
 8. **Breaking the pipeline itself:** any change to `.github/workflows/**` runs every job, so this task's own PR exercises the full path. The skip paths are checked on a throwaway branch with draft PRs.

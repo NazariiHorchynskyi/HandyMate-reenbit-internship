@@ -2,6 +2,6 @@
 # CRLF in C# files, so this keeps line endings right without a check. src/client/.gitattributes says the same for the client.
 * text=auto eol=lf
 
-# Files the BMAD installer generates are kept exactly as it writes them.
-_bmad/** -text
-.claude/skills/** -text
+# The one file the BMAD installer stores with CRLF; kept as it is, so it is never rewritten. Do not mark whole folders -text:
+# a CRLF working copy of an LF file would then show as changed on every line.
+.claude/skills/bmad-brainstorming/assets/brain-methods.csv -text

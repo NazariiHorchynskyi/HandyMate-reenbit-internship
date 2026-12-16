@@ -117,10 +117,14 @@ jobs:
               .github/workflows/*) dotnet=true angular=true bicep=true smoke=true web=true ;;
             esac
             case "$path" in src/server/*) dotnet=true ;; esac
-            case "$path" in src/client/* | src/server/ServiceProvider.Api/openapi.json) angular=true ;; esac
+            # NSwag (the generated client check) runs on the .NET SDK that src/server/global.json pins.
+            case "$path" in src/client/* | src/server/ServiceProvider.Api/openapi.json | src/server/global.json) angular=true ;; esac
             case "$path" in infrastructure/*) bicep=true ;; esac
             # A .dockerignore shapes the build context of its Dockerfile, so it counts as that Dockerfile.
-            case "$path" in docker-compose.yml | src/server/Dockerfile | src/server/.dockerignore) smoke=true ;; esac
+            # The server Dockerfile also restores the local tools (dotnet-tools.json: dotnet-ef builds the migrator) on the pinned SDK.
+            case "$path" in
+              docker-compose.yml | src/server/Dockerfile | src/server/.dockerignore | src/server/dotnet-tools.json | src/server/global.json) smoke=true ;;
+            esac
             case "$path" in
               src/client/Dockerfile | src/client/.dockerignore | src/client/nginx/* | src/client/ngsw-config.json) web=true ;;
             esac
@@ -155,7 +159,7 @@ jobs:
         run: dotnet restore ServiceProvider.slnx
 
       # The build also checks the C# layout: IDE0055 is a warning (src/server/.editorconfig) and warnings are errors,
-      # so there is no separate dotnet format step. The BOM and line endings are checked only by dotnet format, locally.
+      # so there is no separate dotnet format step. The BOM, line endings and using-directive order are checked only by dotnet format, locally.
       - name: Build
         run: dotnet build ServiceProvider.slnx --configuration Release --no-restore
 
@@ -268,11 +272,12 @@ jobs:
             echo 'set<<EOF'
             # One scope for both: api and migrator share the build stage (dotnet restore), so it is stored once. Only api writes
             # it (two writers to one scope would overwrite each other), and the shared build stage is part of api's export.
+            # ignore-error=true: a cache outage only loses the cache; it never fails the build, so it cannot block a deploy.
             for target in api migrator; do
               echo "$target.tags=serviceprovider-$target"
               echo "$target.cache-from=type=gha,scope=server"
             done
-            if [ "$WRITE_CACHE" = true ]; then echo "api.cache-to=type=gha,scope=server,mode=max"; fi
+            if [ "$WRITE_CACHE" = true ]; then echo "api.cache-to=type=gha,scope=server,mode=max,ignore-error=true"; fi
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
@@ -371,7 +376,7 @@ jobs:
           load: true
           tags: web-test
           cache-from: type=gha,scope=web
-          cache-to: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'type=gha,scope=web,mode=max' || '' }}
+          cache-to: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'type=gha,scope=web,mode=max,ignore-error=true' || '' }}
 
       - name: Start the web image
         run: docker run --detach --name web-test --publish 8081:8080 --env API_URL=https://api.example.com --env BLOB_ORIGIN=https://files.example.com web-test
