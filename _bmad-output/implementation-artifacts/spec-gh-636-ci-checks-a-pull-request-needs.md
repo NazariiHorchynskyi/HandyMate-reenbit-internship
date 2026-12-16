@@ -166,3 +166,22 @@ The developer chose 13 of the bmad-review findings; they are fixed in a separate
 - The 12 checks of issue #636 on a throwaway branch with draft PRs, plus a forced `.NET` timeout: Docs only, Draft, Upstream failure and the timeout rows of the I/O matrix depend on GitHub and have never run.
 - The Docker layer cache measurement (`deferred-work.md`).
 - The first push to `main` after the merge: `Save the tested api and migrator images`, the cache write, `Publish images` and `Deploy to staging` must run, not skip (`deferred-work.md`).
+
+**Results on GitHub (2026-12-16, throwaway PRs #645–#653 into `task/ci-check-base-#636`):**
+
+| Check | PR | Result |
+|---|---|---|
+| Documentation only | #645 | No run started, as a draft or when ready |
+| Draft | all | While draft: one run with `Changes` and every job skipped; Ready for review started the real run |
+| Client only | #646 | Changes, Angular; the rest skipped |
+| Server only | #647 | Changes, .NET; the rest skipped |
+| openapi.json | #648 | Changes, .NET, Angular (.NET failed at "Check openapi.json is up to date", on purpose) |
+| nginx into a task branch | #649 | Changes, Angular, Web image without the `dev` stage |
+| Compose only | #650 | Changes, Smoke test although .NET and Angular were skipped |
+| Workflow file | #651 | Every check job, all green; Web image without the `dev` stage; bake build and `--no-build` start worked |
+| Infrastructure | #652 | Changes, Bicep |
+| Failed need, IDE0055 | #653 | .NET failed in Build with IDE0055; Smoke test skipped |
+
+Billed minutes (each job rounded up to a minute): documentation 0 (was about 19), infrastructure 2, compose 5, client 6, server 7, nginx 8, a full run 20 (19 before: `Changes` adds 1; Web image is about 1 minute shorter without the `dev` stage; Smoke test is about 20 s longer with bake and an empty cache).
+
+Still open: a PR into `main` (needs the new workflow on `main`), a forced timeout, the cache measurement, and the first push to `main`.
