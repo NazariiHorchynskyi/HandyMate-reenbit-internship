@@ -68,7 +68,7 @@ internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage 
             row.Number,
             row.JobTitle,
             row.CreatedOn,
-            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
+            new DocumentCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
             row.CustomerName,
             row.Address,
             row.CustomerPhone,

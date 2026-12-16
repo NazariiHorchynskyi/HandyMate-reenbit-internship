@@ -1,0 +1,53 @@
+<app-search-field
+  [label]="kind().searchLabel"
+  [fieldId]="kind().fieldId"
+  placeholder="Customer or job"
+  [value]="text()"
+  (typed)="typed.emit($event)"
+/>
+
+<!-- The visible counter; empty, it takes no space. Screen readers hear the count from the page's live region. -->
+<div class="bar" [class.blank]="counter() === ''">
+  <span class="counter" aria-hidden="true">{{ counter() }}</span>
+</div>
+
+<app-screen-state
+  [state]="state()"
+  errorLook="centered"
+  [emptyTitle]="kind().emptyTitle"
+  [emptyText]="kind().emptyText"
+  (retry)="reload()"
+>
+  <ng-template appScreenSkeleton>
+    <div class="bar"><app-skeleton class="line counter-line" /></div>
+    @for (card of skeletonCards; track card) {
+      <div class="skeleton-card">
+        <app-skeleton class="line wide" />
+        <app-skeleton class="line short" />
+        <app-skeleton class="line medium" />
+        <app-skeleton class="line shorter" />
+      </div>
+    }
+  </ng-template>
+  <ng-template appScreenContent>
+    @for (group of groups(); track group.key) {
+      <section class="group">
+        <h2 class="group-title">{{ group.title }}</h2>
+        <ul class="cards">
+          @for (document of group.items; track document.id) {
+            <li>
+              <app-document-card
+                [document]="document"
+                [kind]="kind()"
+                [returnUrl]="returnUrl()"
+                (opened)="opened.emit()"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <app-no-match [text]="kind().noMatch(search())" />
+    }
+  </ng-template>
+</app-screen-state>

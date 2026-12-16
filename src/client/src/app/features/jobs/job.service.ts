@@ -7,6 +7,8 @@ import {
   DayVisitResponse,
   ExpenseResponse,
   ExpensesClient,
+  InvoiceResponse,
+  InvoicesClient,
   JobListResponse,
   JobResponse,
   JobsClient,
@@ -31,6 +33,7 @@ export class JobService {
   private readonly client = inject(JobsClient);
   private readonly visits = inject(VisitsClient);
   private readonly expenses = inject(ExpensesClient);
+  private readonly invoices = inject(InvoicesClient);
 
   /** `POST /api/jobs`: the saved Job (`201`, the same body as `GET /api/jobs/{id}`). */
   create(body: CreateJobRequest): Observable<JobResponse> {
@@ -149,6 +152,14 @@ export class JobService {
    */
   delete(id: string): Observable<void> {
     return this.client.deleteJob(id);
+  }
+
+  /**
+   * `POST /api/jobs/{jobId}/invoices/from-estimate` with no body (5.7/5.8-T1): the new Pending Invoice made from the
+   * Job's Approved Estimate (Design Note 5.7/5.8-T2: Add invoice on the Job screen calls it).
+   */
+  addInvoiceFromEstimate(jobId: string): Observable<InvoiceResponse> {
+    return this.invoices.createInvoiceFromEstimate(jobId);
   }
 
   /**

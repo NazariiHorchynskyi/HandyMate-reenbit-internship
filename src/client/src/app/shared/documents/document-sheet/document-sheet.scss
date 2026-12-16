@@ -272,3 +272,15 @@ h3 {
   color: var(--color-ink-secondary);
   text-align: center;
 }
+
+// The end slot (Design Note 5.3-T2, decision 3): what the page puts after the totals, inside the sheet (Paid in cash on
+// the Invoice screen); no space when it is empty.
+.end {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: var(--spacing-4);
+
+  &:empty {
+    display: none;
+  }
+}

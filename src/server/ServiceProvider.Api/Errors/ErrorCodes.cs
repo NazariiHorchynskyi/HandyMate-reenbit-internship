@@ -257,6 +257,9 @@ internal static class ErrorCodes
     /// <summary>A new Estimate on a Job that already has an Invoice (field error on <c>jobId</c>, Design Note 4.5-T1; Story 5.2 makes it real).</summary>
     public const string JobInvoiced = JobErrorCodes.Invoiced;
 
+    /// <summary>Generate link, Edit or Delete of an Invoice that is not Pending: Rejected, Paid or Canceled (field error on <c>id</c>, Stories 5.3, 5.7 and 5.8).</summary>
+    public const string InvoiceNotPending = InvoiceErrorCodes.NotPending;
+
     // Estimate codes (Stories 4.1 and 4.2) are produced by Application handlers; the strings are defined once, in
     // EstimateErrorCodes and, for the Line item fields (each on items[i].field), in EstimateItemErrorCodes.
 
@@ -331,8 +334,29 @@ internal static class ErrorCodes
     /// <summary>A new Invoice on a Job that has an Estimate of any status (field error on <c>jobId</c>, Story 5.2).</summary>
     public const string InvoiceEstimateExists = InvoiceErrorCodes.EstimateExists;
 
-    /// <summary>A new Invoice on a Job that already has an Invoice, or a second tap on the same Job (field error on <c>jobId</c>, Story 5.2).</summary>
+    /// <summary>A new Invoice, or Add again, on a Job that already has an Invoice, or a second tap on the same Job (409, Stories 5.2 and 5.8).</summary>
     public const string InvoiceAlreadyExists = InvoiceErrorCodes.AlreadyExists;
+
+    /// <summary>Add again of a Job's Invoice when the Job has no Estimate or its Estimate is not Approved (field error on <c>jobId</c>, Story 5.8).</summary>
+    public const string InvoiceEstimateNotApproved = InvoiceErrorCodes.EstimateNotApproved;
+
+    /// <summary>The Customer's link does not work: unknown token, deleted Invoice or an expired or missing link time on a Pending one (404, Story 5.9).</summary>
+    public const string InvoiceLinkExpired = InvoiceErrorCodes.LinkExpired;
+
+    /// <summary>The Customer's link opens a Canceled Invoice (410, Story 5.9).</summary>
+    public const string InvoiceCanceled = InvoiceErrorCodes.Canceled;
+
+    /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (409, Story 5.9); <c>answer</c> holds the saved answer.</summary>
+    public const string InvoiceAlreadyAnswered = InvoiceErrorCodes.AlreadyAnswered;
+
+    /// <summary>The comment of the Customer's rejection of an Invoice is missing or blank (field error on <c>comment</c>, Story 5.10).</summary>
+    public const string InvoiceCommentRequired = InvoiceErrorCodes.CommentRequired;
+
+    /// <summary>The comment of the Customer's rejection of an Invoice is over 1,000 characters, or its body over 16 KB (field error on <c>comment</c>, Story 5.10).</summary>
+    public const string InvoiceCommentTooLong = InvoiceErrorCodes.CommentTooLong;
+
+    /// <summary>A revise of an Invoice that is not Rejected: Pending, Paid or Canceled (field error on <c>id</c>, Story 5.11).</summary>
+    public const string InvoiceNotRevisable = InvoiceErrorCodes.NotRevisable;
 
     // Expense codes (Story 6.1) are produced by Application handlers; the strings are defined once, in ExpenseErrorCodes.
 

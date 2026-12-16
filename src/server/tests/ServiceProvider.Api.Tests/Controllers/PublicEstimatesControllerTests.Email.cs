@@ -20,8 +20,8 @@ public sealed partial class PublicEstimatesControllerTests
             connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
             settings: new Dictionary<string, string?>
             {
-                ["EstimateAnswerEmail:Enabled"] = "true",
-                ["EstimateAnswerEmail:PollInterval"] = "00:00:00.200",
+                ["AnswerEmail:Enabled"] = "true",
+                ["AnswerEmail:PollInterval"] = "00:00:00.200",
             },
             emailSender: sender);
         using var client = factory.CreateClient();

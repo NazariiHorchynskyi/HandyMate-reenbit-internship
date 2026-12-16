@@ -18,7 +18,7 @@ public sealed class PublicEstimateQueryHandlerTests
         _handler = new PublicEstimateQueryHandler(_reader, new FixedClock(Now));
 
     private static PublicEstimateView View(int version = 3) => new(
-        "E-0001", "Fix kitchen sink", new DateOnly(2026, 12, 1), new EstimateCompany(null, "Acme", ["5551112222"], null),
+        "E-0001", "Fix kitchen sink", new DateOnly(2026, 12, 1), new DocumentCompany(null, "Acme", ["5551112222"], null),
         "Linda", "12 Main St", "5552345678", [], 90m, null, null, null, 90m, version, null, null, null);
 
     private void Stored(EstimateStatus status, DateTimeOffset? expiresAt)

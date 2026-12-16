@@ -113,20 +113,15 @@
   height: var(--spacing-icon);
 }
 
-// No findings (choose_customer_no_findings_360): a centred title and, under it, the secondary button that adds the
-// search text as a new Customer, without a "+" (BA decision, 25 Nov 2026).
+// No findings (choose_customer_no_findings_360): the shared no-match line, centred in the free space of the sheet and in
+// the `body-strong` look, with the secondary button under it that adds the search text as a new Customer, without a
+// "+" (BA decision, 25 Nov 2026).
 .no-match {
+  --no-match-title-font-size: var(--typography-body-strong-font-size);
+  --no-match-title-font-weight: var(--typography-body-strong-font-weight);
+  --no-match-title-line-height: var(--typography-body-strong-line-height);
+
   margin-block: auto;
-  padding-block: var(--spacing-6);
-  text-align: center;
-}
-
-.no-match-title {
-  @include typography('body-strong');
-
-  margin: 0;
-  color: var(--color-ink-primary);
-  overflow-wrap: anywhere;
 }
 
 // A secondary button as wide as its words.
@@ -134,7 +129,6 @@
   @include button-secondary;
 
   width: auto;
-  margin-block-start: var(--spacing-4);
   overflow-wrap: anywhere;
 }
 

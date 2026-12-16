@@ -372,7 +372,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     }
 
     private static PublicEstimateView View() => new(
-        "E-0001", "Fix kitchen sink", new DateOnly(2026, 11, 28), new EstimateCompany(null, "Acme", ["5551112222"], null),
+        "E-0001", "Fix kitchen sink", new DateOnly(2026, 11, 28), new DocumentCompany(null, "Acme", ["5551112222"], null),
         "Test Customer", "12 Main St", "5552345678", [], 90m, null, null, null, 90m, 1, new DateOnly(2026, 12, 5), null, null);
 
     private sealed class FixedClock(DateTimeOffset utcNow) : TimeProvider

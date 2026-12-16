@@ -28,6 +28,9 @@ internal static class DependencyInjection
             // A nullable number that the API reads only as a JSON number (the tax rate) is described as one.
             options.AddSchemaTransformer<StrictNumberSchemaTransformer>();
 
+            // An enum used only as a nullable property is written with its names alone, so the client gets the real enum.
+            options.AddSchemaTransformer<NullableEnumSchemaTransformer>();
+
             // The Estimate Line item limits (count and quantity) from EstimateRules; the client builds its texts from them.
             options.AddSchemaTransformer<EstimateLimitsSchemaTransformer>();
 
@@ -68,7 +71,7 @@ internal static class DependencyInjection
         services.AddForwardedHeaders(configuration);
         services.AddJwtAuthentication();
         services.AddRateLimiting(configuration);
-        services.AddEstimateLinkTokenRedaction();
+        services.AddDocumentLinkTokenRedaction();
         return services;
     }
 

@@ -110,17 +110,6 @@
   stroke-linejoin: round;
 }
 
-// No match (item_picker_no_findings_360): one centred heading.
-.no-match {
-  @include typography('title');
-
-  margin: 0;
-  padding-block: var(--spacing-6);
-  color: var(--color-ink-primary);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
 // The footer: the limit flag (when shown) above Cancel and Save. The flag's region is always rendered (a live region
 // must be in the accessibility tree before its text), so the flag has its own bottom margin instead of a footer gap.
 .footer {

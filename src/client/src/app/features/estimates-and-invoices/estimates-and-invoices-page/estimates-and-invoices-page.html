@@ -6,77 +6,41 @@
   role="tabpanel"
   [attr.aria-labelledby]="'document-tab-' + tab()"
 >
-  @if (tab() === 'estimates') {
-    @if (jobsFailed()) {
-      <app-banner
-        #jobsBanner
-        class="jobs-banner"
-        variant="danger"
-        announce="alert"
-        actionLabel="Try again"
-        [busy]="checking()"
-        (action)="addEstimate()"
-        >{{ jobsErrorText }}</app-banner
-      >
-    }
-    <app-search-field
-      label="Search estimates"
-      fieldId="estimate-search"
-      placeholder="Customer or job"
-      [value]="text()"
-      (typed)="onSearch($event)"
-    />
-
-    @if (state() === 'content' || state() === 'empty') {
-      <div class="bar">
-        <span class="counter" role="status">{{ counter() }}</span>
-      </div>
-    }
-
-    <app-screen-state
-      [state]="state()"
-      errorLook="centered"
-      [emptyTitle]="empty().title"
-      [emptyText]="empty().text"
-      (retry)="reload()"
+  <!-- In the page, not in the keyed list: a switch keeps this element, so its alert is not raised again. -->
+  @if (failedAdd()) {
+    <app-banner
+      #jobsBanner
+      class="jobs-banner"
+      variant="danger"
+      announce="alert"
+      actionLabel="Try again"
+      [busy]="checking()"
+      (action)="retryAdd()"
+      >{{ jobsErrorText }}</app-banner
     >
-      <ng-template appScreenSkeleton>
-        <div class="bar"><app-skeleton class="line counter-line" /></div>
-        @for (card of skeletonCards; track card) {
-          <div class="skeleton-card">
-            <app-skeleton class="line wide" />
-            <app-skeleton class="line short" />
-            <app-skeleton class="line medium" />
-            <app-skeleton class="line shorter" />
-          </div>
-        }
-      </ng-template>
-      <ng-template appScreenContent>
-        @for (group of groups(); track group.key) {
-          <section class="group">
-            <h2 class="group-title">{{ group.title }}</h2>
-            <ul class="cards">
-              @for (estimate of group.estimates; track estimate.id) {
-                <li>
-                  <app-estimate-card
-                    [estimate]="estimate"
-                    [returnUrl]="returnUrl()"
-                    (opened)="writePendingSearch()"
-                  />
-                </li>
-              }
-            </ul>
-          </section>
-        }
-      </ng-template>
-    </app-screen-state>
-  } @else {
-    <app-screen-state state="empty" emptyTitle="No invoices yet." />
   }
+
+  <!-- One list for the open tab, keyed on the tab: a switch makes a new one, which calls its `load` (the kept rows while
+       fresh, else a read). -->
+  @for (open of openList(); track open.tab) {
+    <app-document-list-tab
+      [kind]="open.kind"
+      [load]="open.load"
+      [text]="text()"
+      [search]="search()"
+      [returnUrl]="returnUrl()"
+      (typed)="onSearch($event)"
+      (opened)="writePendingSearch()"
+      (counterChange)="counterText.set($event)"
+    />
+  }
+
+  <!-- The one live region of the count, never re-created by a switch; the visible counter is in the list. -->
+  <p class="visually-hidden" role="status">{{ counterText() }}</p>
 </div>
 
-@if (tab() === 'estimates') {
-  <app-sticky-action-bar>
+<app-sticky-action-bar>
+  @if (tab() === 'estimates') {
     <button
       class="primary"
       type="button"
@@ -85,8 +49,17 @@
     >
       Add estimate
     </button>
-  </app-sticky-action-bar>
-}
+  } @else {
+    <button
+      class="primary"
+      type="button"
+      [attr.aria-busy]="checking() ? 'true' : null"
+      (click)="addInvoice()"
+    >
+      Add invoice
+    </button>
+  }
+</app-sticky-action-bar>
 
 @if (noJob()) {
   <app-confirm-dialog

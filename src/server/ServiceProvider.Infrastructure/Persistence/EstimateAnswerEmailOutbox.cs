@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
-using ServiceProvider.Application.Estimates.AnswerEmails;
+using ServiceProvider.Application.AnswerEmails;
+using ServiceProvider.Application.Email;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
@@ -10,22 +11,24 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// matched on the event's own <c>ProviderId</c>, and it writes only the four email columns of one event by id in fixed SQL
 /// statements that the save guard doesn't see. Never write a business column here.
 /// </summary>
-internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext) : IEstimateAnswerEmailOutbox
+internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext) : IAnswerEmailOutbox
 {
-    public async Task<IReadOnlyList<ClaimedEstimateEvent>> ClaimDueAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
+    public AnswerEmailKind Kind => AnswerEmailKind.Estimate;
+
+    public async Task<IReadOnlyList<ClaimedAnswerEvent>> ClaimDueAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
     {
-        var leaseEnd = utcNow.Add(EstimateAnswerEmailPolicy.Lease);
+        var leaseEnd = utcNow.Add(AnswerEmailPolicy.Lease);
 
         // One statement: the rows another worker holds are skipped (READPAST), not waited for, and the ones taken here are held
         // by the lease in the same update, so two workers never claim the same event.
         var rows = await dbContext.Database
             .SqlQuery<ClaimedRow>($"""
                 WITH due AS (
-                    SELECT TOP ({EstimateAnswerEmailPolicy.BatchSize}) Id, OccurredAt, EmailAttempts, EmailDueAt
+                    SELECT TOP ({AnswerEmailPolicy.BatchSize}) Id, OccurredAt, EmailAttempts, EmailDueAt
                     FROM EstimateEvents WITH (UPDLOCK, READPAST, ROWLOCK)
                     WHERE EmailSentAt IS NULL
                       AND EmailFailedAt IS NULL
-                      AND EmailAttempts < {EstimateAnswerEmailPolicy.MaxTries}
+                      AND EmailAttempts < {AnswerEmailPolicy.MaxTries}
                       AND (EmailDueAt IS NULL OR EmailDueAt <= {utcNow})
                     ORDER BY OccurredAt
                 )
@@ -36,14 +39,14 @@ internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext) : IEstim
             .ToListAsync(cancellationToken);
 
         // OUTPUT has no order of its own.
-        return [.. rows.OrderBy(row => row.OccurredAt).ThenBy(row => row.Id).Select(row => new ClaimedEstimateEvent(row.Id, row.EmailAttempts))];
+        return [.. rows.OrderBy(row => row.OccurredAt).ThenBy(row => row.Id).Select(row => new ClaimedAnswerEvent(row.Id, row.EmailAttempts))];
     }
 
-    public async Task<EstimateAnswerEmailData?> FindAsync(Guid eventId, CancellationToken cancellationToken)
+    public async Task<AnswerEmailToSend?> FindAsync(Guid eventId, CancellationToken cancellationToken)
     {
         // Nobody is signed in, so the isolation filter is ignored; every join matches the event's own Provider instead, and the
         // address is the account email of that Provider's user (never the Company profile email).
-        return await (
+        var data = await (
             from answer in dbContext.EstimateEvents.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
             join estimate in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
                 on answer.EstimateId equals estimate.Id
@@ -70,9 +73,13 @@ internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext) : IEstim
                 To = user.Email!,
             })
             .SingleOrDefaultAsync(cancellationToken);
+
+        return data is null
+            ? null
+            : new AnswerEmailToSend { EventId = data.EventId, DocumentId = data.EstimateId, Message = EstimateAnswerEmail.Create(data) };
     }
 
-    public async Task MarkSentAsync(ClaimedEstimateEvent claimed, DateTimeOffset utcNow, CancellationToken cancellationToken)
+    public async Task MarkSentAsync(ClaimedAnswerEvent claimed, DateTimeOffset utcNow, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(claimed);
 
@@ -82,7 +89,7 @@ internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext) : IEstim
             """, cancellationToken);
     }
 
-    public async Task MarkRetryAsync(ClaimedEstimateEvent claimed, DateTimeOffset dueAt, CancellationToken cancellationToken)
+    public async Task MarkRetryAsync(ClaimedAnswerEvent claimed, DateTimeOffset dueAt, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(claimed);
 
@@ -92,7 +99,7 @@ internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext) : IEstim
             """, cancellationToken);
     }
 
-    public async Task MarkFailedAsync(ClaimedEstimateEvent claimed, DateTimeOffset utcNow, CancellationToken cancellationToken)
+    public async Task MarkFailedAsync(ClaimedAnswerEvent claimed, DateTimeOffset utcNow, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(claimed);
 

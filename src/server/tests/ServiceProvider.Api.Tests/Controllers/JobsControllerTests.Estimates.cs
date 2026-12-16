@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Estimates;
-using ServiceProvider.Application.Jobs;
 using ServiceProvider.Infrastructure.Persistence;
 
 namespace ServiceProvider.Api.Tests.Controllers;
@@ -21,7 +20,7 @@ public sealed partial class JobsControllerTests
 {
     private static readonly string[] EstimatePropertyNames =
         [
-            "address", "approvedOn", "company", "createdOn", "customerComment", "customerName", "customerPhone", "id", "items",
+            "address", "approvedOn", "company", "createdOn", "customerComment", "customerName", "customerPhone", "hasInvoice", "id", "items",
             "jobDescription", "jobId", "link", "linkExpiresAt", "notApprovedOn", "number", "status", "subtotal", "tax", "taxName", "taxRate", "total",
             "version",
         ];

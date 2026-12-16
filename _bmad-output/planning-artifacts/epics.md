@@ -38,6 +38,7 @@ notes:
   - 'Updated 2026-12-01 per Story 1.6 (stories/Navigation_User_Story_2026.12.01.md): Story 1.6 replaced word for word; no notification bell; "‹ <previous screen>" in the header; More has Work (Estimates & Invoices, My Items) and Settings; FR68, UX-DR7, UX-DR8 and Story 3.7 updated.'
   - 'Updated 2026-12-07 per the Invoices presentation approved at the client meeting of 4 Dec 2026 (#6_Client Meeting Pres_2026.12.04.pdf, transcript #6_Client Meeting Notes_2026.12.04.md) and the BA decisions of 7 Dec 2026: Epic 5 rewritten (Stories 5.1, 5.2, 5.4, 5.5, 5.6 rewritten; 5.7–5.12 added; 5.3 unchanged, out of the MVP; the former Story 5.6 Compare the Estimate and the Invoice removed, BA decision, 7 Dec 2026, and Stories 5.7–5.13 renumbered 5.6–5.12); Invoice statuses Pending, Rejected, Paid, Canceled (no Draft); "Created" instead of "Issued"; three ways to create an Invoice; Customer reject and Revise; delete only a Pending Invoice; Paid in cash (Story 8.9) with a pop-up, also for checks; the Payment page kept; link states for Estimates and Invoices (Stories 4.7, 4.11, 4.12, 5.10); stacked delete pop-up (UX-DR15, Story 4.4 Keep estimate); "An invoice was issued for this estimate" and Open invoice removed; FR20, FR25, FR37, FR40–FR43, FR45, FR48, FR51, FR56, UX-DR11, UX-DR15, UX-DR28, UX-DR29, UX-DR40, UX-DR41, UX-DR43, Epic 3 and Epic 8 wording updated; OQ-48 and OQ-51 closed.'
   - 'Updated 2026-12-09: Epic 5 numbered as on the GitHub board: Story 5.3 Before and After Photos (out of the MVP, not on the board) moved to the end of Epic 5 as Story 5.12; Stories 5.4–5.12 are now 5.3–5.11, and all references to them updated (BA decision, 9 Dec 2026).'
+  - 'Updated 2026-12-15 per the Notifications mockups approved by the client (App_Notifications_Mockups_2026.12.15.pdf, last client comment 15 Dec 2026): Story 6.7, FR56 and UX-DR34 — a red dot on the bell with no number; only new notifications, read when the list opens, cleared when the Provider leaves it; cards can''t be tapped; See all estimates & invoices pinned above the menu opens Estimates & Invoices as from More; red dots on the Estimates and Invoices tabs if there is time.'
   - 'Updated 2026-12-13 per the Epic 6 user stories (stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md, mockups stories/Epic6_Mockups_2026.12.11/), based on the plan reviewed with the client on 10 Dec 2026 and the BA decisions of 9–11 Dec 2026: Epic 6 replaced word for word (Stories 6.1–6.7; the weekly and monthly overview kept out of the MVP as Story 6.8); the Profit comes from the Invoice only; a Canceled Job has no Profit; Add expense disappears at 20 Expenses; emails to the Provider (with the job link) and in-app notifications (with the bell) moved to Epic 6; FR56–FR59, FR68, UX-DR7, UX-DR27, Stories 1.6, 3.4, 3.6, 3.7, 4.10, 5.10, 8.3 and 8.8 updated. The monthly Profit on Home is not part of this update.'
 ---
 
@@ -272,7 +273,7 @@ FR55: **Out of the MVP** (Payments log; not in MVP Scope v1.1). A Provider can s
 
 FR56: The Provider gets an **email** and an **in-app notification** when the Customer approves or rejects an Estimate (with the comment), rejects an Invoice (with the comment) or pays an Invoice through the link (MVP Scope v1.1 Email notifications, In-app notifications; M20 13:37, 14:04–15:58; D4 slides 7, 8; Epic 6 stories, 11 Dec 2026).
 - The email has one plain link, "Open the job in HandyMate", that opens the Job; after sign-in the same Job opens; the link holds no sign-in token (Story 6.6; BA decision, 11 Dec 2026; was: no button, Story 4.10).
-- In-app notifications are listed on the Notifications screen opened from the bell in the header, with a red unread badge (Story 6.7; BA decision, 11 Dec 2026; was: a Could `[OPEN — OQ-59]`).
+- In-app notifications are listed on the Notifications screen opened from the bell in the header, which has a red dot while there are new ones; the list shows only the new notifications, they become read when it opens and disappear when the Provider leaves it; **See all estimates & invoices** on it opens Estimates & Invoices (Story 6.7; Notifications mockups approved by the client, 15 Dec 2026; was: a red unread badge, BA decision, 11 Dec 2026; before that a Could `[OPEN — OQ-59]`).
 - No email and no notification for the Provider's own actions, such as Paid in cash, Cancel job, Delete or Revise (BA decision, 11 Dec 2026).
 - The other triggers are Release 2 or no longer apply, because there's no emailing to Customers: a refund, dispute or possible duplicate payment is reported; an email to a Customer bounces; the Payout account is restricted; a Subscription renewal fails.
 - Push notifications are also sent, only when the app is on the phone's home screen and notifications are allowed `[ASSUMPTION]` (TN A-12). Whether push is in the MVP `[OPEN — OQ-61]`.
@@ -434,7 +435,7 @@ UX-DR30: **Out of the MVP** (not in MVP Scope v1.1; every Invoice link has "Pay 
 UX-DR31: Support footer — "Problem with this document? Contact support@{product domain}." on every Customer page and email; the only place the product appears. There are no Customer emails in the MVP and the Admin tool is Release 2 `[OPEN — OQ-54]`.
 UX-DR32: **Release 2** (month calendar postponed, MVP Scope v1.1 Postponed Functionality). Calendar month and day — 7-column grid, cells ≥ 48 px, 8 px blue dot on busy days, today outlined, selected day tinted; Visit cards with time window in body-strong; past (Completed/Canceled Job) cards on subtle fill with ink-secondary text.
 UX-DR33: Job status — the status chip on the Job card shows Active, Completed or Canceled; there is no status control: the Provider cancels an Active Job with **Cancel job** in the **…** menu, confirmed with "Cancel this job?" / "Its estimate and invoice will be canceled too." and **Keep job** / **Cancel job**, and moves a Canceled Job back with **Move to Active**, without a confirmation; Completed is set when the Invoice is Paid (MVP Scope v1.1 Job status; M20 5:43; Stories 3.5, 3.6; BA decision, 24 Nov 2026). Was: secondary-style button "Status: [chip] ›" opening a sheet of five radio rows.
-UX-DR34: **Could** with in-app notifications `[OPEN — OQ-59]`. Notification row — one sentence with name, number, amount, plus date-time; unread rows bold; tap opens the Document, Job or settings screen.
+UX-DR34: In-app notifications (Story 6.7). Notification card — one sentence with name, number, amount, the Job title and the time; for a rejection the start of the comment; only new notifications are listed and a card can't be tapped; **See all estimates & invoices** is pinned above the bottom menu (Notifications mockups approved by the client, 15 Dec 2026; was: a Could `[OPEN — OQ-59]`, unread rows bold, a tap opens the Document).
 UX-DR35: **Release 2** (MVP Scope v1.1 Postponed Functionality). "Subscribe to continue" sheet — copy "Your work is safe and your customers' links still work." with Subscribe (opens P-25) and Not now.
 UX-DR36: Overlap warning — inline warning banner under the Visit time fields when another Visit that day (on any Job) overlaps the chosen time, for example "You have another visit 10:00 AM–12:00 PM that day."; doesn't block saving (BA decision, 24 Nov 2026).
 
@@ -1082,6 +1083,7 @@ MVP Scope v1.1 marks this feature DONE; check the built behaviour against these 
 **Given** I have archived Customers
 **When** I open the Customers tab
 **Then** I can view them under a dedicated tab and reactivate any of them with **Restore**, which brings them back to the list and search (FR15; M12 D6, slide 9; MVP Scope v1.1 Delete or archive a customer)
+**And** when a search there finds no one, the counter shows "0 archived customers found", with the word archived, as the counter without a search ("1 archived customer") (BA decision, 16 Dec 2026)
 
 ### Story 2.4: My Items: manage catalog items
 
@@ -1105,7 +1107,8 @@ So that I don't have to re-enter item details every time I create an Estimate or
 **Given** I type in the Search field
 **When** the text matches an Item name
 **Then** the list filters as I type, starting from the first character; the match is by Item name, partial, case-insensitive, and several words can match the name in any order (FR12; MI19 2.4 §2.2)
-**And** if nothing matches, I see "No items found." and **Add new item** stays available; clearing the Search field shows the full list again (MI19 2.4 §2.2)
+**And** under the Search field a counter shows how many items there are, for example "12 items", and during a search how many are found, for example "1 item found" or "0 items found", as on the Estimates tab (Story 4.13) (BA decision, 16 Dec 2026)
+**And** if nothing matches, I see "No items found for 'Lin'." (with the words typed in straight quotes; was: "No items found.", BA decision, 16 Dec 2026) and **Add new item** stays available; clearing the Search field shows the full list again (MI19 2.4 §2.2)
 
 **Given** I tap **Add new item**
 **When** the Add new item form opens
@@ -1174,7 +1177,7 @@ So that I can quickly add services, materials and parts to my documents.
 
 **Given** an Estimate or Invoice (new or being edited) opens the Item picker sheet (P-13)
 **When** it opens
-**Then** it shows a Search field at the top, a full-width **Add new item** button right under it, my My Items list below, and **Cancel** and **Save** at the bottom (FR17; UX-DR20; E4S 4.2; was: one button at the bottom, MI19 2.5 §2)
+**Then** it shows a Search field at the top, labelled "Search items", with the hint "Item name", as on the My Items screen (BA decision, 16 Dec 2026), a full-width **Add new item** button right under it, my My Items list below, and **Cancel** and **Save** at the bottom (FR17; UX-DR20; E4S 4.2; was: one button at the bottom, MI19 2.5 §2)
 **And** the rows are sorted A–Z and look the same as on the My Items screen (S/M badge, Item name, Unit price, Tax status), but instead of the three-dot button each row has a square checkbox on the right; with an empty Search field, all items are shown (UX-DR20; E4S 4.2; was: a round selection mark, MI19 2.5 §2)
 
 **Given** My Items is empty
@@ -1184,7 +1187,8 @@ So that I can quickly add services, materials and parts to my documents.
 **Given** I type in the Search field
 **When** the text matches an Item name
 **Then** the same search rules as on the My Items screen apply: by Item name, partial, case-insensitive, several words in any order, updated as I type, starting from the first character (FR12; MI19 2.5 §3)
-**And** if nothing matches, I see "No items found."; **Add new item** is always shown: whether the Search field is empty or not, whether items are found or not, and whether items are selected or not (UX-DR20; E4S 4.2; was: shown only while no item is selected, MI19 2.5 §3)
+**And** a counter shows how many items there are and how many are found, as on the My Items screen (Story 2.4) (BA decision, 16 Dec 2026)
+**And** if nothing matches, I see "No items found for 'Lin'." (was: "No items found.", BA decision, 16 Dec 2026); **Add new item** is always shown: whether the Search field is empty or not, whether items are found or not, and whether items are selected or not (UX-DR20; E4S 4.2; was: shown only while no item is selected, MI19 2.5 §3)
 
 **Given** the Item picker list
 **When** I tap a row
@@ -1355,7 +1359,7 @@ So that I never type the same Customer twice.
 
 **Given** the search finds no one, for example "Lin"
 **When** the list is empty
-**Then** the search field keeps "Lin"; in the center: "No one called 'Lin'." and, below it, the button "Add 'Lin' as a new customer", without a "+"; **New customer** is at the bottom (BA decision, 24 Nov 2026; button: BA decision, 25 Nov 2026)
+**Then** the search field keeps "Lin"; right under the field, in bold, as on the Customers screen: "No one called 'Lin'." (was: in the center, BA decision, 16 Dec 2026) and, below it, the button "Add 'Lin' as a new customer", without a "+"; **New customer** is at the bottom (BA decision, 24 Nov 2026; button: BA decision, 25 Nov 2026)
 **And** tapping "Add 'Lin' as a new customer" opens the Customer form (P-10) with the Name filled in with "Lin", and I can change it (BA decision, 25 Nov 2026)
 
 **Given** the Choose customer screen
@@ -1731,7 +1735,7 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 **Given** I tap **Jobs** in the bottom bar
 **When** P-03 opens
-**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field; there is no New Job button; there is no notification bell until Story 6.7 (Story 1.6) (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
+**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field labelled "Search jobs" with the hint "Job, customer or phone" (BA decision, 16 Dec 2026); there is no New Job button; there is no notification bell until Story 6.7 (Story 1.6) (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
 **And** the **Active** tab is selected (BA decision, 24 Nov 2026)
 **And** there is no button to the screen with all Estimates and Invoices (client decision, 24 Nov 2026); it is in More → **Estimates & Invoices** (E4S 4.13; closes OQ-79)
 **And** Home, not the Jobs list, is the first screen after opening the app (Story 3.8; MVP Scope v1.1 Main page)
@@ -1772,6 +1776,7 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 **When** I type part of the Job description, or of the Customer's name or phone
 **Then** the list of the open tab updates as I type, from the first character; the search looks only in the open tab (Active, Completed or Canceled) (FR12, FR24; MI19 2.4 §2.2; MVP Scope v1.1 Job list view; fields and tab: BA decision, 24 Nov 2026)
 **And** clearing the field shows the full list of that tab again
+**And** under the search field a counter shows how many Jobs the open tab has, for example "8 jobs", and during a search how many are found, for example "1 job found" or "0 jobs found", as on the Estimates tab (Story 4.13) (BA decision, 16 Dec 2026)
 
 **Given** a tab has no Jobs
 **When** it is selected
@@ -1901,8 +1906,11 @@ As a Provider, I want to change or delete a Pending Estimate, so that I can fix 
 **Acceptance Criteria:**
 
 - Given a Pending Estimate, then the Estimate screen shows **Edit** on the right of the header; when the Provider taps it, then the same form opens (Story 4.1) with the saved items and with the title "Estimate E-0001".
+- Given the edit form, then **Save** is active only when it has at least one Line item and something has changed: the Line items, or the tax in Settings when the Estimate has a Taxable Line item (Story 4.3).
+- Given the Estimate was changed on another device since the edit form opened, when the Provider taps **Save**, then the shared "changed on another device" behaviour from Story 1.7 applies (NFR21).
+- Given the edit form is open and meanwhile the Customer approves or rejects the Estimate, or it is canceled, when the Provider taps **Save** or **Reload**, then the change isn't saved, the Estimate screen opens with its new status and the toast "This estimate can't be changed any more." shows with no icon (BA decision, 16 Dec 2026; was: the screen opened with no message).
 - Given the form of a saved Pending Estimate, then it has **Delete**, a full-width button with a red outline, above Cancel and Save.
-- Given a saved Pending Estimate is changed and saved, then it keeps its number, its created date and its link; the link shows the new version (Story 4.7).
+- Given a saved Pending Estimate is changed and saved, then the Estimate screen opens; the Estimate keeps its number, its created date and its link; the link shows the new version (Story 4.7).
 - Given a Pending Estimate, when the Provider taps **Delete**, then a pop-up asks "Delete this estimate?" with **Keep estimate** first (filled blue, in focus) and **Delete** below it (white, red text and red border) (UX-DR15; BA decision, 7 Dec 2026; was: **Delete** and **Cancel**).
 - Given the pop-up, when the Provider taps **Delete**, then the Estimate is deleted and the Provider returns to where they opened it from: the Job, which shows "No estimate yet." again, or the Estimates list.
 - Given a deleted Pending Estimate that had a link, when the Customer opens the link, then they see "This link has expired." (Story 4.7).
@@ -1914,10 +1922,12 @@ As a Provider, I want each Job to have one Estimate, so that the Job, its Estima
 
 **Acceptance Criteria:**
 
-- Given a Job with no Estimate and no Invoice, then the Estimate part of the Job shows "No estimate yet." and **Add estimate** (Story 4.1).
+- Given an **Active** Job with no Estimate and no Invoice, then the Estimate part of the Job shows "No estimate yet." and **Add estimate** (Story 4.1).
 - Given a Job that has an Estimate, then the Estimate part shows one row: "Estimate E-0001", "Created MM/DD/YYYY", the total with tax, the status label and › on the right; **Add estimate** isn't shown.
 - Given the Estimate row on the Job, when the Provider taps it, then the Estimate screen opens with "‹ Job".
 - Given a Job that already has an Invoice, then **Add estimate** isn't shown: an Estimate can't be added after the Invoice.
+- Given the Provider has opened the Estimate form from the Job and meanwhile the Job gets an Estimate or an Invoice (for example on another device), when they tap **Save** or **Reload**, then the Estimate isn't saved, the form closes and the Job shows the toast "This job already has an estimate." or "This job already has an invoice." with no icon, as the Invoice form in Story 5.2 (BA decision, 16 Dec 2026; was: with an Estimate, that Estimate opened with no message).
+- Given the Provider has opened the Estimate form from the Job and meanwhile the Job is deleted (for example on another device), when they tap **Save** or **Reload**, then the Estimate isn't saved, the form closes and the Job screen shows "This job no longer exists.", as the Invoice form in Story 5.2 (BA decision, 16 Dec 2026; was: the "Couldn't save" banner with **Try again**).
 - Given the Job's Pending Estimate is deleted, then the Job shows "No estimate yet." and **Add estimate** again.
 
 ### Story 4.6: Estimate screen and the link
@@ -1975,7 +1985,7 @@ As a Customer, I want to reject the Estimate and say what to change, so that the
 **Acceptance Criteria:**
 
 - Given a Pending Estimate on the Estimate page, when the Customer taps **Reject**, then a bottom sheet opens with "What would you like changed?", ✕, a text field, "Required · up to 1,000 characters" and **Send**.
-- Given the sheet, then **Send** is active only when the field has text; no more than 1,000 characters can be typed.
+- Given the sheet, then **Send** is active only when the field has text; over 1,000 characters, **Send** shows "This is too long. Please shorten it." under the field and nothing is sent.
 - Given the sheet, when the Customer taps ✕, then the sheet closes and nothing changes.
 - Given the sheet, when the Customer taps **Send**, then the Estimate becomes **Rejected** and the page shows "You rejected this estimate on MM/DD/YYYY." with no buttons.
 - Given the Estimate is Rejected, then the Provider's Estimate screen shows the Rejected label, the comment on top, for example "Linda asked: “Can you do $150?”", and **Revise**; the Job's Estimate row shows the Rejected label.
@@ -2049,11 +2059,13 @@ As a Provider, I want to add an Estimate from the Estimates list and choose its 
 - Given Choose job, then it lists only the Provider's **Active** jobs that have **no Estimate and no Invoice**, by created date, newest first.
 - Given a job card, then it shows the Job title in bold, the Customer's name, the address, and "Next visit MM/DD/YYYY · purpose" when the Job has a visit.
 - Given the Provider types in the search, then the list shows jobs whose title, Customer's name or address contains the words typed.
+- Given Choose job, then under the search field a counter shows how many jobs there are and how many are found, for example "5 jobs", "1 job found" or "0 jobs found", as on the Estimates tab (BA decision, 16 Dec 2026).
 - Given the search finds nothing, then the sheet shows "No jobs found for 'gutter'." and "Jobs that already have an estimate or an invoice aren't shown." (BA decision, 2 Dec 2026)
 - Given Choose job, when the Provider taps a job, then the sheet closes, the Job field shows only the Job title, the Job title appears under "Estimate" in bold, and the For card fills with that Job's Customer: name, address and phone.
 - Given a job is chosen, when the Provider taps the Job field again, then Choose job opens and another job can be chosen; the items stay.
 - Given the form opened from the list, then **Save** is active only when a Job is chosen and there is at least one Line item.
 - Given the Estimate is saved, then the Estimates list opens with the new Estimate on top; the Estimate belongs to the chosen Job, shows on that Job's screen, and the Job no longer appears in Choose job.
+- Given a Job is chosen and meanwhile it gets an Estimate or an Invoice, or is canceled, completed or deleted (for example on another device), when the Provider taps **Save**, then the Estimate isn't saved, the Job field is cleared, Choose job opens again and the toast "That job can't take an estimate any more. Choose another job." shows with no icon; the Line items stay (BA decision, 16 Dec 2026).
 - Given there is no Active job without an Estimate and an Invoice, when the Provider taps **Add estimate**, then the form doesn't open and a message shows "No jobs without an estimate or an invoice." and "Create a new job first." with one **OK** button.
 
 **Not in the MVP** (were in this epic before 1 Dec 2026): bounced emails and Resend (was Story 4.8: nothing is emailed to the Customer); Withdraw to edit (there's no Sent status, and a Pending Estimate is edited directly); copying an Estimate.
@@ -2074,7 +2086,7 @@ As a Provider, I want the Invoice to be ready as soon as the Customer approves t
 - Given the Job screen, then the Invoice part shows "Invoice I-0001", "Created MM/DD/YYYY", the total and the Pending label, and › on the right; a tap opens the Invoice screen (Story 5.3) (D4 slide 6; Story 3.4).
 - Given a Job, then it has one Estimate and one Invoice; the Invoice's Customer name, address and phone come from the Job and can't be edited on the Invoice (D4 slide 6; FR18, FR38).
 - Given Line items on the Invoice, then they look and work as on the Estimate (Story 4.2): changing or removing them never changes My Items, and changes in My Items never change saved Line items; there is no hint about it on the screen (D4 slide 3; BA decision, 7 Dec 2026).
-- Given the tax and totals, then they work exactly as on Estimates (Story 4.3) (FR27, FR44).
+- Given the tax and totals, then they work exactly as on Estimates (Story 4.3); the pop-up "Set up tax rate" says "This invoice has taxable items, but your tax rate isn't set up yet." (FR27, FR44).
 - Given the Invoice, then it has no Photos: they are out of the MVP (FR39; MVP Scope v1.1 Invoice card).
 - Given saving fails, then what the Provider entered stays on the screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**; if the record changed on another device, saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR16; NFR21 `[ASSUMPTION]`; UX-DR38).
 - Given another Provider's Invoice id, when it is requested, then it returns not-found (NFR8).
@@ -2086,12 +2098,14 @@ As a Provider, I want to invoice directly in the Job, skipping the Estimate, so 
 
 **Acceptance Criteria:**
 
-- Given a Job with no Estimate and no Invoice, then its Invoice part shows "No invoice yet." and **Add invoice** (D4 slide 1; Story 3.4).
-- Given the Provider taps **Add invoice**, then the Invoice form opens (Story 5.7) with the Customer and the Job description taken from the Job; "Number and date after Save · Due on receipt" is shown until Save (D4 slide 1; D4 11:07, 12:32).
-- Given the Provider saves it, then the Invoice is **Pending**, gets the next number and the created date, and shows in the Job's Invoice part (D4 slide 1).
+- Given an **Active** Job with no Estimate and no Invoice, then its Invoice part shows "No invoice yet." and **Add invoice** (D4 slide 1; Story 3.4).
+- Given the Provider taps **Add invoice**, then the Invoice form opens on a full screen with "‹ Job" and the title "New invoice" (as Story 4.1; Story 5.7) with the Customer and the Job description taken from the Job; they can't be changed on the Invoice and there is no Customer picker (as Story 4.1); "Number and date after Save · Due on receipt" is shown until Save (D4 slide 1; D4 11:07, 12:32).
+- Given a new Invoice with no items, then the form looks as in Story 4.1: two empty grey rows ("Item", "$0.00 × 0"), totals $0.00, **Choose items** filled blue, and **Save** inactive.
+- Given the Provider saves the new Invoice, then the Invoice is **Pending**, gets the next number and the created date, and shows in the Job's Invoice part; the Invoice screen opens (Story 5.3) with "‹ Job", the Pending label and **Generate link**; the Customer gets nothing until the Provider shares the link (as Story 4.1) (D4 slide 1).
 - Given the Job has an Invoice added this way, then its Estimate part shows "No estimate.", **Add estimate** isn't shown and no Estimate can be added, as for Estimates in Story 4.5 (D4 slide 1; agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
 - Given an Estimate that is Pending or Rejected, then no Invoice can be added directly to its Job: the Invoice part shows "No invoice yet." and **Add invoice** isn't shown; the Invoice is created when the Estimate is approved (Story 5.1) (agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
-- Given the Provider has the Invoice form open and meanwhile the Job gets an Estimate (for example on another device), when they tap **Save**, then the Invoice isn't saved, the form closes and the Job shows the toast "This job already has an estimate." with no icon, as "This job already has an invoice." in Story 4.5 (BA decision, 8 Dec 2026).
+- Given the Provider has opened the Invoice form from the Job and meanwhile the Job gets an Estimate or an Invoice (for example on another device), when they tap **Save** or **Reload**, then the Invoice isn't saved, the form closes and the Job shows the toast "This job already has an estimate." or "This job already has an invoice." with no icon, as the Estimate form in Story 4.5 (BA decision, 8 Dec 2026; BA decision, 16 Dec 2026).
+- Given the Provider has opened the Invoice form from the Job and meanwhile the Job is deleted (for example on another device), when they tap **Save** or **Reload**, then the Invoice isn't saved, the form closes and the Job screen shows "This job no longer exists.", as the Estimate form in Story 4.5 (BA decision, 16 Dec 2026).
 - Given a Job that already has an Invoice, then a second Invoice can't be added: **Add invoice** isn't shown (FR18).
 - Given where an Invoice can be started, then it is only in a Job or from the Invoices tab (Story 5.6); not from a Customer card (D4 slide 1; BA decision, 7 Dec 2026).
 
@@ -2158,8 +2172,10 @@ As a Provider, I want to add an Invoice from the Invoices list and choose its Jo
 - Given the Invoices tab, when the Provider taps **Add invoice**, then the form "New invoice" opens with "‹ Invoices" and a **Job \*** field on top showing "Choose job ›"; "Number and date after Save · Due on receipt"; the For card says "For: Customer's data appears after Job is chosen."; two empty grey rows ("Item", "$0.00 × 0"), as in Story 4.1 (BA decision, 9 Dec 2026); totals $0.00, **Choose items** filled blue and **Save** inactive (D4 slide 1).
 - Given the Job field, when the Provider taps it, then **Choose job** opens and lists only the Provider's **Active** jobs that have **no Estimate and no Invoice** (D4 17:23–17:44).
 - Given a job is chosen, then the Customer's name, address and phone and the Job description are filled in, and the other fields are ready to be filled (D4 17:44–18:03).
-- Given Choose job, its search, "no match" message, changing the job and the message when there is no job to choose, then they work as in Story 4.14, with "invoice" instead of "estimate" (D4 17:23–18:03 "the same flow as we have for the estimates").
-- Given the Invoice is saved, then it is **Pending**, belongs to the chosen Job, shows on that Job's screen, and that Job's **Add estimate** becomes inactive (D4 slide 1).
+- Given Choose job, its search, "no match" message, changing the job and the message when there is no job to choose, then they work as in Story 4.14, with the same texts (D4 17:23–18:03 "the same flow as we have for the estimates").
+- Given the form opened from the Invoices list, then **Save** is active only when a Job is chosen and there is at least one Line item, as in Story 4.14.
+- Given a Job is chosen and meanwhile it gets an Estimate or an Invoice, or is canceled, completed or deleted (for example on another device), when the Provider taps **Save**, then the Invoice isn't saved, the Job field is cleared, Choose job opens again and the toast "That job can't take an invoice any more. Choose another job." shows with no icon; the Line items stay, as in Story 4.14 (BA decision, 16 Dec 2026).
+- Given the Invoice is saved, then the Invoices list opens with the new Invoice on top; it is **Pending**, belongs to the chosen Job, shows on that Job's screen, and that Job's Estimate part shows "No estimate." with no **Add estimate**, as Story 5.2 (D4 slide 1).
 
 ### Story 5.7: Edit a Pending Invoice, choose and add items
 
@@ -2167,16 +2183,18 @@ As a Provider, I want to change a Pending Invoice and its items, so that the bil
 
 **Acceptance Criteria:**
 
-- Given a Pending Invoice, when the Provider taps **Edit** in the header, then the Invoice form opens with the saved items; each line has − / + for the quantity and × to remove it; **Choose items** opens the Item picker; **Delete**, a full-width button with a red outline, is under the totals (Story 5.8); **Cancel** and **Save** are at the bottom (D4 slide 2).
+- Given a Pending Invoice, when the Provider taps **Edit** in the header, then the Invoice form opens with the title "Invoice I-0001" and the saved items (as Story 4.4; BA decision, 8 Dec 2026); each line has − / + for the quantity and × to remove it; **Choose items** opens the Item picker; **Delete**, a full-width button with a red outline, is under the totals (Story 5.8); **Cancel** and **Save** are at the bottom (D4 slide 2).
 - Given the Item picker, then it is a bottom sheet "Choose items" with "Search items", **Add new item** and My Items A–Z; a tap selects an item and a tap again unselects it; several items can be selected at once; **Save** adds each one as a new line; an item already on the Invoice is grey and can't be selected again, as Story 4.2 (D4 slide 2; as Story 4.2; BA decision, 2 Dec 2026).
 - Given a Line item, then only the quantity changes; the name, price and tax come from My Items (D4 slide 2; FR27).
 - Given an Invoice, then it has up to 20 Line items; nothing is saved until **Save** (D4 slide 2).
 - Given the Invoice has 20 Line items, then **Choose items** is inactive and "An invoice can have up to 20 items." is shown under it; in the Item picker, a selection that would take the Invoice over 20 Line items isn't selected and the sheet shows "An invoice can have up to 20 items." (as Story 4.2; BA decision, 10 Dec 2026).
 - Given the Item picker, when the Provider taps **Add new item**, then the same form as in My Items opens with **Save to My Items** ticked; the same name with another price is fine; for another price on this Invoice only, the Provider unticks Save to My Items; when it is ticked, the toast "Saved to My Items." shows (D4 slide 3; as Story 4.2).
 - Given Line items, then changing or removing them never changes My Items (D4 slide 3; Story 4.2).
-- Given the form, then **Save** is active when it has at least one Line item, as Story 4.1.
+- Given the edit form, then **Save** is active as in Story 4.4.
+- Given the Invoice was changed on another device since the edit form opened, when the Provider taps **Save**, then the shared "changed on another device" behaviour from Story 1.7 applies (NFR21).
+- Given the edit form is open and meanwhile the Customer pays or rejects the Invoice, or it is marked paid in cash or canceled, when the Provider taps **Save** or **Reload**, then the change isn't saved, the Invoice screen opens with its new status and the toast "This invoice can't be changed any more." shows with no icon, as in Story 4.4 (BA decision, 16 Dec 2026; was: the screen opened with no message).
 - Given the Provider has changed something, when they tap **Cancel**, then the same unsaved changes question as in My Items is shown (Story 4.1).
-- Given the Invoice is saved, then it stays **Pending**, with the new total, the same number and the same link; the link shows the new version (D4 slides 2, 3, 9).
+- Given the Invoice is saved, then the Invoice screen opens; the Invoice stays **Pending**, with the new total, the same number and the same link; the link shows the new version (D4 slides 2, 3, 9).
 
 ### Story 5.8: Delete a Pending Invoice and add it again
 
@@ -2283,7 +2301,7 @@ As a Provider, I want to note what a Job cost me, like a part or fuel, so that I
 
 **Acceptance Criteria:**
 
-- Given the Expenses part of a Job (Story 6.3), when the Provider taps **Add expense**, then the "Add expense" sheet opens as a bottom sheet over the Job: the title "Add expense" on the left, ✕ on the right, no grab bar and no line under the title, as the Add visit sheet.
+- Given the Expenses part of a Job (Story 6.3), when the Provider taps **Add expense**, then the "Add expense" sheet opens as a bottom sheet over the Job: the title "Add expense" on the left, ✕ on the right, no grab bar and a line under the title, as the Add visit sheet.
 - Given the sheet, then it has exactly two fields, both required and marked with an asterisk: **Expense name \*** and **Amount \***, and **Cancel** and **Save** side by side at the bottom. There is no date, no Visit, no receipt photo and no category.
 - Given Expense name on Add expense, then the grey hint under it reads "What you paid for, like mulch or fuel."
 - Given Amount on Add expense, then the grey hint under it reads "The amount you paid, including tax."
@@ -2401,18 +2419,21 @@ As a Provider, I want to see in the app what my customers did, so that I don't m
 **Acceptance Criteria:**
 
 - Given one of the four events in Story 6.6, then a notification is created for the Provider at the same moment as the email.
-- Given the bell in the header of a tab screen (Home, Jobs, Customers, More; Story 1.6), when there are unread notifications, then a red badge with their number shows on the bell, "9+" above 9; with none unread, there is no badge.
+- Given the bell in the header of a tab screen (Home, Jobs, Customers, More; Story 1.6), when there are new notifications, then a red dot shows on the bell, with no number; with no new notifications, there is no dot (Notifications mockups approved by the client, 15 Dec 2026; was: a red badge with the number, "9+" above 9).
 - Given the bell, when the Provider taps it, then the "Notifications" screen opens with "‹ <previous screen>" on the left (it replaces today's "Coming soon" message).
-- Given the Notifications screen, then it lists every notification, newest first, each as a row with:
+- Given the Notifications screen, then it lists only the new notifications, newest first, each as a card with:
   - one sentence, for example "Linda Brown approved estimate E-0001 · $187.43";
   - the Job title under it;
-  - the time: "Today, 9:14 AM", "Yesterday, 6:40 PM", then "11/21/2026, 9:14 AM", in the Provider's time zone;
-  - for a rejection, the start of the Customer's comment on one line, cut with "…".
-- Given an unread notification, then its sentence is bold with a blue dot on the left; a read one is regular, with no dot.
-- Given a row, when the Provider taps it, then it becomes read, the badge goes down by one, and the estimate or invoice screen it is about opens with "‹ Notifications".
-- Given the estimate or invoice was deleted since, then a tap opens its Job instead; given the Job was deleted, then a tap opens the "Job not found" screen.
-- Given no notifications yet, then the screen shows "No notifications yet." and "We'll tell you when a customer replies or pays."
-- Given the list can't load, then it shows "Couldn't load.", "Check your signal and try again." and **Try again**.
+  - for a rejection, the start of the Customer's comment on one line, cut with "…";
+  - the time: "Today, 9:14 AM", "Yesterday, 6:40 PM", then "11/21/2026, 9:14 AM", in the Provider's time zone.
+- Given the list opens, then all its notifications become read at once and the red dot on the bell goes away (Notifications mockups approved by the client, 15 Dec 2026).
+- Given a card, then it can't be tapped: it is only shown in the list (Notifications mockups approved by the client, 15 Dec 2026; was: a tap opens the estimate or invoice).
+- Given the Provider leaves Notifications in any way (See all estimates & invoices, Back, a tab at the bottom, closing the app), then the read notifications disappear and the next time the list shows only the notifications that came after (Notifications mockups approved by the client, 15 Dec 2026).
+- Given no new notifications, then the screen shows a bell icon, "No new notifications." and "We'll tell you when a customer replies or pays." (Notifications mockups approved by the client, 15 Dec 2026; was: "No notifications yet.").
+- Given the list can't load, then it shows "Couldn't load.", "Check your signal and try again." and **Try again**, outlined, as on the other lists.
+- Given the Notifications screen, then **See all estimates & invoices**, a light blue button across the screen as See all jobs on Home, is pinned above the bottom menu: the list scrolls under it; it is there with new notifications, with none and when the list can't load, because Estimates & Invoices has no direct way from Home (Notifications mockups approved by the client, 15 Dec 2026).
+- Given the Provider taps **See all estimates & invoices**, then Estimates & Invoices opens on the Estimates tab, the same screen as from More: "‹ More" on top and More highlighted at the bottom; it isn't a separate screen and there is no way back to Notifications (Notifications mockups approved by the client, 15 Dec 2026).
+- If there is time: given a document whose status changed to Approved, Rejected or Paid (the same events as the notifications), then a red dot shows on its tab, Estimates or Invoices, each separately; the dot goes away once the Provider opens that tab and comes back only with a new change; there is no dot on More at the bottom or in the More menu (Notifications mockups approved by the client, 15 Dec 2026).
 - Given the Provider's own actions, then no notification is created (as in Story 6.6).
 - Given another Provider's notifications, then they are never shown.
 

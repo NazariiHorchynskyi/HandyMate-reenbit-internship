@@ -121,7 +121,7 @@ public sealed partial class EstimateTests
         Assert.Equal(EstimateStatus.Canceled, estimate.Status);
         Assert.Equal(token, estimate.LinkToken);
         Assert.Null(estimate.LinkExpiresAt);
-        Assert.False(EstimateRules.IsLinkWorking(estimate.LinkExpiresAt, UtcNow));
+        Assert.False(DocumentRules.IsLinkWorking(estimate.LinkExpiresAt, UtcNow));
         Assert.Throws<EstimateRuleException>(() => estimate.GenerateLink(UtcNow.AddHours(1)));
         Assert.Equal((token, (DateTimeOffset?)null), (estimate.LinkToken, estimate.LinkExpiresAt));
     }
