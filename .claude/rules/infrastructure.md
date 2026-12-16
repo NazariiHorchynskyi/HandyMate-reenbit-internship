@@ -37,7 +37,7 @@ Update these tables whenever a version changes.
 | Log Analytics workspace | API `2023-09-01` | Container Apps logs |
 | Azure Monitor action groups | API `2023-01-01` | No alert uses the action group for now |
 | Cost Management budgets | API `2023-11-01` | |
-| GitHub Actions | `actions/checkout@v4`, `setup-dotnet@v4`, `setup-node@v4`, `upload-artifact@v4`, `download-artifact@v4`, `azure/login@v2`, `docker/setup-buildx-action@v3`, `docker/bake-action@v6`, `docker/build-push-action@v6` | `.github/workflows/ci-cd.yml`; the Docker actions build the api, migrator and web images with the `type=gha` layer cache (an experiment, kept only if it saves about a minute a run) |
+| GitHub Actions | `actions/checkout@v4`, `setup-dotnet@v4`, `setup-node@v4`, `upload-artifact@v4`, `download-artifact@v4`, `azure/login@v2`, `docker/setup-buildx-action@v3`, `docker/bake-action@v6`, `docker/build-push-action@v6` | `.github/workflows/ci-cd.yml`; the Docker actions build the api, migrator and web images with the `type=gha` layer cache (measured 2026-12-16: about 1.5 minutes saved on runs that build both images, 1.1 GB; kept) |
 | GitHub Container Registry | — | `api`, `migrator`, `web` images |
 
 ## Project Structure

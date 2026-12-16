@@ -643,12 +643,9 @@
   summary: `CLAUDE.md` step 7 (stack of PRs) does not say the merge order (PR 2 into PR 1's branch first, then PR 1 into `feature/<story>`), what PR 1 holds when a task has no failing tests, or that a PR 1 with only documentation starts no CI run.
   evidence: Review findings BH10 and B2-9 of the CI task (#636); agent-context file, so left for Flow step 6.
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
-  summary: Measure the Docker layer cache experiment as a pull request sees it: seed the cache with one Run workflow on a throwaway branch, then time a pull request run (which only reads it) against one without the cache, and record `gh cache list` sizes and the NuGet and npm cache hits of `.NET` and `Angular` before and after (the `server` and `web` scopes must not push them out of the 10 GB limit). Keep it only if it saves about 1 minute a run; otherwise remove `docker/setup-buildx-action`, `docker/bake-action`, `docker/build-push-action` and their row entry in `.claude/rules/infrastructure.md`.
-  evidence: Review finding BH7 of the CI task (#636); the rules file already lists the actions as kept before the measurement.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
-  summary: Watch the first push-to-main run after the CI task (#636) merges: `Save the tested api and migrator images`, the gha cache write, `Publish images` and `Deploy to staging` must run, not skip. Unverified; would be high if they skip.
+  summary: Watch the first push-to-main run after the CI task (#636) merges: `Save the tested api and migrator images`, the gha cache write, `Publish images` and `Deploy to staging` must run, not skip. Unverified; would be high if they skip. Also note how much the cache write adds to `Smoke test` and `Web image` on these pushes: the first write (on the throwaway branch) added about 4.5 minutes; if repeat writes stay above about 1.5 minutes, the cache saves less than it costs and the three Docker actions should go.
   evidence: Review finding VG2 of the CI task (#636); these steps run only on `main` and cannot run before the merge.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`

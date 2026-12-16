@@ -184,4 +184,6 @@ The developer chose 13 of the bmad-review findings; they are fixed in a separate
 
 Billed minutes (each job rounded up to a minute): documentation 0 (was about 19), infrastructure 2, compose 5, client 6, server 7, nginx 8, a full run 20 (19 before: `Changes` adds 1; Web image is about 1 minute shorter without the `dev` stage; Smoke test is about 20 s longer with bake and an empty cache).
 
-Still open: a PR into `main` (needs the new workflow on `main`), a forced timeout, the cache measurement, and the first push to `main`.
+Docker layer cache: Measured 2026-12-16 on the throwaway branch (seed: Run workflow 49845533700; reads: re-runs of #650 and #649): with the cache, `Smoke test` took 176 s instead of 208 s and `Web image` 57 s instead of 113 s (2 billed minutes less when both run); the Docker cache takes 1.11 GB, 4.6 GB in all with the NuGet and npm caches, which stayed. The first write cost about 4.5 extra minutes (`Smoke test` 345 s, `Web image` 247 s); a later write uploads only changed layers. Kept (developer, 2026-12-16).
+
+Still open: a PR into `main` (needs the new workflow on `main`), a forced timeout, and the first pushes to `main` (that they publish and deploy, and what a repeat cache write costs).
