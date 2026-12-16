@@ -662,3 +662,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
   summary: Correct the XML doc of `Total` in `InvoiceSummaryResponse.cs` ("copied from the approved Estimate") and generate `openapi.json` and the client again.
   evidence: 6.3/6.4/6.5-T1 review: an Invoice can be made without an Estimate and can be edited, so the text is wrong; it is older than this task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
+  summary: Give the client's lists drawn with `list-style: none` the role `list`, so VoiceOver in Safari announces them as lists.
+  evidence: 6.3/6.4/6.5-T1 `bmad-review`: Safari is known to drop the list meaning of a `<ul>` with `list-style: none` unless it has `role="list"`, and no list of the client has the role. Not checked on an iPhone; a check with VoiceOver on the Job screen's Expenses settles it.

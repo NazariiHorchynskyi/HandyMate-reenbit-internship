@@ -101,6 +101,10 @@ Client (`src/client/src/app/`):
 
 ## Spec Change Log
 
+- 2026-12-16, agreed with the developer after the review: one comment in `expense-sheet.ts` is corrected. It called the close with no banner temporary until this task. The behaviour of the expense sheet is unchanged.
+- 2026-12-16, accepted by the developer: at 200% text the Profit figure stops at 12% of the screen width (43 px at 360 px), so "−$1,280.00" stays on one line in its card. It is one more exception to the last acceptance criterion.
+- 2026-12-16, after `bmad-review`: "Show all" and "Show fewer" take the whole row, so a tap anywhere on it works.
+
 ## Review Triage Log
 
 | Layer | Finding | Verdict | Route | Evidence |
