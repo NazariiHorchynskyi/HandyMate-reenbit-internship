@@ -116,7 +116,7 @@
 }
 
 .arrow {
-  --spacing-icon: 20px;
+  --spacing-icon: #{rem(20px)};
 }
 
 // The Total row: not a button; its amount lines up with the rows' amounts, so it leaves the room of the gap and ›.
