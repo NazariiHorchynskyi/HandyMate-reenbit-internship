@@ -1,5 +1,4 @@
-﻿#pragma warning disable CS9113 // Parameter is unread: a stub until the build task (Story 6.7, Design Note 6.7-T1).
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 
 using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
@@ -23,9 +22,11 @@ public sealed class NotificationsController(
     [ProducesResponseType<NotificationsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public Task<ActionResult<NotificationsResponse>> ReadAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<NotificationsResponse>> ReadAsync(CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        Response.Headers.CacheControl = "no-store";
+
+        return NotificationsResponse.From(await readNotificationsHandler.HandleAsync(new ReadNotificationsCommand(), cancellationToken));
     }
 
     /// <summary>Returns whether the bell shows a dot: the Provider has at least one notification they have not read (Story 6.7).</summary>
@@ -34,8 +35,10 @@ public sealed class NotificationsController(
     [ProducesResponseType<HasNewNotificationsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public Task<ActionResult<HasNewNotificationsResponse>> GetHasNewAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<HasNewNotificationsResponse>> GetHasNewAsync(CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        Response.Headers.CacheControl = "no-store";
+
+        return new HasNewNotificationsResponse(await hasNewHandler.HandleAsync(new GetHasNewNotificationsQuery(), cancellationToken));
     }
 }

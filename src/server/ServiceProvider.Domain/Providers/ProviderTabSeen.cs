@@ -22,5 +22,10 @@ public sealed class ProviderTabSeen : IProviderOwned
     public DateTimeOffset SeenAt { get; private set; }
 
     /// <summary>The first "opened now" of one tab of one Provider.</summary>
-    public static ProviderTabSeen For(Guid providerId, ProviderTab tab, DateTimeOffset seenAt) => throw new NotImplementedException();
+    public static ProviderTabSeen For(Guid providerId, ProviderTab tab, DateTimeOffset seenAt) => new()
+    {
+        ProviderId = providerId,
+        Tab = tab,
+        SeenAt = seenAt,
+    };
 }
