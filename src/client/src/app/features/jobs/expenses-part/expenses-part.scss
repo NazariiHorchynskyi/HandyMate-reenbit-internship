@@ -104,14 +104,15 @@
   white-space: nowrap;
 }
 
-// "Show all N expenses ⌄" or "Show fewer ⌃": a text link whose text starts where the names do.
-.toggle-row {
-  padding: var(--spacing-1) var(--spacing-3);
-}
-
+// "Show all N expenses ⌄" or "Show fewer ⌃": a text link whose text starts where the names do. It takes the whole row, so
+// a tap anywhere on the row works, as on the expense rows.
 .toggle {
   @include text-action;
 
+  justify-content: flex-start;
+  width: 100%;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: 0;
   text-align: start;
 }
 
