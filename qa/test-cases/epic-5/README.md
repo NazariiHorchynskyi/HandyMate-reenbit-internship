@@ -4,7 +4,7 @@
 |---|---|
 | 5.1 Invoice created automatically when the Estimate is approved | [5.1-invoice-created-on-approval](5.1-invoice-created-on-approval/) |
 | 5.2 Add an invoice in a Job without an Estimate | [5.2-add-invoice-in-a-job](5.2-add-invoice-in-a-job/) |
-| 5.3 Invoice screen, Generate link and Copy link | — |
+| 5.3 Invoice screen, Generate link and Copy link | [5.3-invoice-screen-and-link](5.3-invoice-screen-and-link/) |
 | 5.4 Paid Invoice locked; Invoice canceled with its Job and back to Active | — |
 | 5.5 Invoices list in Estimates & Invoices | — |
 | 5.6 Add an invoice from the Invoices list | [5.6-add-from-invoices-list](5.6-add-from-invoices-list/) |
