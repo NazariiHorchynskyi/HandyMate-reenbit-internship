@@ -106,6 +106,7 @@
 }
 
 // compact (Design Note 2.4-T4c, the item menu): as high as its content, a centred title, ✕ at the end, no grab handle.
+// The line under the title stays, as on every other sheet (BUG-024).
 // The dialog follows the finger while `dragging` and slides back with a transition after.
 :host(.compact) {
   .top {
@@ -133,7 +134,6 @@
     justify-content: center;
     min-height: var(--spacing-tap-target);
     padding-inline: var(--spacing-7);
-    border-block-end: 0;
   }
 
   .title {
