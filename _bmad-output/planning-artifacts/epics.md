@@ -2057,6 +2057,7 @@ As a Provider, I want to add an Estimate from the Estimates list and choose its 
 - Given a job is chosen, when the Provider taps the Job field again, then Choose job opens and another job can be chosen; the items stay.
 - Given the form opened from the list, then **Save** is active only when a Job is chosen and there is at least one Line item.
 - Given the Estimate is saved, then the Estimates list opens with the new Estimate on top; the Estimate belongs to the chosen Job, shows on that Job's screen, and the Job no longer appears in Choose job.
+- Given a Job is chosen and meanwhile it gets an Estimate or an Invoice, or is canceled, completed or deleted (for example on another device), when the Provider taps **Save**, then the Estimate isn't saved, the Job field is cleared, Choose job opens again and the toast "That job can't take an estimate any more. Choose another job." shows with no icon; the Line items stay (BA decision, 16 Dec 2026).
 - Given there is no Active job without an Estimate and an Invoice, when the Provider taps **Add estimate**, then the form doesn't open and a message shows "No jobs without an estimate or an invoice." and "Create a new job first." with one **OK** button.
 
 **Not in the MVP** (were in this epic before 1 Dec 2026): bounced emails and Resend (was Story 4.8: nothing is emailed to the Customer); Withdraw to edit (there's no Sent status, and a Pending Estimate is edited directly); copying an Estimate.
@@ -2163,8 +2164,10 @@ As a Provider, I want to add an Invoice from the Invoices list and choose its Jo
 - Given the Invoices tab, when the Provider taps **Add invoice**, then the form "New invoice" opens with "‹ Invoices" and a **Job \*** field on top showing "Choose job ›"; "Number and date after Save · Due on receipt"; the For card says "For: Customer's data appears after Job is chosen."; two empty grey rows ("Item", "$0.00 × 0"), as in Story 4.1 (BA decision, 9 Dec 2026); totals $0.00, **Choose items** filled blue and **Save** inactive (D4 slide 1).
 - Given the Job field, when the Provider taps it, then **Choose job** opens and lists only the Provider's **Active** jobs that have **no Estimate and no Invoice** (D4 17:23–17:44).
 - Given a job is chosen, then the Customer's name, address and phone and the Job description are filled in, and the other fields are ready to be filled (D4 17:44–18:03).
-- Given Choose job, its search, "no match" message, changing the job and the message when there is no job to choose, then they work as in Story 4.14, with "invoice" instead of "estimate" (D4 17:23–18:03 "the same flow as we have for the estimates").
-- Given the Invoice is saved, then it is **Pending**, belongs to the chosen Job, shows on that Job's screen, and that Job's Estimate part shows "No estimate." with no **Add estimate**, as Story 5.2 (D4 slide 1).
+- Given Choose job, its search, "no match" message, changing the job and the message when there is no job to choose, then they work as in Story 4.14, with the same texts (D4 17:23–18:03 "the same flow as we have for the estimates").
+- Given the form opened from the Invoices list, then **Save** is active only when a Job is chosen and there is at least one Line item, as in Story 4.14.
+- Given a Job is chosen and meanwhile it gets an Estimate or an Invoice, or is canceled, completed or deleted (for example on another device), when the Provider taps **Save**, then the Invoice isn't saved, the Job field is cleared, Choose job opens again and the toast "That job can't take an invoice any more. Choose another job." shows with no icon; the Line items stay, as in Story 4.14 (BA decision, 16 Dec 2026).
+- Given the Invoice is saved, then the Invoices list opens with the new Invoice on top; it is **Pending**, belongs to the chosen Job, shows on that Job's screen, and that Job's Estimate part shows "No estimate." with no **Add estimate**, as Story 5.2 (D4 slide 1).
 
 ### Story 5.7: Edit a Pending Invoice, choose and add items
 
