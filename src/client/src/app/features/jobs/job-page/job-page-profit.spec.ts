@@ -112,7 +112,7 @@ describe('JobPage: Profit', () => {
     expect(profit()).toBe(NO_INVOICE);
   });
 
-  it('stays on a Completed Job with a Paid Invoice, and still changes after an add and a delete', async () => {
+  it('stays on a Completed Job with a Paid Invoice, and still changes after an add, an edit and a delete', async () => {
     await open(
       jobWith([FAUCET, FUEL], {
         status: JobStatus.Completed,
@@ -128,8 +128,12 @@ describe('JobPage: Profit', () => {
     await screen.addExpense('Expense 3', '20');
     expect(profit()).toBe(numbers('$180.00', '$95.00', 'Profit $85.00'));
 
+    updateExpense.mockReturnValue(of({ ...FUEL, amount: 25, version: 1 }));
+    await screen.changeAmount('Expense 2, $15.00', '25');
+    expect(profit()).toBe(numbers('$180.00', '$105.00', 'Profit $75.00'));
+
     await screen.deleteExpense('Expense 1, $60.00');
-    expect(profit()).toBe(numbers('$180.00', '$35.00', 'Profit $145.00'));
+    expect(profit()).toBe(numbers('$180.00', '$45.00', 'Profit $135.00'));
   });
 
   it('changes at once after an add, an edit and a delete, with no second read', async () => {

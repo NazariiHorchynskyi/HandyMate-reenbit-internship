@@ -136,6 +136,22 @@ describe('JobPage: the Expenses fold and the limit of 20', () => {
       expect(screen.shownExpenses()).toEqual(names(1, 2, 3, 4, 5, 6));
     });
 
+    it('stays open after a Reload that failed and Try again', async () => {
+      await open(jobWith(expenses(5)));
+      await screen.tap('Show all 5 expenses');
+      updateExpense.mockReturnValue(throwError(CHANGED));
+      await screen.changeAmount('Expense 5, $5.00', '7');
+      get.mockReturnValue(throwError(() => problem(500, 'unexpected')));
+      await screen.tap('Reload');
+      expect(shownLoadError(screen.root)).toEqual(CENTRED_LOAD_ERROR);
+
+      get.mockReturnValue(of(jobWith(expenses(5))));
+      await screen.tap('Try again');
+
+      expect(screen.shownExpenses()).toEqual(names(1, 2, 3, 4, 5));
+      expect(screen.control('Show fewer')).not.toBeNull();
+    });
+
     it('is folded when the screen is left and opened again', async () => {
       await open(jobWith(expenses(5)));
       await screen.tap('Show all 5 expenses');
