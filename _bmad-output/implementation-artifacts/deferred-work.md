@@ -597,6 +597,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
   summary: The Expenses part's Total row is an `<li>` in the same list as the expenses, so a screen reader counts it as one more expense.
   evidence: `expenses-part.html` puts Total in the `<ul>`; the committed part and page specs read rows through `li` incl. Total, so a fix needs a test change.
+  closed: Done in 6.3/6.4/6.5-T1 (`spec-6-3-t1-expenses-fold-and-job-profit.md`): the Total row is a `<p>` under the list, inside the same card; `expenses-part-fold.spec.ts` checks that the list holds only expenses.
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
   summary: `.claude/rules/client.md` does not say the Job page owns the Add expense sheet, its history entry, the merge with `version` + 1 and the reload.
   evidence: The 6.1-T2 rules entry names the new files and `addExpense` only.
