@@ -16,7 +16,8 @@
   color: var(--color-ink-secondary);
 }
 
-// Grey text with no card, as "No expenses yet.".
+// Grey text with no card, as "No expenses yet.": `body`, not the `meta` of DESIGN.md (Design Note 6.3/6.4/6.5-T1, decision
+// 7, waiting for the BA's confirmation).
 .hint {
   @include typography('body');
 

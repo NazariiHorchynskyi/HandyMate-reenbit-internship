@@ -178,7 +178,8 @@ type Attempt =
  * signal and try again." with **Try again**; also when a Reload fails to read the Job), and a `404` (a problem body or a
  * bare `404`) as "This job no longer exists." with "Back to jobs". While the Job on screen is read again (a Reload, or
  * the read after Edit job or a refused action) it stays, dimmed and `aria-busy`, under "Loading the latest…" with a
- * spinner (a `role="status"` region), and taps on it do nothing until the answer (Design Note 3.7-T3, section 9).
+ * spinner (a `role="status"` region), and taps on it do nothing until the answer (Design Note 3.7-T3, section 9), except
+ * "Show all" and "Show fewer", which send nothing.
  */
 @Component({
   selector: 'app-job-page',
@@ -247,7 +248,8 @@ export class JobPage {
   protected readonly addingInvoice = signal(false);
   /**
    * The Job on screen is being read again (a Reload, or the read after Edit job or a refused action): it stays on
-   * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer.
+   * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer, except "Show all" and "Show
+   * fewer".
    */
   protected readonly reading = computed(
     () => this.job.status() === 'reloading' && this.job.hasValue(),

@@ -48,7 +48,7 @@ describe('ProfitPart', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  /** The element whose own text is `words`, e.g. the result's word. */
+  /** The row (the word and its amount) whose word is `words`, e.g. "Profit". */
   function rowOf(words: string): HTMLElement {
     const word = [...root().querySelectorAll<HTMLElement>('dt')].find(
       (candidate) => text(candidate) === words,

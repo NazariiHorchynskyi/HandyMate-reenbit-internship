@@ -390,7 +390,8 @@ export class ExpenseSheet {
           action: 'reload',
         });
         return undefined;
-      // `tooMany`: the 20th expense came from another device. No banner: the new read hides Add expense.
+      // `tooMany`: the Job already has 20, added on another device or by a Save whose answer was lost. No banner: the
+      // new read hides Add expense (Design Note 6.3/6.4/6.5-T1, decision 5).
       case 'tooMany':
       case 'gone':
         this.banner.set(null);
