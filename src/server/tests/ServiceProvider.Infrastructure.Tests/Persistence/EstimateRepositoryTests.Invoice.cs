@@ -5,6 +5,7 @@ using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Notifications;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Persistence;
 using ServiceProvider.Tests.Shared;
@@ -274,6 +275,8 @@ public sealed partial class EstimateRepositoryTests
         public Task<PublicEstimateTarget?> FindByTokenAsync(string token, CancellationToken cancellationToken) => inner.FindByTokenAsync(token, cancellationToken);
 
         public void AddEvent(EstimateEvent estimateEvent) => inner.AddEvent(estimateEvent);
+
+        public void AddNotification(Notification notification) => inner.AddNotification(notification);
 
         public Task<InvoiceSource?> FindInvoiceSourceAsync(Estimate estimate, CancellationToken cancellationToken) => inner.FindInvoiceSourceAsync(estimate, cancellationToken);
 

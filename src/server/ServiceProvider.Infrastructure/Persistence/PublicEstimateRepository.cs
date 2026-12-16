@@ -5,6 +5,7 @@ using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Notifications;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
@@ -38,10 +39,13 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
 
         // From here on the filter and the save guard act as the Estimate's own Provider.
         dbContext.ActAsProvider(found.Estimate.ProviderId);
-        return new PublicEstimateTarget(found.Estimate, found.TimeZoneId);
+        // Stub: the Job title is joined in the build (Story 6.7, Design Note 6.7-T1, decision D1).
+        return new PublicEstimateTarget(found.Estimate, found.TimeZoneId, string.Empty);
     }
 
     public void AddEvent(EstimateEvent estimateEvent) => dbContext.EstimateEvents.Add(estimateEvent);
+
+    public void AddNotification(Notification notification) => throw new NotImplementedException();
 
     // Tracked, through the isolation filter, which acts as the Estimate's Provider since FindByTokenAsync (decision 4): no
     // IgnoreQueryFilters here. The Job comes with its Invoice, so a Job that has one gets no second (decision 1). Split queries:

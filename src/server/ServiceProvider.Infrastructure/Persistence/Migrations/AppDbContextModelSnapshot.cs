@@ -588,6 +588,68 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ServiceProvider.Domain.Notifications.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DocumentNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ProviderId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(13, 2)
+                        .HasColumnType("decimal(13,2)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderId", "OccurredAt", "Id")
+                        .HasDatabaseName("IX_Notifications_Unread")
+                        .HasFilter("[ReadAt] IS NULL");
+
+                    b.HasIndex("ProviderId", "Type", "OccurredAt")
+                        .HasDatabaseName("IX_Notifications_ProviderId_Type_OccurredAt");
+
+                    b.ToTable("Notifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Notifications_Type", "[Type] IN (N'EstimateApproved', N'EstimateRejected', N'InvoiceRejected', N'InvoicePaid')");
+                        });
+                });
+
             modelBuilder.Entity("ServiceProvider.Domain.Providers.Provider", b =>
                 {
                     b.Property<Guid>("Id")
@@ -658,6 +720,27 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Providers", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceProvider.Domain.Providers.ProviderTabSeen", b =>
+                {
+                    b.Property<Guid>("ProviderId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Tab")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("ProviderId", "Tab");
+
+                    b.ToTable("ProviderTabSeen", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProviderTabSeen_Tab", "[Tab] IN (N'Estimates', N'Invoices')");
+                        });
                 });
 
             modelBuilder.Entity("ServiceProvider.Infrastructure.Identity.ApplicationUser", b =>
@@ -1089,6 +1172,15 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                     b.Navigation("Visits");
                 });
 
+            modelBuilder.Entity("ServiceProvider.Domain.Notifications.Notification", b =>
+                {
+                    b.HasOne("ServiceProvider.Domain.Providers.Provider", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ServiceProvider.Domain.Providers.Provider", b =>
                 {
                     b.HasOne("ServiceProvider.Infrastructure.Identity.ApplicationUser", null)
@@ -1120,6 +1212,15 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Phones");
+                });
+
+            modelBuilder.Entity("ServiceProvider.Domain.Providers.ProviderTabSeen", b =>
+                {
+                    b.HasOne("ServiceProvider.Domain.Providers.Provider", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ServiceProvider.Infrastructure.Identity.RefreshToken", b =>

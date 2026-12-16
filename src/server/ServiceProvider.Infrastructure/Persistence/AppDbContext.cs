@@ -8,6 +8,7 @@ using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Domain.Notifications;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
 
@@ -72,6 +73,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     /// <summary>The append-only record of the Customer's answers to an Invoice (Story 5.9): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/> entity.</summary>
     public DbSet<InvoiceEvent> InvoiceEvents => Set<InvoiceEvent>();
+
+    /// <summary>
+    /// The Provider's notifications (Story 6.7): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/>
+    /// entity. One row per Customer answer, with the values copied; reading the list only sets <c>ReadAt</c>.
+    /// </summary>
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    /// <summary>When the Provider last opened each tab of the Estimates and Invoices screen (Story 6.7): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/> entity.</summary>
+    public DbSet<ProviderTabSeen> ProviderTabSeen => Set<ProviderTabSeen>();
 
     /// <summary>Refresh tokens as SHA-256 hashes (Story 1.3).</summary>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

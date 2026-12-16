@@ -19,10 +19,13 @@ namespace ServiceProvider.Application.Tests.Invoices.PublicInvoices.PayInvoice;
 /// already answered, a Pending one needs a working link, a stale version), one event and one save with the Job completed, a lost
 /// save tried again, and a lost save decided by the row as it is now.
 /// </summary>
-public sealed class PayInvoiceCommandHandlerTests
+public sealed partial class PayInvoiceCommandHandlerTests
 {
     private const string Token = "AbCdEfGhIjKlMnOpQrSt-_";
     private const string LosAngeles = "America/Los_Angeles";
+
+    /// <summary>The Job title the token lookup joins in, copied onto the notification (Story 6.7).</summary>
+    private const string JobTitle = "Fix kitchen sink";
 
     // 07:30 UTC on Dec 6 is 11:30 PM on Dec 5 in Los Angeles.
     private static readonly DateTimeOffset Now = new(2026, 12, 6, 7, 30, 0, TimeSpan.Zero);
@@ -195,7 +198,7 @@ public sealed class PayInvoiceCommandHandlerTests
         var (winner, _) = NewInvoice(Now.AddDays(1));
         winner.Pay(Now, LosAngeles);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicInvoiceTarget(invoice, LosAngeles), new PublicInvoiceTarget(winner, LosAngeles));
+            .Returns(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle), new PublicInvoiceTarget(winner, LosAngeles, JobTitle));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(invoice.Version);
@@ -211,7 +214,7 @@ public sealed class PayInvoiceCommandHandlerTests
         var (first, _) = NewInvoice(Now.AddDays(1));
         var (again, againJob) = NewInvoice(Now.AddDays(1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicInvoiceTarget(first, LosAngeles), new PublicInvoiceTarget(again, LosAngeles));
+            .Returns(new PublicInvoiceTarget(first, LosAngeles, JobTitle), new PublicInvoiceTarget(again, LosAngeles, JobTitle));
         _jobs.FindToCompleteAsync(first.JobId, Arg.Any<CancellationToken>()).Returns(NewInvoice(Now).Job);
         _jobs.FindToCompleteAsync(again.JobId, Arg.Any<CancellationToken>()).Returns(againJob);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere, InvoiceSaveResult.Saved);
@@ -232,7 +235,7 @@ public sealed class PayInvoiceCommandHandlerTests
         {
             var (invoice, job) = NewInvoice(Now.AddDays(1));
             _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns(job);
-            targets.Add(new PublicInvoiceTarget(invoice, LosAngeles));
+            targets.Add(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle));
         }
 
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(targets[0], [.. targets.Skip(1)]);
@@ -249,7 +252,7 @@ public sealed class PayInvoiceCommandHandlerTests
     {
         var (invoice, _) = StoredUntil(Now.AddDays(1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicInvoiceTarget(invoice, LosAngeles), (PublicInvoiceTarget?)null);
+            .Returns(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle), (PublicInvoiceTarget?)null);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(invoice.Version);
@@ -263,7 +266,7 @@ public sealed class PayInvoiceCommandHandlerTests
         var (invoice, _) = StoredUntil(Now.AddDays(1));
         var (expired, _) = NewInvoice(null);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicInvoiceTarget(invoice, LosAngeles), new PublicInvoiceTarget(expired, LosAngeles));
+            .Returns(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle), new PublicInvoiceTarget(expired, LosAngeles, JobTitle));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(invoice.Version);
@@ -278,7 +281,7 @@ public sealed class PayInvoiceCommandHandlerTests
         var (canceled, job) = NewInvoice(Now.AddDays(1));
         job.Cancel(new DateOnly(2026, 12, 1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicInvoiceTarget(invoice, LosAngeles), new PublicInvoiceTarget(canceled, LosAngeles));
+            .Returns(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle), new PublicInvoiceTarget(canceled, LosAngeles, JobTitle));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(invoice.Version);
@@ -299,7 +302,7 @@ public sealed class PayInvoiceCommandHandlerTests
     private (Invoice Invoice, Job Job) StoredUntil(DateTimeOffset? expiresAt)
     {
         var (invoice, job) = NewInvoice(expiresAt);
-        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceTarget(invoice, LosAngeles));
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle));
         _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns(job);
         return (invoice, job);
     }
