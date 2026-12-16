@@ -9,6 +9,8 @@ export type IconName =
   | 'more'
   | 'chevron-right'
   | 'chevron-left'
+  | 'chevron-down'
+  | 'chevron-up'
   | 'home'
   | 'jobs'
   | 'customers'

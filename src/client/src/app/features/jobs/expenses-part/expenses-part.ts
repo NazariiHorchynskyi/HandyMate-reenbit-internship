@@ -37,7 +37,11 @@ export class ExpensesPart {
   readonly expenses = input<readonly ExpenseResponse[]>([]);
   /** The Job's `expensesTotal`, in USD. */
   readonly total = input(0);
+  /** The whole list shows ("Show fewer"), not only the 3 newest expenses. Stub (Design Note 6.3/6.4/6.5-T1). */
+  readonly expanded = input(false);
 
+  /** "Show all N expenses" or "Show fewer" was tapped. Stub (Design Note 6.3/6.4/6.5-T1). */
+  readonly toggled = output<void>();
   /** A row was tapped: the Expense to edit (Design Note 6.2-T2). */
   readonly opened = output<ExpenseResponse>();
   /** Add expense was tapped. */
