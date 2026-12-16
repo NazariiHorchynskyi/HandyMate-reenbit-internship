@@ -9,7 +9,18 @@ namespace ServiceProvider.Domain.Notifications;
 /// </summary>
 public static class NotificationTabs
 {
+    private static readonly NotificationType[] EstimateTypes =
+        [NotificationType.EstimateApproved, NotificationType.EstimateRejected];
+
+    private static readonly NotificationType[] InvoiceTypes =
+        [NotificationType.InvoicePaid, NotificationType.InvoiceRejected];
+
     /// <summary>The types whose notifications light the dot of <paramref name="tab"/>.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="tab"/> is not a known tab.</exception>
-    public static IReadOnlyList<NotificationType> TypesOf(ProviderTab tab) => throw new NotImplementedException();
+    public static IReadOnlyList<NotificationType> TypesOf(ProviderTab tab) => tab switch
+    {
+        ProviderTab.Estimates => EstimateTypes,
+        ProviderTab.Invoices => InvoiceTypes,
+        _ => throw new ArgumentOutOfRangeException(nameof(tab), tab, "Unknown tab."),
+    };
 }

@@ -28,8 +28,13 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
             from estimate in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
             join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
                 on estimate.ProviderId equals provider.Id
+
+            // The Job's title, a joined scalar for the notification of Story 6.7 (Design Note 6.7-T1, decision D1): no entity
+            // load and no extra round trip, and the Job is never written here.
+            join job in dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
+                on estimate.JobId equals job.Id
             where estimate.LinkToken == token
-            select new { Estimate = estimate, provider.TimeZoneId })
+            select new { Estimate = estimate, provider.TimeZoneId, JobTitle = job.Description })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (found is null)
@@ -39,13 +44,12 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
 
         // From here on the filter and the save guard act as the Estimate's own Provider.
         dbContext.ActAsProvider(found.Estimate.ProviderId);
-        // Stub: the Job title is joined in the build (Story 6.7, Design Note 6.7-T1, decision D1).
-        return new PublicEstimateTarget(found.Estimate, found.TimeZoneId, string.Empty);
+        return new PublicEstimateTarget(found.Estimate, found.TimeZoneId, found.JobTitle);
     }
 
     public void AddEvent(EstimateEvent estimateEvent) => dbContext.EstimateEvents.Add(estimateEvent);
 
-    public void AddNotification(Notification notification) => throw new NotImplementedException();
+    public void AddNotification(Notification notification) => dbContext.Notifications.Add(notification);
 
     // Tracked, through the isolation filter, which acts as the Estimate's Provider since FindByTokenAsync (decision 4): no
     // IgnoreQueryFilters here. The Job comes with its Invoice, so a Job that has one gets no second (decision 1). Split queries:

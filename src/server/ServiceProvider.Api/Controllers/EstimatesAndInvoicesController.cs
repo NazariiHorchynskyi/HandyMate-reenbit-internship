@@ -1,10 +1,10 @@
-﻿#pragma warning disable CS9113 // Parameter is unread: a stub until the build task (Story 6.7, Design Note 6.7-T1).
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 
 using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Notifications.GetTabNews;
 using ServiceProvider.Application.Notifications.MarkTabSeen;
+using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Api.Controllers;
 
@@ -23,20 +23,47 @@ public sealed class EstimatesAndInvoicesController(
     [ProducesResponseType<TabNewsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public Task<ActionResult<TabNewsResponse>> GetNewsAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<TabNewsResponse>> GetNewsAsync(CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        Response.Headers.CacheControl = "no-store";
+
+        return TabNewsResponse.From(await tabNewsHandler.HandleAsync(new GetTabNewsQuery(), cancellationToken));
     }
 
     /// <summary>Records that the Provider opened one tab now, which clears that tab's dot (Story 6.7).</summary>
-    /// <remarks>Never cached (<c>Cache-Control: no-store</c>). <c>tab</c> is <c>estimates</c> or <c>invoices</c>; anything else is 404. Only that tab's dot clears, and a later answer of its documents brings it back. No notification is read or changed. There is no body.</remarks>
+    /// <remarks>Never cached (<c>Cache-Control: no-store</c>). <c>tab</c> is <c>estimates</c> or <c>invoices</c>; anything else is 404. Only that tab's dot clears, and a later answer of its documents brings it back. No notification is read or changed. There is no body in the request or in the answer, which is <c>204</c>.</remarks>
     [HttpPost("{tab}/seen", Name = "MarkEstimatesAndInvoicesTabSeen")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public Task<IActionResult> MarkSeenAsync(string tab, CancellationToken cancellationToken)
+    public async Task<IActionResult> MarkSeenAsync(string tab, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        Response.Headers.CacheControl = "no-store";
+
+        if (!TryParseTab(tab, out var parsed))
+        {
+            return ApiProblems.ToResult(ApiProblems.NotFound());
+        }
+
+        await markTabSeenHandler.HandleAsync(new MarkTabSeenCommand(parsed), cancellationToken);
+        return NoContent();
+    }
+
+    // Only the two lower-case names of the route; nothing else is a tab, so Enum.TryParse's numbers and casings are not used.
+    private static bool TryParseTab(string tab, out ProviderTab parsed)
+    {
+        switch (tab)
+        {
+            case "estimates":
+                parsed = ProviderTab.Estimates;
+                return true;
+            case "invoices":
+                parsed = ProviderTab.Invoices;
+                return true;
+            default:
+                parsed = default;
+                return false;
+        }
     }
 }
