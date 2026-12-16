@@ -8254,7 +8254,7 @@
           "InvoiceRejected",
           "InvoicePaid"
         ],
-        "description": "What a Notification tells the Provider about (Story 6.7, Design Note 6.7-T1, decision 9). Its own enum: the\r\nDomain cannot see the email's `CustomerActionKind`, so `EstimateEventType.EstimateNotApproved` is mapped to\r\nNotificationType.EstimateRejected. Stored by name; the database `CHECK CK_Notifications_Type` allows only these names."
+        "description": "What a Notification tells the Provider about (Story 6.7, Design Note 6.7-T1, decision 9). Its own enum: the\nDomain cannot see the email's `CustomerActionKind`, so `EstimateEventType.EstimateNotApproved` is mapped to\nNotificationType.EstimateRejected. Stored by name; the database `CHECK CK_Notifications_Type` allows only these names."
       },
       "OnboardingRequest": {
         "required": [
