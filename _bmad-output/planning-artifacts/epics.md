@@ -1083,6 +1083,7 @@ MVP Scope v1.1 marks this feature DONE; check the built behaviour against these 
 **Given** I have archived Customers
 **When** I open the Customers tab
 **Then** I can view them under a dedicated tab and reactivate any of them with **Restore**, which brings them back to the list and search (FR15; M12 D6, slide 9; MVP Scope v1.1 Delete or archive a customer)
+**And** when a search there finds no one, the counter shows "0 archived customers found", with the word archived, as the counter without a search ("1 archived customer") (BA decision, 16 Dec 2026)
 
 ### Story 2.4: My Items: manage catalog items
 
@@ -1106,7 +1107,8 @@ So that I don't have to re-enter item details every time I create an Estimate or
 **Given** I type in the Search field
 **When** the text matches an Item name
 **Then** the list filters as I type, starting from the first character; the match is by Item name, partial, case-insensitive, and several words can match the name in any order (FR12; MI19 2.4 §2.2)
-**And** if nothing matches, I see "No items found." and **Add new item** stays available; clearing the Search field shows the full list again (MI19 2.4 §2.2)
+**And** under the Search field a counter shows how many items there are, for example "12 items", and during a search how many are found, for example "1 item found" or "0 items found", as on the Estimates tab (Story 4.13) (BA decision, 16 Dec 2026)
+**And** if nothing matches, I see "No items found for 'Lin'." (with the words typed in straight quotes; was: "No items found.", BA decision, 16 Dec 2026) and **Add new item** stays available; clearing the Search field shows the full list again (MI19 2.4 §2.2)
 
 **Given** I tap **Add new item**
 **When** the Add new item form opens
@@ -1175,7 +1177,7 @@ So that I can quickly add services, materials and parts to my documents.
 
 **Given** an Estimate or Invoice (new or being edited) opens the Item picker sheet (P-13)
 **When** it opens
-**Then** it shows a Search field at the top, a full-width **Add new item** button right under it, my My Items list below, and **Cancel** and **Save** at the bottom (FR17; UX-DR20; E4S 4.2; was: one button at the bottom, MI19 2.5 §2)
+**Then** it shows a Search field at the top, labelled "Search items", with the hint "Item name", as on the My Items screen (BA decision, 16 Dec 2026), a full-width **Add new item** button right under it, my My Items list below, and **Cancel** and **Save** at the bottom (FR17; UX-DR20; E4S 4.2; was: one button at the bottom, MI19 2.5 §2)
 **And** the rows are sorted A–Z and look the same as on the My Items screen (S/M badge, Item name, Unit price, Tax status), but instead of the three-dot button each row has a square checkbox on the right; with an empty Search field, all items are shown (UX-DR20; E4S 4.2; was: a round selection mark, MI19 2.5 §2)
 
 **Given** My Items is empty
@@ -1185,7 +1187,8 @@ So that I can quickly add services, materials and parts to my documents.
 **Given** I type in the Search field
 **When** the text matches an Item name
 **Then** the same search rules as on the My Items screen apply: by Item name, partial, case-insensitive, several words in any order, updated as I type, starting from the first character (FR12; MI19 2.5 §3)
-**And** if nothing matches, I see "No items found."; **Add new item** is always shown: whether the Search field is empty or not, whether items are found or not, and whether items are selected or not (UX-DR20; E4S 4.2; was: shown only while no item is selected, MI19 2.5 §3)
+**And** a counter shows how many items there are and how many are found, as on the My Items screen (Story 2.4) (BA decision, 16 Dec 2026)
+**And** if nothing matches, I see "No items found for 'Lin'." (was: "No items found.", BA decision, 16 Dec 2026); **Add new item** is always shown: whether the Search field is empty or not, whether items are found or not, and whether items are selected or not (UX-DR20; E4S 4.2; was: shown only while no item is selected, MI19 2.5 §3)
 
 **Given** the Item picker list
 **When** I tap a row
@@ -1356,7 +1359,7 @@ So that I never type the same Customer twice.
 
 **Given** the search finds no one, for example "Lin"
 **When** the list is empty
-**Then** the search field keeps "Lin"; in the center: "No one called 'Lin'." and, below it, the button "Add 'Lin' as a new customer", without a "+"; **New customer** is at the bottom (BA decision, 24 Nov 2026; button: BA decision, 25 Nov 2026)
+**Then** the search field keeps "Lin"; right under the field, in bold, as on the Customers screen: "No one called 'Lin'." (was: in the center, BA decision, 16 Dec 2026) and, below it, the button "Add 'Lin' as a new customer", without a "+"; **New customer** is at the bottom (BA decision, 24 Nov 2026; button: BA decision, 25 Nov 2026)
 **And** tapping "Add 'Lin' as a new customer" opens the Customer form (P-10) with the Name filled in with "Lin", and I can change it (BA decision, 25 Nov 2026)
 
 **Given** the Choose customer screen
@@ -1732,7 +1735,7 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 **Given** I tap **Jobs** in the bottom bar
 **When** P-03 opens
-**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field; there is no New Job button; there is no notification bell until Story 6.7 (Story 1.6) (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
+**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field labelled "Search jobs" with the hint "Job, customer or phone" (BA decision, 16 Dec 2026); there is no New Job button; there is no notification bell until Story 6.7 (Story 1.6) (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
 **And** the **Active** tab is selected (BA decision, 24 Nov 2026)
 **And** there is no button to the screen with all Estimates and Invoices (client decision, 24 Nov 2026); it is in More → **Estimates & Invoices** (E4S 4.13; closes OQ-79)
 **And** Home, not the Jobs list, is the first screen after opening the app (Story 3.8; MVP Scope v1.1 Main page)
@@ -1773,6 +1776,7 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 **When** I type part of the Job description, or of the Customer's name or phone
 **Then** the list of the open tab updates as I type, from the first character; the search looks only in the open tab (Active, Completed or Canceled) (FR12, FR24; MI19 2.4 §2.2; MVP Scope v1.1 Job list view; fields and tab: BA decision, 24 Nov 2026)
 **And** clearing the field shows the full list of that tab again
+**And** under the search field a counter shows how many Jobs the open tab has, for example "8 jobs", and during a search how many are found, for example "1 job found" or "0 jobs found", as on the Estimates tab (Story 4.13) (BA decision, 16 Dec 2026)
 
 **Given** a tab has no Jobs
 **When** it is selected
@@ -2055,6 +2059,7 @@ As a Provider, I want to add an Estimate from the Estimates list and choose its 
 - Given Choose job, then it lists only the Provider's **Active** jobs that have **no Estimate and no Invoice**, by created date, newest first.
 - Given a job card, then it shows the Job title in bold, the Customer's name, the address, and "Next visit MM/DD/YYYY · purpose" when the Job has a visit.
 - Given the Provider types in the search, then the list shows jobs whose title, Customer's name or address contains the words typed.
+- Given Choose job, then under the search field a counter shows how many jobs there are and how many are found, for example "5 jobs", "1 job found" or "0 jobs found", as on the Estimates tab (BA decision, 16 Dec 2026).
 - Given the search finds nothing, then the sheet shows "No jobs found for 'gutter'." and "Jobs that already have an estimate or an invoice aren't shown." (BA decision, 2 Dec 2026)
 - Given Choose job, when the Provider taps a job, then the sheet closes, the Job field shows only the Job title, the Job title appears under "Estimate" in bold, and the For card fills with that Job's Customer: name, address and phone.
 - Given a job is chosen, when the Provider taps the Job field again, then Choose job opens and another job can be chosen; the items stay.
