@@ -2172,7 +2172,7 @@ As a Provider, I want to change a Pending Invoice and its items, so that the bil
 
 **Acceptance Criteria:**
 
-- Given a Pending Invoice, when the Provider taps **Edit** in the header, then the Invoice form opens with the saved items; each line has − / + for the quantity and × to remove it; **Choose items** opens the Item picker; **Delete**, a full-width button with a red outline, is under the totals (Story 5.8); **Cancel** and **Save** are at the bottom (D4 slide 2).
+- Given a Pending Invoice, when the Provider taps **Edit** in the header, then the Invoice form opens with the title "Invoice I-0001" and the saved items (as Story 4.4; BA decision, 8 Dec 2026); each line has − / + for the quantity and × to remove it; **Choose items** opens the Item picker; **Delete**, a full-width button with a red outline, is under the totals (Story 5.8); **Cancel** and **Save** are at the bottom (D4 slide 2).
 - Given the Item picker, then it is a bottom sheet "Choose items" with "Search items", **Add new item** and My Items A–Z; a tap selects an item and a tap again unselects it; several items can be selected at once; **Save** adds each one as a new line; an item already on the Invoice is grey and can't be selected again, as Story 4.2 (D4 slide 2; as Story 4.2; BA decision, 2 Dec 2026).
 - Given a Line item, then only the quantity changes; the name, price and tax come from My Items (D4 slide 2; FR27).
 - Given an Invoice, then it has up to 20 Line items; nothing is saved until **Save** (D4 slide 2).
