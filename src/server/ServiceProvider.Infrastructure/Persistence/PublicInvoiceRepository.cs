@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Notifications;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
@@ -37,13 +38,16 @@ internal sealed class PublicInvoiceRepository(AppDbContext dbContext) : IPublicI
 
         // From here on the filter and the save guard act as the Invoice's own Provider.
         dbContext.ActAsProvider(found.Invoice.ProviderId);
-        return new PublicInvoiceTarget(found.Invoice, found.TimeZoneId);
+        // Stub: the Job title is joined in the build (Story 6.7, Design Note 6.7-T1, decision D1).
+        return new PublicInvoiceTarget(found.Invoice, found.TimeZoneId, string.Empty);
     }
 
     // Forgets everything tracked, so the next find reads the rows as they are now, not the instances loaded before.
     public void Forget() => dbContext.ChangeTracker.Clear();
 
     public void AddEvent(InvoiceEvent invoiceEvent) => dbContext.InvoiceEvents.Add(invoiceEvent);
+
+    public void AddNotification(Notification notification) => throw new NotImplementedException();
 
     public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
     {

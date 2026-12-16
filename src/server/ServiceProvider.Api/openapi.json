@@ -1466,6 +1466,113 @@
         }
       }
     },
+    "/api/estimates-and-invoices/news": {
+      "get": {
+        "tags": [
+          "EstimatesAndInvoices"
+        ],
+        "summary": "Returns which tabs of the Estimates and Invoices screen have news since the Provider last opened them (Story 6.7).",
+        "description": "Never cached (`Cache-Control: no-store`). A tab has news when a Customer answered one of its documents later than the last `POST /api/estimates-and-invoices/{tab}/seen` of that tab; a tab that was never opened has news as soon as it has one answer. The two tabs are independent, and reading the notifications list changes neither. There are no parameters.",
+        "operationId": "GetEstimatesAndInvoicesNews",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabNewsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabNewsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabNewsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estimates-and-invoices/{tab}/seen": {
+      "post": {
+        "tags": [
+          "EstimatesAndInvoices"
+        ],
+        "summary": "Records that the Provider opened one tab now, which clears that tab's dot (Story 6.7).",
+        "description": "Never cached (`Cache-Control: no-store`). `tab` is `estimates` or `invoices`; anything else is 404. Only that tab's dot clears, and a later answer of its documents brings it back. No notification is read or changed. There is no body.",
+        "operationId": "MarkEstimatesAndInvoicesTabSeen",
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs/{jobId}/estimates": {
       "post": {
         "tags": [
@@ -3959,6 +4066,110 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Returns the notifications the Provider has not read, newest first, and marks exactly those read (Story 6.7).",
+        "description": "Never cached (`Cache-Control: no-store`). A `POST` on purpose: it changes the read state, so a `GET` repeated by the service worker, a retry interceptor or a prefetch would lose unseen cards. The list is never paged or capped and holds only unread rows, newest first (by the time the Customer answered, then the id); a row it returns is read from now on and never returned again. Every value is a copy made when the Customer answered, so a renamed Job or a deleted document changes nothing. `comment` is set only for a rejection. Reading the list does not clear the dots of the Estimates and Invoices tabs. There are no parameters and no body.",
+        "operationId": "ReadNotifications",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/has-new": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Returns whether the bell shows a dot: the Provider has at least one notification they have not read (Story 6.7).",
+        "description": "Never cached (`Cache-Control: no-store`). An existence check, never a count. It becomes false once `POST /api/notifications` has returned the unread cards, and true again on the next Customer answer. There are no parameters.",
+        "operationId": "GetHasNewNotifications",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HasNewNotificationsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HasNewNotificationsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HasNewNotificationsResponse"
                 }
               }
             }
@@ -7144,6 +7355,19 @@
         },
         "description": "Body of `POST /api/auth/forgot-password`."
       },
+      "HasNewNotificationsResponse": {
+        "required": [
+          "hasNew"
+        ],
+        "type": "object",
+        "properties": {
+          "hasNew": {
+            "type": "boolean",
+            "description": "True while the Provider has a notification they have not read."
+          }
+        },
+        "description": "Whether the bell shows a dot (Story 6.7), in an object so later fields do not break the contract."
+      },
       "HomeResponse": {
         "required": [
           "today",
@@ -7942,6 +8166,96 @@
         },
         "description": "Body of `POST /api/jobs/{id}/move-to-active`."
       },
+      "NotificationResponse": {
+        "required": [
+          "id",
+          "type",
+          "documentId",
+          "documentNumber",
+          "customerName",
+          "jobTitle",
+          "total",
+          "comment",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The notification id.",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "documentId": {
+            "type": "string",
+            "description": "The Estimate's or the Invoice's id, kept for later; the card is not tappable.",
+            "format": "uuid"
+          },
+          "documentNumber": {
+            "type": "string",
+            "description": "The document's number as it was then, e.g. `E-0001`."
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The Customer's name as the document copied it."
+          },
+          "jobTitle": {
+            "type": "string",
+            "description": "The Job's title as it read then."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "The document's stored total, with tax: the same amount as the email.",
+            "format": "double"
+          },
+          "comment": {
+            "type": "string",
+            "description": "The Customer's comment of a rejection, whole; null for an approval or a payment.",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "description": "When the Customer answered, with a zero offset.",
+            "format": "date-time"
+          }
+        },
+        "description": "One notification card (Story 6.7), with the values copied when the Customer answered: a renamed Job or a deleted document never changes it."
+      },
+      "NotificationsResponse": {
+        "required": [
+          "notifications"
+        ],
+        "type": "object",
+        "properties": {
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationResponse"
+            },
+            "description": "The unread notifications, newest first; empty when there are none."
+          }
+        },
+        "description": "The cards the Notifications screen shows (Story 6.7), in an object so later fields do not break the contract. The same rows are read from this moment on."
+      },
+      "NotificationType": {
+        "enum": [
+          "EstimateApproved",
+          "EstimateRejected",
+          "InvoiceRejected",
+          "InvoicePaid"
+        ],
+        "description": "What a Notification tells the Provider about (Story 6.7, Design Note 6.7-T1, decision 9). Its own enum: the\nDomain cannot see the email's `CustomerActionKind`, so `EstimateEventType.EstimateNotApproved` is mapped to\nNotificationType.EstimateRejected. Stored by name; the database `CHECK CK_Notifications_Type` allows only these names."
+      },
       "OnboardingRequest": {
         "required": [
           "businessName",
@@ -8665,6 +8979,24 @@
         },
         "description": "Result of `GET /api/status`."
       },
+      "TabNewsResponse": {
+        "required": [
+          "estimates",
+          "invoices"
+        ],
+        "type": "object",
+        "properties": {
+          "estimates": {
+            "type": "boolean",
+            "description": "True when an Estimate answer is later than the last time the Estimates tab was opened."
+          },
+          "invoices": {
+            "type": "boolean",
+            "description": "True when an Invoice answer is later than the last time the Invoices tab was opened."
+          }
+        },
+        "description": "The dots of the Estimates and Invoices screen (Story 6.7), in an object so later tabs do not break the contract."
+      },
       "TaxStatus": {
         "enum": [
           "Taxable",
@@ -9042,6 +9374,9 @@
       "name": "EmailConfirmation"
     },
     {
+      "name": "EstimatesAndInvoices"
+    },
+    {
       "name": "Estimates"
     },
     {
@@ -9055,6 +9390,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "Notifications"
     },
     {
       "name": "PasswordReset"

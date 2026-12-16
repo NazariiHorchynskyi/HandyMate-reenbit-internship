@@ -96,7 +96,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         var (_, _, estimate) = StoredWithSource();
         var version = estimate.Version;
         _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns((InvoiceSource?)null);
-        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles), (PublicEstimateTarget?)null);
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle), (PublicEstimateTarget?)null);
 
         var result = await HandleAsync(EstimateAnswer.Approve, version);
 
@@ -123,7 +123,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
             [new VisitInput(new DateOnly(2026, 12, 20), new TimeOnly(9, 0), new TimeOnly(10, 0), "Fix the leak")]);
         var estimate = Estimate.Create(provider, job, customer, created, [new EstimateLineItemInput("Valve", 45m, CatalogItemType.Material, TaxStatus.NotTaxable, 2)]);
         estimate.GenerateLink(Now.AddDays(-1));
-        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles));
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle));
         _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
         return (provider, job, estimate);
     }
