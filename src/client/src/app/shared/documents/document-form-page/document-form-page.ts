@@ -457,7 +457,8 @@ function unhandledMode(mode: never): never {
  * a Delete refused with a plain `409` goes back with no toast. Every answer of the Customer, Paid in cash and a cancel
  * change the version, so the server refuses such a Save with `409 resource.changed_elsewhere` before it checks the
  * status: the edit and revise forms read the document again first, and leave with the toast when it left the status,
- * else show the conflict banner (also when that read fails, or the way back does not happen). An Estimate that is not
+ * go to the origin as after a Delete when that read answers `404`, else show the conflict banner (also when that read
+ * fails another way, or the way back does not happen). An Estimate that is not
  * a Draft when the form opens (a stale or direct URL) opens its screen in place of the form, with no toast.
  *
  * Revise mode (Design Note 4.11-T2): the route `:id/revise` is this edit form on a Rejected (Not approved) Estimate,
@@ -1496,16 +1497,21 @@ export class DocumentFormPage {
       // The app stays unstable until the banner or the way back, as `leave` keeps it: nothing settles in between.
       const done = this.pendingTasks.add();
       try {
-        if (await this.leftStatusMeanwhile()) {
+        const meanwhile = await this.savedMeanwhile();
+        if (this.destroyRef.destroyed) {
+          return;
+        }
+        if (meanwhile !== 'unchanged') {
           // The document left the status the form needs (the server checks the version first, and each such change
-          // raises it): its screen with the mode's toast, as for `estimate.not_draft`. When the way back does not
-          // happen, the conflict banner shows, so Reload can be tapped.
+          // raises it): its screen with the mode's toast, as for `estimate.not_draft`. It was deleted: where it was
+          // opened from, as a `404` on Save does. When the way back does not happen, the conflict banner shows, so
+          // Reload can be tapped.
           this.failure.set(null);
-          await this.leaveLeftStatus();
+          await (meanwhile === 'leftStatus' ? this.leaveLeftStatus() : this.leaveGone());
           if (!this.leaving && !this.destroyRef.destroyed) {
             this.failure.set('conflict');
           }
-        } else if (!this.destroyRef.destroyed) {
+        } else {
           this.failure.set('conflict');
         }
       } finally {
@@ -1519,16 +1525,17 @@ export class DocumentFormPage {
   }
 
   /**
-   * After a Save refused with `409 resource.changed_elsewhere` in the edit and revise forms: the saved document is read
-   * again, and `true` when it is no longer in the status the form needs (#634). A failed read is `false`: the conflict
-   * banner's Reload reads it again.
+   * After a Save refused with `409 resource.changed_elsewhere` in the edit and revise forms, the saved document is read
+   * again (#634): `leftStatus` when it is no longer in the status the form needs, `gone` when the read answers `404`
+   * (deleted meanwhile), else `unchanged`. Any other failed read is `unchanged`: the conflict banner's Reload reads it
+   * again.
    */
-  private async leftStatusMeanwhile(): Promise<boolean> {
+  private async savedMeanwhile(): Promise<'leftStatus' | 'gone' | 'unchanged'> {
     try {
       const fresh = await firstValueFrom(this.readSaved());
-      return !this.destroyRef.destroyed && fresh.status !== this.requiredStatus;
-    } catch {
-      return false;
+      return fresh.status !== this.requiredStatus ? 'leftStatus' : 'unchanged';
+    } catch (failure: unknown) {
+      return isNotFound(failure) ? 'gone' : 'unchanged';
     }
   }
 

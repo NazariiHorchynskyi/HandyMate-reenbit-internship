@@ -85,6 +85,7 @@ context:
 - 17 Dec 2026, after the developer's manual checks. Not a loopback.
   - Trigger: Save in the edit and revise forms after the Customer answered showed the conflict banner, not the toast (the server checks the version first, and the answer raised it); the Job screen still showed "Back to jobs" under "This job no longer exists." (issue #644); Try again after a deleted saved document whose way back failed did nothing (the same pattern as `jobGone`).
   - Amended in code: a Save refused with `409 resource.changed_elsewhere` in the edit and revise forms reads the document again and leaves with the mode's toast when it left the status, else the banner; the `gone` effect also reads `awayFailed`; the Job screen's link is removed. Matrix rows unchanged: they already say Save leaves with the toast.
+- 17 Dec 2026, after a light `bmad-review` of the fixes. Not a loopback: after a Save `409`, a re-read that answers `404` leaves for the origin as a direct `404` does (it showed the banner); specs pin that and the banner on any other failed re-read.
 
 ## Review Triage Log
 

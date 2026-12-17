@@ -537,6 +537,41 @@ describe('DocumentFormPage in edit mode', () => {
     }
   });
 
+  it('a 409 whose re-read of the Estimate fails shows the conflict banner with Reload and no toast, and stays', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(throwError(offline));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(EDIT_URL);
+    expect(text(root())).toContain('This was changed on another device. Reload to see the latest.');
+    expect(button('Reload')).not.toBeNull();
+    expect(toast()).toBeNull();
+  });
+
+  it('a 409 whose re-read answers 404 (the Estimate was deleted meanwhile) leaves for where it was opened from, with no banner and no toast', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(
+      throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+    );
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain('changed on another device');
+    expect(toast()).toBeNull();
+  });
+
   it('Reload keeps the banner and the typed changes when the profile cannot be read', async () => {
     update.mockReturnValueOnce(
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
