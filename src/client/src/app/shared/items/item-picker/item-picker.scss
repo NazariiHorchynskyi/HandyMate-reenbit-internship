@@ -52,6 +52,11 @@
   }
 }
 
+// The column's gap already spaces the counter row from the button and the list.
+.bar {
+  margin-block: 0;
+}
+
 .rows {
   display: flex;
   flex-direction: column;
