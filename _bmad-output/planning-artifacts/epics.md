@@ -1546,7 +1546,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Expenses
 **When** the Expenses part renders
-**Then** it shows a card "No expenses yet." and **Add expense** under it, a text link on the left as **Add visit** (Story 6.3) (FR57; BA decision, 10 Dec 2026)
+**Then** it shows "No expenses yet." as grey text with no card, as "No estimate yet." and "No invoice yet.", and **Add expense** under it, a text link on the left as **Add visit** (Story 6.3) (FR57; BA decision, 10 Dec 2026; no card: BA decision, 15 Dec 2026; was: a card)
 
 **Given** the Job has Expenses
 **When** the Expenses part renders
@@ -2348,7 +2348,7 @@ As a Provider, I want to see a Job's expenses and their total without a long lis
 **Acceptance Criteria:**
 
 - Given the Job screen (Story 3.4), then it has the part "Expenses" after the Invoice part and before the Profit part.
-- Given a Job with no expenses, then the part shows a card "No expenses yet." and **Add expense** under the card: a text link on the left, as **Add visit**.
+- Given a Job with no expenses, then the part shows "No expenses yet." as grey text with no card, as "No estimate yet." and "No invoice yet." (BA decision, 15 Dec 2026; was: a card), and **Add expense** under it: a text link on the left, as **Add visit**.
 - Given a Job with expenses, then each expense is a row with its name on the left and the amount with › on the right; the rows are in the order they were added, the newest at the bottom; the last row is **Total**, the sum of all the expenses; **Add expense** is under the card.
 - Given a Job with more than 3 expenses, then only the 3 newest rows are shown, and under them the row "Show all N expenses ⌄", for example "Show all 8 expenses ⌄"; the Total still counts all of them.
 - Given "Show all N expenses", when the Provider taps it, then the whole list opens in place on the Job screen and the row reads "Show fewer ⌃"; a tap on it folds the list back to 3 rows.
@@ -2398,7 +2398,7 @@ As a Provider, I want an email when a customer answers or pays, so that I know a
   - the Customer rejects an estimate: subject "Linda Brown rejected estimate E-0001";
   - the Customer rejects an invoice: subject "Linda Brown rejected invoice I-0001";
   - the Customer pays an invoice through the link: subject "Linda Brown paid invoice I-0001".
-- Given the subject, then it uses the Customer's full name as saved in Customers and the document number.
+- Given the subject, then it uses the Customer's full name as saved on the document (BA decision, 15 Dec 2026; was: as saved in Customers) and the document number.
 - Given the email, then it is sent from "HandyMate" to the Provider's account email.
 - Given the email body, then it has, top to bottom:
   - "Hello,";
@@ -2406,7 +2406,7 @@ As a Provider, I want an email when a customer answers or pays, so that I know a
   - a box with Job (the Job title), Customer, Total (with tax) and the date of the answer or payment ("Approved", "Rejected" or "Paid" with MM/DD/YYYY in the Provider's time zone), and for a rejection the Customer's comment;
   - what to do next, for example "Revise the estimate in the job:", and under it the link **Open the job in HandyMate**;
   - the sign-off "Thanks," and "The HandyMate team";
-  - a small line at the end: "You get this email because Frank's Heating & Air uses HandyMate.", with the business name from Company profile.
+  - nothing after the sign-off (BA decision, 15 Dec 2026; was: a small line at the end: "You get this email because Frank's Heating & Air uses HandyMate.", with the business name from Company profile).
 - Given the link **Open the job in HandyMate**, when the Provider taps it, then the Job screen of that Job opens:
   - if the Provider isn't signed in, the sign-in screen opens first, and after signing in the same Job opens, not Home;
   - if the Job was deleted, the Job screen shows "This job no longer exists.", as in Stories 4.5 and 5.2;
