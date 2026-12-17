@@ -893,6 +893,24 @@ describe('CustomerInvoicePage', () => {
       expect(document.activeElement).toBe(page());
     });
 
+    it('after a Revise and Refresh the next Reject opens with an empty field and Send inactive (Bug-027)', async () => {
+      rejectPublicInvoice.mockReturnValue(
+        of(publicInvoice({ rejectedOn: '2026-11-24', customerComment: COMMENT, version: 4 })),
+      );
+      await send();
+      expect(pageText()).toContain(REJECTED_LINE);
+
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 5 }));
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 5 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      await openSheet();
+
+      expect(field().value).toBe('');
+      expect(isInactive(sendButton())).toBe(true);
+    });
+
     it('✕, Esc and the scrim close it, send nothing, give the focus to Reject, and the text is back on reopen', async () => {
       await open();
 

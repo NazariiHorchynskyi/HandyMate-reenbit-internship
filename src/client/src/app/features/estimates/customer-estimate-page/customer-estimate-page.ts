@@ -400,6 +400,8 @@ export class CustomerEstimatePage {
       const estimate = await firstValueFrom(
         this.estimates.reject(this.token, state.estimate.version, comment),
       );
+      // Sent: the next Reject (after a Revise and Refresh, on this same page) starts with an empty field.
+      this.comment.set('');
       if (!this.destroyRef.destroyed) {
         this.closeAnswering();
         this.show(estimate);
@@ -514,7 +516,7 @@ export class CustomerEstimatePage {
     return found ? errorMessageFor(found.code) : null;
   }
 
-  /** Closes the dialog and the sheet after an answer (the typed comment stays on the page, unsent). */
+  /** Closes the dialog and the sheet after an answer (an unsent comment stays on the page). */
   private closeAnswering(): void {
     this.resetAnswering();
     afterNextRender(() => this.keepFocus(), { injector: this.injector });
