@@ -18,6 +18,8 @@ describe('Icon', () => {
     'more',
     'chevron-right',
     'chevron-left',
+    'chevron-down',
+    'chevron-up',
     'home',
     'jobs',
     'customers',

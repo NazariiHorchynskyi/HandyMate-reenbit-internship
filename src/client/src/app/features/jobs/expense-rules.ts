@@ -9,6 +9,9 @@ import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 /** The longest Expense name, counted after `cleanExpenseName`, as the server's `ExpenseRules.NameMaxLength`. */
 export const EXPENSE_NAME_MAX_LENGTH = 100;
 
+/** At most this many Expenses on a Job, as the server's `ExpenseRules.MaxExpenses`: Add expense goes away after the last. */
+export const MAX_EXPENSES = 20;
+
 // CR, LF, next line (U+0085), line separator (U+2028) and paragraph separator (U+2029), as `JobRules.IsSingleLine`.
 const LINE_BREAK = /[\r\n\u{85}\u{2028}\u{2029}]/u;
 
