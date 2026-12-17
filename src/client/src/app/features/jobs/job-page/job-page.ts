@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, firstValueFrom, map } from 'rxjs';
 import { isBadRequest, isNotFound } from '../../../api/api-errors';
 import {
@@ -161,13 +161,13 @@ type Attempt =
  * job?" with the text of `jobDeleteText` (danger, Keep job first); the delete is sent once with no version. A `204` or
  * a `404` opens the Jobs list with `APP_HISTORY.backTo('/jobs')` (the menu and the dialog hold no history entry); no
  * toast. When the Jobs list could not open (no signal for its code, a Back already on its way) the screen shows "This
- * job no longer exists." with Back to jobs. No signal or a `500` shows "Couldn't save…" with **Try again** in the status
+ * job no longer exists.". No signal or a `500` shows "Couldn't save…" with **Try again** in the status
  * banner's place, which sends the delete again with no dialog; a `409` shows the conflict banner with **Reload**, as for
  * Cancel job; a delete rule `400` reads the Job again and says why in an amber banner (the text of its code).
  *
  * States, as on the Customer card: a skeleton after 300 ms, the centred load error ("Couldn't load." and "Check your
  * signal and try again." with **Try again**; also when a Reload fails to read the Job), and a `404` (a problem body or a
- * bare `404`) as "This job no longer exists." with "Back to jobs". While the Job on screen is read again (a Reload, or
+ * bare `404`) as "This job no longer exists.". While the Job on screen is read again (a Reload, or
  * the read after Edit job or a refused action) it stays, dimmed and `aria-busy`, under "Loading the latest…" with a
  * spinner (a `role="status"` region), and taps on it do nothing until the answer (Design Note 3.7-T3, section 9).
  */
@@ -182,7 +182,6 @@ type Attempt =
     JobCustomerPart,
     JobForm,
     JobMenu,
-    RouterLink,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -885,7 +884,7 @@ export class JobPage {
       // The menu and the dialog hold no history entry, so the Job's own entry is the current one.
       const left = await this.appHistory.backTo(JOBS_URL);
       if (!left && !this.destroyRef.destroyed) {
-        // The Jobs list did not open: the Job is gone, so the screen says so, with Back to jobs, and is usable again.
+        // The Jobs list did not open: the Job is gone, so the screen says so, and is usable again.
         this.actionSaving.set(false);
         this.gone.set(true);
       }

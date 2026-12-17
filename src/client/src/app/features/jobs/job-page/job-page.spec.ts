@@ -410,7 +410,7 @@ describe('JobPage', () => {
     }
   });
 
-  it('on a 404 with a problem body and on a 404 with an empty body says the Job no longer exists, with "Back to jobs" to /jobs and no part or **…**', async () => {
+  it('on a 404 with a problem body and on a 404 with an empty body says the Job no longer exists, with no second back, no part and no **…**', async () => {
     for (const failure of [notFoundWithBody(), notFoundWithoutBody()]) {
       await harness.navigateByUrl('/customers');
       get.mockReset();
@@ -419,17 +419,11 @@ describe('JobPage', () => {
 
       expect(text(root())).toContain(NOT_FOUND);
       expect(text(root())).not.toContain(LOAD_ERROR);
-      const toJobs = named(root(), 'Back to jobs');
-      expect(toJobs, 'Back to jobs').not.toBeNull();
+      expect(named(root(), 'Back to jobs')).toBeNull();
       expect(showsAnyPart()).toBe(false);
       expect(moreActions()).toBeNull();
       expect(back()).not.toBeNull();
       expect(bell()).toBeNull();
-
-      toJobs!.click();
-      await settle();
-
-      expect(url()).toBe('/jobs');
     }
   });
 
