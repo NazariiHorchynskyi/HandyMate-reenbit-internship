@@ -56,7 +56,7 @@ public sealed class UpdateCustomerCommandHandler(ICustomerRepository repository)
 
         // A save that got in between the version check above and this one is caught by the database.
         return await repository.SaveChangesAsync(cancellationToken)
-            ? CustomerChangeResult.Saved(CustomerDetails.From(customer))
+            ? CustomerChangeResult.Saved(CustomerDetails.From(customer, hasJobs: false))
             : CustomerChangeResult.ChangedElsewhere();
     }
 }

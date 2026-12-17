@@ -16,6 +16,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="PrivateNotes">"Notes (only you see these)"; null when none. Never shown outside the Customer card.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new card, raised by 1 on every edit, archive and restore; send it back with <c>PUT</c>.</param>
 /// <param name="ArchivedAt">When the Customer was archived (UTC); null while it is active.</param>
+/// <param name="CanBeDeleted">Whether the client offers <c>DELETE</c>: the Customer has no Jobs and is not archived. False means they can only be archived.</param>
 public sealed record CustomerResponse(
     Guid Id,
     string Name,
@@ -26,7 +27,8 @@ public sealed record CustomerResponse(
     string? OnSiteContactPhone,
     string? PrivateNotes,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
-    DateTimeOffset? ArchivedAt)
+    DateTimeOffset? ArchivedAt,
+    bool CanBeDeleted)
 {
     public static CustomerResponse From(CustomerDetails customer)
     {
@@ -42,7 +44,8 @@ public sealed record CustomerResponse(
             customer.OnSiteContactPhone,
             customer.PrivateNotes,
             customer.Version,
-            customer.ArchivedAt);
+            customer.ArchivedAt,
+            customer.CanBeDeleted);
     }
 }
 

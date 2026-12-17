@@ -18,6 +18,7 @@ export interface JobFieldError {
  * Where a failed `JobService.create` or `JobService.update` (Edit job) is shown:
  * - `fields`: each text under its part (`job.customer_not_found` is the Customer's own error), in the order the server
  *   sent them, a text once per part;
+ * - `customerGone` (New job only): the chosen Customer is gone, so Choose customer opens to choose another one;
  * - `network`: the red banner "Couldn't save…" with Try again, for no connection and a server error alike;
  * - `banner`: the red banner with the text of the error code, no Try again (a `visit.*` code, `429`, anything unknown);
  * - `conflict` (Edit job only): the amber banner "This was changed on another device…" with Reload;
@@ -25,6 +26,7 @@ export interface JobFieldError {
  */
 export type JobError =
   | { readonly kind: 'fields'; readonly errors: readonly JobFieldError[] }
+  | { readonly kind: 'customerGone' }
   | { readonly kind: 'network' }
   | { readonly kind: 'banner'; readonly message: string }
   | { readonly kind: 'conflict' }

@@ -18,6 +18,12 @@ internal sealed class CustomerRepository(AppDbContext dbContext) : ICustomerRepo
     public Task<Customer?> FindAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Customers.SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken);
 
+    // A stub.
+    public Task<bool> HasJobsAsync(Guid customerId, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    // A stub: it deletes nothing yet.
+    public Task<bool> DeleteWithoutJobsAsync(Guid customerId, CancellationToken cancellationToken) => Task.FromResult(false);
+
     public async Task<DuplicateCustomer?> FindOtherWithPhoneAsync(
         IReadOnlyList<string> numbers,
         Guid? exceptCustomerId,

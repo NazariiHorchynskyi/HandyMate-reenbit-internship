@@ -19,6 +19,7 @@ namespace ServiceProvider.Application.Customers.GetCustomer;
 /// <param name="PrivateNotes">The Provider's private notes; null when none. Never logged.</param>
 /// <param name="Version">The edit-conflict version; an edit sends it back.</param>
 /// <param name="ArchivedAt">When the Customer was archived (UTC); null while it is active.</param>
+/// <param name="CanBeDeleted">Whether the Customer can be deleted now (Story 2.3): they have no Jobs and are not archived.</param>
 public sealed record CustomerDetails(
     Guid Id,
     string Name,
@@ -29,12 +30,18 @@ public sealed record CustomerDetails(
     string? OnSiteContactPhone,
     string? PrivateNotes,
     int Version,
-    DateTimeOffset? ArchivedAt)
+    DateTimeOffset? ArchivedAt,
+    bool CanBeDeleted)
 {
-    /// <summary>The card of a loaded Customer.</summary>
-    public static CustomerDetails From(Customer customer)
+    /// <summary>The card of a loaded Customer. The one place that works out <see cref="CanBeDeleted"/>.</summary>
+    /// <param name="customer">The loaded Customer.</param>
+    /// <param name="hasJobs">Whether the Customer has a Job, in any status. Required, so no answer can forget it.</param>
+    public static CustomerDetails From(Customer customer, bool hasJobs)
     {
         ArgumentNullException.ThrowIfNull(customer);
+
+        // A stub: hasJobs is not read yet.
+        _ = hasJobs;
 
         return new CustomerDetails(
             customer.Id,
@@ -46,7 +53,8 @@ public sealed record CustomerDetails(
             customer.OnSiteContactPhone,
             customer.PrivateNotes,
             customer.Version,
-            customer.ArchivedAt);
+            customer.ArchivedAt,
+            CanBeDeleted: false);
     }
 
     // ToString() shows the id and the version only: the rest is personal data, and an accidental log must not carry it.

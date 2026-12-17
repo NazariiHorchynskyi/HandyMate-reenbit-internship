@@ -90,6 +90,12 @@ describe('toCustomerError', () => {
     });
   });
 
+  it('409 customer.cannot_be_deleted is a Customer with a Job now, not a conflict', () => {
+    expect(toCustomerError(problem(409, 'customer.cannot_be_deleted'))).toEqual({
+      kind: 'cannotBeDeleted',
+    });
+  });
+
   it('409 customer.duplicate_phone is the duplicate with the id and name of the existing Customer; without a usable `duplicate` it is a danger banner, never an empty warning', () => {
     expect(
       toCustomerError(

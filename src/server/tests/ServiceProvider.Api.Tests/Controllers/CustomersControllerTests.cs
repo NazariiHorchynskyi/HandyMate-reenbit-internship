@@ -73,7 +73,7 @@ public sealed class CustomersControllerTests
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var card = await ReadJsonAsync(created);
         Assert.Equal(
-            ["addresses", "archivedAt", "email", "id", "name", "onSiteContactName", "onSiteContactPhone", "phones", "privateNotes", "version"],
+            ["addresses", "archivedAt", "canBeDeleted", "email", "id", "name", "onSiteContactName", "onSiteContactPhone", "phones", "privateNotes", "version"],
             card.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Assert.Empty(card.GetProperty("phones").EnumerateArray());
         Assert.Empty(card.GetProperty("addresses").EnumerateArray());
@@ -633,6 +633,7 @@ public sealed class CustomersControllerTests
     [InlineData("GET", CustomersUrl)]
     [InlineData("GET", "/api/customers/00000000-0000-0000-0000-000000000001")]
     [InlineData("PUT", "/api/customers/00000000-0000-0000-0000-000000000001")]
+    [InlineData("DELETE", "/api/customers/00000000-0000-0000-0000-000000000001")]
     [InlineData("POST", "/api/customers/00000000-0000-0000-0000-000000000001/archive")]
     [InlineData("POST", "/api/customers/00000000-0000-0000-0000-000000000001/restore")]
     public async Task No_token_returns_401(string method, string path)

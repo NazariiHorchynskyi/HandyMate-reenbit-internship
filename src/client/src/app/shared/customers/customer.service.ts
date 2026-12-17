@@ -19,6 +19,11 @@ export type LoadResult =
   | { readonly kind: 'failed'; readonly error: CustomerError }
   | { readonly kind: 'busy' };
 
+export type DeleteResult =
+  | { readonly kind: 'deleted' }
+  | { readonly kind: 'failed'; readonly error: CustomerError }
+  | { readonly kind: 'busy' };
+
 /**
  * Saves, reads, archives and restores a Customer (Design Notes 2.1-T3, 2.3-T3). Provided by the component that uses
  * it (the form, the card, the Archived customers page), so there is one per visit.
@@ -60,6 +65,12 @@ export class CustomerService {
   /** `POST /api/customers/{id}/restore`: the answer is the active Customer. */
   restore(id: string): Promise<SaveResult> {
     return this.save(() => this.api.restoreCustomer(id));
+  }
+
+  /** `DELETE /api/customers/{id}`. A stub: it sends nothing yet. */
+  delete(id: string): Promise<DeleteResult> {
+    void id;
+    return Promise.resolve({ kind: 'busy' });
   }
 
   /** `GET /api/customers/{id}`: the latest Customer, for Reload after a conflict. */

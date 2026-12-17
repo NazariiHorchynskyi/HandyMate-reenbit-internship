@@ -28,7 +28,7 @@ internal static class CustomerStateChange
 
         // The Version check of the database catches a save that got in after the load above.
         return !change(customer) || await repository.SaveChangesAsync(cancellationToken)
-            ? CustomerChangeResult.Saved(CustomerDetails.From(customer))
+            ? CustomerChangeResult.Saved(CustomerDetails.From(customer, hasJobs: false))
             : CustomerChangeResult.ChangedElsewhere();
     }
 }

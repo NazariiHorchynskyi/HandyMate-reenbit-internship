@@ -46,20 +46,22 @@ describe('toJobError', () => {
     });
   });
 
-  it('makes job.customer_not_found the Customer part error', () => {
+  it('makes job.customer_not_found a Customer who is gone, whatever else is wrong', () => {
     const error = problem(400, ApiProblemDetailsCode.Validation_failed, {
       errors: [{ field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found }],
     });
 
-    expect(toJobError(error)).toEqual({
-      kind: 'fields',
-      errors: [
-        {
-          field: 'customerId',
-          message: 'This customer is no longer available. Choose another one.',
-        },
-      ],
-    });
+    expect(toJobError(error)).toEqual({ kind: 'customerGone' });
+    expect(
+      toJobError(
+        problem(400, ApiProblemDetailsCode.Validation_failed, {
+          errors: [
+            { field: 'address', code: ApiProblemDetailsCode.Job_address_invalid },
+            { field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found },
+          ],
+        }),
+      ),
+    ).toEqual({ kind: 'customerGone' });
   });
 
   it("shows a Visit's own error (visits[0].date) as a banner with the text of its code", () => {

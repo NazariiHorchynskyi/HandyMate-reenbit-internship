@@ -539,6 +539,7 @@ export class JobForm {
       case 'banner':
         this.showFailure({ message: error.message, variant: 'danger', action: null });
         return undefined;
+      case 'customerGone':
       case 'conflict':
       case 'reload':
         if (this.job() === undefined) {

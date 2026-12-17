@@ -104,6 +104,7 @@ const CUSTOMERS: readonly ChosenCustomer[] = [ANN, BOB, CARA];
 const SHEET = 'New job';
 const CUSTOMER_HINT = 'Choose customer';
 const CUSTOMER_REQUIRED = 'Choose a customer.';
+const CUSTOMER_GONE = 'This customer is no longer available. Choose another one.';
 const DESCRIPTION_REQUIRED = 'Add a job description.';
 const VISIT_REQUIRED = 'Add at least one visit.';
 const TOO_LONG = 'This is too long. Please shorten it.';
@@ -134,6 +135,9 @@ let visitQueue: CreateVisitRequest[] = [];
   template: `
     <div role="dialog" aria-labelledby="choose-customer-title" tabindex="-1">
       <h2 id="choose-customer-title">Choose customer</h2>
+      @if (notice(); as why) {
+        <p>{{ why }}</p>
+      }
       <button type="button" aria-label="Close" (click)="closed.emit()">✕</button>
       @for (customer of customers; track customer.id) {
         <button type="button" (click)="choose(customer)">{{ customer.name }}</button>
@@ -145,6 +149,8 @@ let visitQueue: CreateVisitRequest[] = [];
 })
 class ChooseCustomerStub {
   protected readonly customers = CUSTOMERS;
+  /** Why the screen opened by itself. */
+  readonly notice = input<string | null>(null);
   readonly chosen = output<ChosenCustomer>();
   readonly closed = output<void>();
 
@@ -1156,6 +1162,20 @@ describe('JobForm', () => {
       expect(text(newJob())).toContain(shownTime(visitOf(1)));
     }
 
+    /** Saves, and the server answers that the Customer is gone (with `others` wrong too); waits until the form has handled it. */
+    async function saveForGoneCustomer(
+      others: readonly { field: string; code: string }[] = [],
+    ): Promise<void> {
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          ...others,
+          { field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found },
+        ]),
+        () => findDialog(SHEET) === null || !buttonIn(newJob(), 'Save').disabled,
+      );
+    }
+
     it('sends POST /api/jobs once with the Customer id, Address, trimmed description and Visits, then opens /jobs/{id}', async () => {
       await open();
       await fillValid(' desc ');
@@ -1233,29 +1253,35 @@ describe('JobForm', () => {
       expect(text(newJob())).not.toContain(invalid);
     });
 
-    it('shows job.customer_not_found under Customer, focuses the row, keeps every value, and the text goes when a Customer is chosen', async () => {
-      const gone = ERROR_MESSAGES[ApiProblemDetailsCode.Job_customer_not_found];
+    it('job.customer_not_found opens Choose customer with why, whatever else is wrong; another Customer comes back to every other value, and Save sends them', async () => {
       await open();
       await fillValid();
 
-      await saveAnswered(
-        400,
-        problem(400, ApiProblemDetailsCode.Validation_failed, [
-          { field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found },
-        ]),
-        () => text(newJob()).includes(gone),
-      );
+      await saveForGoneCustomer([
+        { field: 'address', code: ApiProblemDetailsCode.Job_address_invalid },
+      ]);
 
-      expect(gone).toBe('This customer is no longer available. Choose another one.');
-      expect(document.activeElement).toBe(customerRow());
-      expect(hasButton(newJob(), 'Try again')).toBe(false);
-      expectValuesKept();
+      expect(findDialog('Choose customer')).not.toBeNull();
+      expect(findDialog(SHEET)).toBeNull();
+      expect(text(dialog('Choose customer'))).toContain(CUSTOMER_GONE);
 
-      await chooseCustomer(CARA);
+      await tap(dialog('Choose customer'), CARA.name);
 
-      expect(text(newJob())).not.toContain(gone);
+      expect(text(newJob())).not.toContain(CUSTOMER_GONE);
+      expect(text(newJob())).not.toContain(CUSTOMER_REQUIRED);
       expect(text(customerRow())).toContain(CARA.name);
+      // The rule of Story 3.1: another Customer brings their own Address.
       expect(field('Address').value).toBe(CARA.addresses[0].text);
+      expect(field('Job description').value).toBe('Fix the leak');
+      expect(text(newJob())).toContain(shownTime(visitOf(1)));
+
+      const body = await saveAnswered(201, CREATED, () => url() === '/jobs/job-1');
+      expect(body).toEqual({
+        customerId: CARA.id,
+        address: CARA.addresses[0].text,
+        description: 'Fix the leak',
+        visits: [visitOf(1)],
+      });
     });
 
     it('shows "Couldn\'t save…" with Try again when there is no signal, and keeps every value', async () => {
@@ -1433,47 +1459,42 @@ describe('JobForm', () => {
       expect(field('Address').getAttribute('aria-invalid')).toBeNull();
     });
 
-    it('keeps the Customer text and sends nothing on a second Save that finds the typed fields invalid', async () => {
-      const gone = ERROR_MESSAGES[ApiProblemDetailsCode.Job_customer_not_found];
+    it('closing Choose customer without a choice leaves no Customer: "Choose a customer." shows, the rest stays, Save sends nothing, and the reason is not shown again', async () => {
       await open();
       await fillValid();
-      await saveAnswered(
-        400,
-        problem(400, ApiProblemDetailsCode.Validation_failed, [
-          { field: 'address', code: ApiProblemDetailsCode.Job_address_invalid },
-          { field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found },
-        ]),
-        () => text(newJob()).includes(gone),
-      );
+      await saveForGoneCustomer();
+      expect(findDialog('Choose customer')).not.toBeNull();
+
+      await tap(dialog('Choose customer'), 'Close');
+
+      expect(text(customerRow())).toContain(CUSTOMER_HINT);
+      expect(document.activeElement).toBe(customerRow());
+      expect(text(newJob())).toContain(CUSTOMER_REQUIRED);
+      expect(text(newJob())).not.toContain(CUSTOMER_GONE);
+      expect(field('Address').value).toBe(ANN.addresses[0].text);
+      expect(field('Job description').value).toBe('Fix the leak');
+      expect(text(newJob())).toContain(shownTime(visitOf(1)));
 
       await save();
-
       backend.expectNone(JOBS_URL);
-      expect(text(newJob())).toContain(gone);
+
+      customerRow().click();
+      await settle();
+      expect(text(dialog('Choose customer'))).not.toContain(CUSTOMER_GONE);
     });
 
-    it('sends the request again on Save after job.customer_not_found, and drops the old Customer text', async () => {
-      const gone = ERROR_MESSAGES[ApiProblemDetailsCode.Job_customer_not_found];
-      const message = ERROR_MESSAGES[ApiProblemDetailsCode.Visit_date_in_past];
+    it('Back closes the Choose customer that opened by itself, as its ✕ does', async () => {
       await open();
       await fillValid();
-      await saveAnswered(
-        400,
-        problem(400, ApiProblemDetailsCode.Validation_failed, [
-          { field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found },
-        ]),
-        () => text(newJob()).includes(gone),
-      );
+      await saveForGoneCustomer();
+      expect(findDialog('Choose customer')).not.toBeNull();
 
-      await saveAnswered(
-        400,
-        problem(400, ApiProblemDetailsCode.Validation_failed, [
-          { field: 'visits[0].date', code: ApiProblemDetailsCode.Visit_date_in_past },
-        ]),
-        () => text(newJob()).includes(message),
-      );
+      location().back();
+      await backSettle();
 
-      expect(text(newJob())).not.toContain(gone);
+      expect(findDialog('Choose customer')).toBeNull();
+      expect(text(newJob())).toContain(CUSTOMER_REQUIRED);
+      expect(onSheetEntry()).toBe(true);
     });
 
     it('sends the request again on Save after a banner with no Try again, and clears the banner', async () => {

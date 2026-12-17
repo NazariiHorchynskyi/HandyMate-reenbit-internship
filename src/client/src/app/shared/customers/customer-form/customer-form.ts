@@ -67,7 +67,7 @@ import {
 } from '../customer-validators';
 import { CustomerService, SaveResult } from '../customer.service';
 import { customerUrlOf } from '../customer-urls';
-import { ArchiveCustomerButton } from './archive-customer-button';
+import { CustomerActions } from './customer-actions';
 import {
   CreateCustomerRequest,
   CustomerAddressLabel,
@@ -164,9 +164,9 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
 @Component({
   selector: 'app-customer-form',
   imports: [
-    ArchiveCustomerButton,
     Banner,
     ConfirmDialog,
+    CustomerActions,
     FieldError,
     FormField,
     FormFooter,
@@ -201,6 +201,12 @@ export class CustomerForm {
   readonly closed = output<void>();
   /** Edit only: the Customer was archived; the answer of the server. Anything typed and not saved is dropped. */
   readonly archived = output<CustomerResponse>();
+  /** Edit only: the Customer was deleted. Anything typed and not saved is dropped. */
+  readonly deleted = output<void>();
+  /** Edit only: a request found the Customer gone (`404`). Anything typed and not saved is dropped. */
+  readonly gone = output<void>();
+  /** Edit only: the Customer as read again after a refused delete. The form stays open with what was typed. */
+  readonly reread = output<CustomerResponse>();
   /** With `chooseDuplicate`: **Choose {name}** was tapped; the Customer the server named. What was typed is dropped. */
   readonly duplicateChosen = output<{ readonly id: string; readonly name: string }>();
 
@@ -213,7 +219,7 @@ export class CustomerForm {
   private readonly duplicateMessage = viewChild<Banner>('duplicateMessage');
   private readonly footer = viewChild(FormFooter);
   private readonly addAddressButton = viewChild<ElementRef<HTMLButtonElement>>('addAddressButton');
-  private readonly archiveButton = viewChild(ArchiveCustomerButton);
+  private readonly actions = viewChild(CustomerActions);
 
   /** Archive is on its way (and stays so after it succeeded, until the host takes the form away). */
   protected readonly archiving = signal(false);
@@ -461,7 +467,7 @@ export class CustomerForm {
    */
   protected keepCustomer(): void {
     this.confirmingArchive.set(false);
-    afterNextRender(() => this.archiveButton()?.focus(), { injector: this.injector });
+    afterNextRender(() => this.actions()?.focusArchive(), { injector: this.injector });
   }
 
   /** **Archive customer** in the dialog. */
@@ -628,6 +634,10 @@ export class CustomerForm {
         return undefined;
       case 'banner':
         this.showBanner({ variant: 'danger', text: error.message, action: 'retry' });
+        return undefined;
+      case 'cannotBeDeleted':
+        // An answer to a delete only, never to a save.
+        this.showBanner({ variant: 'danger', text: errorMessageFor(undefined), action: 'retry' });
         return undefined;
     }
   }

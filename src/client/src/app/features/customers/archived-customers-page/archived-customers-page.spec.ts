@@ -48,6 +48,7 @@ function restored(id: string, name: string): CustomerResponse {
     privateNotes: undefined,
     version: 3,
     archivedAt: undefined,
+    canBeDeleted: true,
   };
 }
 

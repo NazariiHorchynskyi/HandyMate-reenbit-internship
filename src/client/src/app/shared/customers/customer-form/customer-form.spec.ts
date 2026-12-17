@@ -32,6 +32,7 @@ function saved(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
     privateNotes: 'Dog is friendly',
     version: 4,
     archivedAt: undefined,
+    canBeDeleted: true,
     ...overrides,
   };
 }
@@ -72,6 +73,7 @@ describe('CustomerForm', () => {
   let savedEvents: CustomerResponse[];
   let closedEvents: number;
   let archivedEvents: CustomerResponse[];
+  let goneEvents: number;
 
   beforeEach(() => {
     createCustomer = vi.fn();
@@ -92,6 +94,7 @@ describe('CustomerForm', () => {
     savedEvents = [];
     closedEvents = 0;
     archivedEvents = [];
+    goneEvents = 0;
   });
 
   function create(customer?: CustomerResponse): void {
@@ -102,6 +105,7 @@ describe('CustomerForm', () => {
     fixture.componentInstance.saved.subscribe((value) => savedEvents.push(value));
     fixture.componentInstance.closed.subscribe(() => closedEvents++);
     fixture.componentInstance.archived.subscribe((value) => archivedEvents.push(value));
+    fixture.componentInstance.gone.subscribe(() => goneEvents++);
     fixture.detectChanges();
   }
 
@@ -866,27 +870,33 @@ describe('CustomerForm', () => {
         expect(closedEvents).toBe(0);
       });
 
-      it('says the customer is gone when the read gives a 404', async () => {
+      it('tells the card the customer is gone when the read gives a 404, and shows nothing itself', async () => {
         getCustomer.mockReturnValue(throwError(() => problem(404, 'resource.not_found')));
 
         await bannerAction('Reload');
 
-        expect(banner()!.textContent).toContain('This customer no longer exists.');
-        expect(root().querySelectorAll('app-banner button')).toHaveLength(0);
-        expect(input('name').value).toBe('Typed Name');
+        expect(goneEvents).toBe(1);
+        expect(root().textContent).not.toContain('This customer no longer exists.');
       });
     });
 
-    it('404, 429 and a 400 without field errors show the text of the code as a banner, 404 with no action, and keep what was typed', async () => {
+    it('a 404 tells the card the customer is gone, shows nothing itself and stays locked', async () => {
       create(saved());
       await type(input('name'), 'Typed Name');
-
       updateCustomer.mockReturnValueOnce(throwError(() => problem(404, 'resource.not_found')));
+
       await save();
-      expect(banner()!.classList).toContain('banner-danger');
-      expect(banner()!.textContent).toContain('This customer no longer exists.');
-      expect(banner()!.querySelector('button, a')).toBeNull();
-      expect(input('name').value).toBe('Typed Name');
+
+      expect(goneEvents).toBe(1);
+      expect(banner()).toBeNull();
+      expect(savedEvents).toHaveLength(0);
+      expect(closedEvents).toBe(0);
+      expect(button('Save')!.disabled).toBe(true);
+    });
+
+    it('429 and a 400 without field errors show the text of the code as a banner, and keep what was typed', async () => {
+      create(saved());
+      await type(input('name'), 'Typed Name');
 
       for (const [status, code, message] of [
         [429, 'rate_limit.exceeded', 'Too many attempts. Please wait a few minutes and try again.'],
@@ -894,6 +904,7 @@ describe('CustomerForm', () => {
       ] as const) {
         updateCustomer.mockReturnValueOnce(throwError(() => problem(status, code)));
         await save();
+        expect(banner()!.classList).toContain('banner-danger');
         expect(banner()!.textContent).toContain(message);
         expect(input('name').value).toBe('Typed Name');
       }
@@ -1396,7 +1407,7 @@ describe('CustomerForm', () => {
       expect(archive.querySelector('app-icon')).not.toBeNull();
       expect(archive.closest('.body')).not.toBeNull();
       expect(archive.closest('.footer')).toBeNull();
-      expect(archive.closest('app-archive-customer-button')).not.toBeNull();
+      expect(archive.closest('app-customer-actions')).not.toBeNull();
       expect(query('#customer-notes')!.compareDocumentPosition(archive)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING,
       );
@@ -1527,15 +1538,15 @@ describe('CustomerForm', () => {
       expect(banner()).toBeNull();
     });
 
-    it('on a 404 says the customer no longer exists, with no action', async () => {
+    it('on a 404 tells the card the customer is gone, and shows nothing itself', async () => {
       create(saved());
       archiveCustomer.mockReturnValue(throwError(() => problem(404, 'resource.not_found')));
       await askArchive();
 
       await click(dialogButton('Archive customer'));
 
-      expect(banner()!.textContent).toContain('This customer no longer exists.');
-      expect(banner()!.querySelector('button')).toBeNull();
+      expect(goneEvents).toBe(1);
+      expect(banner()).toBeNull();
       expect(archivedEvents).toHaveLength(0);
     });
 

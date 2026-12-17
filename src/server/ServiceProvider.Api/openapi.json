@@ -1123,6 +1123,70 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Deletes a Customer who has no Jobs, for good (Story 2.3).",
+        "description": "No body and no `version`: only a Job stops the delete, never a change of the details. The answer is `204`; the phones and Addresses go with the Customer. A Customer with a Job, in any status, is `409 customer.cannot_be_deleted`, also when the Job was added at the same moment: nothing is deleted, and they can only be archived. An archived Customer with no Jobs is deleted, although `canBeDeleted` on the card is false and the client does not offer it. A Customer that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "operationId": "DeleteCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/customers/{id}/archive": {
@@ -6453,6 +6517,7 @@
               "customer.notes_too_long",
               "customer.too_long",
               "customer.duplicate_phone",
+              "customer.cannot_be_deleted",
               "catalog_item.name_required",
               "catalog_item.name_too_long",
               "catalog_item.name_invalid",
@@ -6624,6 +6689,7 @@
               "customer.notes_too_long",
               "customer.too_long",
               "customer.duplicate_phone",
+              "customer.cannot_be_deleted",
               "catalog_item.name_required",
               "catalog_item.name_too_long",
               "catalog_item.name_invalid",
@@ -7261,7 +7327,8 @@
           "onSiteContactPhone",
           "privateNotes",
           "version",
-          "archivedAt"
+          "archivedAt",
+          "canBeDeleted"
         ],
         "type": "object",
         "properties": {
@@ -7317,6 +7384,10 @@
             "description": "When the Customer was archived (UTC); null while it is active.",
             "format": "date-time",
             "nullable": true
+          },
+          "canBeDeleted": {
+            "type": "boolean",
+            "description": "Whether the client offers `DELETE`: the Customer has no Jobs and is not archived. False means they can only be archived."
           }
         },
         "description": "A Customer card (P-10), with the private notes. Only the Customer card endpoints return it."

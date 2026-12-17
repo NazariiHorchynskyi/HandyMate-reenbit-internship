@@ -43,6 +43,7 @@ function customer(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
     privateNotes: undefined,
     version: 2,
     archivedAt: undefined,
+    canBeDeleted: true,
     ...overrides,
   };
 }
@@ -284,7 +285,7 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
       await settle();
     }
 
-    it('after an archive, shows the toast and opens the Customers list in place of the card', async () => {
+    it('after an archive, opens the Customers list in place of the card, with no toast', async () => {
       getCustomer.mockReturnValue(of(customer()));
       await create();
       const navigateByUrl = vi
@@ -296,7 +297,7 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
         fixture.debugElement.query(By.directive(CustomerForm)).componentInstance as CustomerForm
       ).archived.emit(customer({ archivedAt: ARCHIVED_AT, version: 3 }));
 
-      expect(TestBed.inject(ToastService).toast()?.message).toBe('Ana Ruiz archived.');
+      expect(TestBed.inject(ToastService).toast()).toBeNull();
       expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/customers', { replaceUrl: true });
     });
 

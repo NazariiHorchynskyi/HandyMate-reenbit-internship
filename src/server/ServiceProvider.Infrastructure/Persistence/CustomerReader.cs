@@ -18,6 +18,6 @@ internal sealed class CustomerReader(AppDbContext dbContext) : ICustomerReader
             .AsNoTracking()
             .SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken);
 
-        return customer is null ? null : CustomerDetails.From(customer);
+        return customer is null ? null : CustomerDetails.From(customer, hasJobs: false);
     }
 }

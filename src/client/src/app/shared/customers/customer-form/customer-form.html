@@ -240,10 +240,10 @@
       </div>
 
       @if (customer()) {
-        <app-archive-customer-button
+        <app-customer-actions
           [disabled]="busy()"
-          [busy]="archiving()"
-          (pressed)="askArchive()"
+          [archiving]="archiving()"
+          (archivePressed)="askArchive()"
         />
       }
 

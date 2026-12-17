@@ -44,6 +44,27 @@ public sealed class UpdateCustomerCommandHandlerTests
         Assert.Equal(1, saved.Version);
     }
 
+    // Read before the save, so a failed read never hides a saved change (Story 2.3, Design Note 2.3-T6).
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task The_answer_says_whether_the_Customer_has_no_Jobs_read_before_the_save(bool hasJobs, bool expected)
+    {
+        var customer = SavedCustomer();
+        _repository.FindAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(customer);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        _repository.HasJobsAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(hasJobs);
+
+        var result = await _handler.HandleAsync(new UpdateCustomerCommand(customer.Id, ValidCard(), Version: 0), CancellationToken.None);
+
+        Assert.Equal(expected, result.Customer!.CanBeDeleted);
+        Received.InOrder(() =>
+        {
+            _repository.HasJobsAsync(customer.Id, Arg.Any<CancellationToken>());
+            _repository.SaveChangesAsync(Arg.Any<CancellationToken>());
+        });
+    }
+
     [Fact]
     public async Task Invalid_input_returns_the_errors_without_loading_anything()
     {

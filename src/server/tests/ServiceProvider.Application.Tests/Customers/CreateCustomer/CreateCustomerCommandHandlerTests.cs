@@ -56,6 +56,8 @@ public sealed class CreateCustomerCommandHandlerTests
         Assert.Equal("5553456789", customer.OnSiteContactPhone);
         Assert.Equal("Dog in yard", customer.PrivateNotes);
         Assert.Equal(0, customer.Version);
+        // A new Customer has no Job yet (Story 2.3, Design Note 2.3-T6).
+        Assert.True(customer.CanBeDeleted);
     }
 
     [Fact]

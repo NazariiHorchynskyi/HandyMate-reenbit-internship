@@ -54,6 +54,7 @@ public sealed class CreateCustomerCommandHandler(
             throw new InvalidOperationException("A new Customer was reported as changed elsewhere.");
         }
 
-        return CustomerChangeResult.Saved(CustomerDetails.From(customer));
+        // A new Customer has no Job yet.
+        return CustomerChangeResult.Saved(CustomerDetails.From(customer, hasJobs: false));
     }
 }

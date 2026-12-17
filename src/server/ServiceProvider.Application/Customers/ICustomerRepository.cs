@@ -15,6 +15,23 @@ public interface ICustomerRepository
     Task<Customer?> FindAsync(Guid customerId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Whether the Customer has a Job, in any status: then they can't be deleted (Story 2.3). False for another Provider's
+    /// Customer.
+    /// </summary>
+    Task<bool> HasJobsAsync(Guid customerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes the Customer at once, with their phones and Addresses, if they are the current Provider's and have no Job
+    /// (Story 2.3, Design Note 2.3-T6). One statement with the rule in it: it does not look at <see cref="Customer.Version"/>,
+    /// and it needs no <see cref="SaveChangesAsync"/>.
+    /// </summary>
+    /// <returns>
+    /// True when deleted; false when nothing was: the Customer does not exist, is another Provider's, or has a Job, also one
+    /// added at the same moment.
+    /// </returns>
+    Task<bool> DeleteWithoutJobsAsync(Guid customerId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Another Customer of the current Provider (<see cref="Providers.ICurrentProvider"/>) that has one of the phone
     /// numbers, or null when none has (Design Note 2.1-T3). The numbers are compared as the saved 10 digits. With
     /// several matches the one for the earliest number in <paramref name="numbers"/> wins, then the lowest name, then

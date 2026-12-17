@@ -1,7 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
-import { CustomerListItemResponse, CustomersClient } from '../../../api/generated/api-client';
+import { Observable, of, throwError } from 'rxjs';
+import type { Mock } from 'vitest';
+import {
+  ApiProblemDetailsCode,
+  CustomerListItemResponse,
+  CustomerListResponse,
+  CustomersClient,
+} from '../../../api/generated/api-client';
+import { VISIT_NOW } from '../../../shared/time/visit-now';
+import { pickDate } from '../../../shared/ui/date-field/date-field.testing';
+import { pickTime } from '../../../shared/ui/time-field/time-field.testing';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JobForm } from './job-form';
@@ -32,16 +41,21 @@ const BEN: CustomerListItemResponse = {
 
 describe('JobForm with the real Choose customer and Visit sheet', () => {
   let fixture: ComponentFixture<JobForm>;
+  let listCustomers: Mock<() => Observable<CustomerListResponse>>;
+  let create: Mock<() => Observable<never>>;
 
   beforeEach(async () => {
+    listCustomers = vi.fn(() => of({ items: [ANA, BEN], archivedCount: 0 }));
+    create = vi.fn(() => of());
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         ToastService,
-        { provide: JobService, useValue: { create: () => of(), visitsOn: () => of([]) } },
+        { provide: VISIT_NOW, useValue: () => ({ date: '2026-11-25', time: '09:00' }) },
+        { provide: JobService, useValue: { create, visitsOn: () => of([]) } },
         {
           provide: CustomersClient,
-          useValue: { listCustomers: () => of({ items: [ANA, BEN], archivedCount: 0 }) },
+          useValue: { listCustomers },
         },
       ],
     });
@@ -166,6 +180,45 @@ describe('JobForm with the real Choose customer and Visit sheet', () => {
 
     expect(dialogNamed('New job')).not.toBeNull();
     expect(field('Address').value).toBe('55 Typed St, Austin, TX');
+  });
+
+  it('reads the Customers again and says why when Save finds the chosen Customer gone; the other values are kept', async () => {
+    const gone = 'This customer is no longer available. Choose another one.';
+    await tap('Choose customer');
+    await tap(ANA.name);
+    await type('Job description *', 'Fix the leak');
+    await tap('Add visit');
+    const sheet = dialogNamed('Add visit')!;
+    await pickDate(sheet, 'Date', '2026-11-26', settle);
+    await pickTime(sheet, 'Start time', '09:00', settle);
+    await pickTime(sheet, 'End time', '10:00', settle);
+    await type('Purpose *', 'Fix the tap');
+    await tap('Save');
+    create.mockReturnValue(
+      throwError(() => ({
+        type: 't',
+        title: 'x',
+        status: 400,
+        code: ApiProblemDetailsCode.Validation_failed,
+        errors: [{ field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found }],
+      })),
+    );
+    listCustomers.mockReturnValue(of({ items: [BEN], archivedCount: 0 }));
+
+    await tap('Save');
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(dialogNamed('Choose customer')).not.toBeNull();
+    expect(listCustomers).toHaveBeenCalledTimes(2);
+    expect(text(root())).toContain(gone);
+    expect(text(root())).not.toContain(ANA.name);
+
+    await tap('New job');
+    expect(text(root())).not.toContain(gone);
+    expect(text(root())).toContain('Choose a customer.');
+    expect(field('Address').value).toBe(ANA.firstAddress);
+    expect(field('Job description *').value).toBe('Fix the leak');
+    expect(text(root())).toContain('Fix the tap');
   });
 
   it('returns to the form on the ✕ of the real Visit sheet', async () => {

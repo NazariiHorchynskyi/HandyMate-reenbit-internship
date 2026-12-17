@@ -26,6 +26,7 @@ export interface CustomerFieldError {
  * - `conflict`: the warning banner "changed on another device" with Reload;
  * - `duplicate`: the amber banner under Phone, naming the Customer that has the number;
  * - `notFound`: the banner "This customer no longer exists.";
+ * - `cannotBeDeleted` (a delete only): the Customer has a Job now, so they can only be archived;
  * - `network`: the danger banner "Couldn't save. Check your signal…" with Try again, for no connection and for a
  *   server error alike (as on the Company profile);
  * - `banner`: the danger banner with the text of the error code.
@@ -35,6 +36,7 @@ export type CustomerError =
   | { readonly kind: 'conflict' }
   | { readonly kind: 'duplicate'; readonly id: string; readonly name: string }
   | { readonly kind: 'notFound' }
+  | { readonly kind: 'cannotBeDeleted' }
   | { readonly kind: 'network' }
   | { readonly kind: 'banner'; readonly message: string };
 

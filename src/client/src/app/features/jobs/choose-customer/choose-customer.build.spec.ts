@@ -38,6 +38,7 @@ const OLD: CustomerResponse = {
   privateNotes: undefined,
   version: 2,
   archivedAt: '2026-11-01T00:00:00Z',
+  canBeDeleted: false,
 };
 
 const DUPLICATE_OLD = {

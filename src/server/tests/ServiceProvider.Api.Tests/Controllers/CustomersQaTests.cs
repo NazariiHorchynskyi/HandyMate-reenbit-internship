@@ -803,9 +803,9 @@ public sealed class CustomersQaTests
         Assert.True(update.Headers.CacheControl?.NoStore, "PUT: Cache-Control: no-store");
     }
 
-    // S3: there is no way to delete a Customer: DELETE is not allowed and the card is still there.
+    // S3: a Customer with no Jobs can be deleted (Story 2.3, the rules of 17 Dec 2026): DELETE removes the card.
     [Fact]
-    public async Task S3_Delete_is_not_possible()
+    public async Task S3_Delete_removes_a_Customer_with_no_Jobs()
     {
         using var factory = await CreateFactoryAsync();
         using var client = factory.CreateClient();
@@ -814,11 +814,12 @@ public sealed class CustomersQaTests
 
         using var response = await SendAsync(client, HttpMethod.Delete, CustomerUrl(id), user.AccessToken);
 
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
-        AssertFullCard(await GetCardAsync(client, user, id));
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        using var read = await SendAsync(client, HttpMethod.Get, CustomerUrl(id), user.AccessToken);
+        Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
     }
 
-    // L1: no name, email, phone, Address, On-site contact or notes reach the logs on create, read, edit, 400, 404 and 409.
+    // L1: no name, email, phone, Address, On-site contact or notes reach the logs on create, read, edit, delete, 400, 404 and 409.
     [Fact]
     public async Task L1_No_customer_data_in_the_logs()
     {
@@ -869,6 +870,16 @@ public sealed class CustomersQaTests
         using (var badRequest = await PutAsync(client, owner, id, invalid))
         {
             Assert.Equal(HttpStatusCode.BadRequest, badRequest.StatusCode);
+        }
+
+        using (var foreignDelete = await SendAsync(client, HttpMethod.Delete, CustomerUrl(id), intruder.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, foreignDelete.StatusCode);
+        }
+
+        using (var deleted = await SendAsync(client, HttpMethod.Delete, CustomerUrl(id), owner.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         }
 
         var text = logs.Text;

@@ -7,6 +7,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -108,6 +109,9 @@ function chosenOfCustomer(customer: CustomerResponse): ChosenCustomer {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChooseCustomer {
+  /** Why the screen opened by itself, in a warning banner above the search; none when the Provider opened it. */
+  readonly notice = input<string | null>(null);
+
   readonly chosen = output<ChosenCustomer>();
   readonly closed = output<void>();
 
