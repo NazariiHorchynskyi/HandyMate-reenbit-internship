@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,9 +20,14 @@ import {
   NEW_ESTIMATE_FROM_LIST_URL,
   NEW_INVOICE_FROM_LIST_URL,
 } from '../../../shared/estimates/estimate-urls';
+import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { returnStateOf } from '../../../shared/history/return-target';
 import { JobListService } from '../../../shared/jobs/job-list.service';
+import {
+  FROM_NOTIFICATIONS_STATE,
+  isFromNotifications,
+} from '../../../shared/notifications/notifications-origin';
 import { provideVisitNow } from '../../../shared/time/visit-now';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
@@ -38,11 +44,13 @@ import { DocumentListTab } from '../document-list-tab/document-list-tab';
 import {
   DocumentTab,
   DocumentTabs,
+  TabNews,
   documentTabOf,
   tabParamOf,
 } from '../document-tabs/document-tabs';
 import { EstimatesListService } from '../estimates-list.service';
 import { InvoicesListService } from '../invoices-list.service';
+import { TabNewsService } from '../tab-news.service';
 
 /** The banner of a failed read of the Jobs on Add estimate or Add invoice. */
 export const JOBS_LOAD_ERROR_MESSAGE = "Couldn't load your jobs. Check your signal and try again.";
@@ -85,8 +93,8 @@ const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
 
 /**
  * Estimates & Invoices at `/more/estimates-and-invoices` (Story 4.13, layouts/estimates-list/; the Invoices tab in
- * Story 5.5, layouts/invoices-list/): the shell's header (‹ Back, the title and the bell, as on the other More screens;
- * Design Note 4.14-T1), the tabs Estimates and Invoices, the open tab's list (`DocumentListTab`: the search, the
+ * Story 5.5, layouts/invoices-list/): the shell's header (‹ More and the title, no bell, as on the other screens below More;
+ * Design Note 4.14-T1, 6.7-T2), the tabs Estimates and Invoices, the open tab's list (`DocumentListTab`: the search, the
  * counter, the documents grouped by day), and Add estimate or Add invoice pinned at the bottom.
  *
  * The open tab is created when it is shown and reads its list then (`GET /api/estimates` or `GET /api/invoices`). The
@@ -114,6 +122,16 @@ const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
  * back, by a tap or by history) and it is the tab of the Add that is run; Try again on the other tab only takes the
  * banner away. A navigation already on its way when the read answers (a tapped card) wins: nothing is shown.
  *
+ * **The dots on the tabs** (Story 6.7, Design Note 6.7-T2): the page reads `GET /api/estimates-and-invoices/news` once
+ * when it opens and shows a red dot on each tab with news. Each time a tab's list is read from the server and answers
+ * with its rows (when the tab is shown, on its Try again, also after a switch by history), it sends
+ * `POST …/{tab}/seen` and takes that tab's dot away at once, without waiting for the answer; the dot does not come back
+ * until the page opens again. A list that is still loading or failed sends nothing and keeps the dot, so an answer the
+ * Provider has not seen stays new; the kept rows of a switch back within `LIST_FRESH_MS` send nothing either, as an
+ * answer that came after they were read is not in them (6.7-T2 PR review). A failed `news` or `seen` shows nothing. Opened from Notifications
+ * (the router state `{ from: 'notifications' }`), the back is "‹ More" to `/more` (`alwaysUrl`), never back through the
+ * history to a Notifications entry that is no longer there; otherwise it is the shell's own.
+ *
  * The count of the open tab is announced by one visually hidden `role="status"` region of the page, which a switch never
  * re-creates; the open `DocumentListTab` gives its text (`counterChange`), and its visible counter is hidden from screen
  * readers.
@@ -133,6 +151,7 @@ export class EstimatesAndInvoicesPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly header = inject(ScreenHeaderService);
+  private readonly tabNews = inject(TabNewsService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly jobsBanner = viewChild('jobsBanner', { read: ElementRef<HTMLElement> });
@@ -163,7 +182,10 @@ export class EstimatesAndInvoicesPage {
     { readonly rows: readonly DocumentRow[]; readonly at: number }
   >();
 
-  /** What each tab calls when it is shown and on its Try again: the kept rows while fresh, else a read. */
+  /**
+   * What each tab calls when it is shown and on its Try again: the kept rows while fresh, else a read, whose rows mark
+   * the tab seen.
+   */
   private readonly loads: Readonly<Record<DocumentTab, () => Observable<readonly DocumentRow[]>>> =
     {
       estimates: this.keptOrRead('estimates', () =>
@@ -189,6 +211,16 @@ export class EstimatesAndInvoicesPage {
    */
   private tabChanges = 0;
 
+  /** What `GET …/news` said; no dots until it answers, and none when it failed. */
+  private readonly news = signal<TabNews>({ estimates: false, invoices: false });
+  /** The tabs whose list was shown since the page opened: a tab's dot is gone for good, until the page opens again. */
+  private readonly shown = signal<ReadonlySet<DocumentTab>>(new Set());
+  /** The tabs that show a red dot: those with news that have not been shown yet. */
+  protected readonly dots = computed<TabNews>(() => ({
+    estimates: this.news().estimates && !this.shown().has('estimates'),
+    invoices: this.news().invoices && !this.shown().has('invoices'),
+  }));
+
   /** The open tab's counter text, for the page's one `role="status"` region (empty while loading and on error). */
   protected readonly counterText = signal('');
 
@@ -200,6 +232,15 @@ export class EstimatesAndInvoicesPage {
     const tab = this.tab();
     return [{ tab, kind: KIND_OF_TAB[tab], load: this.loads[tab] }] as const;
   });
+
+  /**
+   * Opened by "See all estimates & invoices" on Notifications (the router state `{ from: 'notifications' }`): its
+   * "‹ More" always opens /more. The page's own URL writes (a tab, the search) keep that state in the entry, so the
+   * page opened again on it (Back from a card, a reload) still knows.
+   */
+  private readonly fromNotifications = isFromNotifications(
+    openingStateOf(this.router, inject(Location)),
+  );
 
   /** The search text, kept in the URL as `?q=` (the shared helper has the timing), one for both tabs. */
   private readonly urlSearch = injectUrlSearch();
@@ -213,8 +254,9 @@ export class EstimatesAndInvoicesPage {
   protected readonly returnUrl = computed(() => this.listUrlOf(this.tab()));
 
   /**
-   * The rows `tab` kept when they are younger than `LIST_FRESH_MS`, at once (no skeleton, no request); else `read`,
-   * whose rows are kept with the time. A failed or dropped read keeps nothing, so the next call reads.
+   * The rows `tab` kept when they are younger than `LIST_FRESH_MS`, at once (no skeleton, no request, no `seen`); else
+   * `read`, whose rows are kept with the time and mark the tab seen (`markSeen`). A failed or dropped read keeps
+   * nothing and marks nothing, so the next call reads.
    */
   private keptOrRead(
     tab: DocumentTab,
@@ -227,7 +269,12 @@ export class EstimatesAndInvoicesPage {
       if (kept && age >= 0 && age < LIST_FRESH_MS) {
         return of(kept.rows);
       }
-      return read().pipe(tap((rows) => this.kept.set(tab, { rows, at: Date.now() })));
+      return read().pipe(
+        tap((rows) => {
+          this.kept.set(tab, { rows, at: Date.now() });
+          this.markSeen(tab);
+        }),
+      );
     };
   }
 
@@ -245,10 +292,33 @@ export class EstimatesAndInvoicesPage {
   }
 
   constructor() {
-    // The header is the shell's default: the tab's "‹ More" (BUG-019) and the bell (Design Note 4.14-T1).
+    // The header is the shell's default: the tab's "‹ More" (BUG-019), with no bell (a screen below a tab, Design Note
+    // 6.7-T2); from Notifications, "‹ More" always opens /more.
+    if (this.fromNotifications) {
+      this.header.setBack({ label: 'More', url: '/more', alwaysUrl: true });
+    }
     this.destroyRef.onDestroy(() => this.header.clear());
     // The first value is the tab the page opened on, not a change.
     this.tab$.pipe(skip(1), takeUntilDestroyed()).subscribe(() => this.tabChanges++);
+    void this.readNews();
+  }
+
+  /** `GET …/news` once; a failed read leaves the tabs without dots and says nothing. */
+  private async readNews(): Promise<void> {
+    try {
+      const news = await firstValueFrom(this.tabNews.news());
+      if (!this.destroyRef.destroyed) {
+        this.news.set({ estimates: news.estimates === true, invoices: news.invoices === true });
+      }
+    } catch {
+      // No dots: they are a hint, and must not get in the way of the list.
+    }
+  }
+
+  /** `tab` showed the rows it read: its dot goes at once, and `POST …/seen` follows; a failed one is ignored. */
+  private markSeen(tab: DocumentTab): void {
+    this.shown.update((shown) => new Set(shown).add(tab));
+    firstValueFrom(this.tabNews.markSeen(tab)).catch(() => undefined);
   }
 
   protected onSearch(value: string): void {
@@ -267,6 +337,7 @@ export class EstimatesAndInvoicesPage {
       queryParams: { ...this.urlSearch.take(), tab: tabParamOf(tab) },
       queryParamsHandling: 'merge',
       replaceUrl: true,
+      state: this.fromNotifications ? { ...FROM_NOTIFICATIONS_STATE } : undefined,
     });
   }
 

@@ -60,6 +60,24 @@
   margin-inline-end: calc(var(--spacing-2) * -1);
 }
 
+.bell {
+  position: relative;
+}
+
+// The red dot of a new notification (Design Note 6.7-T2, layouts/notifications/bell_dot_360.png): 10 px with a 2 px
+// white ring, at the top right of the bell. Decorative: the button's name says "new", and there is no number.
+.dot {
+  position: absolute;
+  inset-block-start: rem(9px);
+  inset-inline-end: rem(9px);
+  box-sizing: content-box;
+  width: rem(10px);
+  height: rem(10px);
+  border: rem(2px) solid var(--color-surface-base);
+  border-radius: var(--rounded-full);
+  background-color: var(--color-danger);
+}
+
 // A screen's one action (Edit on the Customer card) takes the bell's place.
 .action {
   @include text-action;

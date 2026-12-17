@@ -6,7 +6,9 @@ using Microsoft.Extensions.Options;
 using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Infrastructure.Client;
 using ServiceProvider.Infrastructure.Email;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
@@ -24,7 +26,9 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
     : IClassFixture<EstimateAnswerEmailOutboxTests.OutboxDatabase>, IAsyncLifetime
 {
     private const string Comment = "Too much, sorry";
+    private const string ClientBaseUrl = "https://app.example.com";
     private static readonly DateOnly AnswerDay = new(2026, 11, 21);
+    private static readonly ClientLinkBuilder JobLinks = new(Options.Create(new ClientOptions { BaseUrl = ClientBaseUrl }));
 
     private readonly Clock _clock = new(new DateTimeOffset(2026, 11, 21, 18, 0, 0, TimeSpan.Zero));
     private readonly ScriptedSender _sender = new();
@@ -49,13 +53,43 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         Assert.Equal(2, _sender.Sent.Count);
         var approval = Assert.Single(_sender.Sent, message => message.To == first.AccountEmail);
         Assert.Equal("Linda Brown approved estimate E-0001", approval.Subject);
-        Assert.Equal("Linda Brown approved estimate E-0001 for Fix kitchen sink on 11/21/2026.\r\n\r\nTotal: $187.43.", approval.PlainTextBody);
+        Assert.Contains("Linda Brown approved estimate E-0001. The invoice is ready in the app.", approval.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Job: Fix kitchen sink", approval.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Total: $187.43", approval.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Approved: 11/21/2026", approval.PlainTextBody, StringComparison.Ordinal);
         var rejection = Assert.Single(_sender.Sent, message => message.To == second.AccountEmail);
         Assert.Equal("Linda Brown rejected estimate E-0001", rejection.Subject);
+        Assert.Contains("Linda Brown rejected estimate E-0001 and asked for a change.", rejection.PlainTextBody, StringComparison.Ordinal);
         Assert.Contains($"Comment: “{Comment}”", rejection.PlainTextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("Comment:", approval.PlainTextBody, StringComparison.Ordinal);
         Assert.DoesNotContain(_sender.Sent, message => message.To == first.ProfileEmail || message.To == second.ProfileEmail);
         Assert.Equal(new EmailState(1, true, false), await StateAsync(first.EventId));
         AssertLogHasIdsOnly(first);
+    }
+
+    [Fact]
+    public async Task The_email_has_the_one_link_to_the_Job_of_the_Estimate()
+    {
+        var seed = await SeedAsync(approved: false);
+
+        await PassAsync();
+
+        var message = Assert.Single(_sender.Sent);
+        var link = $"{ClientBaseUrl}/jobs/{seed.JobId}";
+        Assert.Contains($"<a href=\"{link}\">Open the job in HandyMate</a>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Equal(1, CountOf("<a ", message.HtmlBody));
+        Assert.Contains($"Revise the estimate in the job:\r\n{link}", message.PlainTextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain($"{link}?", message.HtmlBody + message.PlainTextBody, StringComparison.Ordinal);
+    }
+
+    // A new event type needs its own email (a CustomerActionKind and its words) or a decision that it has none. The unknown type is
+    // refused in FindAsync, which the database CHECK on the event type hides from a seeded test; so this list is the reminder.
+    [Fact]
+    public void Every_Estimate_event_type_is_known_to_this_outbox()
+    {
+        Assert.Equal(
+            [EstimateEventType.EstimateApproved, EstimateEventType.EstimateNotApproved],
+            Enum.GetValues<EstimateEventType>().Order());
     }
 
     [Fact]
@@ -154,7 +188,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         var seed = await SeedAsync(approved: true);
         await using (var crashed = CreateContext())
         {
-            Assert.Single(await new EstimateAnswerEmailOutbox(crashed).ClaimDueAsync(_clock.GetUtcNow(), CancellationToken.None));
+            Assert.Single(await new EstimateAnswerEmailOutbox(crashed, JobLinks).ClaimDueAsync(_clock.GetUtcNow(), CancellationToken.None));
         }
 
         await PassAsync(TimeSpan.FromMinutes(1));
@@ -178,8 +212,8 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         await using var secondContext = CreateContext();
         var now = _clock.GetUtcNow();
         var claims = await Task.WhenAll(
-            new EstimateAnswerEmailOutbox(firstContext).ClaimDueAsync(now, CancellationToken.None),
-            new EstimateAnswerEmailOutbox(secondContext).ClaimDueAsync(now, CancellationToken.None));
+            new EstimateAnswerEmailOutbox(firstContext, JobLinks).ClaimDueAsync(now, CancellationToken.None),
+            new EstimateAnswerEmailOutbox(secondContext, JobLinks).ClaimDueAsync(now, CancellationToken.None));
 
         // Six events are more than one batch: while one claim holds its rows, the other skips them (READPAST) and may get fewer or
         // none; whatever neither took is claimed by the next pass. No event is ever claimed twice.
@@ -204,7 +238,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
 
         await using (var dbContext = CreateContext())
         {
-            var outbox = new EstimateAnswerEmailOutbox(dbContext);
+            var outbox = new EstimateAnswerEmailOutbox(dbContext, JobLinks);
             await outbox.MarkSentAsync(stale, now, CancellationToken.None);
             await outbox.MarkFailedAsync(stale, now, CancellationToken.None);
             await outbox.MarkRetryAsync(stale, now, CancellationToken.None);
@@ -215,7 +249,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         Assert.Empty(await ClaimAsync(now.Add(AnswerEmailPolicy.Lease).Add(AnswerEmailPolicy.Lease).AddSeconds(-1)));
         await using (var dbContext = CreateContext())
         {
-            await new EstimateAnswerEmailOutbox(dbContext).MarkSentAsync(current, now, CancellationToken.None);
+            await new EstimateAnswerEmailOutbox(dbContext, JobLinks).MarkSentAsync(current, now, CancellationToken.None);
         }
 
         Assert.Equal(new EmailState(2, true, false), await StateAsync(seed.EventId));
@@ -227,7 +261,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         var seed = await SeedAsync(approved: true);
         var services = new ServiceCollection()
             .AddScoped(_ => CreateContext())
-            .AddScoped<IAnswerEmailOutbox>(provider => new EstimateAnswerEmailOutbox(provider.GetRequiredService<AppDbContext>()))
+            .AddScoped<IAnswerEmailOutbox>(provider => new EstimateAnswerEmailOutbox(provider.GetRequiredService<AppDbContext>(), JobLinks))
             .AddSingleton<IEmailSender>(_sender)
             .AddSingleton(TimeProvider.System)
             .AddSingleton<ILogger<SendAnswerEmailsHandler>>(_logger)
@@ -252,15 +286,17 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
     {
         _clock.Advance(after ?? TimeSpan.Zero);
         await using var dbContext = CreateContext();
-        var handler = new SendAnswerEmailsHandler(new EstimateAnswerEmailOutbox(dbContext), _sender, _clock, _logger);
+        var handler = new SendAnswerEmailsHandler(new EstimateAnswerEmailOutbox(dbContext, JobLinks), _sender, _clock, _logger);
         await handler.HandleAsync(CancellationToken.None);
     }
 
     private async Task<IReadOnlyList<ClaimedAnswerEvent>> ClaimAsync(DateTimeOffset now)
     {
         await using var dbContext = CreateContext();
-        return await new EstimateAnswerEmailOutbox(dbContext).ClaimDueAsync(now, CancellationToken.None);
+        return await new EstimateAnswerEmailOutbox(dbContext, JobLinks).ClaimDueAsync(now, CancellationToken.None);
     }
+
+    private static int CountOf(string value, string text) => text.Split(value).Length - 1;
 
     private void AssertLogHasIdsOnly(Seed seed)
     {
@@ -318,14 +354,14 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
             INSERT INTO EstimateEvents (Id, ProviderId, EstimateId, Type, OccurredAt, [On], Comment)
             VALUES ({eventId}, {provider.Id}, {estimateId}, {type}, {answeredAt}, {AnswerDay}, {comment});
             """);
-        return new Seed(eventId, estimateId, accountEmail, profileEmail);
+        return new Seed(eventId, estimateId, jobId, accountEmail, profileEmail);
     }
 
     private AppDbContext CreateContext() => new(
         new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(database.ConnectionString).Options,
         NoCurrentProvider.Instance);
 
-    private sealed record Seed(Guid EventId, Guid EstimateId, string AccountEmail, string ProfileEmail);
+    private sealed record Seed(Guid EventId, Guid EstimateId, Guid JobId, string AccountEmail, string ProfileEmail);
 
     private sealed record EmailState(int Attempts, bool Sent, bool GaveUp);
 

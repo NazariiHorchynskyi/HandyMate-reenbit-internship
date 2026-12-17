@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { Mock } from 'vitest';
 import { ESTIMATES_LIST_URL, INVOICES_LIST_URL } from '../../../shared/estimates/estimate-urls';
+import { accessibleName } from '../../../shared/testing/dom.testing';
 import { DocumentTab, DocumentTabs, documentTabOf, tabParamOf } from './document-tabs';
 
 // `INVOICES_LIST_URL` lives in `shared/`, which cannot import this feature's `tabParamOf`, so its `?tab=` value is
@@ -66,6 +67,63 @@ describe('DocumentTabs', () => {
     expect(tabs().every((tab) => tab.getAttribute('aria-controls') === 'documents-panel')).toBe(
       true,
     );
+  });
+
+  // Design Note 6.7-T2, section 2, step 10 (layouts `tabs_with_dots_360.png`): a red dot, aria-hidden, on a tab with news.
+  describe('the dots', () => {
+    function news(estimates: boolean, invoices: boolean): void {
+      fixture.componentRef.setInput('news', { estimates, invoices });
+      fixture.detectChanges();
+    }
+
+    function dotOf(tab: HTMLElement): Element | null {
+      return tab.querySelector('[aria-hidden="true"]');
+    }
+
+    it('has no dot and plain names by default', () => {
+      expect(tabs().map(dotOf)).toEqual([null, null]);
+      expect(tabs().map(accessibleName)).toEqual(['Estimates', 'Invoices']);
+    });
+
+    it('draws a dot on each tab with news, and names it "<tab>, new"', () => {
+      news(false, true);
+      expect(tabs().map((tab) => dotOf(tab) !== null)).toEqual([false, true]);
+      expect(tabs().map(accessibleName)).toEqual(['Estimates', 'Invoices, new']);
+
+      news(true, false);
+      expect(tabs().map((tab) => dotOf(tab) !== null)).toEqual([true, false]);
+      expect(tabs().map(accessibleName)).toEqual(['Estimates, new', 'Invoices']);
+
+      news(true, true);
+      expect(tabs().map((tab) => dotOf(tab) !== null)).toEqual([true, true]);
+      expect(tabs().map(accessibleName)).toEqual(['Estimates, new', 'Invoices, new']);
+    });
+
+    it('takes a dot away when the news is gone', () => {
+      news(true, true);
+      news(false, false);
+
+      expect(tabs().map(dotOf)).toEqual([null, null]);
+      expect(tabs().map(accessibleName)).toEqual(['Estimates', 'Invoices']);
+    });
+
+    it("draws the dot as decoration with no text and no number, and the words stay the tab's own", () => {
+      news(true, true);
+
+      for (const tab of tabs()) {
+        expect(dotOf(tab)!.textContent?.trim()).toBe('');
+        expect(tab.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^(Estimates|Invoices)$/);
+      }
+    });
+
+    it('does not change how a tab is chosen: a tap, the arrow keys, the tab stop', () => {
+      news(true, true);
+
+      tabs()[1].click();
+      expect(changed).toHaveBeenLastCalledWith('invoices');
+      expect(tabs().map((tab) => tab.tabIndex)).toEqual([0, -1]);
+      expect(tabs().map((tab) => tab.getAttribute('role'))).toEqual(['tab', 'tab']);
+    });
   });
 
   it('makes only the selected tab a tab stop', () => {

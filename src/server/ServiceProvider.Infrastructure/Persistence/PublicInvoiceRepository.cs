@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Notifications;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
@@ -26,8 +27,13 @@ internal sealed class PublicInvoiceRepository(AppDbContext dbContext) : IPublicI
             from invoice in dbContext.Invoices.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
             join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
                 on invoice.ProviderId equals provider.Id
+
+            // The Job's title, a joined scalar for the notification of Story 6.7 (Design Note 6.7-T1, decision D1): no entity
+            // load and no extra round trip, and the Job is never written here.
+            join job in dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
+                on invoice.JobId equals job.Id
             where invoice.LinkToken == token
-            select new { Invoice = invoice, provider.TimeZoneId })
+            select new { Invoice = invoice, provider.TimeZoneId, JobTitle = job.Description })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (found is null)
@@ -37,13 +43,15 @@ internal sealed class PublicInvoiceRepository(AppDbContext dbContext) : IPublicI
 
         // From here on the filter and the save guard act as the Invoice's own Provider.
         dbContext.ActAsProvider(found.Invoice.ProviderId);
-        return new PublicInvoiceTarget(found.Invoice, found.TimeZoneId);
+        return new PublicInvoiceTarget(found.Invoice, found.TimeZoneId, found.JobTitle);
     }
 
     // Forgets everything tracked, so the next find reads the rows as they are now, not the instances loaded before.
     public void Forget() => dbContext.ChangeTracker.Clear();
 
     public void AddEvent(InvoiceEvent invoiceEvent) => dbContext.InvoiceEvents.Add(invoiceEvent);
+
+    public void AddNotification(Notification notification) => dbContext.Notifications.Add(notification);
 
     public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
     {

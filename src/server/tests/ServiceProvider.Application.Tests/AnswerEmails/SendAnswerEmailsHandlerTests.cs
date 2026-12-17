@@ -3,7 +3,6 @@
 using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Tests.Email;
-using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Tests.AnswerEmails;
 
@@ -24,7 +23,7 @@ public sealed class SendAnswerEmailsHandlerTests
     [Fact]
     public async Task A_claimed_event_is_sent_to_the_address_read_and_marked_sent()
     {
-        var (claimed, data) = Claim(attempt: 1, EstimateEventType.EstimateNotApproved);
+        var (claimed, data) = Claim(attempt: 1, CustomerActionKind.EstimateRejected);
 
         var count = await Handler(_ => null).HandleAsync(CancellationToken.None);
 
@@ -41,7 +40,7 @@ public sealed class SendAnswerEmailsHandlerTests
     [InlineData(2, 120)]
     public async Task A_failed_try_before_the_last_is_due_again_after_the_growing_wait(int attempt, int waitSeconds)
     {
-        var (claimed, data) = Claim(attempt, EstimateEventType.EstimateNotApproved);
+        var (claimed, data) = Claim(attempt, CustomerActionKind.EstimateRejected);
 
         await Handler(_ => new EmailSendException(EmailSendFailure.Unavailable, $"refused {Owner}: {Comment}")).HandleAsync(CancellationToken.None);
 
@@ -54,7 +53,7 @@ public sealed class SendAnswerEmailsHandlerTests
     [Fact]
     public async Task The_third_failed_try_gives_up_and_logs_it_with_the_ids_only()
     {
-        var (claimed, data) = Claim(attempt: 3, EstimateEventType.EstimateNotApproved);
+        var (claimed, data) = Claim(attempt: 3, CustomerActionKind.EstimateRejected);
 
         await Handler(_ => new EmailSendException(EmailSendFailure.Rejected, $"refused {Owner}: {Comment}")).HandleAsync(CancellationToken.None);
 
@@ -68,7 +67,7 @@ public sealed class SendAnswerEmailsHandlerTests
     [Fact]
     public async Task An_unexpected_error_of_the_sender_is_a_failed_try_and_only_its_type_is_logged()
     {
-        var (claimed, data) = Claim(attempt: 1, EstimateEventType.EstimateNotApproved);
+        var (claimed, data) = Claim(attempt: 1, CustomerActionKind.EstimateRejected);
 
         await Handler(_ => new InvalidOperationException($"boom for {Owner}: {Comment}")).HandleAsync(CancellationToken.None);
 
@@ -80,8 +79,8 @@ public sealed class SendAnswerEmailsHandlerTests
     [Fact]
     public async Task One_failed_event_does_not_stop_the_next_one()
     {
-        var (first, firstData) = Claim(attempt: 1, EstimateEventType.EstimateApproved, to: "fails@example.com");
-        var (second, _) = Claim(attempt: 1, EstimateEventType.EstimateApproved);
+        var (first, firstData) = Claim(attempt: 1, CustomerActionKind.EstimateApproved, to: "fails@example.com");
+        var (second, _) = Claim(attempt: 1, CustomerActionKind.EstimateApproved);
         _outbox.ClaimDueAsync(Now, Arg.Any<CancellationToken>()).Returns([first, second]);
 
         await Handler(message => message.To == "fails@example.com" ? new EmailSendException() : null).HandleAsync(CancellationToken.None);
@@ -96,9 +95,9 @@ public sealed class SendAnswerEmailsHandlerTests
     [Fact]
     public async Task A_mark_that_throws_after_a_send_does_not_stop_the_other_claimed_events_and_logs_that_event_id_only()
     {
-        var (first, firstData) = Claim(attempt: 1, EstimateEventType.EstimateNotApproved);
-        var (second, secondData) = Claim(attempt: 1, EstimateEventType.EstimateApproved);
-        var (third, thirdData) = Claim(attempt: 1, EstimateEventType.EstimateApproved);
+        var (first, firstData) = Claim(attempt: 1, CustomerActionKind.EstimateRejected);
+        var (second, secondData) = Claim(attempt: 1, CustomerActionKind.EstimateApproved);
+        var (third, thirdData) = Claim(attempt: 1, CustomerActionKind.EstimateApproved);
         _outbox.ClaimDueAsync(Now, Arg.Any<CancellationToken>()).Returns([first, second, third]);
         _outbox.MarkSentAsync(first, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException($"mark failed for {Owner}: {Comment}")));
@@ -133,8 +132,8 @@ public sealed class SendAnswerEmailsHandlerTests
     public async Task A_stop_during_a_send_lets_that_send_and_its_mark_finish_and_claims_nothing_more()
     {
         using var stopping = new CancellationTokenSource();
-        var (first, _) = Claim(attempt: 1, EstimateEventType.EstimateApproved);
-        var (second, _) = Claim(attempt: 1, EstimateEventType.EstimateApproved, to: "second@example.com");
+        var (first, _) = Claim(attempt: 1, CustomerActionKind.EstimateApproved);
+        var (second, _) = Claim(attempt: 1, CustomerActionKind.EstimateApproved, to: "second@example.com");
         _outbox.ClaimDueAsync(Now, Arg.Any<CancellationToken>()).Returns([first, second]);
         var tokens = new List<CancellationToken>();
         CancellationToken? markToken = null;
@@ -157,7 +156,7 @@ public sealed class SendAnswerEmailsHandlerTests
     [Fact]
     public async Task A_send_that_runs_past_its_timeout_is_a_failed_try_and_only_the_cancellation_type_is_logged()
     {
-        var (claimed, data) = Claim(attempt: 1, EstimateEventType.EstimateNotApproved);
+        var (claimed, data) = Claim(attempt: 1, CustomerActionKind.EstimateRejected);
         var sender = Substitute.For<IEmailSender>();
         sender.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(call => Task.Delay(Timeout.Infinite, call.Arg<CancellationToken>()));
@@ -175,7 +174,7 @@ public sealed class SendAnswerEmailsHandlerTests
     public async Task A_cancellation_because_the_app_stops_is_not_a_failed_try_and_marks_nothing()
     {
         using var stopping = new CancellationTokenSource();
-        Claim(attempt: 1, EstimateEventType.EstimateApproved);
+        Claim(attempt: 1, CustomerActionKind.EstimateApproved);
         var sender = Substitute.For<IEmailSender>();
         sender.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>()).Returns<Task>(_ =>
         {
@@ -204,13 +203,13 @@ public sealed class SendAnswerEmailsHandlerTests
         Assert.Equal(TimeSpan.FromSeconds(seconds), AnswerEmailPolicy.WaitAfter(attempt));
     }
 
-    private (ClaimedAnswerEvent Claimed, EstimateAnswerEmailData Data) Claim(int attempt, EstimateEventType type, string to = Owner)
+    private (ClaimedAnswerEvent Claimed, CustomerActionEmailData Data) Claim(int attempt, CustomerActionKind kind, string to = Owner)
     {
-        var data = EstimateAnswerEmailTests.Data(type, type == EstimateEventType.EstimateNotApproved ? Comment : null, to: to);
+        var data = CustomerActionEmailTests.Data(kind, kind == CustomerActionKind.EstimateRejected ? Comment : null, to: to);
         var claimed = new ClaimedAnswerEvent(data.EventId, attempt);
         _outbox.ClaimDueAsync(Now, Arg.Any<CancellationToken>()).Returns([claimed]);
         _outbox.FindAsync(data.EventId, Arg.Any<CancellationToken>())
-            .Returns(new AnswerEmailToSend { EventId = data.EventId, DocumentId = data.EstimateId, Message = EstimateAnswerEmail.Create(data) });
+            .Returns(new AnswerEmailToSend { EventId = data.EventId, DocumentId = data.DocumentId, Message = CustomerActionEmail.Create(data) });
         return (claimed, data);
     }
 
@@ -249,10 +248,10 @@ public sealed class SendAnswerEmailsHandlerTests
     }
 
     // The ids are there; the address, the comment and the Customer name never are, not even from an exception's message.
-    private void AssertLogHasIdsOnly(EstimateAnswerEmailData data)
+    private void AssertLogHasIdsOnly(CustomerActionEmailData data)
     {
         Assert.Contains(data.EventId.ToString(), _logger.Text, StringComparison.Ordinal);
-        Assert.Contains(data.EstimateId.ToString(), _logger.Text, StringComparison.Ordinal);
+        Assert.Contains(data.DocumentId.ToString(), _logger.Text, StringComparison.Ordinal);
         foreach (var secret in new[] { Owner, "example.com", Comment, "Linda Brown" })
         {
             Assert.DoesNotContain(secret, _logger.Text, StringComparison.Ordinal);

@@ -1481,6 +1481,152 @@ export class EmailConfirmationClient {
 @Injectable({
     providedIn: 'root'
 })
+export class EstimatesAndInvoicesClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Returns which tabs of the Estimates and Invoices screen have news since the Provider last opened them (Story 6.7).
+     * @return OK
+     */
+    getEstimatesAndInvoicesNews(): Observable<TabNewsResponse> {
+        let url_ = this.baseUrl + "/api/estimates-and-invoices/news";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetEstimatesAndInvoicesNews(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetEstimatesAndInvoicesNews(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TabNewsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TabNewsResponse>;
+        }));
+    }
+
+    protected processGetEstimatesAndInvoicesNews(response: HttpResponseBase): Observable<TabNewsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as TabNewsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Records that the Provider opened one tab now, which clears that tab's dot (Story 6.7).
+     * @return No Content
+     */
+    markEstimatesAndInvoicesTabSeen(tab: string): Observable<void> {
+        let url_ = this.baseUrl + "/api/estimates-and-invoices/{tab}/seen";
+        if (tab === undefined || tab === null)
+            throw new globalThis.Error("The parameter 'tab' must be defined.");
+        url_ = url_.replace("{tab}", encodeURIComponent("" + tab));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processMarkEstimatesAndInvoicesTabSeen(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processMarkEstimatesAndInvoicesTabSeen(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processMarkEstimatesAndInvoicesTabSeen(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class EstimatesClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -4082,6 +4228,146 @@ export class MeClient {
 @Injectable({
     providedIn: 'root'
 })
+export class NotificationsClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Returns the notifications the Provider has not read, newest first, and marks exactly those read (Story 6.7).
+     * @return OK
+     */
+    readNotifications(): Observable<NotificationsResponse> {
+        let url_ = this.baseUrl + "/api/notifications";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processReadNotifications(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processReadNotifications(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<NotificationsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<NotificationsResponse>;
+        }));
+    }
+
+    protected processReadNotifications(response: HttpResponseBase): Observable<NotificationsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as NotificationsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Returns whether the bell shows a dot: the Provider has at least one notification they have not read (Story 6.7).
+     * @return OK
+     */
+    getHasNewNotifications(): Observable<HasNewNotificationsResponse> {
+        let url_ = this.baseUrl + "/api/notifications/has-new";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetHasNewNotifications(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetHasNewNotifications(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<HasNewNotificationsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<HasNewNotificationsResponse>;
+        }));
+    }
+
+    protected processGetHasNewNotifications(response: HttpResponseBase): Observable<HasNewNotificationsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HasNewNotificationsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class PasswordResetClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -6209,6 +6495,14 @@ export interface ForgotPasswordRequest {
     [key: string]: any;
 }
 
+/** Whether the bell shows a dot (Story 6.7), in an object so later fields do not break the contract. */
+export interface HasNewNotificationsResponse {
+    /** True while the Provider has a notification they have not read. */
+    hasNew: boolean;
+
+    [key: string]: any;
+}
+
 /** The Home screen answer (Story 3.8): the Provider's local date, the business name, whether any Job exists and the upcoming Visits, in an object so later fields do not break the contract. */
 export interface HomeResponse {
     /** Today in the Provider's time zone, e.g. `2026-11-30`: the day the window starts on. */
@@ -6514,6 +6808,45 @@ export interface MoveToActiveRequest {
     version: number;
 
     [key: string]: any;
+}
+
+/** One notification card (Story 6.7), with the values copied when the Customer answered: a renamed Job or a deleted document never changes it. */
+export interface NotificationResponse {
+    /** The notification id. */
+    id: string;
+    type: NotificationType;
+    /** The Estimate's or the Invoice's id, kept for later; the card is not tappable. */
+    documentId: string;
+    /** The document's number as it was then, e.g. `E-0001`. */
+    documentNumber: string;
+    /** The Customer's name as the document copied it. */
+    customerName: string;
+    /** The Job's title as it read then. */
+    jobTitle: string;
+    /** The document's stored total, with tax: the same amount as the email. */
+    total: number;
+    /** The Customer's comment of a rejection, whole; null for an approval or a payment. */
+    comment: string | undefined;
+    /** When the Customer answered, with a zero offset. */
+    occurredAt: string;
+
+    [key: string]: any;
+}
+
+/** The cards the Notifications screen shows (Story 6.7), in an object so later fields do not break the contract. The same rows are read from this moment on. */
+export interface NotificationsResponse {
+    /** The unread notifications, newest first; empty when there are none. */
+    notifications: NotificationResponse[];
+
+    [key: string]: any;
+}
+
+/** What a Notification tells the Provider about (Story 6.7, Design Note 6.7-T1, decision 9). Its own enum: the Domain cannot see the email's `CustomerActionKind`, so `EstimateEventType.EstimateNotApproved` is mapped to NotificationType.EstimateRejected. Stored by name; the database `CHECK CK_Notifications_Type` allows only these names. */
+export enum NotificationType {
+    EstimateApproved = "EstimateApproved",
+    EstimateRejected = "EstimateRejected",
+    InvoiceRejected = "InvoiceRejected",
+    InvoicePaid = "InvoicePaid",
 }
 
 /** Body of `POST /api/providers/{id}/onboarding`. */
@@ -6831,6 +7164,16 @@ export interface StatusResponse {
     environment: string;
     /** When the newest applied EF Core migration was created (UTC), or null for an empty database. */
     lastMigration: string | undefined;
+
+    [key: string]: any;
+}
+
+/** The dots of the Estimates and Invoices screen (Story 6.7), in an object so later tabs do not break the contract. */
+export interface TabNewsResponse {
+    /** True when an Estimate answer is later than the last time the Estimates tab was opened. */
+    estimates: boolean;
+    /** True when an Invoice answer is later than the last time the Invoices tab was opened. */
+    invoices: boolean;
 
     [key: string]: any;
 }

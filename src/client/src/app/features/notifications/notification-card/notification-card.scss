@@ -1,0 +1,46 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// A notification card (layouts/notifications/notifications_list_360.png, Design Note 6.7-T2): white, radius 16, a 1 px
+// border, 12 px by 16 px padding, 2 px between the lines. Plain text: nothing to tap, so no pressed state.
+:host {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: rem(2px);
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+}
+
+// "Dana Pryor rejected invoice I-0004 · $187.43": a long word wraps anywhere, the number never breaks.
+.sentence {
+  @include typography('body-strong');
+
+  overflow-wrap: anywhere;
+}
+
+.number {
+  white-space: nowrap;
+}
+
+.job,
+.comment,
+.time {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}
+
+.job {
+  overflow-wrap: anywhere;
+}
+
+// The comment on one line, cut with "…" at the card's edge; the whole text stays in the DOM.
+.comment {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

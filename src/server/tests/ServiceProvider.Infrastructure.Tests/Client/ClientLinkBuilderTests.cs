@@ -119,6 +119,34 @@ public sealed class ClientLinkBuilderTests
         Assert.ThrowsAny<ArgumentException>(() => Build("https://app.example.com").InvoicePageLink(token!));
     }
 
+    // Design Note 6.6-T1: the Provider's page of a Job is /jobs/{jobId}, from Client:BaseUrl only, with no token and no query.
+    [Theory]
+    [InlineData("https://app.example.com", "https://app.example.com/jobs/0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d")]
+    [InlineData("https://app.example.com/", "https://app.example.com/jobs/0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d")]
+    [InlineData("https://example.com/client/", "https://example.com/client/jobs/0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d")]
+    public void JobPageLink_IsTheBaseUrlTheJobsPathAndTheJobId(string baseUrl, string expected)
+    {
+        var link = Build(baseUrl).JobPageLink(UserId);
+
+        Assert.Equal(expected, link.AbsoluteUri);
+        Assert.Empty(link.Query);
+        Assert.Empty(link.Fragment);
+    }
+
+    [Fact]
+    public void JobPageLink_HasNoTokenOrAnythingElseAfterTheJobId()
+    {
+        var link = Build("https://app.example.com").JobPageLink(Guid.Parse("11111111-2222-7333-8444-555555555555"));
+
+        Assert.Equal("/jobs/11111111-2222-7333-8444-555555555555", link.AbsolutePath);
+    }
+
+    [Fact]
+    public void JobPageLink_RefusesAnEmptyJobId()
+    {
+        Assert.Throws<ArgumentException>(() => Build("https://app.example.com").JobPageLink(Guid.Empty));
+    }
+
     private static ClientLinkBuilder Build(string baseUrl) =>
         new(Options.Create(new ClientOptions { BaseUrl = baseUrl }));
 }

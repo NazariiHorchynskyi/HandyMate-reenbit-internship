@@ -1,4 +1,9 @@
-<app-document-tabs [selected]="tab()" panelId="documents-panel" (changed)="selectTab($event)" />
+<app-document-tabs
+  [selected]="tab()"
+  [news]="dots()"
+  panelId="documents-panel"
+  (changed)="selectTab($event)"
+/>
 
 <div
   class="page"

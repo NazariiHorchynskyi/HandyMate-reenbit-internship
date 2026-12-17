@@ -1,0 +1,46 @@
+<div class="page">
+  <p class="visually-hidden" role="status">{{ statusText() }}</p>
+  <app-screen-state
+    [state]="screenState()"
+    errorLook="centered"
+    emptyIcon="bell"
+    emptyTitle="No new notifications."
+    emptyText="We'll tell you when a customer replies or pays."
+    (retry)="tryAgain()"
+  >
+    <ng-template appScreenSkeleton>
+      @for (card of skeletonCards; track card) {
+        <div class="skeleton-card">
+          <app-skeleton class="line wide" />
+          <app-skeleton class="line medium" />
+          <app-skeleton class="line short" />
+        </div>
+      }
+    </ng-template>
+    <ng-template appScreenContent>
+      <ul class="cards" aria-label="Notifications">
+        @for (notification of notifications(); track notification.id) {
+          <li>
+            <app-notification-card
+              [notification]="notification"
+              [today]="today()"
+              [timeZone]="timeZone()"
+            />
+          </li>
+        }
+      </ul>
+    </ng-template>
+  </app-screen-state>
+</div>
+
+<app-sticky-action-bar>
+  <!-- Inactive while the call is on its way: no href, so a tap does nothing. -->
+  <a
+    class="see-all"
+    [routerLink]="loading() ? null : '/more/estimates-and-invoices'"
+    [replaceUrl]="true"
+    [state]="seeAllState"
+    [attr.aria-disabled]="loading() ? 'true' : null"
+    >See all estimates &amp; invoices</a
+  >
+</app-sticky-action-bar>
