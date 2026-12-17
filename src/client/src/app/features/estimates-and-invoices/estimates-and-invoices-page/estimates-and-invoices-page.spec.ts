@@ -1791,7 +1791,7 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(seen.mock.calls).toEqual([['invoices']]);
     });
 
-    it('a switch to Invoices sends its seen call and the dot goes at once, without waiting for the answer', async () => {
+    it('a switch to Invoices sends its seen call once its list has loaded, and the dot goes without waiting for the answer', async () => {
       newsAnswer = of({ estimates: false, invoices: true });
       await open();
       const answer = new Subject<void>();
@@ -1805,7 +1805,7 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(tabNamed('Invoices'), 'named with no "new"').toBeTruthy();
     });
 
-    it('sends a seen call each time a tab is shown, also on the way back, and the dot does not come back', async () => {
+    it('sends a seen call for each read of a tab, and none for the kept rows of a switch back within 60 s', async () => {
       newsAnswer = of({ estimates: true, invoices: true });
       await open();
       expect(dots()).toEqual(['Invoices']);
@@ -1818,8 +1818,23 @@ describe('EstimatesAndInvoicesPage', () => {
       tab('Invoices')!.click();
       await wait(0);
 
-      expect(seen.mock.calls).toEqual([['estimates'], ['invoices'], ['estimates'], ['invoices']]);
+      expect(seen.mock.calls).toEqual([['estimates'], ['invoices']]);
       expect(dots()).toEqual([]);
+    });
+
+    // Added in the 6.7-T2 PR review: an answer that came after the kept rows were read is not in them.
+    it('sends the seen call again when a switch back after 60 s reads the list again', async () => {
+      await open();
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(seen.mock.calls).toEqual([['estimates'], ['invoices']]);
+
+      await wait(LIST_FRESH_MS + 1000);
+      tab('Estimates')!.click();
+      await wait(0);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(seen.mock.calls).toEqual([['estimates'], ['invoices'], ['estimates']]);
     });
 
     it('a tab changed by the URL, as the phone Back or Forward do, sends its seen call too', async () => {
@@ -1832,6 +1847,69 @@ describe('EstimatesAndInvoicesPage', () => {
 
       expect(selectedTab()).toBe('Estimates');
       expect(seen.mock.calls).toEqual([['invoices'], ['estimates']]);
+    });
+
+    // Added in the 6.7-T2 PR review: the Provider has not seen what a list that did not load holds.
+    it('keeps the dot and sends no seen call while the list loads, and both follow its rows', async () => {
+      newsAnswer = of({ estimates: true, invoices: false });
+      const rows = new Subject<EstimateListResponse>();
+      await open(LIST_URL, rows);
+
+      expect(seen).not.toHaveBeenCalled();
+      expect(tabNamed('Estimates, new'), 'the dot while loading').toBeTruthy();
+
+      rows.next({ items: [...ROWS] });
+      rows.complete();
+      await wait(0);
+
+      expect(seen.mock.calls).toEqual([['estimates']]);
+      expect(dots()).toEqual([]);
+    });
+
+    it('keeps the dot and sends no seen call when the list fails, and Try again that works sends it', async () => {
+      newsAnswer = of({ estimates: true, invoices: false });
+      await open(LIST_URL, offline(), answer());
+      expect(text(page())).toContain("Couldn't load.");
+
+      expect(seen).not.toHaveBeenCalled();
+      expect(tabNamed('Estimates, new'), 'the dot after a failed read').toBeTruthy();
+
+      const retry = [...page().querySelectorAll<HTMLButtonElement>('button')].find(
+        (button) => text(button) === 'Try again',
+      );
+      retry!.click();
+      await wait(0);
+
+      expect(cards().length).toBeGreaterThan(0);
+      expect(seen.mock.calls).toEqual([['estimates']]);
+      expect(dots()).toEqual([]);
+    });
+
+    it('keeps the dot and sends no seen call for a list with no answer before the timeout', async () => {
+      newsAnswer = of({ estimates: false, invoices: true });
+      invoiceAnswers = [new Subject<InvoiceListResponse>()];
+      await open();
+
+      tab('Invoices')!.click();
+      await wait(LIST_READ_TIMEOUT_MS);
+
+      expect(text(page())).toContain("Couldn't load.");
+      expect(seen.mock.calls).toEqual([['estimates']]);
+      expect(tabNamed('Invoices, new')).toBeTruthy();
+    });
+
+    it('a switch away before the list answers sends no seen call and keeps the dot', async () => {
+      newsAnswer = of({ estimates: false, invoices: true });
+      invoiceAnswers = [new Subject<InvoiceListResponse>()];
+      await open();
+
+      tab('Invoices')!.click();
+      await wait(0);
+      tab('Estimates')!.click();
+      await wait(0);
+
+      expect(seen.mock.calls).toEqual([['estimates']]);
+      expect(dots()).toEqual(['Invoices']);
     });
 
     it('never shows a dot on the tab that is open, when news arrives after the page opened', async () => {

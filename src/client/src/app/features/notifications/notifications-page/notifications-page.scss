@@ -64,6 +64,13 @@
 
   min-height: var(--spacing-control-height);
   padding-block: var(--spacing-2);
+
+  // Inactive while the notifications load: grey, as an unavailable button.
+  &[aria-disabled='true'] {
+    color: var(--color-ink-disabled);
+    background-color: var(--color-surface-sunken);
+    cursor: default;
+  }
 }
 
 // On desktop the bar is a plain block: it keeps the page's side padding.

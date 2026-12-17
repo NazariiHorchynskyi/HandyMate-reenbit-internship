@@ -20,7 +20,7 @@ What the Provider sees of the notifications built on the server in 6.7-T1: the r
 
 ## 2. Data flow
 **The bell dot**
-1. `NotificationDotService` (provided by `ProviderShell`) reads `GET /api/notifications/has-new` on every `NavigationEnd`, when the app becomes visible again (`visibilitychange`), and every 60 seconds while the app is visible; the timer stops while it is hidden. The reads go through one `switchMap`, so only the latest answer counts.
+1. `NotificationDotService` (provided by `ProviderShell`) reads `GET /api/notifications/has-new` on every `NavigationEnd` to another screen (a change of `?q=`, `?tab=` or the fragment alone is not one), when the app becomes visible again (`visibilitychange`), and every 60 seconds while the app is visible; the timer stops while it is hidden. The reads go through one `switchMap`, so only the latest answer counts.
 2. The header shows the bell, with the dot, only on the four tab screens. No number. The bell's accessible name is "Notifications" and "Notifications, new" with the dot. A failed read changes nothing and shows nothing; the next trigger reads again.
 
 **The Notifications screen**
@@ -28,16 +28,16 @@ What the Provider sees of the notifications built on the server in 6.7-T1: the r
 4. The page sets the header: "‹ <tab label>" ("‹ Home", "‹ Jobs"…, worded back through the history), the title "Notifications", no bell, and `setActiveTab(<tab>)` so the bottom menu keeps the tab it came from. Opened with no state (a reload, a typed URL): "‹ Home" to `/home` and Home highlighted.
 5. The page sends `POST /api/notifications` once, from its constructor: never from a resolver, a guard or a timer. Until it answers: the loading state of `ScreenState`.
 6. The answer:
-   - cards, newest first as the server sends them, each plain text, not a link or a button: the sentence by type ("Linda Brown approved estimate E-0001 · $187.43", "… rejected estimate …", "… paid invoice …", "… rejected invoice …", the amount by `formatCurrency`); the Job title; for a rejection, the comment in quotes on one line, cut with "…" by CSS (the whole text stays in the DOM); the time in the Provider's time zone against `VISIT_NOW`: "Today, 9:14 AM", "Yesterday, 6:40 PM", then "11/21/2026, 9:14 AM";
+   - cards, newest first as the server sends them, each plain text, not a link or a button: the sentence by type ("Linda Brown approved estimate E-0001 · $187.43", "… rejected estimate …", "… paid invoice …", "… rejected invoice …", the amount by `formatCurrency`); the Job title; for a rejection, the comment in quotes on one line, cut with "…" by CSS (the whole text stays in the DOM); the time in the Provider's time zone against `VISIT_NOW`: "Today, 9:14 AM", "Yesterday, 6:40 PM", then "11/21/2026, 9:14 AM"; "now" is read again at midnight (a timer of at most an hour, as Home), so a screen left open overnight moves its cards to "Yesterday";
    - none: the bell icon, "No new notifications." and "We'll tell you when a customer replies or pays.";
    - an error: `LoadError` ("Couldn't load.", "Check your signal and try again.", **Try again**); Try again sends the same `POST` once more.
 7. A successful answer sets `hasNew` to `false` in `NotificationDotService` and cancels a `has-new` read still in flight, so an older answer can't bring the dot back. The server has already marked the rows read, so leaving the screen in any way leaves nothing to show next time.
-8. **See all estimates & invoices**, in `StickyActionBar` above the bottom menu in every state, the list scrolling under it: opens `/more/estimates-and-invoices` with `replaceUrl`, so the Notifications entry is gone from the history.
+8. **See all estimates & invoices**, in `StickyActionBar` above the bottom menu in every state, the list scrolling under it; inactive (grey, `aria-disabled`, no link) while the `POST` is on its way, so the screen is not left before the Provider has seen what it marks read. It opens `/more/estimates-and-invoices` with `replaceUrl`, so the Notifications entry is gone from the history.
 
 **Estimates & Invoices**
 9. Opened from Notifications (the router state `{ from: 'notifications' }`, kept by the page's own tab and search writes) it is the same screen as from More: the URL is under `/more`, so More is highlighted and the header is the shell's default for a screen below More ("‹ More", no bell), as mockups 6 and 7 show. The ‹ goes to `/more` (`alwaysUrl`), not back through the history, so there is no way back to Notifications.
 10. The page reads `GET /api/estimates-and-invoices/news` once when it opens and shows a red dot on each tab that has news.
-11. Each time a tab is shown (the one it opens on, and each switch), the page sends `POST /api/estimates-and-invoices/{tab}/seen` and clears that tab's dot at once, without waiting for the answer. The dot comes back only with a new change, read the next time the page opens.
+11. Each time a tab's list is read from the server and shows its rows (the tab it opens on, each switch, Try again), the page sends `POST /api/estimates-and-invoices/{tab}/seen` and clears that tab's dot at once, without waiting for the answer. A list still loading, failed or with no answer in time sends nothing and keeps the dot; the kept rows of a switch back within 60 seconds send nothing either, as an answer that came after they were read is not in them. The dot comes back only with a new change, read the next time the page opens.
 12. A failed `news` read shows no dots; a failed `seen` is ignored. Neither shows an error. No dot on More, at the bottom or in the More menu.
 
 ## 3. Alternatives
@@ -66,7 +66,7 @@ What the Provider sees of the notifications built on the server in 6.7-T1: the r
 5. **The pinned button: D1.** **Reason:** reuses the bar the other lists pin their actions in; only a style moves.
 6. **Estimates & Invoices from Notifications: the screen as from More, "‹ More" and no bell.** **Reason:** the story says it is the same screen as from More and not a separate one; with decision 2 it matches mockups 6 and 7.
 7. **One `POST` only, from the page constructor; Try again is the only repeat.** **Reason:** every call marks what it returns read (6.7-T1). Checked: the service worker has no `dataGroups`, so it never touches `/api/`; `authInterceptor` repeats a request only after a `401`, which the server answers before reading anything.
-8. **Tab dots: `seen` on the tab shown, the dot cleared at once, no errors shown.** **Reason:** the dots are a hint ("if there is time" in the story); a failure must not get in the way of the list.
+8. **Tab dots: `seen` when a tab shows the rows it read, the dot cleared at once, no errors shown.** **Reason:** the dots are a hint ("if there is time" in the story); a failure must not get in the way of the list.
 
 ## 5. Risks and impact
 1. **A lost `POST` answer loses the cards (known, accepted in 6.7-T1):** the server marks the rows read even if the answer never arrives. The Provider still has the emails (6.6) and the documents' statuses.

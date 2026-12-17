@@ -92,6 +92,22 @@ describe('NotificationDotService', () => {
     expect(service.hasNew()).toBe(false);
   });
 
+  // Added in the 6.7-T2 PR review: a search typed into `?q=` or a tab in `?tab=` is the same screen.
+  it('reads nothing more when only the query or the fragment changes, and again on another screen', async () => {
+    await navigate('/a');
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await navigate('/a?q=duct');
+    await navigate('/a?q=duct&tab=invoices');
+    await navigate('/a?tab=invoices#top');
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await navigate('/b?q=duct');
+    expect(read).toHaveBeenCalledTimes(2);
+    await navigate('/a?q=duct');
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
   it('keeps the last value when a read fails, and reads again on the next trigger', async () => {
     read.mockReturnValue(answer(true));
     await navigate('/a');

@@ -82,9 +82,12 @@ describe('NotificationsPage', () => {
   let location: SpyLocation;
   let read: ReturnType<typeof vi.fn<() => Observable<NotificationsResponse>>>;
   let clear: ReturnType<typeof vi.fn<() => void>>;
+  /** What `VISIT_NOW` answers; a test moves it to cross midnight. */
+  let now: { date: string; time: string };
 
   beforeEach(async () => {
     vi.useFakeTimers();
+    now = { date: NOTIFICATIONS_TODAY, time: '09:00' };
     read = vi.fn(() => answer(layoutNotifications()));
     clear = vi.fn();
     TestBed.configureTestingModule({
@@ -131,9 +134,7 @@ describe('NotificationsPage', () => {
     // Added after the page's own `provideVisitNow()`, so it wins there.
     TestBed.overrideComponent(NotificationsPage, {
       add: {
-        providers: [
-          { provide: VISIT_NOW, useValue: () => ({ date: NOTIFICATIONS_TODAY, time: '09:00' }) },
-        ],
+        providers: [{ provide: VISIT_NOW, useValue: () => now }],
       },
     });
     location = TestBed.inject(Location) as SpyLocation;
@@ -344,6 +345,39 @@ describe('NotificationsPage', () => {
 
       expect(clear).not.toHaveBeenCalled();
     });
+
+    // Added in the 6.7-T2 PR review: the server marks the rows read whether or not the page is still there.
+    it('turns the bell dot off when the answer comes after the page was left, and shows nothing', async () => {
+      const pending = new Subject<NotificationsResponse>();
+      read.mockReturnValue(pending);
+      await openFrom('jobs');
+
+      await harness.navigateByUrl('/customers');
+      await wait();
+      expect(page().querySelector('app-notifications-page')).toBeNull();
+      expect(clear).not.toHaveBeenCalled();
+
+      pending.next({ notifications: layoutNotifications() });
+      pending.complete();
+      await wait();
+
+      expect(clear).toHaveBeenCalledTimes(1);
+      expect(url()).toBe('/customers');
+      expect(cards()).toHaveLength(0);
+    });
+
+    it('does not turn the bell dot off when the read fails after the page was left', async () => {
+      const pending = new Subject<NotificationsResponse>();
+      read.mockReturnValue(pending);
+      await openFrom('jobs');
+
+      await harness.navigateByUrl('/customers');
+      await wait();
+      pending.error(new SwaggerException('x', 0, '', {}, null));
+      await wait();
+
+      expect(clear).not.toHaveBeenCalled();
+    });
   });
 
   describe('the list', () => {
@@ -377,6 +411,34 @@ describe('NotificationsPage', () => {
         'I-0004',
         'E-0005',
       ]);
+    });
+
+    // Added in the 6.7-T2 PR review: a screen left open overnight.
+    it('moves "Today" to "Yesterday" at midnight, with no new call', async () => {
+      now = { date: NOTIFICATIONS_TODAY, time: '23:58' };
+      await openFrom('home');
+      expect(cardText(cards()[0])).toMatch(/Today, 9:14 AM$/);
+
+      now = { date: '2026-11-23', time: '23:59' };
+      await wait(2 * 60_000 - 1);
+      expect(cardText(cards()[0])).toMatch(/Today, 9:14 AM$/);
+
+      now = { date: '2026-11-24', time: '00:00' };
+      await wait(60_000);
+
+      expect(cardText(cards()[0])).toMatch(/Yesterday, 9:14 AM$/);
+      expect(cardText(cards()[1])).not.toContain('Yesterday');
+      expect(read).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads "now" again at least every hour, so a date changed meanwhile shows', async () => {
+      await openFrom('home');
+      expect(cardText(cards()[0])).toMatch(/Today, 9:14 AM$/);
+
+      now = { date: '2026-11-24', time: '09:30' };
+      await wait(60 * 60_000);
+
+      expect(cardText(cards()[0])).toMatch(/Yesterday, 9:14 AM$/);
     });
 
     it('makes no card a link or a button', async () => {
@@ -461,10 +523,12 @@ describe('NotificationsPage', () => {
       expect(text(status()!)).toBe('1 new notification');
     });
 
-    it('says "No new notifications." for none', async () => {
+    // Changed in the 6.7-T2 PR review: the empty state's title says "No new notifications.", so it is not said twice.
+    it('says "0 new notifications" for none, not the empty state\'s own title again', async () => {
       read.mockReturnValue(answer([]));
       await openFrom('home');
-      expect(text(status()!)).toBe('No new notifications.');
+      expect(text(status()!)).toBe('0 new notifications');
+      expect(text(page()).split(EMPTY_TITLE)).toHaveLength(2);
     });
 
     it('says nothing after a failed read', async () => {
@@ -554,7 +618,6 @@ describe('NotificationsPage', () => {
       ['a list', () => answer(layoutNotifications())],
       ['no notifications', () => answer([])],
       ['a failed read', () => offline()],
-      ['loading', () => new Subject<NotificationsResponse>()],
     ] as const)('is pinned in the bar, a link, with %s', async (_name, result) => {
       read.mockReturnValue(result());
       await openFrom('home');
@@ -563,8 +626,48 @@ describe('NotificationsPage', () => {
       expect(link, SEE_ALL).not.toBeNull();
       expect(link!.tagName).toBe('A');
       expect(link!.getAttribute('href')).toBe('/more/estimates-and-invoices');
+      expect(link!.getAttribute('aria-disabled')).toBeNull();
       // The bar is the screen's last element, so it sits at the bottom.
       expect(page().lastElementChild?.tagName.toLowerCase()).toBe('app-sticky-action-bar');
+    });
+
+    // Added in the 6.7-T2 PR review: leaving while loading would mark read what the Provider never saw.
+    it('is there but inactive while loading: no href, aria-disabled, a tap stays; it works once the answer is there', async () => {
+      const pending = new Subject<NotificationsResponse>();
+      read.mockReturnValue(pending);
+      await openFrom('jobs');
+
+      const link = seeAll();
+      expect(link, SEE_ALL).not.toBeNull();
+      expect(link!.getAttribute('href')).toBeNull();
+      expect(link!.getAttribute('aria-disabled')).toBe('true');
+      expect(page().lastElementChild?.tagName.toLowerCase()).toBe('app-sticky-action-bar');
+
+      link!.click();
+      await wait();
+      expect(url()).toBe('/notifications');
+
+      pending.next({ notifications: layoutNotifications() });
+      pending.complete();
+      await wait();
+
+      expect(seeAll()!.getAttribute('href')).toBe('/more/estimates-and-invoices');
+      expect(seeAll()!.getAttribute('aria-disabled')).toBeNull();
+      seeAll()!.click();
+      await wait();
+      expect(url()).toBe('/more/estimates-and-invoices');
+    });
+
+    it('is inactive again while Try again waits', async () => {
+      read.mockReturnValue(offline());
+      await openFrom('home');
+      read.mockReturnValue(new Subject<NotificationsResponse>());
+
+      tryAgain()!.click();
+      await wait();
+
+      expect(seeAll()!.getAttribute('aria-disabled')).toBe('true');
+      expect(seeAll()!.getAttribute('href')).toBeNull();
     });
 
     it('opens /more/estimates-and-invoices in place of the Notifications entry, with the state { from: "notifications" }', async () => {

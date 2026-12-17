@@ -6,6 +6,7 @@ import {
   EMPTY,
   Subject,
   catchError,
+  distinctUntilChanged,
   filter,
   fromEvent,
   interval,
@@ -25,8 +26,9 @@ export const NOTIFICATION_DOT_REFRESH_MS = 60 * 1000;
  * nothing for the next Provider, and it never reads on the sign-in screens. The header reads `hasNew`; the
  * Notifications screen calls `clear()`.
  *
- * It reads `GET /api/notifications/has-new` on every `NavigationEnd`, when the app turns visible again, and every 60
- * seconds while it is visible (no timer while it is hidden). The reads go through one `switchMap`, so only the latest
+ * It reads `GET /api/notifications/has-new` on every `NavigationEnd` to another screen (a change of the query or the
+ * fragment alone, such as a search typed into `?q=` or a tab in `?tab=`, is not one), when the app turns visible again,
+ * and every 60 seconds while it is visible (no timer while it is hidden). The reads go through one `switchMap`, so only the latest
  * answer counts. A failed read changes nothing, and the next trigger reads again. `clear()` turns the dot off and
  * cancels a read in flight, so an older answer cannot bring it back after the Notifications screen has read the rows.
  */
@@ -52,6 +54,9 @@ export class NotificationDotService {
     merge(
       this.router.events.pipe(
         filter((event) => event instanceof NavigationEnd),
+        map((event) => this.pathOf(event.urlAfterRedirects)),
+        // The same screen with another `?q=` or `?tab=` is no new screen.
+        distinctUntilChanged(),
         map(() => 'read' as const),
       ),
       changes.pipe(
@@ -74,6 +79,14 @@ export class NotificationDotService {
         takeUntilDestroyed(),
       )
       .subscribe((answer) => this.current.set(answer.hasNew));
+  }
+
+  /** `url` without its query and fragment: the screen it shows. */
+  private pathOf(url: string): string {
+    const tree = this.router.parseUrl(url);
+    tree.queryParams = {};
+    tree.fragment = null;
+    return this.router.serializeUrl(tree);
   }
 
   /** The Notifications screen has read the rows: no dot, and no read already on its way can bring it back. */
