@@ -1095,8 +1095,8 @@ Archive and Restore are built (MVP Scope v1.1 marks this feature DONE). **Delete
 **And** a change of the Customer's details on another device doesn't stop the delete: only Jobs do (BA decision, 17 Dec 2026)
 
 **Given** the Customer was deleted on another device
-**When** I confirm **Delete customer** or **Archive customer** in Edit customer
-**Then** the form closes by itself, with no banner, and the card shows "This customer no longer exists.", as Edit job does when the Job was deleted (BA decision, 17 Dec 2026; was, for Archive: the form stayed open with the banner "This customer no longer exists.")
+**When** I confirm **Delete customer** or **Archive customer**, or tap **Save**, in Edit customer
+**Then** the form closes by itself, with no banner, and the card shows "This customer no longer exists.", as Edit job does when the Job was deleted (BA decision, 17 Dec 2026; was, for Archive and Save: the form stayed open with the banner "This customer no longer exists.")
 
 **Given** a Customer card
 **When** I tap **Archive customer** and confirm
