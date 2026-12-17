@@ -321,6 +321,17 @@ describe('DocumentFormPage in revise mode', () => {
     expect(revise).not.toHaveBeenCalled();
   });
 
+  it('"‹ Estimate" with no changes closes at once to the Estimate screen, with no dialog (BUG-030)', async () => {
+    await openRevise();
+
+    await tap(headerBack(root(), 'Estimate'), '‹ Estimate');
+    await settleAfterBack();
+
+    expect(dialog('Discard changes?')).toBeNull();
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(revise).not.toHaveBeenCalled();
+  });
+
   it('Cancel with changes asks "Discard changes?"; Discard closes and sends nothing', async () => {
     await openRevise();
     await changeQuantity();

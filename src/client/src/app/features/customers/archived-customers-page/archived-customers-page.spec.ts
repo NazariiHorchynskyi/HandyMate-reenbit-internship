@@ -238,6 +238,27 @@ describe('ArchivedCustomersPage', () => {
     expect(root().querySelectorAll('.empty button')).toHaveLength(0);
     expect(query('app-search-field')).toBeNull();
     expect(query('.counter')).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('moves the focus to the empty state when the search field had it while the list was loading (BUG-030)', async () => {
+    const answer = new Subject<CustomerListResponse>();
+    create(answer);
+    // No `search()` here: it waits for the page to be stable, and the list is still loading.
+    const field = query<HTMLInputElement>('#archived-search')!;
+    field.focus();
+    field.value = 'Li';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(field);
+
+    answer.next({ items: [], archivedCount: 0 });
+    answer.complete();
+    await settle();
+
+    expect(query('.empty-title')).not.toBeNull();
+    expect(query('app-search-field')).toBeNull();
+    expect(document.activeElement).toBe(query('app-screen-state'));
   });
 
   it('shows nothing for 300 ms while the list loads, then the skeleton rows', async () => {
@@ -252,6 +273,7 @@ describe('ArchivedCustomersPage', () => {
     await vi.advanceTimersByTimeAsync(1);
     fixture.detectChanges();
     expect(root().querySelectorAll('.skeleton-row').length).toBeGreaterThan(0);
+    expect(query('#archived-search')).not.toBeNull();
   });
 
   it('on a failed load shows the error with Try again, which loads the list again', async () => {
@@ -267,6 +289,7 @@ describe('ArchivedCustomersPage', () => {
     );
     expect(query('app-screen-state app-banner')).toBeNull();
     expect(counter()).toBeUndefined();
+    expect(query('#archived-search')).not.toBeNull();
 
     await tap(query('app-screen-state app-load-error button'));
     expect(listCustomers).toHaveBeenCalledTimes(2);
@@ -326,6 +349,18 @@ describe('ArchivedCustomersPage', () => {
 
       expect(rowNames()).toEqual(['Ana Ruiz', 'José Ortiz']);
       expect(document.activeElement).toBe(restoreButton('José Ortiz'));
+    });
+
+    it('moves the focus to the search field after restoring the only one the search found', async () => {
+      create(of({ items: ITEMS, archivedCount: 3 }));
+      await settle();
+      await search('lee');
+      restoreCustomer.mockReturnValue(of(restored('id-mike', 'Mike Lee')));
+
+      await tap(restoreButton('Mike Lee'));
+
+      expect(query('app-no-match')).not.toBeNull();
+      expect(document.activeElement).toBe(query('#archived-search'));
     });
 
     it('shows the empty state, not the search with no match, when the last one is restored while searching', async () => {
@@ -426,5 +461,29 @@ describe('ArchivedCustomersPage', () => {
       expect(banner()).toBeNull();
       expect(rowNames()).toEqual(['José Ortiz', 'Mike Lee']);
     });
+
+    it.each([
+      ['404', 404, 'resource.not_found'],
+      ['409', 409, 'resource.changed_elsewhere'],
+    ])(
+      'on a %s for the last one, with the list now empty, moves the focus to the empty state (BUG-030)',
+      async (_, status, code) => {
+        create(
+          of({ items: ITEMS.slice(0, 1), archivedCount: 1 }),
+          of({ items: [], archivedCount: 0 }),
+        );
+        await settle();
+        restoreCustomer.mockReturnValue(
+          throwError(() => ({ type: 't', title: 'x', status, code })),
+        );
+        restoreButton('Ana Ruiz').focus();
+
+        await tap(restoreButton('Ana Ruiz'));
+
+        expect(listCustomers).toHaveBeenCalledTimes(2);
+        expect(query('.empty-title')).not.toBeNull();
+        expect(document.activeElement).toBe(query('app-screen-state'));
+      },
+    );
   });
 });
