@@ -2063,6 +2063,287 @@ export class EstimatesClient {
 @Injectable({
     providedIn: 'root'
 })
+export class ExpensesClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Adds an Expense to a Job of the signed-in Provider (Story 6.1).
+     * @return Created
+     */
+    addExpense(jobId: string, body: AddExpenseRequest): Observable<ExpenseResponse> {
+        let url_ = this.baseUrl + "/api/jobs/{jobId}/expenses";
+        if (jobId === undefined || jobId === null)
+            throw new globalThis.Error("The parameter 'jobId' must be defined.");
+        url_ = url_.replace("{jobId}", encodeURIComponent("" + jobId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAddExpense(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAddExpense(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ExpenseResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ExpenseResponse>;
+        }));
+    }
+
+    protected processAddExpense(response: HttpResponseBase): Observable<ExpenseResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ExpenseResponse;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Replaces the name and the amount of an Expense of a Job of the signed-in Provider (Story 6.2).
+     * @return OK
+     */
+    updateExpense(jobId: string, expenseId: string, body: UpdateExpenseRequest): Observable<ExpenseResponse> {
+        let url_ = this.baseUrl + "/api/jobs/{jobId}/expenses/{expenseId}";
+        if (jobId === undefined || jobId === null)
+            throw new globalThis.Error("The parameter 'jobId' must be defined.");
+        url_ = url_.replace("{jobId}", encodeURIComponent("" + jobId));
+        if (expenseId === undefined || expenseId === null)
+            throw new globalThis.Error("The parameter 'expenseId' must be defined.");
+        url_ = url_.replace("{expenseId}", encodeURIComponent("" + expenseId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateExpense(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateExpense(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ExpenseResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ExpenseResponse>;
+        }));
+    }
+
+    protected processUpdateExpense(response: HttpResponseBase): Observable<ExpenseResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ExpenseResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Deletes an Expense of a Job of the signed-in Provider for good (Story 6.2).
+     * @return No Content
+     */
+    deleteExpense(jobId: string, expenseId: string, version: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/jobs/{jobId}/expenses/{expenseId}?";
+        if (jobId === undefined || jobId === null)
+            throw new globalThis.Error("The parameter 'jobId' must be defined.");
+        url_ = url_.replace("{jobId}", encodeURIComponent("" + jobId));
+        if (expenseId === undefined || expenseId === null)
+            throw new globalThis.Error("The parameter 'expenseId' must be defined.");
+        url_ = url_.replace("{expenseId}", encodeURIComponent("" + expenseId));
+        if (version === undefined || version === null)
+            throw new globalThis.Error("The parameter 'version' must be defined and cannot be null.");
+        else
+            url_ += "version=" + encodeURIComponent("" + version) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDeleteExpense(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDeleteExpense(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDeleteExpense(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class HomeClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -5426,6 +5707,16 @@ export class VisitsClient {
     }
 }
 
+/** Body of `POST /api/jobs/{jobId}/expenses`: a new Expense of the Job. Both fields are required. */
+export interface AddExpenseRequest {
+    /** What the Provider paid for; trimmed, one line, up to 100 characters, any other characters allowed. */
+    name: string | undefined;
+    /** The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places. */
+    amount: number | undefined;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/jobs/{jobId}/visits`: one new Visit, in the Provider's local time, without a time zone. All four fields are required. */
 export interface AddVisitRequest {
     /** The day, e.g. `2026-11-25`; required. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past`, so today is fine at any time of day. A value that is not a date makes the whole body unreadable (`validation.failed` without field errors). */
@@ -5896,6 +6187,20 @@ export interface EstimateSummaryResponse {
     [key: string]: any;
 }
 
+/** One Expense of a Job, as `POST /api/jobs/{jobId}/expenses`, `PUT /api/jobs/{jobId}/expenses/{expenseId}` and `GET /api/jobs/{id}` return it. */
+export interface ExpenseResponse {
+    /** The Expense id. */
+    id: string;
+    /** What the Provider paid for, trimmed. */
+    name: string;
+    /** The amount paid in USD. */
+    amount: number;
+    /** The Expense's edit-conflict version: 0 for a new Expense; send it back with `PUT`. */
+    version: number;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/auth/forgot-password`. */
 export interface ForgotPasswordRequest {
     /** The email of the account. */
@@ -6056,6 +6361,8 @@ export interface InvoiceSummaryResponse {
     status: InvoiceStatus;
     /** The day the Invoice was made in the Provider's time zone, e.g. `2026-12-07`. */
     createdOn: string;
+    /** The stored total without the sales tax, in USD: what the Job Profit is worked out from. */
+    subtotal: number;
     /** The stored total in USD, copied from the approved Estimate. */
     total: number;
     /** The edit-conflict version of the Invoice as read now. */
@@ -6153,10 +6460,14 @@ export interface JobResponse {
     canBeDeleted: boolean;
     /** Whether a delete also removes a Draft Estimate or a Pending Invoice (Story 5.1). */
     hasDraftDocuments: boolean;
-    /** Whether a delete also removes Expenses; always false until Epic 6. */
+    /** Whether the Job has at least one Expense, which a delete also removes (Story 6.1). */
     hasExpenses: boolean;
     estimate: EstimateSummaryResponse | undefined;
     invoice: InvoiceSummaryResponse | undefined;
+    /** The Expenses (Story 6.1) in the order they were added; empty when there are none. */
+    expenses: ExpenseResponse[];
+    /** The sum of the Expenses' amounts in USD; 0 when there are none. */
+    expensesTotal: number;
 
     [key: string]: any;
 }
@@ -6578,6 +6889,18 @@ export interface UpdateEstimateRequest {
     [key: string]: any;
 }
 
+/** Body of `PUT /api/jobs/{jobId}/expenses/{expenseId}`: the whole Expense, with the rules of the add body. */
+export interface UpdateExpenseRequest {
+    /** What the Provider paid for; trimmed, one line, up to 100 characters, see AddExpenseRequest. */
+    name: string | undefined;
+    /** The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places. */
+    amount: number | undefined;
+    /** Required: the `version` of the Expense as last read; a different one returns `409 resource.changed_elsewhere`. A body without it, with it as text or with a negative number is `validation.failed` without field errors. */
+    version: number;
+
+    [key: string]: any;
+}
+
 /** Body of `PUT /api/invoices/{id}`: the full list of Line items of a Pending Invoice; it replaces the old ones. Nothing else of the Invoice can be edited. */
 export interface UpdateInvoiceRequest {
     /** 1 to 20 Line items, in the order to show them; the same rules as a new Invoice. */
@@ -6772,6 +7095,11 @@ export enum ApiFieldErrorCode {
     Invoice_comment_required = "invoice.comment_required",
     Invoice_comment_too_long = "invoice.comment_too_long",
     Invoice_not_revisable = "invoice.not_revisable",
+    Expense_name_required = "expense.name_required",
+    Expense_name_one_line = "expense.name_one_line",
+    Expense_name_too_long = "expense.name_too_long",
+    Expense_amount_out_of_range = "expense.amount_out_of_range",
+    Expense_too_many = "expense.too_many",
 }
 
 export enum ApiProblemDetailsCode {
@@ -6882,6 +7210,11 @@ export enum ApiProblemDetailsCode {
     Invoice_comment_required = "invoice.comment_required",
     Invoice_comment_too_long = "invoice.comment_too_long",
     Invoice_not_revisable = "invoice.not_revisable",
+    Expense_name_required = "expense.name_required",
+    Expense_name_one_line = "expense.name_one_line",
+    Expense_name_too_long = "expense.name_too_long",
+    Expense_amount_out_of_range = "expense.amount_out_of_range",
+    Expense_too_many = "expense.too_many",
 }
 
 export interface FileParameter {

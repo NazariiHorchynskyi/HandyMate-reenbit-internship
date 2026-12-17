@@ -1,0 +1,142 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Layouts: layouts/add-expense/job_no_expenses_360, job_with_expenses_360 and job_with_expenses_large_text_360. The
+// heading and Add expense look as in invoice-part.scss and visits-part.scss.
+
+:host {
+  display: block;
+}
+
+// The grey heading over a part, as "Visits".
+.label {
+  @include typography('label');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-secondary);
+}
+
+// The white card: the list, "Show all N expenses" and the Total.
+.card {
+  box-sizing: border-box;
+  margin: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+// Grey text with no card, as "No invoice yet." in invoice-part.scss.
+.empty {
+  @include typography('body');
+
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Each row of the card: an expense, "Show all" and the Total; a divider between the rows (job_expense_rows).
+.item {
+  @include typography('body');
+
+  box-sizing: border-box;
+  color: var(--color-ink-primary);
+
+  & + &,
+  .list + & {
+    border-block-start: 1px solid var(--color-border-default);
+  }
+}
+
+// An expense row is one button: the name on the left, the amount on the right and › at the end, at least 48 px high;
+// at large text the text wraps and the amount goes under the name, still on the right
+// (job_expense_rows, edit_expense_large_text).
+.row-button {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  width: 100%;
+  min-height: rem(48px);
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4);
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  // Every button shows that the tap registered (EXPERIENCE.md Accessibility Floor).
+  &:active {
+    background-color: var(--color-surface-subtle);
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-3);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-ink-secondary);
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+// "Show all N expenses ⌄" or "Show fewer ⌃": a text link whose text starts where the names do. It takes the whole row, so
+// a tap anywhere on the row works, as on the expense rows.
+.toggle {
+  @include text-action;
+
+  justify-content: flex-start;
+  width: 100%;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: 0;
+  text-align: start;
+}
+
+.arrow {
+  --spacing-icon: #{rem(20px)};
+}
+
+// The Total row: not a button; its amount lines up with the rows' amounts, so it leaves the room of the gap and ›.
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-3);
+  align-items: baseline;
+  min-height: var(--spacing-control-height);
+  margin: 0;
+  padding: var(--spacing-3) calc(var(--spacing-3) * 2 + var(--spacing-icon)) var(--spacing-3)
+    var(--spacing-4);
+  font-weight: 700;
+}
+
+.add {
+  @include text-action;
+
+  // Left-aligned under the card, as a text link (Add visit).
+  margin-block-start: var(--spacing-2);
+  margin-inline-start: calc(var(--spacing-1) * -1);
+}

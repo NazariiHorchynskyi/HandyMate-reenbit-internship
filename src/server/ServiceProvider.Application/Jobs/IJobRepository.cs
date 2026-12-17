@@ -26,6 +26,13 @@ public interface IJobRepository
     Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The Job to change its Expenses (tracked), with only its Expenses loaded: no Visits, Estimate or Invoice. Null when it
+    /// does not exist or belongs to another Provider. For the edit and the delete of an Expense only; the Job's and the
+    /// Expense's versions still guard the save.
+    /// </summary>
+    Task<Job?> FindWithExpensesAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The Job alone (tracked), without its Visits, Estimate or Invoice, for <c>Job.Complete</c> only (Paid in cash and the Customer's
     /// Pay, Story 5.9); null when it is missing or another Provider's. Never Cancel or MoveToActive a Job loaded this way: they change
     /// the documents only when those are loaded (see <see cref="FindAsync"/>).

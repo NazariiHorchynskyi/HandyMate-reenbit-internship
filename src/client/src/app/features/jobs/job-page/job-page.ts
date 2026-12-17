@@ -27,6 +27,7 @@ import {
   ApiFieldErrorCode,
   ApiProblemDetails,
   ApiProblemDetailsCode,
+  ExpenseResponse,
   JobResponse,
   JobStatus,
   UpdateVisitRequest,
@@ -50,6 +51,9 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { EstimatePart } from '../estimate-part/estimate-part';
+import { addAmount, subtractAmount } from '../expense-rules';
+import { ExpenseSheet } from '../expense-sheet/expense-sheet';
+import { ExpensesPart } from '../expenses-part/expenses-part';
 import { InvoicePart } from '../invoice-part/invoice-part';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
@@ -58,6 +62,7 @@ import { jobDeleteText } from '../job-delete-text';
 import { JobForm } from '../job-form/job-form';
 import { JobMenu } from '../job-menu/job-menu';
 import { JobService } from '../job.service';
+import { ProfitPart } from '../profit-part/profit-part';
 import { VisitError, toVisitError } from '../visit-errors';
 import { provideVisitNow } from '../../../shared/time/visit-now';
 import { requestOf, visitViewOf } from '../visit-rules';
@@ -165,11 +170,16 @@ type Attempt =
  * banner's place, which sends the delete again with no dialog; a `409` shows the conflict banner with **Reload**, as for
  * Cancel job; a delete rule `400` reads the Job again and says why in an amber banner (the text of its code).
  *
+ * Expenses and Profit come last (Design Note 6.3/6.4/6.5-T1). More than 3 expenses are folded to the 3 newest; "Show
+ * all" (`expensesExpanded`) stays open while the Provider is on this Job and folds each time the screen opens. The
+ * Profit part follows the Job on screen, so it changes with every answer put into it, with no read of its own.
+ *
  * States, as on the Customer card: a skeleton after 300 ms, the centred load error ("Couldn't load." and "Check your
  * signal and try again." with **Try again**; also when a Reload fails to read the Job), and a `404` (a problem body or a
  * bare `404`) as "This job no longer exists.". While the Job on screen is read again (a Reload, or
  * the read after Edit job or a refused action) it stays, dimmed and `aria-busy`, under "Loading the latest…" with a
- * spinner (a `role="status"` region), and taps on it do nothing until the answer (Design Note 3.7-T3, section 9).
+ * spinner (a `role="status"` region), and taps on it do nothing until the answer (Design Note 3.7-T3, section 9), except
+ * "Show all" and "Show fewer", which send nothing.
  */
 @Component({
   selector: 'app-job-page',
@@ -177,11 +187,14 @@ type Attempt =
     Banner,
     ConfirmDialog,
     EstimatePart,
+    ExpenseSheet,
+    ExpensesPart,
     InvoicePart,
     JobCard,
     JobCustomerPart,
     JobForm,
     JobMenu,
+    ProfitPart,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -206,6 +219,8 @@ export class JobPage {
   private readonly location = inject(Location);
   private readonly visitSheet = viewChild(VisitSheet);
   private readonly visitsPart = viewChild(VisitsPart);
+  private readonly expenseSheet = viewChild(ExpenseSheet);
+  private readonly expensesPart = viewChild(ExpensesPart);
   /** The Edit job sheet, once its `@defer` block has loaded it. */
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
@@ -232,7 +247,8 @@ export class JobPage {
   protected readonly addingInvoice = signal(false);
   /**
    * The Job on screen is being read again (a Reload, or the read after Edit job or a refused action): it stays on
-   * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer.
+   * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer, except "Show all" and "Show
+   * fewer".
    */
   protected readonly reading = computed(
     () => this.job.status() === 'reloading' && this.job.hasValue(),
@@ -281,6 +297,19 @@ export class JobPage {
   protected readonly sheetOpen = linkedSignal({ source: this.id, computation: () => false });
   /** The Edit job sheet shows over the screen. */
   protected readonly editOpen = linkedSignal({ source: this.id, computation: () => false });
+  /**
+   * The expense sheet shows over the screen (Design Note 6.1-T2, 6.2-T2): `'add'` for Add expense, the Expense being
+   * edited for Edit expense, `null` when it is closed.
+   */
+  protected readonly expenseOpen = linkedSignal<string, ExpenseResponse | 'add' | null>({
+    source: this.id,
+    computation: () => null,
+  });
+  /** "Show all N expenses" was tapped: the whole list shows until the screen is left or another Job opens. */
+  protected readonly expensesExpanded = linkedSignal({
+    source: this.id,
+    computation: () => false,
+  });
   /** The index in the Job's `visits` of the Visit open in the sheet; `null` for Add visit. */
   private readonly editedIndex = signal<number | null>(null);
   /** The Visit open in the sheet; `null` for Add visit. */
@@ -305,26 +334,28 @@ export class JobPage {
   /** What the last request failed with, shown in the sheet. */
   protected readonly error = signal<VisitSheetError | null>(null);
   /**
-   * Reload of the Visit sheet is reading the Job: when the answer is in, the focus goes back to the Visits part if what
-   * had it went away (Add visit of a Job that became Canceled, Completed or full).
+   * A sheet closed for a new read of the Job (Reload of the Visit sheet, or any new read of the expense sheet): when the
+   * answer is in, the focus goes back to this part if what had it went away (Add visit of a Job that became Canceled,
+   * Completed or full; Add expense of a Job that now has 20 expenses).
    */
-  private focusAfterRead = false;
+  private focusAfterRead: 'visits' | 'expenses' | null = null;
   /** Set at once by `send`, so a double tap sends once. */
   private sending = false;
   /** The request sent last: Try again sends it once more. */
   private attempt: Attempt | null = null;
 
   /**
-   * The one history entry for the sheet that is open over the Job, the Visit sheet or Edit job (the helper is shared
-   * with My Items). The menu and the dialogs have none.
+   * The one history entry for the sheet that is open over the Job, the Visit sheet, Edit job or Add expense (the helper
+   * is shared with My Items). The menu and the dialogs have none.
    */
   private readonly history = new OverlayHistory({
     key: OVERLAY_ENTRY_KEY,
-    isOpen: () => this.sheetOpen() || this.editOpen(),
+    isOpen: () => this.sheetOpen() || this.editOpen() || this.expenseOpen() !== null,
     onBack: () => this.onBack(),
     onAway: () => {
       this.closeSheet();
       this.closeEdit();
+      this.closeExpense(false);
     },
   });
 
@@ -353,15 +384,16 @@ export class JobPage {
     });
     this.destroyRef.onDestroy(() => this.header.clear());
 
-    // After Reload of the Visit sheet: a failed read is the screen's load error, which keeps the focus itself.
+    // After a sheet closed for a new read: a failed read is the screen's load error, which keeps the focus itself.
     effect(() => {
       const status = this.job.status();
-      if (!this.focusAfterRead || status === 'reloading' || status === 'loading') {
+      const part = this.focusAfterRead;
+      if (part === null || status === 'reloading' || status === 'loading') {
         return;
       }
-      this.focusAfterRead = false;
+      this.focusAfterRead = null;
       if (status !== 'error') {
-        afterNextRender(() => this.refocusVisits(), { injector: this.injector });
+        afterNextRender(() => this.refocus(part), { injector: this.injector });
       }
     });
   }
@@ -422,11 +454,14 @@ export class JobPage {
     });
   }
 
-  /** The focus went to `<body>` (its control is gone): it goes to Add visit, or the first card. */
-  private refocusVisits(): void {
+  /**
+   * The focus went to `<body>` (its control is gone): it goes to Add visit, or the first card; or to Add expense, or
+   * "Show all" with 20 expenses.
+   */
+  private refocus(part: 'visits' | 'expenses'): void {
     const active = document.activeElement;
     if (active === null || active === document.body) {
-      this.visitsPart()?.focus();
+      (part === 'visits' ? this.visitsPart() : this.expensesPart())?.focus();
     }
   }
 
@@ -435,6 +470,16 @@ export class JobPage {
    * entry back.
    */
   private onBack(): void {
+    if (this.expenseOpen() !== null) {
+      // Its ✕: closes an empty sheet, asks "Discard changes?" when something is typed, nothing while it saves.
+      const sheet = this.expenseSheet();
+      if (sheet) {
+        sheet.requestClose();
+      } else {
+        this.closeExpense();
+      }
+      return;
+    }
     if (this.editOpen()) {
       // Its ✕: closes an unchanged form, asks "Discard changes?" on a changed one, nothing while it saves.
       const form = this.jobForm();
@@ -635,7 +680,146 @@ export class JobPage {
     this.closeSheet(null);
     this.failure.set(null);
     // Only a read that started ends: a flag left on would move the focus after some later read.
-    this.focusAfterRead = this.job.reload();
+    this.focusAfterRead = this.job.reload() ? 'visits' : null;
+  }
+
+  /**
+   * **Add expense** (Design Note 6.1-T2): the Add expense sheet opens over the Job, with its history entry. Nothing while
+   * the Job is read again or an action is on its way (`busy`), as **Add visit**.
+   */
+  protected addExpense(): void {
+    if (this.busy() || !this.job.hasValue() || this.expenseOpen() !== null) {
+      return;
+    }
+    this.expenseOpen.set('add');
+    this.history.enter();
+  }
+
+  /**
+   * A tap on an expense row (Design Note 6.2-T2): Edit expense opens over the Job with its history entry. Nothing while
+   * the Job is read again or an action is on its way (`busy`), or while a sheet is open.
+   */
+  protected openExpense(expense: ExpenseResponse): void {
+    if (this.busy() || !this.job.hasValue() || this.expenseOpen() !== null) {
+      return;
+    }
+    this.expenseOpen.set(expense);
+    this.history.enter();
+  }
+
+  /**
+   * Closes the expense sheet and gives its history entry back. The focus goes back to the row that opened Edit expense,
+   * or to **Add expense** (which opened Add expense, and stays after a Delete or a new read, when the row may be gone:
+   * `toAdd`), or "Show all" when the Job has 20 expenses; not when the page is left (`focus` false).
+   */
+  protected closeExpense(focus = true, toAdd = false): void {
+    const open = this.expenseOpen();
+    if (open === null) {
+      return;
+    }
+    this.expenseOpen.set(null);
+    this.history.leave();
+    if (focus) {
+      const rowId = open === 'add' || toAdd ? null : open.id;
+      afterNextRender(
+        () =>
+          rowId === null ? this.expensesPart()?.focus() : this.expensesPart()?.focusRow(rowId),
+        { injector: this.injector },
+      );
+    }
+  }
+
+  /**
+   * The Expense was saved (decision 1): it goes at the end of the Job's `expenses`, the Total is added in whole cents,
+   * `hasExpenses` becomes true and `version` goes up by 1, as the server raises it for an add. No second read, no
+   * toast; the sheet closes. On the next read the Total comes from the server's `expensesTotal`.
+   */
+  protected onExpenseSaved(expense: ExpenseResponse): void {
+    const current = this.job.value();
+    const open = this.expenseOpen();
+    if (open === null) {
+      return;
+    }
+    if (current !== undefined && open === 'add') {
+      this.job.set({
+        ...current,
+        expenses: [...current.expenses, expense],
+        expensesTotal: addAmount(current.expensesTotal, expense.amount),
+        hasExpenses: true,
+        version: current.version + 1,
+      });
+    } else if (current !== undefined) {
+      // Edit (Design Note 6.2-T2): the row is replaced in place, the Total moves by the difference in whole cents.
+      const old = current.expenses.find((e) => e.id === expense.id);
+      if (old === undefined) {
+        // The row is not in the Job on screen: nothing to merge into, so the Job is read again (as Reload).
+        this.readAgainAfterExpense();
+        return;
+      }
+      this.job.set({
+        ...current,
+        expenses: current.expenses.map((e) => (e.id === expense.id ? expense : e)),
+        expensesTotal: addAmount(subtractAmount(current.expensesTotal, old.amount), expense.amount),
+        version: current.version + 1,
+      });
+    }
+    this.closeExpense();
+  }
+
+  /**
+   * The Expense was deleted (Design Note 6.2-T2): the row goes, the Total drops by its amount in whole cents,
+   * `hasExpenses` is whether any is left and `version` goes up by 1. No second read, no toast; the sheet closes and the
+   * focus goes to **Add expense**.
+   */
+  protected onExpenseDeleted(id: string): void {
+    const current = this.job.value();
+    if (this.expenseOpen() === null) {
+      return;
+    }
+    if (current !== undefined) {
+      const gone = current.expenses.find((e) => e.id === id);
+      if (gone === undefined) {
+        // The row is not in the Job on screen: the Job is read again rather than given a `version` it never had.
+        this.readAgainAfterExpense();
+        return;
+      }
+      const left = current.expenses.filter((e) => e.id !== id);
+      this.job.set({
+        ...current,
+        expenses: left,
+        expensesTotal: subtractAmount(current.expensesTotal, gone.amount),
+        hasExpenses: left.length > 0,
+        version: current.version + 1,
+      });
+    }
+    this.closeExpense(true, true);
+  }
+
+  /**
+   * The expense sheet (Add or Edit expense) asks for a new read (Reload of its amber banner, a `404`, `expense.too_many`;
+   * decisions 3 and 4): the sheet closes and the Job is read again. A `404` then shows "This job no longer exists.".
+   */
+  protected onExpenseReload(): void {
+    if (this.expenseOpen() === null) {
+      return;
+    }
+    this.readAgainAfterExpense();
+  }
+
+  /**
+   * Closes the expense sheet (the focus to **Add expense**) and reads the Job again. When that read takes **Add expense**
+   * away (the 20th expense came from another device), the focus goes on to "Show all".
+   */
+  private readAgainAfterExpense(): void {
+    this.closeExpense(true, true);
+    this.failure.set(null);
+    // As `reload`: only a read that started ends.
+    this.focusAfterRead = this.job.reload() ? 'expenses' : null;
+  }
+
+  /** "Show all N expenses" or "Show fewer": only what is drawn changes, so it also works while the Job is read again. */
+  protected toggleExpenses(): void {
+    this.expensesExpanded.update((expanded) => !expanded);
   }
 
   /**

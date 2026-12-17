@@ -81,6 +81,8 @@ public sealed partial class PublicInvoicesControllerTests
 
         public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) => inner.FindAsync(jobId, cancellationToken);
 
+        public Task<Job?> FindWithExpensesAsync(Guid jobId, CancellationToken cancellationToken) => inner.FindWithExpensesAsync(jobId, cancellationToken);
+
         public async Task<Job?> FindToCompleteAsync(Guid jobId, CancellationToken cancellationToken)
         {
             await race.RunBeforeAsync();

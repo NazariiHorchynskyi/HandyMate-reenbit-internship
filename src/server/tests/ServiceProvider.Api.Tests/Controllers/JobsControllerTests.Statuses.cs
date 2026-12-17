@@ -24,7 +24,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 public sealed partial class JobsControllerTests
 {
     private static readonly string[] JobPropertyNames =
-        ["address", "canBeDeleted", "canceledOn", "createdOn", "customer", "description", "estimate", "hasDraftDocuments", "hasExpenses", "id", "invoice", "paidOn", "status", "version", "visits"];
+        ["address", "canBeDeleted", "canceledOn", "createdOn", "customer", "description", "estimate", "expenses", "expensesTotal", "hasDraftDocuments", "hasExpenses", "id", "invoice", "paidOn", "status", "version", "visits"];
 
     public static TheoryData<string> LockedStatuses => new() { "Canceled", "Completed" };
 

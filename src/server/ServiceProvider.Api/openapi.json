@@ -2104,6 +2104,335 @@
         }
       }
     },
+    "/api/jobs/{jobId}/expenses": {
+      "post": {
+        "tags": [
+          "Expenses"
+        ],
+        "summary": "Adds an Expense to a Job of the signed-in Provider (Story 6.1).",
+        "description": "Both fields are required. The answer is `201` with the Expense and the Job's address in `Location`; the Expense is listed last in the Job's `expenses`, and `expensesTotal` and `hasExpenses` change with it. Invalid fields return `validation.failed` with every field error at once, checked before anything is loaded: `expense.name_required`, `expense.name_one_line` or `expense.name_too_long` (over 100 characters after trimming) on `name`, and `expense.amount_out_of_range` on `amount` (missing, 0 or less, more than 999999.99, or more than 2 decimal places); nothing is saved. An Active, a Completed and a Canceled Job all take an Expense. A Job that already has 20 Expenses returns `400 validation.failed` with `expense.too_many` on `expenses`. Adding an Expense raises the Job's `version` by 1, as every Expense change (add, edit, delete) does, so the client reads the Job again; a save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "AddExpense",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddExpenseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddExpenseRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddExpenseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{jobId}/expenses/{expenseId}": {
+      "put": {
+        "tags": [
+          "Expenses"
+        ],
+        "summary": "Replaces the name and the amount of an Expense of a Job of the signed-in Provider (Story 6.2).",
+        "description": "Send the Expense's `version` last read; a different one returns `409 resource.changed_elsewhere` and the client reads the Job again. The answer is `200` with the Expense at its `version` raised by 1; it keeps its place in the Job's `expenses`, `expensesTotal` changes with it, and the Job's `version` rises by 1, as with every Expense change (add, edit, delete), so the client reads the Job again. Invalid fields return `validation.failed` with every field error at once, with the rules and codes of the add body, checked before anything is loaded: `expense.name_required`, `expense.name_one_line` or `expense.name_too_long` on `name`, and `expense.amount_out_of_range` on `amount`; nothing is saved. A body without `version`, with a number as text or with a negative one is `validation.failed` without field errors, checked before anything is loaded. An edit whose trimmed `name` and rounded `amount` equal the stored ones changes nothing: the answer is `200` with the Expense at the same `version`, and neither its nor the Job's `version` rises. An Expense of an Active, a Completed and a Canceled Job can be edited. A Job or Expense that does not exist, was deleted, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`, answered before a different `version`. A save that lost a race with another device (a change of the Job or of this Expense) returns `409 resource.changed_elsewhere`.",
+        "operationId": "UpdateExpense",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expenseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Expenses"
+        ],
+        "summary": "Deletes an Expense of a Job of the signed-in Provider for good (Story 6.2).",
+        "description": "No body; send the Expense's `version` last read as the query value `version` (`?version=0`): a different one means the Expense was edited since, and it returns `409 resource.changed_elsewhere` with nothing deleted, so the client reads the Job again. A missing, non-numeric or negative `version` is `400 validation.failed` without field errors, checked before anything is loaded. The answer is `204`; the Expense is no longer in the Job's `expenses`, `expensesTotal` drops by its amount and `hasExpenses` is false after the last one. Deleting an Expense raises the Job's `version` by 1, as with every Expense change (add, edit, delete), so the client reads the Job again. An Expense of an Active, a Completed and a Canceled Job can be deleted, and so can the only one. A Job or Expense that does not exist, was already deleted, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`. A save that lost a race with another device (a change of the Job or of this Expense) returns `409 resource.changed_elsewhere`.",
+        "operationId": "DeleteExpense",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expenseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/home": {
       "get": {
         "tags": [
@@ -5752,6 +6081,27 @@
   },
   "components": {
     "schemas": {
+      "AddExpenseRequest": {
+        "required": [
+          "name",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the Provider paid for; trimmed, one line, up to 100 characters, any other characters allowed.",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "description": "The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places.",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/jobs/{jobId}/expenses`: a new Expense of the Job. Both fields are required."
+      },
       "AddVisitRequest": {
         "required": [
           "date",
@@ -5953,7 +6303,12 @@
               "invoice.already_answered",
               "invoice.comment_required",
               "invoice.comment_too_long",
-              "invoice.not_revisable"
+              "invoice.not_revisable",
+              "expense.name_required",
+              "expense.name_one_line",
+              "expense.name_too_long",
+              "expense.amount_out_of_range",
+              "expense.too_many"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -6119,7 +6474,12 @@
               "invoice.already_answered",
               "invoice.comment_required",
               "invoice.comment_too_long",
-              "invoice.not_revisable"
+              "invoice.not_revisable",
+              "expense.name_required",
+              "expense.name_one_line",
+              "expense.name_too_long",
+              "expense.amount_out_of_range",
+              "expense.too_many"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -7130,6 +7490,37 @@
         },
         "description": "The Estimate of a Job, as `GET /api/jobs/{id}` shows it."
       },
+      "ExpenseResponse": {
+        "required": [
+          "id",
+          "name",
+          "amount",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Expense id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "What the Provider paid for, trimmed."
+          },
+          "amount": {
+            "type": "number",
+            "description": "The amount paid in USD.",
+            "format": "double"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The Expense's edit-conflict version: 0 for a new Expense; send it back with `PUT`.",
+            "format": "int32"
+          }
+        },
+        "description": "One Expense of a Job, as `POST /api/jobs/{jobId}/expenses`, `PUT /api/jobs/{jobId}/expenses/{expenseId}` and `GET /api/jobs/{id}` return it."
+      },
       "ForgotPasswordRequest": {
         "required": [
           "email"
@@ -7518,6 +7909,7 @@
           "number",
           "status",
           "createdOn",
+          "subtotal",
           "total",
           "version"
         ],
@@ -7539,6 +7931,11 @@
             "type": "string",
             "description": "The day the Invoice was made in the Provider's time zone, e.g. `2026-12-07`.",
             "format": "date"
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "The stored total without the sales tax, in USD: what the Job Profit is worked out from.",
+            "format": "double"
           },
           "total": {
             "type": "number",
@@ -7746,7 +8143,9 @@
           "hasDraftDocuments",
           "hasExpenses",
           "estimate",
-          "invoice"
+          "invoice",
+          "expenses",
+          "expensesTotal"
         ],
         "type": "object",
         "properties": {
@@ -7809,7 +8208,7 @@
           },
           "hasExpenses": {
             "type": "boolean",
-            "description": "Whether a delete also removes Expenses; always false until Epic 6."
+            "description": "Whether the Job has at least one Expense, which a delete also removes (Story 6.1)."
           },
           "estimate": {
             "oneOf": [
@@ -7836,6 +8235,18 @@
                 "$ref": "#/components/schemas/InvoiceSummaryResponse"
               }
             ]
+          },
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseResponse"
+            },
+            "description": "The Expenses (Story 6.1) in the order they were added; empty when there are none."
+          },
+          "expensesTotal": {
+            "type": "number",
+            "description": "The sum of the Expenses' amounts in USD; 0 when there are none.",
+            "format": "double"
           }
         },
         "description": "A Job, as `POST /api/jobs`, `GET /api/jobs/{id}`, `PUT /api/jobs/{id}` and the status actions return it."
@@ -8819,6 +9230,33 @@
         },
         "description": "Body of `PUT /api/estimates/{id}`: the full list of Line items of a Draft Estimate; it replaces the old ones. Nothing else of the Estimate can be edited."
       },
+      "UpdateExpenseRequest": {
+        "required": [
+          "name",
+          "amount",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the Provider paid for; trimmed, one line, up to 100 characters, see AddExpenseRequest.",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "description": "The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places.",
+            "format": "double",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Expense as last read; a different one returns `409 resource.changed_elsewhere`. A body without it, with it as text or with a negative number is `validation.failed` without field errors.",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/jobs/{jobId}/expenses/{expenseId}`: the whole Expense, with the rules of the add body."
+      },
       "UpdateInvoiceRequest": {
         "required": [
           "items",
@@ -9043,6 +9481,9 @@
     },
     {
       "name": "Estimates"
+    },
+    {
+      "name": "Expenses"
     },
     {
       "name": "Home"

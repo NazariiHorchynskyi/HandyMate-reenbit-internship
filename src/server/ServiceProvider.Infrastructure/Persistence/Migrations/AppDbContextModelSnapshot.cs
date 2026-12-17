@@ -1046,6 +1046,44 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.OwnsMany("ServiceProvider.Domain.Jobs.Expense", "Expenses", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(9, 2)
+                                .HasColumnType("decimal(9,2)");
+
+                            b1.Property<Guid>("JobId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("int");
+
+                            b1.Property<int>("Version")
+                                .IsConcurrencyToken()
+                                .HasColumnType("int")
+                                .HasDefaultValue(0);
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("JobId");
+
+                            b1.ToTable("Expenses", null, t =>
+                                {
+                                    t.HasCheckConstraint("CK_Expenses_Amount", "[Amount] > 0 AND [Amount] <= 999999.99");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("JobId");
+                        });
+
                     b.OwnsMany("ServiceProvider.Domain.Jobs.Visit", "Visits", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -1085,6 +1123,8 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("JobId");
                         });
+
+                    b.Navigation("Expenses");
 
                     b.Navigation("Visits");
                 });
