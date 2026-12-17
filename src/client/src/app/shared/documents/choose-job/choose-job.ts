@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { JOB_NOUN, counterText } from '../../customers/customer-search';
 import { JobListItemResponse } from '../../../api/generated/api-client';
 import {
   ScreenContent,
@@ -90,6 +91,11 @@ export class ChooseJob {
     return read.kind === 'loaded' ? jobsToChoose(read.items, this.kind()) : [];
   });
   protected readonly found = computed(() => searchJobs(this.jobs(), this.text()));
+
+  /** "5 jobs"; while searching "1 job found". */
+  protected readonly counter = computed(() =>
+    counterText(this.found().length, this.text().trim() !== '', JOB_NOUN, JOB_NOUN),
+  );
 
   protected readonly state = computed<ScreenLoadState>(() => {
     const kind = this.read().kind;

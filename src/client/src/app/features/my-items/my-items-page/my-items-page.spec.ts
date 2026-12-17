@@ -391,14 +391,29 @@ describe('MyItemsPage', () => {
       expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', 'Paint touch-up']);
     });
 
-    it('with no match says "No items found." with no rows and Add new item; clearing shows every item without a new load', async () => {
+    it('counts the items: "N items", then "1 item found", then "0 items found"', async () => {
+      create(of(ITEMS));
+      await settle();
+      const counter = () => query('.counter')?.textContent?.trim();
+      expect(counter()).toBe(`${ITEMS.length} items`);
+
+      search('AC');
+      await settle();
+      expect(counter()).toBe('1 item found');
+
+      search('roofing');
+      await settle();
+      expect(counter()).toBe('0 items found');
+    });
+
+    it('with no match says no items found for the search, with no rows and Add new item; clearing shows every item without a new load', async () => {
       create(of(ITEMS));
       await settle();
 
       search('roofing');
       await settle();
       expect(rows()).toHaveLength(0);
-      expect(query('app-no-match h2')?.textContent?.trim()).toBe('No items found.');
+      expect(query('app-no-match h2')?.textContent?.trim()).toBe("No items found for 'roofing'.");
       expect(query('app-sticky-action-bar')?.contains(addButton() ?? null)).toBe(true);
 
       search('');

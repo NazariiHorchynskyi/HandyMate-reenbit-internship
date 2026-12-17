@@ -287,6 +287,15 @@ describe('ChooseJob', () => {
     expect(field(), 'the search stays').not.toBeNull();
   });
 
+  it('counts the Jobs: "N jobs", then "0 jobs found" for a search with no match', async () => {
+    await open();
+    const counter = () => dialog()!.querySelector('.counter')?.textContent?.trim();
+    expect(counter()).toMatch(/^\d+ jobs?$/);
+
+    await type('faucet');
+    expect(counter()).toBe('0 jobs found');
+  });
+
   it('shows the cards again when a search with no match is cleared', async () => {
     await open();
 

@@ -12,11 +12,16 @@
       <app-search-field
         label="Search items"
         fieldId="item-picker-search"
-        placeholder="Search"
-        [labelHidden]="true"
+        placeholder="Item name"
         [value]="text()"
         (typed)="onSearch($event)"
       />
+
+      @if (state() === 'content') {
+        <div class="bar">
+          <span class="counter">{{ counter() }}</span>
+        </div>
+      }
 
       <!-- Inactive at the limit: still in the Tab order and read as dimmed; the tap shows the limit text. -->
       <button
@@ -60,7 +65,7 @@
               }
             </ul>
           } @else {
-            <app-no-match [headingLevel]="3" text="No items found." />
+            <app-no-match [headingLevel]="3" [text]="`No items found for '${search()}'.`" />
           }
         </ng-template>
       </app-screen-state>

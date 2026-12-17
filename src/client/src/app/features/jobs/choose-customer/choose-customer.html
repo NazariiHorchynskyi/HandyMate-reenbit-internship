@@ -70,7 +70,7 @@
             }
           </ul>
         } @else {
-          <app-no-match class="no-match" [headingLevel]="3" [text]="`No one called '${search()}'.`">
+          <app-no-match [headingLevel]="3" [text]="`No one called '${search()}'.`">
             <button #addButton class="add" type="button" (click)="openForm('add', search())">
               Add '{{ search() }}' as a new customer
             </button>

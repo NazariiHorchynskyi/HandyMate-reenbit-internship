@@ -207,8 +207,8 @@ describe('JobsPage', () => {
       expect(row.querySelector('a')?.getAttribute('href')).toBe('/jobs/id-Fix%20the%20faucet');
     });
 
-    it('has a labelled search field with the placeholder Search and no clear button until there is text', () => {
-      expect(field().placeholder).toBe('Search');
+    it('has a labelled search field with the placeholder Job, customer or phone and no clear button until there is text', () => {
+      expect(field().placeholder).toBe('Job, customer or phone');
       expect(field().labels?.[0].textContent?.trim()).toBe('Search jobs');
       expect(root().querySelector('button[aria-label="Clear search"]')).toBeNull();
     });
@@ -325,6 +325,17 @@ describe('JobsPage', () => {
       await wait(SEARCH_URL_DELAY_MS);
       expect(url()).toBe('/jobs?q=GUTTER');
       expect(field().value).toBe('GUTTER ');
+    });
+
+    it('counts the Jobs of the open tab: "3 jobs", then "1 job found", then "0 jobs found"', async () => {
+      const counter = () => root().querySelector('.counter')?.textContent?.trim();
+      expect(counter()).toMatch(/^\d+ jobs$/);
+
+      await type('riverside');
+      expect(counter()).toBe('1 job found');
+
+      await type('zzz');
+      expect(counter()).toBe('0 jobs found');
     });
 
     it('finds by the Customer name', async () => {

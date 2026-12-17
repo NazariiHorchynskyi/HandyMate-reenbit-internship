@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
+import { ITEM_NOUN, counterText } from '../../../shared/customers/customer-search';
 import { compareItemNames, searchItems } from '../../../shared/items/item-search';
 import { ItemRow } from '../../../shared/items/item-row/item-row';
 import { NoMatch } from '../../../shared/ui/no-match/no-match';
@@ -129,7 +130,13 @@ export class MyItemsPage {
   protected readonly text = signal('');
 
   private readonly sorted = computed(() => [...(this.items() ?? [])].sort(compareItemNames));
+  /** The search text without the spaces around it; empty when there is no search. */
+  protected readonly search = computed(() => this.text().trim());
   protected readonly rows = computed(() => searchItems(this.sorted(), this.text()));
+  /** "12 items"; while searching "2 items found". */
+  protected readonly counter = computed(() =>
+    counterText(this.rows().length, this.search() !== '', ITEM_NOUN, ITEM_NOUN),
+  );
 
   private readonly adding = signal(false);
   private readonly editingItem = signal<CatalogItem | null>(null);

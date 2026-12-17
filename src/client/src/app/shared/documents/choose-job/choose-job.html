@@ -11,6 +11,12 @@
       />
     }
 
+    @if (state() === 'content') {
+      <div class="bar">
+        <span class="counter" role="status">{{ counter() }}</span>
+      </div>
+    }
+
     <app-screen-state
       [state]="state()"
       errorLook="centered"

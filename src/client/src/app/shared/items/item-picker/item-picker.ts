@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { ITEM_NOUN, counterText } from '../../customers/customer-search';
 import { NoMatch } from '../../ui/no-match/no-match';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
 import { Sheet } from '../../ui/sheet/sheet';
@@ -110,6 +111,9 @@ export class ItemPicker {
   private readonly selected = computed(() => new Set(this.selection()));
   private readonly unavailable = computed(() => new Set(this.unavailableIds()));
 
+  /** The search text without the spaces around it; empty when there is no search. */
+  protected readonly search = computed(() => this.text().trim());
+
   /** The rows the search shows, each with whether it is selected. */
   protected readonly rows = computed(() =>
     searchItems(this.listed(), this.text()).map((item) => ({
@@ -117,6 +121,11 @@ export class ItemPicker {
       selected: this.selected().has(item.id) && !this.unavailable().has(item.id),
       disabled: this.unavailable().has(item.id),
     })),
+  );
+
+  /** "12 items"; while searching "2 items found". */
+  protected readonly counter = computed(() =>
+    counterText(this.rows().length, this.search() !== '', ITEM_NOUN, ITEM_NOUN),
   );
 
   protected readonly count = computed(() => this.selection().length);

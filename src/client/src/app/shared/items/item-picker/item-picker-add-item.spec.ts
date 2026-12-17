@@ -1144,7 +1144,7 @@ describe('ItemPicker: Add new item', () => {
 
       expect(discardQuestion()).toBeNull();
       expectBackInPicker(NEW_NAME);
-      expect(text(dialog(PICKER_HEADING))).toContain('No items found.');
+      expect(text(dialog(PICKER_HEADING))).toContain("No items found for '" + NEW_NAME + "'.");
       expect(results()).toStrictEqual([]);
     });
 

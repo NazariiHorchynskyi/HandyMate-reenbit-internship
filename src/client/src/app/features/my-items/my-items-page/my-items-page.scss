@@ -120,3 +120,16 @@ app-screen-state {
     padding-block-end: var(--spacing-5);
   }
 }
+
+// "12 items" under the search.
+.bar {
+  display: flex;
+  align-items: center;
+  min-height: var(--spacing-tap-target);
+}
+
+.counter {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}

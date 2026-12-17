@@ -113,16 +113,9 @@
   height: var(--spacing-icon);
 }
 
-// No findings (choose_customer_no_findings_360): the shared no-match line, centred in the free space of the sheet and in
-// the `body-strong` look, with the secondary button under it that adds the search text as a new Customer, without a
-// "+" (BA decision, 25 Nov 2026).
-.no-match {
-  --no-match-title-font-size: var(--typography-body-strong-font-size);
-  --no-match-title-font-weight: var(--typography-body-strong-font-weight);
-  --no-match-title-line-height: var(--typography-body-strong-line-height);
-
-  margin-block: auto;
-}
+// No findings (choose_customer_no_findings_360): the shared no-match line, bold and right under the search as on
+// Customers, with the secondary button under it that adds the search text as a new Customer, without a "+" (BA
+// decision, 25 Nov 2026; BUG-026).
 
 // A secondary button as wide as its words.
 .add {

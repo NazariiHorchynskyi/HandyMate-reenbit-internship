@@ -19,6 +19,12 @@
     (typed)="onSearch($event)"
   />
 
+  @if (state() === 'content') {
+    <div class="bar">
+      <span class="counter" role="status">{{ counter() }}</span>
+    </div>
+  }
+
   <app-screen-state
     [state]="state()"
     emptyIcon="tag"
@@ -63,7 +69,7 @@
           }
         </ul>
       } @else {
-        <app-no-match text="No items found." />
+        <app-no-match [text]="`No items found for '${search()}'.`" />
       }
     </ng-template>
   </app-screen-state>

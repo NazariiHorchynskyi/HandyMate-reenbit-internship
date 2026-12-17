@@ -120,11 +120,16 @@ export class ArchivedCustomersPage {
     searchCustomers(this.customers.value()?.items ?? [], this.text()),
   );
 
-  /** "3 archived customers"; while searching "2 customers found"; the empty list has no search to count. */
+  /** "3 archived customers"; while searching "2 archived customers found"; the empty list has no search to count. */
   protected readonly counter = computed(() =>
     this.state() === 'empty'
       ? counterText(0, false, ARCHIVED_CUSTOMER_NOUN)
-      : counterText(this.rows().length, this.search() !== '', ARCHIVED_CUSTOMER_NOUN),
+      : counterText(
+          this.rows().length,
+          this.search() !== '',
+          ARCHIVED_CUSTOMER_NOUN,
+          ARCHIVED_CUSTOMER_NOUN,
+        ),
   );
 
   protected readonly noMatch = computed(() => noArchivedMatchMessage(this.search()));

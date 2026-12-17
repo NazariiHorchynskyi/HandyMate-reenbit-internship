@@ -329,7 +329,7 @@ describe('ItemPicker', () => {
       await open(ITEMS);
 
       expect(button('Close')).toBeTruthy();
-      expect(searchField().placeholder).toBe('Search');
+      expect(searchField().placeholder).toBe('Item name');
       const addNew = button('Add new item');
       expect(isBefore(searchField(), addNew)).toBe(true);
       expect(isBefore(addNew, rows()[0])).toBe(true);
@@ -699,13 +699,13 @@ describe('ItemPicker', () => {
   });
 
   describe('search and empty texts', () => {
-    it('shows "No items found." and no rows when the search matches nothing, with Add new item and Save inactive', async () => {
+    it('shows "No items found for the search" and no rows when the search matches nothing, with Add new item and Save inactive', async () => {
       await open(ITEMS);
 
       await search(NO_MATCH);
 
       expect(dialog().querySelector('app-no-match h3')?.textContent?.trim()).toBe(
-        'No items found.',
+        "No items found for '" + NO_MATCH + "'.",
       );
       expect(text(dialog())).not.toContain('No items yet');
       expect(rows()).toEqual([]);
