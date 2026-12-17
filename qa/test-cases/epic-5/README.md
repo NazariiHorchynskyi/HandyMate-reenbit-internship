@@ -6,7 +6,7 @@
 | 5.2 Add an invoice in a Job without an Estimate | [5.2-add-invoice-in-a-job](5.2-add-invoice-in-a-job/) |
 | 5.3 Invoice screen, Generate link and Copy link | [5.3-invoice-screen-and-link](5.3-invoice-screen-and-link/) |
 | 5.4 Paid Invoice locked; Invoice canceled with its Job and back to Active | [5.4-paid-locked-cancel-and-back-to-active](5.4-paid-locked-cancel-and-back-to-active/) |
-| 5.5 Invoices list in Estimates & Invoices | — |
+| 5.5 Invoices list in Estimates & Invoices | [5.5-invoices-list](5.5-invoices-list/) |
 | 5.6 Add an invoice from the Invoices list | [5.6-add-from-invoices-list](5.6-add-from-invoices-list/) |
 | 5.7 Edit a Pending Invoice, choose and add items | [5.7-edit-pending-invoice](5.7-edit-pending-invoice/) |
 | 5.8 Delete a Pending Invoice and add it again | [5.8-delete-and-add-again](5.8-delete-and-add-again/) |
