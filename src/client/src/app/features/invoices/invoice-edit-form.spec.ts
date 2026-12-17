@@ -310,13 +310,14 @@ describe('DocumentFormPage: the Edit invoice form', () => {
   }
 
   describe('opening', () => {
-    it('reads the Invoice and opens full screen with "‹ Job", the title "Invoice I-0001", the number and created date, and the saved items', async () => {
+    it('reads the Invoice and opens full screen with "‹ Invoice" (BUG-030), the title "Invoice I-0001", the number and created date, and the saved items', async () => {
       await openEdit();
 
       expect(readInvoice).toHaveBeenCalledWith('i-1');
       expect(readProfile).toHaveBeenCalled();
       expect(routeData()['fullScreen']).toBe(true);
-      expect(headerBack(root(), 'Job')).not.toBeNull();
+      expect(headerBack(root(), 'Invoice')).not.toBeNull();
+      expect(headerBack(root(), 'Job')).toBeNull();
       expect(headerTitle(root())).toBe('Invoice I-0001');
       const whole = text(root());
       expect(whole).toContain('Created 12/08/2026 · Due on receipt');
@@ -719,14 +720,14 @@ describe('DocumentFormPage: the Edit invoice form', () => {
   });
 
   describe('closing', () => {
-    it('with no changes, Cancel, "‹ Job" and Back close at once, to the Invoice screen, with no dialog', async () => {
-      for (const close of ['Cancel', '‹ Job', 'Back'] as const) {
+    it('with no changes, Cancel, "‹ Invoice" and Back close at once, to the Invoice screen, with no dialog', async () => {
+      for (const close of ['Cancel', '‹ Invoice', 'Back'] as const) {
         await openEdit();
 
         if (close === 'Cancel') {
           await tap(button('Cancel'), 'Cancel');
-        } else if (close === '‹ Job') {
-          await tap(headerBack(root(), 'Job'), '‹ Job');
+        } else if (close === '‹ Invoice') {
+          await tap(headerBack(root(), 'Invoice'), '‹ Invoice');
         } else {
           location.back();
         }
@@ -769,11 +770,11 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
-    it('with changes, "‹ Job" and Back ask "Discard changes?" and stay on the form', async () => {
+    it('with changes, "‹ Invoice" and Back ask "Discard changes?" and stay on the form', async () => {
       await openEdit();
       await changeQuantity();
 
-      await tap(headerBack(root(), 'Job'), '‹ Job');
+      await tap(headerBack(root(), 'Invoice'), '‹ Invoice');
       expect(dialog('Discard changes?')).not.toBeNull();
       await tap(button('Keep editing', dialog('Discard changes?')!), 'Keep editing');
 

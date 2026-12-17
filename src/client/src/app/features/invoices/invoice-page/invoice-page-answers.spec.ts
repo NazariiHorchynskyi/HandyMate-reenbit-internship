@@ -230,7 +230,7 @@ describe('InvoicePage with the answers and Paid in cash', () => {
       expect(chip()).toBe('Rejected');
       const whole = screen();
       expect(
-        inOrder(whole, ['Rejected', 'Maple asked:', `“${COMMENT}”`, 'Green Lawn Care', 'Total']),
+        inOrder(whole, ['Rejected', 'Maple asked:', `"${COMMENT}"`, 'Green Lawn Care', 'Total']),
         whole,
       ).toBe(true);
     });
@@ -308,7 +308,7 @@ describe('InvoicePage with the answers and Paid in cash', () => {
         (found) => (found.textContent ?? '').includes('<b>x</b>'),
       );
       expect(quoted, 'the quoted comment').toBeDefined();
-      expect(quoted!.textContent).toBe('“<b>x</b>\nline”');
+      expect(quoted!.textContent).toBe('"<b>x</b>\nline"');
     });
   });
 

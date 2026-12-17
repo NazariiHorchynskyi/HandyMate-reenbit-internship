@@ -227,15 +227,17 @@ describe('ArchivedCustomersPage', () => {
     expect(listCustomers).toHaveBeenCalledTimes(1);
   });
 
-  it('with nothing archived shows the empty state', async () => {
+  it('with nothing archived shows the empty state, with no search field and no counter (BUG-030)', async () => {
     create(of({ items: [], archivedCount: 0 }));
     await settle();
 
-    expect(query('.empty-title')?.textContent?.trim()).toBe('No archived customers.');
+    expect(query('.empty-title')?.textContent?.trim()).toBe('No archived customers yet.');
     expect(query('.empty-text')?.textContent?.trim()).toBe(
       'When you archive a customer, they show up here. You can restore them anytime.',
     );
     expect(root().querySelectorAll('.empty button')).toHaveLength(0);
+    expect(query('app-search-field')).toBeNull();
+    expect(query('.counter')).toBeNull();
   });
 
   it('shows nothing for 300 ms while the list loads, then the skeleton rows', async () => {
@@ -301,7 +303,7 @@ describe('ArchivedCustomersPage', () => {
       expect(listCustomers).toHaveBeenCalledTimes(1);
     });
 
-    it('shows the empty state after the last one', async () => {
+    it('shows the empty state after the last one, with no search field and no counter, and moves the focus to it (BUG-030)', async () => {
       create(of({ items: ITEMS.slice(0, 1), archivedCount: 1 }));
       await settle();
       restoreCustomer.mockReturnValue(of(restored('id-ana', 'Ana Ruiz')));
@@ -309,9 +311,10 @@ describe('ArchivedCustomersPage', () => {
       await tap(restoreButton('Ana Ruiz'));
 
       expect(rowNames()).toEqual([]);
-      expect(query('.empty-title')?.textContent?.trim()).toBe('No archived customers.');
-      expect(counter()).toBe('0 archived customers');
-      expect(document.activeElement).toBe(query('#archived-search'));
+      expect(query('.empty-title')?.textContent?.trim()).toBe('No archived customers yet.');
+      expect(query('app-search-field')).toBeNull();
+      expect(query('.counter')).toBeNull();
+      expect(document.activeElement).toBe(query('app-screen-state'));
     });
 
     it('moves the focus to the row above after restoring the last row', async () => {
@@ -325,7 +328,7 @@ describe('ArchivedCustomersPage', () => {
       expect(document.activeElement).toBe(restoreButton('José Ortiz'));
     });
 
-    it('counts "0 archived customers", not "0 customers found", when a search empties the list', async () => {
+    it('shows the empty state, not the search with no match, when the last one is restored while searching', async () => {
       create(of({ items: ITEMS.slice(0, 1), archivedCount: 1 }));
       await settle();
       await search('Ana');
@@ -333,8 +336,10 @@ describe('ArchivedCustomersPage', () => {
 
       await tap(restoreButton('Ana Ruiz'));
 
-      expect(query('.empty-title')?.textContent?.trim()).toBe('No archived customers.');
-      expect(counter()).toBe('0 archived customers');
+      expect(query('.empty-title')?.textContent?.trim()).toBe('No archived customers yet.');
+      expect(query('app-no-match')).toBeNull();
+      expect(query('app-search-field')).toBeNull();
+      expect(query('.counter')).toBeNull();
     });
 
     it("keeps another row's failure banner when a different restore succeeds", async () => {

@@ -296,13 +296,13 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     expect(readInvoice).toHaveBeenCalledWith('i-1');
     expect(url()).toBe(REVISE_URL);
     expect(routeData()['fullScreen']).toBe(true);
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Invoice')).not.toBeNull();
     const whole = text(root());
     expect(whole).not.toContain('Dana Pryor asked:');
     expect(
       inOrder(whole, [
         'Dana asked:',
-        `“${COMMENT}”`,
+        `"${COMMENT}"`,
         ...ITEMS.map((item) => item.name as string),
         'Cancel',
         'Save',
@@ -316,17 +316,18 @@ describe('DocumentFormPage: the Revise invoice form', () => {
   });
 
   // The header of every edit form is the document's own number, as the Edit invoice form's (layout `revise_form`).
-  it('shows "Invoice I-0001" in the header, with "‹ Job" as its back', async () => {
+  it('shows "Invoice I-0001" in the header, with "‹ Invoice" as its back (BUG-030)', async () => {
     await openRevise();
 
     expect(headerTitle(root())).toBe('Invoice I-0001');
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Invoice')).not.toBeNull();
+    expect(headerBack(root(), 'Job')).toBeNull();
   });
 
-  it('opened from the Invoices list, the form still says "‹ Job"; Save and Cancel return to the Invoice screen, which keeps "‹ Invoices"', async () => {
+  it('opened from the Invoices list, the form still says "‹ Invoice"; Save and Cancel return to the Invoice screen, which keeps "‹ Invoices"', async () => {
     const fromList = { label: 'Invoices', url: LIST_URL };
     await openRevise(fromList);
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Invoice')).not.toBeNull();
 
     await tap(button('Cancel'), 'Cancel');
     await settleAfterBack();
@@ -396,10 +397,10 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     expect(revise).not.toHaveBeenCalled();
   });
 
-  it('"‹ Job" with no changes closes at once with no dialog', async () => {
+  it('"‹ Invoice" with no changes closes at once with no dialog', async () => {
     await openRevise();
 
-    await tap(headerBack(root(), 'Job'), '‹ Job');
+    await tap(headerBack(root(), 'Invoice'), '‹ Invoice');
     await settleAfterBack();
 
     expect(dialog('Discard changes?')).toBeNull();
@@ -526,25 +527,25 @@ describe('DocumentFormPage: the Revise invoice form', () => {
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
     );
     await openRevise();
-    expect(text(root())).toContain(`“${COMMENT}”`);
+    expect(text(root())).toContain(`"${COMMENT}"`);
     await tap(save(), 'Save');
     readInvoice.mockReturnValue(of(rejected({ customerComment: 'Start Monday?', version: 5 })));
 
     await tap(button('Reload'), 'Reload');
 
-    expect(text(root())).toContain('“Start Monday?”');
-    expect(text(root())).not.toContain(`“${COMMENT}”`);
+    expect(text(root())).toContain('"Start Monday?"');
+    expect(text(root())).not.toContain(`"${COMMENT}"`);
     expect(url()).toBe(REVISE_URL);
   });
 
-  it('a direct URL with no return target in the state has "‹ Job", and a 404 leaves to the Job', async () => {
+  it('a direct URL with no return target in the state has "‹ Invoice", and a 404 leaves to the Job', async () => {
     revise.mockReturnValueOnce(
       throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
     );
     await harness.navigateByUrl(REVISE_URL);
     await settle();
 
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Invoice')).not.toBeNull();
     await tap(save(), 'Save');
     await settleAfterBack();
 
