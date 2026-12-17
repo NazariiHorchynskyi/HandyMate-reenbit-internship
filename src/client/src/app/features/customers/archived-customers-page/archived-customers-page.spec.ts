@@ -187,15 +187,15 @@ describe('ArchivedCustomersPage', () => {
 
     await search('234');
     expect(rowNames()).toEqual(['José Ortiz']);
-    expect(counter()).toBe('1 customer found');
+    expect(counter()).toBe('1 archived customer found');
 
     await search('e');
     expect(rowNames()).toEqual(['José Ortiz', 'Mike Lee']);
-    expect(counter()).toBe('2 customers found');
+    expect(counter()).toBe('2 archived customers found');
 
     await search(' Lin ');
     expect(rowNames()).toEqual([]);
-    expect(counter()).toBe('0 customers found');
+    expect(counter()).toBe('0 archived customers found');
     expect(query('app-no-match h2')?.textContent?.trim()).toBe(
       "No archived customer called 'Lin'.",
     );

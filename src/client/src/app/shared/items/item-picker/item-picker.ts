@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { ITEM_NOUN, counterText } from '../../customers/customer-search';
 import { NoMatch } from '../../ui/no-match/no-match';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
 import { Sheet } from '../../ui/sheet/sheet';
@@ -37,7 +38,7 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
  * - **Save** (inactive with nothing ticked: `aria-disabled`, the tap ignored) emits `done` with `added`; **Cancel**,
  *   ✕, Esc and the scrim emit `closed` at once. The caller removes the picker on either, so the next open starts with
  *   nothing ticked.
- * - "No items found." for a search with no match; "No items yet" and "Add your first item." for an empty list.
+ * - "No items found for '<search>'." for a search with no match; "No items yet" and "Add your first item." for an empty list.
  * - **Add new item** (Design Note 2.5-T2c) replaces the sheet with the empty Add new item form, with **Save to My
  *   Items** ticked on its card. After its Save the sheet comes back (the BA's answer of 2 Dec; Design Note 4.2-T2
  *   build, review fixes): the new item (the server's answer when the box is ticked, then also the toast "Saved to My
@@ -110,6 +111,9 @@ export class ItemPicker {
   private readonly selected = computed(() => new Set(this.selection()));
   private readonly unavailable = computed(() => new Set(this.unavailableIds()));
 
+  /** The search text without the spaces around it; empty when there is no search. */
+  protected readonly search = computed(() => this.text().trim());
+
   /** The rows the search shows, each with whether it is selected. */
   protected readonly rows = computed(() =>
     searchItems(this.listed(), this.text()).map((item) => ({
@@ -117,6 +121,11 @@ export class ItemPicker {
       selected: this.selected().has(item.id) && !this.unavailable().has(item.id),
       disabled: this.unavailable().has(item.id),
     })),
+  );
+
+  /** "12 items"; while searching "2 items found". */
+  protected readonly counter = computed(() =>
+    counterText(this.rows().length, this.search() !== '', ITEM_NOUN, ITEM_NOUN),
   );
 
   protected readonly count = computed(() => this.selection().length);
