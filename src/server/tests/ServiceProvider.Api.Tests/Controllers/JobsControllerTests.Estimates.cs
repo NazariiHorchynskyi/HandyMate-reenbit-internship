@@ -8,6 +8,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
@@ -729,7 +730,7 @@ public sealed partial class JobsControllerTests
     [Fact]
     public async Task A_create_body_over_the_size_limit_returns_400_validation_failed_without_field_errors_and_saves_nothing()
     {
-        using var factory = await DatabaseFactoryAsync();
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         factory.UseKestrel(0);
         factory.StartServer();
         using var client = factory.CreateClient();

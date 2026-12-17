@@ -317,7 +317,7 @@ public sealed partial class PublicInvoicesControllerTests
     {
         // The test server does not enforce the limit (Kestrel does), so the limit is checked as endpoint metadata; the answer to
         // a body over it is covered by ApiExceptionHandlerTests.
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         var endpoint = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             .Single(candidate => candidate.RoutePattern.RawText == "api/public/invoices/{token}/reject");

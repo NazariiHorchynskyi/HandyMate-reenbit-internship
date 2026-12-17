@@ -53,6 +53,8 @@ Clean Architecture. A layer may depend only on the layers above it in this list:
 ```
 src/server/
 ├── ServiceProvider.slnx              # Solution
+├── ServiceProvider.FastTests.slnf    # Solution filter: the test projects without a database (Domain, Application, Architecture); the first CI test step
+├── ServiceProvider.DatabaseTests.slnf # Solution filter: Infrastructure.Tests and Api.Tests (SQL Server in Docker); the second CI test step. A new test project must be added to one of the two filters, or CI does not run it
 ├── global.json                       # Pinned .NET SDK
 ├── Directory.Build.props             # Shared build settings: net10.0, analyzers, warnings as errors
 ├── Directory.Packages.props          # Every NuGet version (Central Package Management)
@@ -295,8 +297,8 @@ src/server/
     ├── ServiceProvider.Domain.Tests/
     ├── ServiceProvider.Application.Tests/
     ├── ServiceProvider.Infrastructure.Tests/
-    ├── ServiceProvider.Api.Tests/    # Integration tests through WebApplicationFactory; TestSupport/ has ApiFactory and fakes
-    └── ServiceProvider.ArchitectureTests/  # Layer dependency rules; the only callers of ActAsProvider (the two public repositories); the only callers of IgnoreQueryFilters
+    ├── ServiceProvider.Api.Tests/    # Integration tests through WebApplicationFactory; TestSupport/ has ApiFactory (fast password hasher; ApiFactory.Shared() and SharedWithDatabaseAsync() are hosts shared by the whole run for tests with default settings) and fakes
+    └── ServiceProvider.ArchitectureTests/  # Layer dependency rules; CI sync (TestInfrastructureSyncTests: the image tag pulled in ci-cd.yml, every test project in one .slnf); the only callers of ActAsProvider (the two public repositories); the only callers of IgnoreQueryFilters
                                       #   (AccountService, PublicEstimateReader, PublicEstimateRepository, PublicInvoiceReader, PublicInvoiceRepository, EstimateAnswerEmailOutbox, InvoiceAnswerEmailOutbox)
 ```
 
@@ -324,6 +326,18 @@ Each test project mirrors the project it tests: a test class lives at the same r
 
 
 ## Testing
+
+**Which host an Api test uses.** `ApiFactory` builds a web host, which is slow, so tests share one host per run:
+- By default take a shared host: `ApiFactory.Shared()` (no database) or `await ApiFactory.SharedWithDatabaseAsync()` (the migrated test database). There is one of each for the whole run, and `using var factory` does not dispose it.
+- Build an own host (`new ApiFactory(...)`) only when the test:
+  - sets its own clock, email sender, settings or services, or runs in Development;
+  - reads `factory.FileStorage`;
+  - checks a rate limit or a throttle (the shared hosts raise every limit);
+  - calls `UseKestrel`, `StartServer` or `WithWebHostBuilder` (the shared host is already running);
+  - checks the stored password hash: pass `useRealPasswordHasher: true` (every host hashes with one iteration by default).
+- A test on a shared host creates its own data (a unique email, its own Provider) and never assumes global state, such as an exact number of rows in a list.
+- A new rate-limit policy in the API goes into `RaisedRateLimits` in `ApiFactory`, or the shared hosts will meet its real limit.
+- A new test project goes into one of `ServiceProvider.FastTests.slnf` and `ServiceProvider.DatabaseTests.slnf`, or CI will not run it.
 
 
 ## Commands
@@ -374,7 +388,9 @@ dotnet format ServiceProvider.slnx                         # fix
 
 ```sh
 dotnet test ServiceProvider.slnx                                          # all tests; Testcontainers tests need Docker running
-dotnet test ServiceProvider.slnx -c Release                               # as in CI
+dotnet test ServiceProvider.slnx -c Release                               # all tests; CI runs the two filters below one after another
+dotnet test ServiceProvider.FastTests.slnf -c Release                     # CI step 1: no database, a failure here ends the job
+dotnet test ServiceProvider.DatabaseTests.slnf -c Release                 # CI step 2: Infrastructure.Tests and Api.Tests
 dotnet test tests/ServiceProvider.Application.Tests                       # one project
 dotnet test ServiceProvider.slnx --filter "FullyQualifiedName~SignIn"     # by name
 dotnet test ServiceProvider.slnx -m:1                                     # one project at a time (less Docker memory)

@@ -269,7 +269,7 @@ public sealed partial class PublicInvoicesControllerTests
     [InlineData("api/invoices/{id:guid}/paid-in-cash")]
     public void Pay_and_Paid_in_cash_have_a_request_size_limit_of_16_KB(string route)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         var endpoint = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             .Single(candidate => candidate.RoutePattern.RawText == route);

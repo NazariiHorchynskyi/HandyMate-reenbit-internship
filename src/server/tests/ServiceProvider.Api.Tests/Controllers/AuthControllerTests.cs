@@ -25,7 +25,7 @@ public sealed class AuthControllerTests
     [Fact]
     public async Task Weak_password_returns_validation_failed_with_a_password_error()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(SignUpUrl, new { email = "new@example.com", password = "password1" });
@@ -38,7 +38,7 @@ public sealed class AuthControllerTests
     [Fact]
     public async Task Invalid_email_returns_validation_failed_with_an_email_error()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(SignUpUrl, new { email = "not-an-email", password = StrongPassword });
@@ -51,7 +51,7 @@ public sealed class AuthControllerTests
     [Fact]
     public async Task Invalid_email_and_weak_password_return_both_field_errors()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(SignUpUrl, new { email = "not-an-email", password = "short" });
@@ -69,7 +69,7 @@ public sealed class AuthControllerTests
     [InlineData("")]
     public async Task Unreadable_body_returns_validation_failed_without_parser_details(string body)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
 
@@ -108,7 +108,7 @@ public sealed class AuthControllerTests
     [Fact]
     public async Task New_email_returns_201_with_a_one_hour_token_and_a_7_day_refresh_token_and_saves_user_and_provider()
     {
-        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), useRealPasswordHasher: true);
         using var client = factory.CreateClient();
         var email = UniqueEmail("new");
 

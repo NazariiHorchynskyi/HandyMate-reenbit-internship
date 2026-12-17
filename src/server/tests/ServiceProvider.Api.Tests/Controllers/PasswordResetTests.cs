@@ -62,7 +62,7 @@ public sealed partial class PasswordResetTests
     [InlineData("0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d", "")]
     public async Task Malformed_link_returns_reset_link_invalid_on_check_and_reset_without_a_database(string? userId, string? token)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var check = await client.PostAsJsonAsync(CheckUrl, new { userId, token });
@@ -78,7 +78,7 @@ public sealed partial class PasswordResetTests
     [InlineData("nocapital1")]
     public async Task Weak_password_returns_validation_failed_on_new_password_without_a_database(string? newPassword)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(

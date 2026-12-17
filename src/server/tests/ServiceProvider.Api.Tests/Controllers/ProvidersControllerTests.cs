@@ -86,7 +86,7 @@ public sealed class ProvidersControllerTests
     [Fact]
     public async Task Id_that_is_not_a_guid_matches_no_route_and_returns_an_empty_404()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()).Token;
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/providers/abc");
@@ -105,7 +105,7 @@ public sealed class ProvidersControllerTests
     [InlineData("PUT", "/tax-and-time-zone")]
     public async Task No_token_returns_401(string method, string path)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(new HttpMethod(method), $"/api/providers/{Guid.NewGuid()}{path}");
         if (method != "GET")
@@ -789,7 +789,7 @@ public sealed class ProvidersControllerTests
         [.. profile.GetProperty("phones").EnumerateArray().Select(phone => phone.GetString()!)];
 
     private static async Task<ApiFactory> DatabaseFactoryAsync() =>
-        new(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
+        await ApiFactory.SharedWithDatabaseAsync();
 
     /// <summary>Signs a new Provider up through the API; the Provider id is read from its access token.</summary>
     private static async Task<SignedUpProvider> SignUpAsync(HttpClient client, string timeZoneId)
