@@ -85,7 +85,8 @@ No data changes. What the Provider sees:
 2. **Focus:** without the change above, restoring the last Customer would drop the focus to the page body, and a screen reader would lose its place. A test covers it.
 3. **Other open work on the same files:** BUG-026 changes the counter text of Archived customers, and #634 changes the document form. The edits here stay away from the counter's code, so its branch for an empty list is left in place, unused; it can go once both are merged.
 4. **Existing tests:** tests that expected "‹ Job" on Edit and Revise, curly quotes, or "0 archived customers" described the old look and change with it.
-5. **Other layouts still show the old look:** more Edit, Revise and Rejected layouts have "‹ Job" or curly quotes. They are not part of this task.
+5. **A taller header on phones:** "‹ Estimate" is longer than "‹ Job", so beside "Estimate E-0001" it no longer fits at 360 px. The header then puts the title on a second row by itself, as it already does elsewhere (BUG-018), and is about 15 px taller. It is the same for "‹ Invoice" at 360 px. The Edit layout shows the two rows.
+6. **Other layouts still show the old look:** more Edit, Revise and Rejected layouts have "‹ Job" or curly quotes. They are not part of this task.
 
 ## 6. Technologies
 - Angular – 22, SCSS.
