@@ -62,7 +62,7 @@ import { CustomerService } from '../../../shared/customers/customer.service';
  *
  * Archive, Restore and Delete (Design Notes 2.3-T3 and 2.3-T6):
  * - An archive or a delete from the Edit sheet opens the Customers list in place of the card, with no toast, so browser
- *   Back does not come back to it. When the list does not open after a delete, the card shows the gone state.
+ *   Back does not come back to it. When the list does not open, the card shows the Customer archived or gone.
  * - Whatever request of the sheet or the card finds the Customer gone (`404`), the sheet closes and the card says "This
  *   customer no longer exists.", with the focus on it.
  * - After a delete refused for a new Job the sheet stays open and hands over the Customer it read again; the card shows
@@ -93,6 +93,7 @@ export class CustomerPage {
   private readonly service = inject(CustomerService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly restoreMessage = viewChild<Banner>('restoreMessage');
+  private readonly archivedMessage = viewChild<Banner>('archivedMessage');
   private readonly goneMessage = viewChild<ElementRef<HTMLElement>>('goneMessage');
 
   protected readonly notFoundText = CUSTOMER_NOT_FOUND_MESSAGE;
@@ -123,7 +124,7 @@ export class CustomerPage {
   });
 
   /**
-   * The Customer as the open Edit sheet read it again after a refused delete. It waits for the sheet to close: a new
+   * The Customer as the open Edit sheet read it again after a refused delete or by Reload. It waits for the sheet to close: a new
    * `customer` would rebuild the form and drop what was typed.
    */
   private readonly latest = linkedSignal<string, CustomerResponse | null>({
@@ -251,7 +252,7 @@ export class CustomerPage {
     this.closeForm();
   }
 
-  /** The form read the Customer again after a refused delete and stays open. */
+  /** The form read the Customer again and stays open. */
   protected onReread(customer: CustomerResponse): void {
     this.latest.set(customer);
   }
@@ -263,29 +264,43 @@ export class CustomerPage {
       this.customer.set(latest);
     }
     this.editing.set(false);
-    this.focusHeaderAction();
-  }
-
-  /** The form archived the Customer: the list opens in place of the card, which Back would only show archived. */
-  protected onArchived(): void {
-    void this.router.navigateByUrl(CUSTOMERS_URL, { replaceUrl: true });
+    this.focusAfterForm();
   }
 
   /**
-   * The form deleted the Customer: the list opens in place of the card. When it does not open (the navigation is refused
-   * or its code does not load), the card says the Customer is gone instead of leaving the locked form.
+   * The form archived the Customer: the list opens in place of the card, which Back would only show archived. When it
+   * does not open, the card shows them archived.
    */
-  protected async onDeleted(): Promise<void> {
-    const id = this.id();
-    let opened: boolean;
-    try {
-      opened = await this.router.navigateByUrl(CUSTOMERS_URL, { replaceUrl: true });
-    } catch {
-      opened = false;
+  protected async onArchived(customer: CustomerResponse): Promise<void> {
+    if (await this.staysOnCard()) {
+      this.latest.set(null);
+      this.customer.set(customer);
+      this.editing.set(false);
+      this.focusAfterForm();
     }
-    if (!opened && !this.destroyRef.destroyed && this.id() === id) {
+  }
+
+  /** The form deleted the Customer: the list opens in place of the card. When it does not open, the card says they are gone. */
+  protected async onDeleted(): Promise<void> {
+    if (await this.staysOnCard()) {
       this.showGone();
     }
+  }
+
+  /**
+   * Opens the Customers list in place of the card. True when the Provider is still on this card after it: the navigation
+   * was refused or its code did not load, and the locked form must not stay.
+   */
+  private async staysOnCard(): Promise<boolean> {
+    const id = this.id();
+    try {
+      if (await this.router.navigateByUrl(CUSTOMERS_URL, { replaceUrl: true })) {
+        return false;
+      }
+    } catch {
+      // As a refused one.
+    }
+    return !this.destroyRef.destroyed && this.id() === id;
   }
 
   /** The Customer is gone: the Edit sheet closes with what was typed, and the card says so. */
@@ -350,6 +365,15 @@ export class CustomerPage {
   private showRestoreFailure(text: string): void {
     this.restoreFailure.set(text);
     afterNextRender(() => this.restoreMessage()?.focus(), { injector: this.injector });
+  }
+
+  /** The focus after the Edit sheet: Edit, or the banner of an archived Customer, who has no Edit. */
+  private focusAfterForm(): void {
+    if (this.customer.hasValue() && this.customer.value().archivedAt) {
+      afterNextRender(() => this.archivedMessage()?.focus(), { injector: this.injector });
+    } else {
+      this.focusHeaderAction();
+    }
   }
 
   private focusHeaderAction(): void {

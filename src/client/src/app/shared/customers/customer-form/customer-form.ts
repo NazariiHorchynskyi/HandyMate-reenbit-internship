@@ -214,7 +214,7 @@ export class CustomerForm {
   readonly deleted = output<void>();
   /** Edit only: a request found the Customer gone (`404`). Anything typed and not saved is dropped. */
   readonly gone = output<void>();
-  /** Edit only: the Customer as read again after a refused delete. The form stays open with what was typed. */
+  /** Edit only: the Customer as read again after a refused delete or by Reload. The form stays open. */
   readonly reread = output<CustomerResponse>();
   /** With `chooseDuplicate`: **Choose {name}** was tapped; the Customer the server named. What was typed is dropped. */
   readonly duplicateChosen = output<{ readonly id: string; readonly name: string }>();
@@ -521,6 +521,8 @@ export class CustomerForm {
       return;
     }
     this.archiving.set(true);
+    // As in `delete`.
+    this.foundDuplicate.set(null);
     const result = await this.service.archive(id);
     if (this.destroyRef.destroyed) {
       return;
@@ -597,6 +599,9 @@ export class CustomerForm {
       return;
     }
     this.deleting.set(true);
+    // A retry from the top banner has no dialog over the form, and the duplicate banner under Phone would stay live: its
+    // link leaves the card. The next Save names the Customer again.
+    this.foundDuplicate.set(null);
     const result = await this.service.delete(id);
     if (this.destroyRef.destroyed) {
       return;
@@ -643,8 +648,9 @@ export class CustomerForm {
   }
 
   /**
-   * The Customer again after a refused delete, for the host. The form takes only `canBeDeleted` from it; a failed read
-   * changes nothing.
+   * The Customer again after a refused delete, for the host. The form takes only `canBeDeleted` from it: when the Job is
+   * gone again, Delete customer comes back, and Try again in place of the banner that says why not. A failed read changes
+   * nothing here, and the host still learns that this Customer cannot be deleted.
    */
   private async readAfterRefusal(id: string): Promise<void> {
     const result = await this.service.load(id);
@@ -654,8 +660,20 @@ export class CustomerForm {
     if (result.kind === 'loaded') {
       this.deletable.set(result.customer.canBeDeleted);
       this.reread.emit(result.customer);
+      if (result.customer.canBeDeleted) {
+        this.showBanner({
+          variant: 'danger',
+          text: DELETE_CUSTOMER_ERROR_MESSAGE,
+          action: 'delete',
+        });
+      }
     } else if (result.kind === 'failed' && result.error.kind === 'notFound') {
       this.leaveGone();
+    } else {
+      const known = this.baseline();
+      if (known !== undefined) {
+        this.reread.emit({ ...known, canBeDeleted: false });
+      }
     }
   }
 
@@ -695,6 +713,8 @@ export class CustomerForm {
     switch (result.kind) {
       case 'loaded':
         this.rebuild(result.customer);
+        // Newer than what a refused delete read before it.
+        this.reread.emit(result.customer);
         return;
       case 'failed':
         if (result.error.kind === 'notFound') {

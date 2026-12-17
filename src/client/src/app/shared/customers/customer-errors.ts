@@ -53,7 +53,7 @@ interface Problem {
  * - `customer.duplicate_phone` (`409`) with `duplicate { id, name }`: `duplicate`;
  * - `customer.cannot_be_deleted` (`409`): `cannotBeDeleted`;
  * - `resource.changed_elsewhere` (`409`): `conflict`;
- * - `resource.not_found` (`404`): `notFound`;
+ * - `resource.not_found` (`404`): `notFound`; a `404` without the code is `network`;
  * - `validation.failed` (`400`) with errors of known fields: `fields`, the texts of their codes (`phones[1]`,
  *   `addresses[0].text`, …); without any: the code's text as a banner;
  * - `server.unexpected` (`500`), or no problem body with status 0 or 5xx (no connection, a proxy error): `network`;
@@ -88,12 +88,12 @@ export function toCustomerError(error: unknown): CustomerError {
   }
 
   if (error instanceof SwaggerException) {
-    if (error.status === 0 || error.status >= 500) {
+    // A 404 with no body is not the API's answer (a proxy, a stopped app): it does not say that the Customer is gone, and
+    // the form must not drop what was typed for it.
+    if (error.status === 0 || error.status === 404 || error.status >= 500) {
       return { kind: 'network' };
     }
     switch (error.status) {
-      case 404:
-        return { kind: 'notFound' };
       case 409:
         return { kind: 'conflict' };
       case 429:

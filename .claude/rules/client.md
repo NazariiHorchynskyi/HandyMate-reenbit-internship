@@ -234,7 +234,7 @@ src/client/
             │                         #   (one `?q=` for its Estimates and Invoices tabs)
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
-            │                         #   customer-messages.ts, customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs of both lists, the card and the form's "Open existing customer"), customer-form/ (New and Edit sheet; customer-actions.ts: Delete customer, only while `canBeDeleted`, and Archive customer; `archived`, `deleted`, `gone` (any `404`), `reread` (the Customer read again after a refused delete); `savedToast`,
+            │                         #   customer-messages.ts, customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs of both lists, the card and the form's "Open existing customer"), customer-form/ (New and Edit sheet; customer-actions.ts: Delete customer, only while `canBeDeleted`, and Archive customer; `archived`, `deleted`, `gone` (any `404`), `reread` (the Customer read again after a refused delete or by Reload); `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── estimates/            # estimate-statuses.ts (ESTIMATE_STATUSES, estimateStatusLook: the four Estimate statuses with their word
             │                         #   and chip family, and "Status unavailable" for any other value, for the Job screen and the Estimate screens; no API), estimate-rules.ts

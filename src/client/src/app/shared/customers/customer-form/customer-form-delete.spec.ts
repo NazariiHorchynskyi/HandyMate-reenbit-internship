@@ -40,6 +40,11 @@ function problem(status: number, code: string) {
 
 const NETWORK = () => throwError(() => new SwaggerException('Network', 0, '', {}, null));
 const REFUSED = () => throwError(() => problem(409, 'customer.cannot_be_deleted'));
+const DUPLICATE = () =>
+  throwError(() => ({
+    ...problem(409, 'customer.duplicate_phone'),
+    duplicate: { id: 'other-id', name: 'Ana Ruiz' },
+  }));
 const GONE = () => throwError(() => problem(404, 'resource.not_found'));
 
 /** **Delete customer** in the Edit customer sheet (Story 2.3, Design Note 2.3-T6). */
@@ -348,6 +353,65 @@ describe('CustomerForm: Delete customer', () => {
     expect(deleteCustomer).toHaveBeenCalledTimes(1);
   });
 
+  it('Keep it leaves a banner about something else alone', async () => {
+    create(saved());
+    await type(name(), 'Typed Name');
+    updateCustomer.mockReturnValue(throwError(() => problem(409, 'resource.changed_elsewhere')));
+    await click(buttonIn(root(), 'Save'));
+
+    await click(deleteButton());
+    await click(buttonIn(dialog(), 'Keep it'));
+
+    expect(buttonIn(banner(), 'Reload')).not.toBeNull();
+    expectTypedTextKept();
+  });
+
+  it('Try again after a failed delete leaves nothing to tap under Phone, where another Customer was named', async () => {
+    create(saved());
+    updateCustomer.mockReturnValue(DUPLICATE());
+    await click(buttonIn(root(), 'Save'));
+    expect(query('.group app-banner')).not.toBeNull();
+    deleteCustomer.mockReturnValueOnce(NETWORK()).mockReturnValueOnce(new Subject<void>());
+    await confirmDelete();
+
+    await click(buttonIn(banner(), 'Try again'));
+
+    expect(deleteCustomer).toHaveBeenCalledTimes(2);
+    expect(query('.group app-banner')).toBeNull();
+    expect(deleteButton()!.getAttribute('aria-busy')).toBe('true');
+    expect(deleteButton()!.querySelector('app-spinner')).not.toBeNull();
+  });
+
+  it('so does Try again after a failed archive', async () => {
+    create(saved());
+    updateCustomer.mockReturnValue(DUPLICATE());
+    await click(buttonIn(root(), 'Save'));
+    archiveCustomer
+      .mockReturnValueOnce(NETWORK())
+      .mockReturnValueOnce(new Subject<CustomerResponse>());
+    await click(archiveButton());
+    await click(buttonIn(dialog(), 'Archive customer'));
+
+    await click(buttonIn(banner(), 'Try again'));
+
+    expect(archiveCustomer).toHaveBeenCalledTimes(2);
+    expect(query('.group app-banner')).toBeNull();
+  });
+
+  it('a 404 that is not the answer of the API does not say the Customer is gone: what was typed stays, with Try again', async () => {
+    create(saved());
+    await type(name(), 'Typed Name');
+    deleteCustomer.mockReturnValue(
+      throwError(() => new SwaggerException('Not found', 404, '', {}, null)),
+    );
+
+    await confirmDelete();
+
+    expect(goneEvents).toBe(0);
+    expect(buttonIn(banner(), 'Try again')).not.toBeNull();
+    expectTypedTextKept();
+  });
+
   it('on another error shows the text of the code with Try again', async () => {
     create(saved());
     deleteCustomer.mockReturnValue(throwError(() => problem(429, 'rate_limit.exceeded')));
@@ -400,7 +464,7 @@ describe('CustomerForm: Delete customer', () => {
       expectRefused();
     });
 
-    it('a failed read changes nothing: Delete stays away and what was typed stays', async () => {
+    it('a failed read changes nothing: Delete stays away, what was typed stays, and the card learns only that there is no Delete', async () => {
       create(saved());
       await type(name(), 'Typed Name');
       deleteCustomer.mockReturnValue(REFUSED());
@@ -410,7 +474,7 @@ describe('CustomerForm: Delete customer', () => {
 
       expectRefused();
       expectTypedTextKept();
-      expect(rereadEvents).toHaveLength(0);
+      expect(rereadEvents).toEqual([saved({ canBeDeleted: false })]);
       expect(goneEvents).toBe(0);
     });
 
@@ -425,7 +489,7 @@ describe('CustomerForm: Delete customer', () => {
       expect(rereadEvents).toHaveLength(0);
     });
 
-    it('Delete comes back when the read says the Customer can be deleted after all', async () => {
+    it('Delete comes back, and Try again in place of the amber banner, when the read says the Customer can be deleted after all', async () => {
       create(saved());
       await type(name(), 'Typed Name');
       deleteCustomer.mockReturnValue(REFUSED());
@@ -435,6 +499,9 @@ describe('CustomerForm: Delete customer', () => {
 
       expect(getCustomer).toHaveBeenCalledTimes(1);
       expect(deleteButton()).not.toBeNull();
+      expect(banner()!.querySelector('.text')!.textContent?.trim()).toBe(DELETE_NETWORK_ERROR);
+      expect(buttonIn(banner(), 'Try again')).not.toBeNull();
+      expect(document.activeElement).toBe(banner());
       expectTypedTextKept();
     });
   });
@@ -450,6 +517,7 @@ describe('CustomerForm: Delete customer', () => {
     await click(buttonIn(root(), 'Save'));
     await click(buttonIn(banner(), 'Reload'));
     expect(deleteButton()).toBeNull();
+    expect(rereadEvents).toEqual([saved({ version: 6, canBeDeleted: false })]);
 
     await click(buttonIn(root(), 'Save'));
     expect(deleteButton()).not.toBeNull();

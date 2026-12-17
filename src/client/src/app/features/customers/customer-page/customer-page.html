@@ -28,6 +28,7 @@
           }
           @if (c.archivedAt) {
             <app-banner
+              #archivedMessage
               class="notice"
               variant="neutral"
               icon="archive"
@@ -93,7 +94,7 @@
     [customer]="customer.value()"
     (saved)="onSaved($event)"
     (closed)="closeForm()"
-    (archived)="onArchived()"
+    (archived)="onArchived($event)"
     (deleted)="onDeleted()"
     (gone)="showGone()"
     (reread)="onReread($event)"
