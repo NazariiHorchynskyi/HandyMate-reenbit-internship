@@ -126,8 +126,8 @@ FR13: Private notes never appear on a Document, Version, email or Customer link 
 
 FR14: Removed (v9). A Job is created only with **Add job**, and Estimates and Invoices are created inside a Job (MVP Scope v1.1 App navigation, Job actions; M20 1:57, 6:12). Was: from a Customer card, a Provider can start a new Job, Estimate or Invoice with the Customer's details filled in (T 50:02, T 50:29). The ID stays reserved.
 
-FR15: A Provider can delete a Customer after a confirmation only if the Customer has no linked and shared Documents; this also deletes their remaining Jobs, Visits, draft Documents and Expenses (M12 slide 8; MVP Scope v1.1 Delete or archive a customer). What "shared" means without a Sent status `[OPEN — OQ-50]`.
-- From the Customer card, the Provider can archive a Customer after a confirmation. A Customer with shared Documents can only be archived. Archived Customers are hidden from the list and search, their Documents, Payments and links keep working, and they are shown under a dedicated tab, where the Provider can restore them (M12 D6, slide 9; MVP Scope v1.1 Customers management, Delete or archive a customer). Whether a Customer with no Documents can be archived `[OPEN — OQ-50]`.
+FR15: A Provider can delete a Customer after a confirmation only if the Customer has no Jobs, in any status; nothing else is deleted with it (BA decision, 17 Dec 2026; was: only if the Customer has no linked and shared Documents, which also deleted their remaining Jobs, Visits, draft Documents and Expenses; M12 slide 8; MVP Scope v1.1 Delete or archive a customer).
+- From the Customer card, the Provider can archive any Customer after a confirmation, with or without Jobs (BA decision, 17 Dec 2026; closes OQ-50 for Customers). A Customer with at least one Job can only be archived. Archived Customers are hidden from the list and search, their Documents, Payments and links keep working, and they are shown under a dedicated tab, where the Provider can restore them (M12 D6, slide 9; MVP Scope v1.1 Customers management, Delete or archive a customer). An archived Customer can't be deleted (BA decision, 17 Dec 2026).
 
 **4.4 Catalog** (T 41:04, T 42:33)
 
@@ -419,7 +419,7 @@ UX-DR14: Toast — dark ink block, 18 px white text, above the action bar, 6 s, 
 UX-DR15: Confirm dialog — title + one sentence + two verb buttons; used only for irreversible or Customer-visible actions. For destructive actions (delete, cancel) the two buttons are stacked, full width: the keep button on top (filled blue, in focus, for example "Keep item", "Keep estimate", "Keep invoice") and the action below it (white, red text and red border, for example "Delete") (D4 slide 4; BA decision, 7 Dec 2026; was: side by side, MI19 2.4 §5). Other confirmations: action on top, "Not yet" below.
 UX-DR16: Removed from the MVP: Documents aren't emailed. Replaced by **Generate link** and **Copy link** on the Document (MVP Scope v1.1 Send an estimate, Send an invoice); the control and the "link copied" message `[OPEN — OQ-62]`. Was: Send confirmation sheet on every Send and Resend: "Send estimate E-0001?" / "Send again?", recipient email in body-strong, Total in amount-large, Send + Not yet.
 UX-DR17: Bottom sheet — add and edit forms are bottom sheets and lists are full screens (the team rule; BA decision, 25 Nov 2026; was: for forms of ≤ 4 fields), including the Customer form and the Invoice editor; the Estimate form (P-11) is a full screen, and its pickers (Item picker, the New item form, Choose job) are bottom sheets over it (E4S 4.1); how the Invoice editor looks on a computer is designed with Epic 5; New job is a bottom sheet; never stacked: the New visit and Edit visit sheets opened from New job replace the content of the same sheet, as the Item picker does, and after Save the New job form comes back with everything kept (BA decision, 25 Nov 2026); becomes a centred dialog on desktop; sheets and dialogs trap and return focus.
-UX-DR18: Customer picker — the Choose customer screen, a full-screen list with search (BA decision, 25 Nov 2026); used on Add job (MVP Scope v1.1 Job card; M20 1:57); **Add customer** pinned at the bottom opens the existing Customer form (P-10), titled "New customer", and the new Customer is saved to Customers at once and chosen on the Job (Story 3.2; BA decision, 24 Nov 2026). When the search finds no one: "No one called 'Lin'." with no button; **Add customer** stays at the bottom and always opens an empty form (BUG-029, agreed with the client, 17 Dec 2026; was: the button "Add 'Lin' as a new customer", which filled in the Name with the search text); a phone that already belongs to another Customer shows a warning with **Choose {name}** and **Save anyway** (BA decision, 25 Nov 2026). When all the Provider's Customers are archived: "All your customers are archived.", as on P-09. After **Save** in the Customer form, P-28 opens with the new Customer chosen and no "Saved." message (BA decision, 25 Nov 2026). There is no "added by hand" Customer and no "Save to Customers" option. Was: first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
+UX-DR18: Customer picker — the Choose customer screen, a full-screen list with search (BA decision, 25 Nov 2026); used on Add job (MVP Scope v1.1 Job card; M20 1:57); **Add customer** pinned at the bottom opens the existing Customer form (P-10), titled "New customer", and the new Customer is saved to Customers at once and chosen on the Job (Story 3.2; BA decision, 24 Nov 2026). When the search finds no one: "No one called 'Lin'." with no button; **Add customer** stays at the bottom and always opens an empty form (BUG-029, agreed with the client, 17 Dec 2026; was: the button "Add 'Lin' as a new customer", which filled in the Name with the search text); a phone that already belongs to another Customer shows a warning with **Choose {name}** and **Save anyway** (BA decision, 25 Nov 2026). When all the Provider's Customers are archived: "All your customers are archived.", as on P-09. When the chosen Customer is deleted meanwhile, **Save** on P-28 opens this screen again with the warning banner "This customer is no longer available. Choose another one." over the search field (Story 3.2; BA decision, 17 Dec 2026). After **Save** in the Customer form, P-28 opens with the new Customer chosen and no "Saved." message (BA decision, 25 Nov 2026). There is no "added by hand" Customer and no "Save to Customers" option. Was: first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
 UX-DR19: Removed (FR19 removed; MVP Scope v1.1 Job actions). Was: "Add to open job?" sheet — Add to this job / Start a new job; silent new Job titled "{Customer name} – {date}" when no match.
 UX-DR20: Item row and item picker (E4S 4.2) — on the Estimate form each Line item looks like a My Items row: the round S / M badge, the name in bold with the unit price under it and the tax label (Taxable: green text on a light green fill; Not taxable: grey text on a light grey fill; no outline; BA decision, 9 Dec 2026) under the price; a − / + stepper on the right (− inactive at 1) and a ✕ in the top-right corner above the stepper that removes the row; no row editor, no swipe, no price edit. **Choose items** opens the Item picker as a bottom sheet titled "Choose items": search, a full-width **Add new item** button under it (always shown), My Items A–Z with a square checkbox on each row (a ticked row is light blue with a blue border); **Cancel** and **Save** at the bottom, Save inactive until an item is ticked; ticked items are added in the order tapped. Add new item opens the My Items form as a bottom sheet with **Save to My Items** ticked, on its own light blue card with a bold label, ticked or not; after saving with it ticked, the toast "Saved to My Items.". At most 20 Line items: then Choose items is inactive with "An estimate can have up to 20 items.", and the picker shows "You can add N more items." (MVP Scope v1.1 Estimate management and actions).
 UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate (0–100%, M05 slide 9) for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4). The Document can't be saved without a tax rate, with a prompt to fill in the tax form (MVP Scope v1.1 Estimate management and actions) `[OPEN — OQ-47]`.
@@ -1057,28 +1057,52 @@ As a Provider,
 I want to delete a customer I added by mistake, or archive one I no longer work with,
 So that my list stays clean without losing anything I've already shared.
 
-MVP Scope v1.1 marks this feature DONE; check the built behaviour against these criteria (MVP Scope v1.1 Delete or archive a customer).
+Archive and Restore are built (MVP Scope v1.1 marks this feature DONE). **Delete customer is new work:** it isn't in the app yet; the rules below are from the BA decision of 17 Dec 2026. Was: a Customer with no linked and shared Estimate or Invoice could be deleted together with their remaining Jobs, Visits, draft Documents and Expenses (MVP Scope v1.1 Delete or archive a customer; M12 slide 8).
 
 **Acceptance Criteria:**
 
-**Given** a Customer card in edit mode
-**When** I tap **Delete customer**
-**Then** a confirm dialog asks "Delete Linda Carter? This can't be undone." with **Delete customer** (danger) and **Keep it** (FR15; UX-DR15; M12 slide 8)
+**Given** a Customer with no Jobs, in Edit customer
+**When** the form opens
+**Then** it has **Delete customer** (white, red text and border) above **Archive customer** (BA decision, 17 Dec 2026)
+
+**Given** a Customer with at least one Job, in any status
+**When** Edit customer opens
+**Then** there is no **Delete customer**, only **Archive customer**, as **Delete job** is hidden on a Job that can't be deleted (Story 3.6; BA decision, 17 Dec 2026)
+
+**Given** an archived Customer
+**When** I open the card
+**Then** there is no **Delete customer**, even with no Jobs (BA decision, 17 Dec 2026)
+
+**Given** I tap **Delete customer**
+**When** the confirm dialog opens
+**Then** it asks "Delete Linda Carter? This can't be undone." with **Keep it** (blue, on top) and **Delete customer** (danger) (FR15; UX-DR15; M12 slide 8)
 
 **Given** I confirm
-**When** the Customer has no linked and shared Estimate or Invoice
-**Then** the Customer and all their remaining Jobs, Visits, draft Documents and Expenses are deleted (FR15; M12 slide 8; MVP Scope v1.1 Delete or archive a customer)
-**And** what counts as "shared" without a Sent status, for example a Pending document whose link was generated `[OPEN — OQ-50]`
+**When** the delete is on its way
+**Then** the button shows a spinner and nothing can be tapped or closed until the answer, as for **Archive customer** today (BA decision, 17 Dec 2026)
 
-**Given** a Customer has a linked and shared Estimate or Invoice (from Epics 4 and 5)
-**When** I tap **Delete customer**
-**Then** deleting is blocked with "Linda Carter has received an estimate or invoice and can't be deleted. You can archive instead." and **Archive customer** (FR15; M12 D6, slide 9; MVP Scope v1.1 Delete or archive a customer)
-**And** the guard is implemented as one check that later epics extend as Documents and Payments are added
+**Given** I confirm and the Customer has no Jobs
+**When** the delete succeeds
+**Then** the Customer is gone from the Customers list and search, nothing else is deleted, and no toast shows, as after Delete job (Story 3.6), Delete item, Delete estimate and Delete invoice (FR15; BA decision, 17 Dec 2026)
+
+**Given** I confirm and there is no signal or the server fails
+**When** the delete fails
+**Then** the dialog closes, Edit customer stays with what was typed, and the banner "Couldn't delete. Check your signal and try again." with **Try again** shows at its top, the same text as Delete estimate and Delete invoice (BA decision, 17 Dec 2026)
+
+**Given** a Job was added for this Customer on another device
+**When** I confirm the delete
+**Then** the Customer isn't deleted; the dialog closes, the warning banner "This customer has a job now and can't be deleted. You can archive instead." shows at the top of Edit customer with no button, and the Customer is read again: **Delete customer** is gone, **Archive customer** stays, as Delete job does (Story 3.6; BA decision, 17 Dec 2026)
+**And** a change of the Customer's details on another device doesn't stop the delete: only Jobs do (BA decision, 17 Dec 2026)
+
+**Given** the Customer was deleted on another device
+**When** I confirm **Delete customer** or **Archive customer** in Edit customer
+**Then** the form closes by itself, with no banner, and the card shows "This customer no longer exists.", as Edit job does when the Job was deleted (BA decision, 17 Dec 2026; was, for Archive: the form stayed open with the banner "This customer no longer exists.")
 
 **Given** a Customer card
 **When** I tap **Archive customer** and confirm
 **Then** the Customer is archived: hidden from the Customer list and search, while their Jobs, Documents, Payments and links keep working (FR15; M12 D6, slide 9; MVP Scope v1.1 Customers management, Delete or archive a customer)
-**And** whether a Customer with no Documents can be archived `[OPEN — OQ-50]`
+**And** any Customer can be archived, with or without Jobs (BA decision, 17 Dec 2026; closes OQ-50 for Customers)
+**And** the Customers list opens with the Customer gone and listed under Archived, with no toast (BA decision, 17 Dec 2026; was: the toast "Linda Carter archived.")
 
 **Given** I have archived Customers
 **When** I open the Customers tab
@@ -1314,7 +1338,7 @@ So that each piece of work has one place instead of a note in the van.
 **Given** a saved Job
 **When** it is stored
 **Then** it belongs to one Customer of one Provider (Glossary "Job", T 1:57:01; NFR8)
-**And** the Customer delete guard from Story 2.3 now includes the Customer's Jobs in what gets deleted
+**And** from then on the Customer can't be deleted, only archived (Story 2.3; BA decision, 17 Dec 2026; was: the Customer delete guard from Story 2.3 included the Customer's Jobs in what gets deleted)
 **And** another Provider requesting it gets not-found (NFR8; MVP Scope v1.1 Non-functional requirements)
 
 ### Story 3.2: Choose or add a Customer for a Job
@@ -1389,6 +1413,12 @@ So that I never type the same Customer twice.
 **Given** the Customer form
 **When** I close it without saving
 **Then** the Choose customer screen opens again and nothing is created
+
+**Given** a Customer is chosen on the New Job form and meanwhile it is deleted (for example on another device)
+**When** I tap **Save**
+**Then** the Job isn't saved, the Customer is cleared and the Choose customer screen opens again with a fresh list, in which that Customer isn't shown (BA decision, 17 Dec 2026)
+**And** the warning banner "This customer is no longer available. Choose another one." shows over the search field, with no button; it stays until I choose a Customer or close the screen (BA decision, 17 Dec 2026; was: the same text in red under the Customer row, with the Customer still chosen)
+**And** the Address, the Job description and the Visits stay as I entered them
 
 ### Story 3.3: Visits on a Job
 
