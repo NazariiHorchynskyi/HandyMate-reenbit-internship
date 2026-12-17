@@ -699,6 +699,24 @@ describe('ItemPicker', () => {
   });
 
   describe('search and empty texts', () => {
+    it('counts the items: "5 items", then "1 item found", then "0 items found"; no counter for an empty list', async () => {
+      await open(ITEMS);
+      const counter = () => dialog().querySelector('.counter');
+      expect(counter()?.textContent?.trim()).toBe('5 items');
+
+      await search('AC');
+      expect(counter()?.textContent?.trim()).toBe('1 item found');
+
+      await search(NO_MATCH);
+      expect(counter()?.textContent?.trim()).toBe('0 items found');
+    });
+
+    it('has no counter for an empty list', async () => {
+      await open([]);
+
+      expect(dialog().querySelector('.counter')).toBeNull();
+    });
+
     it('shows "No items found for the search" and no rows when the search matches nothing, with Add new item and Save inactive', async () => {
       await open(ITEMS);
 

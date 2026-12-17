@@ -396,6 +396,7 @@ describe('MyItemsPage', () => {
       await settle();
       const counter = () => query('.counter')?.textContent?.trim();
       expect(counter()).toBe(`${ITEMS.length} items`);
+      expect(query('.counter')?.getAttribute('role')).toBe('status');
 
       search('AC');
       await settle();

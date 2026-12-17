@@ -843,6 +843,30 @@ describe('CustomerEstimatePage', () => {
       expect(answerButtons()).toEqual([]);
     });
 
+    it('after a Revise and Refresh the next Reject opens with an empty field and Send inactive (Bug-027)', async () => {
+      rejectPublicEstimate.mockReturnValue(
+        of(publicEstimate({ notApprovedOn: '2026-12-02', version: 4 })),
+      );
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+      expect(field().value).toBe('Skip the hedge.');
+      await tap(sendButton(), 'Send');
+      expect(rejectPublicEstimate).toHaveBeenCalledExactlyOnceWith(TOKEN, {
+        version: 3,
+        comment: 'Skip the hedge.',
+      });
+
+      getPublicEstimateVersion.mockReturnValue(of({ version: 5 }));
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      getPublicEstimate.mockReturnValue(of(publicEstimate({ version: 5 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      await openSheet();
+
+      expect(field().value).toBe('');
+      expect(isInactive(sendButton())).toBe(true);
+    });
+
     it('closing with ✕, Esc or the scrim while the answer is on its way leaves the sheet open and sends once', async () => {
       const answer = new Subject<PublicEstimateResponse>();
       rejectPublicEstimate.mockReturnValue(answer);

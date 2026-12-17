@@ -330,6 +330,7 @@ describe('JobsPage', () => {
     it('counts the Jobs of the open tab: "3 jobs", then "1 job found", then "0 jobs found"', async () => {
       const counter = () => root().querySelector('.counter')?.textContent?.trim();
       expect(counter()).toMatch(/^\d+ jobs$/);
+      expect(root().querySelector('.counter')?.getAttribute('role')).toBe('status');
 
       await type('riverside');
       expect(counter()).toBe('1 job found');

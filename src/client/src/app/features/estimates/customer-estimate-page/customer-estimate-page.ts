@@ -400,9 +400,9 @@ export class CustomerEstimatePage {
       const estimate = await firstValueFrom(
         this.estimates.reject(this.token, state.estimate.version, comment),
       );
-      // Sent: the next Reject (after a Revise and Refresh, on this same page) starts with an empty field.
-      this.comment.set('');
       if (!this.destroyRef.destroyed) {
+        // Sent: the next Reject (after a Revise and Refresh, on this same page) starts with an empty field.
+        this.comment.set('');
         this.closeAnswering();
         this.show(estimate);
       }

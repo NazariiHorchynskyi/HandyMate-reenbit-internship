@@ -287,10 +287,14 @@ describe('ChooseJob', () => {
     expect(field(), 'the search stays').not.toBeNull();
   });
 
-  it('counts the Jobs: "N jobs", then "0 jobs found" for a search with no match', async () => {
+  it('counts the Jobs: "3 jobs", then "1 job found", then "0 jobs found" for a search with no match', async () => {
     await open();
     const counter = () => dialog()!.querySelector('.counter')?.textContent?.trim();
-    expect(counter()).toMatch(/^\d+ jobs?$/);
+    expect(counter()).toBe('3 jobs');
+    expect(dialog()!.querySelector('.counter')?.getAttribute('role')).toBe('status');
+
+    await type('dana duct');
+    expect(counter()).toBe('1 job found');
 
     await type('faucet');
     expect(counter()).toBe('0 jobs found');

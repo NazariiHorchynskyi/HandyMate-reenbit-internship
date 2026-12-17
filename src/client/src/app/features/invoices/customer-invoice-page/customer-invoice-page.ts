@@ -300,9 +300,11 @@ export class CustomerInvoicePage {
       const rejected = await firstValueFrom(
         this.invoices.reject(this.store.token(), invoice.version, comment),
       );
-      // Sent: the next Reject (after a Revise and Refresh, on this same page) starts with an empty field.
-      this.comment.set('');
-      return this.answered(() => this.store.show(rejected));
+      return this.answered(() => {
+        // Sent: the next Reject (after a Revise and Refresh, on this same page) starts with an empty field.
+        this.comment.set('');
+        this.store.show(rejected);
+      });
     } catch (error) {
       return this.rejectFailed(error, invoice);
     }

@@ -3,25 +3,10 @@
 // `app-search-field` (shared/ui/search-field/, since 4.14-T1). Each page `@use`s it, so its rules go into that page's
 // styles.
 // Layouts: layouts/customers/customers_list_360.png, customers_list_archived_360.png.
+@use 'counter-row';
 @use 'fields' as *;
 
 .row app-icon {
-  color: var(--color-ink-secondary);
-}
-
-// The counter (or Refresh) on the left, a link on the right.
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--spacing-tap-target);
-  margin-block: var(--spacing-2);
-}
-
-.counter,
-.meta {
-  @include typography('meta');
-
   color: var(--color-ink-secondary);
 }
 

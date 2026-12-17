@@ -897,7 +897,15 @@ describe('CustomerInvoicePage', () => {
       rejectPublicInvoice.mockReturnValue(
         of(publicInvoice({ rejectedOn: '2026-11-24', customerComment: COMMENT, version: 4 })),
       );
-      await send();
+      await open();
+      await openSheet();
+      await typeComment(COMMENT);
+      expect(field().value).toBe(COMMENT);
+      await tap(sendButton(), 'Send');
+      expect(rejectPublicInvoice).toHaveBeenCalledExactlyOnceWith(INVOICE_TOKEN, {
+        version: 3,
+        comment: COMMENT,
+      });
       expect(pageText()).toContain(REJECTED_LINE);
 
       getPublicInvoiceVersion.mockReturnValue(of({ version: 5 }));

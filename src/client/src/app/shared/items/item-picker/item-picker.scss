@@ -1,5 +1,6 @@
 @use 'fields' as *;
 @use 'functions' as *;
+@use 'counter-row';
 
 // Layouts: layouts/estimate-line-items/item_picker_*_360.png (Design Note 4.2-T2, layouts and build, section 4.1).
 // The sheet is the shared `app-sheet` and the row the shared `app-item-row`; the search field the shared `app-search-field`;
@@ -151,17 +152,4 @@
   &[aria-disabled='true'] {
     @include inactive-button;
   }
-}
-
-// "12 items" under the search.
-.bar {
-  display: flex;
-  align-items: center;
-  min-height: var(--spacing-tap-target);
-}
-
-.counter {
-  @include typography('meta');
-
-  color: var(--color-ink-secondary);
 }
