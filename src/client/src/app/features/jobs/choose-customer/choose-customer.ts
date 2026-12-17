@@ -26,6 +26,7 @@ import {
 } from '../../../shared/customers/customer-messages';
 import { counterText, matchCustomers } from '../../../shared/customers/customer-search';
 import { NoMatch } from '../../../shared/ui/no-match/no-match';
+import { Banner } from '../../../shared/ui/banner/banner';
 import { BackHeader } from '../../../shared/ui/back-header/back-header';
 import {
   ScreenContent,
@@ -88,13 +89,17 @@ function chosenOfCustomer(customer: CustomerResponse): ChosenCustomer {
  *   `GET /api/customers/{id}`).
  * - `closed` is "‹ New job", or Esc on the screen (not on the form's sheet, which takes its own Esc).
  * - The list is loaded each time the screen opens; the search filters it in the browser (`matchCustomers`).
- * - Focus: the panel when it opens, so no keyboard pops up; the button that opened the form when it closes.
+ * - With `notice` the screen opened by itself, because the chosen Customer is gone (Design Note 2.3-T6,
+ *   choose_customer_gone_360): an amber banner above the search says so, whatever state the list is in, until the screen
+ *   closes.
+ * - Focus: the panel when it opens (the banner when there is one), so no keyboard pops up; the button that opened the form when it closes.
  */
 @Component({
   selector: 'app-choose-customer',
   imports: [
     NoMatch,
     BackHeader,
+    Banner,
     ChooseCustomerRow,
     CustomerForm,
     ScreenContent,
@@ -120,6 +125,7 @@ export class ChooseCustomer {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private readonly noticeBanner = viewChild(Banner);
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
   private readonly searchField = viewChild(SearchField);
@@ -170,7 +176,14 @@ export class ChooseCustomer {
   private readonly formOpener = signal<'add' | 'new'>('new');
 
   constructor() {
-    afterNextRender(() => this.panel().nativeElement.focus());
+    afterNextRender(() => {
+      const banner = this.noticeBanner();
+      if (banner) {
+        banner.focus();
+      } else {
+        this.panel().nativeElement.focus();
+      }
+    });
   }
 
   protected onSearch(value: string): void {

@@ -37,6 +37,11 @@
   }
 }
 
+// Why the screen opened by itself, above the search (choose_customer_gone_360).
+.notice {
+  margin-block-end: var(--spacing-4);
+}
+
 // "11 customers" under the search.
 .bar {
   display: flex;
