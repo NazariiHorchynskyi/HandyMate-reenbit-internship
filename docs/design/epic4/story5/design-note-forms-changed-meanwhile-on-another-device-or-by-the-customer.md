@@ -25,12 +25,13 @@ A client-only fix in the shared document form (`shared/documents/document-form-p
 1. Save is refused with `409 estimate.already_exists`, Reload reads the Job with an Estimate, or a stale or direct URL opens the form on such a Job.
 2. Nothing is saved. The form gives back its Back entry and goes back to the Job's own entry (or the Job in place of the form).
 3. Once the form has left, the toast "This job already has an estimate." shows with no icon. The Job reads itself and shows its Estimate row.
-4. With an Invoice and no Estimate it works as today: "This job already has an invoice.".
+4. With an Invoice and no Estimate it works as today: "This job already has an invoice.". By the developer's decision after the review (17 Dec 2026), the new Invoice form shows the same toast when its Save is refused with `job.invoiced`, as it already does when it opens or reloads on a Job with an Invoice.
 
 **New Estimate or new Invoice from a Job; the Job was deleted meanwhile (cases 2, 3 and 6):**
-1. Save is refused with `404 resource.not_found` (by its code: a bare `404` with no body stays a failed Save with Try again, as for the Invoice today). Or Reload's read of the Job answers `404`, or the form's own load does when it opens.
+1. Save is refused with `404 resource.not_found`, or Reload's read of the Job, or the Job read of the form's own load when it opens, answers `404 resource.not_found`. Only that code on the Job read counts: a bare `404` with no body (routing or a proxy) stays a failed Save with Try again, keeps the Reload banner and the typed items, or is a failed load with Try again; a failed profile read is never a deleted Job.
 2. Nothing is saved. The form goes back to the Job with no banner and no toast.
 3. The Job screen reads the Job, gets `404` and shows its own "This job no longer exists." with Back to jobs.
+4. When that way back does not happen on open, the failed load says "This job no longer exists." instead of "Couldn't load…", and Try again reads the Job again and tries the way back again.
 
 **Edit and Revise forms of an Estimate or an Invoice; the document left the status the form needs (case 4):**
 1. Save is refused with `estimate.not_draft`, `estimate.not_revisable`, `invoice.not_pending` or `invoice.not_revisable` on `id`, or with `estimate.invoiced` (the Job got an Invoice); **Delete** is refused with `estimate.not_draft`, `estimate.invoiced` or `invoice.not_pending`; or Reload reads the document in another status.
@@ -85,17 +86,17 @@ A client-only fix in the shared document form (`shared/documents/document-form-p
    **Reason:** the AC of Story 4.5 asks for the same result on Save and Reload as the Invoice form, and the issue includes the stale screen. One gate for both kinds is simpler than two rules. `openEstimate()` stays, since a successful Save still opens the new Estimate in place of the form.
 2. **New-form refusals: Option B1.**  
    **Reason:** Stories 4.5 and 5.2 now describe the two forms "as" each other. The Invoice form's specs (`invoice-form.spec.ts`) guard its unchanged behaviour.
-3. **Deleted Job on Reload and on open: Option C1.**  
-   **Reason:** it fixes the hang for any `404`, and matches how the form already reads a deleted saved document. It goes back to the Job with no toast, through `leaveFor({ kind: 'job' })`. On open, a `jobGone` signal (the forms that read the Job, a load that answered `404`) runs it as `goAway`, the way `gone` does for a deleted saved document; when that navigation does not happen, "Couldn't load…" shows.
+3. **Deleted Job on Reload and on open: Option C2** (the developer's decision after the review, 17 Dec 2026; the first draft chose C1).  
+   **Reason:** with C1, a bare `404` from a proxy or a deploy on Reload sent the Provider back to the Job and threw away the typed items, while Save kept them for the same answer. C2 tests the same code as Save, so the three paths agree; the cost is that a bare `404` keeps the banner or the failed load, where Try again or Reload can be tapped again. It goes back to the Job with no toast, through `leaveFor({ kind: 'job' })`. On open, the Job read is marked (`JobReadFailure`), so a `jobGone` signal fires only for the Job read's `404 resource.not_found`, never for the profile read; it runs the way back as `goAway`, and when that navigation does not happen the failed load says "This job no longer exists.", with a Try again that reads again and tries the way back again.
 4. **Mode differences: Option D1.**  
    **Reason:** `leftStatusToast` is `ERROR_MESSAGES[Estimate_not_draft]` for `edit`, `ERROR_MESSAGES[Estimate_not_revisable]` for `revise`, `ERROR_MESSAGES[Invoice_not_pending]` for `editInvoice`, `ERROR_MESSAGES[Invoice_not_revisable]` for `reviseInvoice`, and `null` for the new forms. Each refusal that leaves for the document screen because of its status (Save, Delete, Reload) shows it through one helper, `showLeftStatusToast()`; `estimate.invoiced` uses the mode's text too, not its own longer one, so the four texts are the only ones. `countsTaxChange` is true only for `edit` and `editInvoice`; the revise modes save with no changes anyway (5.11-T2 note, risk 6). The toast shows only once the form has left (`this.leaving` after `leave`), as the existing toasts do.
 5. **Tests: failing first,** one or more specs for each case and form, Save, Delete, Reload and open paths included. The specs that assert the old behaviour are rewritten, not deleted, as listed in section 1. Every other spec stays green unchanged.
 
 ## 5. Risks and impact
 1. **Changed behaviour of the new Estimate form:** a stale or direct URL of a Job with an Estimate no longer opens that Estimate but the Job with a toast. This was decided by the BA (Story 4.5). The existing specs of the old behaviour are rewritten as part of this task (section 1), so a missed one fails `npm run check` instead of passing silently.
-2. **The Invoice form's branch is merged with the Estimate's (B1):** a slip would change a working form. Mitigated by the unchanged `invoice-form.spec.ts` and by keeping the per-kind toasts as they are today (the Invoice shows no toast for `job.locked`, `job.completed_locked` and `job.invoiced`).
+2. **The Invoice form's branch is merged with the Estimate's (B1):** a slip would change a working form. Mitigated by the unchanged existing specs of `invoice-form.spec.ts`. The per-kind toasts stay as they are today, except that the Invoice now also says "This job already has an invoice." on `job.invoiced`, as on open and Reload (developer's decision after the review); `job.locked` and `job.completed_locked` still show no toast on either form.
 3. **A toast over a form that stays:** if the navigation back fails, a toast must not show. The form uses the existing `leaving` check after `leave`, and a spec covers it for case 4.
-4. **A `404` on open that is not the Job's (case 6):** the load reads the Job and the profile together, so a `404` of the profile would also send the form back to the Job. The profile of a signed-in Provider always exists, and the Job screen then reads itself, so the worst case is one extra screen instead of "Couldn't load…".
+4. **A `404` on open that is not the Job's (case 6):** the load reads the Job and the profile together. The Job read is marked, so a `404` of the profile, or a bare `404` of the Job read, is a failed load with Try again and never sends the form back to the Job (resolved after the review, 17 Dec 2026).
 5. **More toasts than the issue lists:** the Revise forms, Delete and `estimate.invoiced` show a toast by the developer's decision (17 Dec 2026), which the stories don't describe yet. The BA should add it to Stories 4.4, 4.11, 5.7, 5.8 and 5.11, or the QA test cases will not expect it.
 6. **Edit invoice after a tax change (case 5):** Cancel with no item change now asks "Discard changes?" and holds the Back entry, as Edit estimate already does. The rate 0 case stays excluded by `taxChanged` (Save would only open "Set up tax rate").
 7. **Large file:** `document-form-page.ts` is about 1,900 lines and every mode runs through `modeRefusalOf`. The changes are local to the functions listed in section 1, and the JSDoc that describes the old behaviour (the class comment, `AwayTarget`, `awayTargetOf`, `reload`, `reloadSaved`, `onDeleteFailed`, `dirty`) is updated with them.
@@ -107,7 +108,7 @@ A client-only fix in the shared document form (`shared/documents/document-form-p
 - No new packages, no API changes, no `npm run api:generate`.
 
 ## 7. Questions for the BA/QA intern
-None. The three questions of the first draft were answered by the developer on 17 Dec 2026 and are built in this task:
+None. The three questions of the first draft were answered by the developer on 17 Dec 2026 and are built in this task.
 
 ## 8. Estimate
 **5 hours.**
