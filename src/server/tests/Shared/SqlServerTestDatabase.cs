@@ -44,6 +44,22 @@ internal static class SqlServerTestDatabase
             InitialCatalog = $"serviceprovider_tests_{Guid.NewGuid():N}",
         }.ConnectionString;
 
+    /// <summary>
+    /// Connection string to a database of its own with the real migrations applied (the container is shared, the database
+    /// is not), for a test whose background work would otherwise reach the rows of the tests that share the migrated database.
+    /// The database is removed with the container.
+    /// </summary>
+    public static async Task<string> GetOwnMigratedDatabaseConnectionStringAsync()
+    {
+        var connectionString = await GetNewDatabaseConnectionStringAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(connectionString)
+            .Options;
+        await using var dbContext = new AppDbContext(options, NoCurrentProvider.Instance);
+        await dbContext.Database.MigrateAsync();
+        return connectionString;
+    }
+
     private sealed record Started(string Server, string Migrated);
 
     private static async Task<Started> StartAsync()

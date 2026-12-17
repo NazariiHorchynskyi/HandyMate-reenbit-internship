@@ -41,8 +41,11 @@ public sealed partial class PublicEstimatesControllerTests
 
         var email = Assert.Single(sender.Sent, message => message.To == accountEmail && message.Subject.Contains("approved", StringComparison.Ordinal));
         Assert.Equal("Linda approved estimate E-0001", email.Subject);
-        Assert.Contains("Linda approved estimate E-0001 for Fix kitchen sink on ", email.PlainTextBody, StringComparison.Ordinal);
-        Assert.EndsWith("Total: $90.00.", email.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Linda approved estimate E-0001. The invoice is ready in the app.", email.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Job: Fix kitchen sink", email.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Total: $90.00", email.PlainTextBody, StringComparison.Ordinal);
+        Assert.Matches(@"https://app\.example\.com/jobs/[0-9a-f-]{36}\r\n", email.PlainTextBody);
+        Assert.Contains("<a href=\"https://app.example.com/jobs/", email.HtmlBody, StringComparison.Ordinal);
     }
 
     private static async Task<string> AccountEmailAsync(ApiFactory factory, Guid estimateId)

@@ -1,5 +1,6 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
+@use 'functions' as *;
 
 // A copy of the Jobs tabs (features/jobs/job-tabs/job-tabs.scss, Design Note 4.13-T2, section 4.3 item 2): a white
 // band under the header with a bottom border (layouts/estimates-list/estimates_tab_360) that stays at the top of the
@@ -49,6 +50,23 @@
     border-block-end-color: var(--color-primary);
     color: var(--color-primary);
   }
+}
+
+// The word, with the red dot of a tab that has news at its top right (Design Note 6.7-T2, layouts/notifications/
+// tabs_with_dots_360.png): 10 px, 14 px to the right of the word, in rem so it grows with the text. Decorative.
+.label {
+  position: relative;
+  display: inline-block;
+}
+
+.dot {
+  position: absolute;
+  inset-block-start: rem(2px);
+  inset-inline-end: rem(-14px);
+  width: rem(10px);
+  height: rem(10px);
+  border-radius: var(--rounded-full);
+  background-color: var(--color-danger);
 }
 
 // At large text: one tab to a row, the selected one marked on its left side.

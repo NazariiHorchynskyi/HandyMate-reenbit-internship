@@ -66,6 +66,8 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     canBeDeleted: true,
     hasDraftDocuments: false,
     hasExpenses: false,
+    expenses: [],
+    expensesTotal: 0,
     ...overrides,
   };
 }
@@ -427,7 +429,7 @@ describe('JobPage', () => {
     }
   });
 
-  it('shows the Job card, Customer and Visits from top to bottom, with the Job address and Add visit, the Invoice part after them, and no Expenses or Profit', async () => {
+  it('shows the Job card, Customer and Visits from top to bottom, with the Job address and Add visit, the Invoice part after them, then Expenses and Profit', async () => {
     get.mockReturnValue(of(job()));
 
     await open();
@@ -460,9 +462,13 @@ describe('JobPage', () => {
     const invoice = heading('Invoice');
     expect(invoice, 'Invoice').not.toBeNull();
     expect(precedes(visits, invoice!)).toBe(true);
-    for (const missing of ['Expenses', 'Profit']) {
-      expect(heading(missing), missing).toBeNull();
-    }
+    // Design Note 6.3/6.4/6.5-T1: the Profit part is the last one, after Expenses.
+    const expenses = heading('Expenses');
+    const profit = heading('Profit');
+    expect(expenses, 'Expenses').not.toBeNull();
+    expect(profit, 'Profit').not.toBeNull();
+    expect(precedes(invoice!, expenses!)).toBe(true);
+    expect(precedes(expenses!, profit!)).toBe(true);
   });
 
   it('shows the Visits that arrive out of order by date, then start time', async () => {

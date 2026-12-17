@@ -17,7 +17,7 @@ namespace ServiceProvider.Infrastructure.Tests.Persistence;
 /// Job, and the database refuses the second save.
 /// </summary>
 /// <remarks>Every test seeds Providers of its own, so tests share the database.</remarks>
-public sealed class JobRepositoryTests
+public sealed partial class JobRepositoryTests
 {
     private const string Chicago = "America/Chicago";
 

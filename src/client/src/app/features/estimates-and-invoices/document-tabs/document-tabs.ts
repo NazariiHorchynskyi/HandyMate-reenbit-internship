@@ -15,6 +15,9 @@ export const DOCUMENT_TABS: readonly { readonly tab: DocumentTab; readonly label
   { tab: 'invoices', label: 'Invoices' },
 ];
 
+/** Which tabs show a red dot (Story 6.7, Design Note 6.7-T2): an answer the Provider has not seen yet. */
+export type TabNews = Readonly<Record<DocumentTab, boolean>>;
+
 /** The open tab for the `?tab=` value: Invoices for `invoices`, else Estimates. */
 export function documentTabOf(value: string | null): DocumentTab {
   return value === 'invoices' ? 'invoices' : 'estimates';
@@ -31,6 +34,9 @@ export function tabParamOf(tab: DocumentTab): string | null {
  * 48 px high; a `tablist` whose selected tab has `aria-selected` and is the only tab stop, with ← → Home End moving
  * between the tabs. When the band is 18em wide or less (text at 125% or more on a 360 px phone) they stack.
  *
+ * A tab with news (`news`, Story 6.7, Design Note 6.7-T2) has a red dot at the top right of its word, `aria-hidden`, with no
+ * number; its accessible name is then "Estimates, new" or "Invoices, new".
+ *
  * `panelId` is the id of the element that holds the tab's content (`role="tabpanel"`); each tab has the id
  * `document-tab-<tab>` for that panel's `aria-labelledby`.
  */
@@ -43,6 +49,8 @@ export function tabParamOf(tab: DocumentTab): string | null {
 export class DocumentTabs {
   readonly selected = input.required<DocumentTab>();
   readonly panelId = input('documents-panel');
+  /** The tabs with a red dot (an answer the Provider has not seen); none by default. */
+  readonly news = input<TabNews>({ estimates: false, invoices: false });
   /** A tab was chosen (tapped, or reached with the arrow keys). */
   readonly changed = output<DocumentTab>();
 
