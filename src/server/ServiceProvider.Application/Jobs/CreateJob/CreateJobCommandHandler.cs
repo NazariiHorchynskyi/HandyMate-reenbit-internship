@@ -54,10 +54,13 @@ public sealed class CreateJobCommandHandler(
             [.. input.Visits!.Select(visit => new VisitInput(visit!.Date!.Value, visit.StartTime!.Value, visit.EndTime!.Value, visit.Purpose!))]);
         repository.Add(job);
 
-        // A new row cannot collide with another save's version; anything else is a database error and is thrown.
+        // A new row cannot collide with another save's version, so a lost save means the Customer was deleted after the check
+        // above (Story 2.3): the same answer as a Customer missing from the start. Anything else is a bug and is thrown.
         if (!await repository.SaveChangesAsync(cancellationToken))
         {
-            throw new InvalidOperationException("A new Job was reported as changed elsewhere.");
+            return await repository.CustomerExistsAsync(input.CustomerId.Value, cancellationToken)
+                ? throw new InvalidOperationException("A new Job was reported as changed elsewhere.")
+                : CreateJobResult.Invalid([new JobError(JobErrorCodes.CustomerNotFound, JobValidator.CustomerIdField)]);
         }
 
         // Design Note 3.1-T1a, decision F1: the answer is the saved Job read back, with the Visits in the repository's

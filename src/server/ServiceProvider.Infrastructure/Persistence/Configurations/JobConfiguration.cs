@@ -19,6 +19,12 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
     // "Active", "Completed" or "Canceled" (Story 3.5), and room for a longer one later.
     private const int StatusMaxLength = 20;
 
+    /// <summary>
+    /// The foreign key to the Customer (its default name): a Job added for a Customer deleted meanwhile, or the delete of a
+    /// Customer with a Job added meanwhile, breaks it.
+    /// </summary>
+    public const string CustomerForeignKeyName = "FK_Jobs_Customers_CustomerId";
+
     private const string StatusCheckName = "CK_Jobs_Status";
 
     private static readonly string StatusCheckSql =
@@ -51,11 +57,12 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             .HasForeignKey(job => job.ProviderId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // SQL Server refuses a second cascade path to Jobs (Providers -> Customers -> Jobs), and a Customer is never
-        // deleted, so this key takes no action (Design Note 3.1-T1a, decision E1).
+        // SQL Server refuses a second cascade path to Jobs (Providers -> Customers -> Jobs), so this key takes
+        // no action (Design Note 3.1-T1a, decision E1). It also refuses the delete of a Customer with a Job (Story 2.3).
         builder.HasOne<Customer>()
             .WithMany()
             .HasForeignKey(job => job.CustomerId)
+            .HasConstraintName(CustomerForeignKeyName)
             .OnDelete(DeleteBehavior.NoAction);
 
         // Serves the Jobs list (Story 3.7): a seek on the Provider's rows by creation day. It also covers the Provider

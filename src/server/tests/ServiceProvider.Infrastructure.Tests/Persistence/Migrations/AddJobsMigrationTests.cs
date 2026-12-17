@@ -90,8 +90,8 @@ public sealed class AddJobsMigrationTests
                 """)
             .ToListAsync();
 
-        // SQL Server refuses two cascade paths to Jobs (Providers -> Customers -> Jobs and Providers -> Jobs), and a
-        // Customer is never deleted, so the Customer key takes no action (decision E1).
+        // SQL Server refuses two cascade paths to Jobs (Providers -> Customers -> Jobs and Providers -> Jobs), so the
+        // Customer key takes no action (decision E1): it refuses the delete of a Customer with a Job.
         Assert.Equal(
             [
                 new ForeignKeyRow("Jobs", "Customers", "NO_ACTION"),

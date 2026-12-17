@@ -1,7 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Customers;
 using ServiceProvider.Domain.Customers;
+using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
@@ -18,11 +20,25 @@ internal sealed class CustomerRepository(AppDbContext dbContext) : ICustomerRepo
     public Task<Customer?> FindAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Customers.SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken);
 
-    // A stub.
-    public Task<bool> HasJobsAsync(Guid customerId, CancellationToken cancellationToken) => Task.FromResult(false);
+    public Task<bool> HasJobsAsync(Guid customerId, CancellationToken cancellationToken) =>
+        dbContext.Jobs.AnyAsync(job => job.CustomerId == customerId, cancellationToken);
 
-    // A stub: it deletes nothing yet.
-    public Task<bool> DeleteWithoutJobsAsync(Guid customerId, CancellationToken cancellationToken) => Task.FromResult(false);
+    // One DELETE with the isolation filter and the rule in its WHERE; the phones and Addresses go by the database's ON DELETE
+    // CASCADE. It runs at once, past the save interceptor, so the filter alone keeps it to the current Provider.
+    public async Task<bool> DeleteWithoutJobsAsync(Guid customerId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await dbContext.Customers
+                .Where(c => c.Id == customerId && !dbContext.Jobs.Any(job => job.CustomerId == c.Id))
+                .ExecuteDeleteAsync(cancellationToken) > 0;
+        }
+        catch (SqlException exception) when (SaveFailure.IsForeignKeyViolation(exception, JobConfiguration.CustomerForeignKeyName))
+        {
+            // A Job was added at the same moment, after the statement looked for one: the key refused the delete.
+            return false;
+        }
+    }
 
     public async Task<DuplicateCustomer?> FindOtherWithPhoneAsync(
         IReadOnlyList<string> numbers,
