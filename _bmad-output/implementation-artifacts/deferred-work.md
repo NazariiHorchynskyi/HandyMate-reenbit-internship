@@ -683,3 +683,23 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t6-delete-a-customer-with-no-jobs.md`
   summary: Make the deadlock checks of `EstimateRepository`, `InvoiceRepository` and `PublicInvoiceRepository` run: catch `Exception` in place of `DbUpdateException`, and let `SaveFailure.IsDeadlockVictim` also look inside an `InvalidOperationException`; with a test that makes a real deadlock.
   evidence: Found while 2.3-T6 was prepared, with a real deadlock in a test: with no retry set up, EF Core throws a deadlock as an `InvalidOperationException` around the `DbUpdateException`, so `catch (DbUpdateException) when (IsDeadlockVictim)` never runs and the request ends as a `500` instead of a lost save. Nothing is half saved. Deadlock handling was out of scope of 2.3-T6, so the three files are unchanged.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t6-delete-a-customer-with-no-jobs.md`
+  summary: In `CreateEstimateCommandHandler` and `CreateInvoiceCommandHandler`, change the comment "(a Customer is never deleted)" to "(a Customer with a Job can't be deleted)".
+  evidence: 2.3-T6 review: a Customer with no Jobs can be deleted since Story 2.3. The conclusion of both comments still holds, because an Estimate or Invoice always has a Job. The two files were out of scope of 2.3-T6.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t6-delete-a-customer-with-no-jobs.md`
+  summary: In Edit customer, let **Keep it** of the archive dialog also take away the banner of an archive that failed before, as **Keep it** of the delete dialog does.
+  evidence: 2.3-T6 review: after a failed archive, Archive customer and then Keep it leave "Couldn't save…" with **Try again**, which archives with no second question. Older than 2.3-T6 (2.3-T3).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t6-delete-a-customer-with-no-jobs.md`
+  summary: Make `AddNotificationsMigrationTests.Deleting_a_Provider_deletes_its_notifications_and_tab_times_but_not_another_Providers` stable, for example with a database of its own (`SqlServerTestDatabase.GetOwnMigratedDatabaseConnectionStringAsync`).
+  evidence: 2.3-T6 checks, 17 Dec 2026: the test failed with "Transaction … was deadlocked on lock resources with another process" in 1 of 11 runs of `ServiceProvider.Infrastructure.Tests` with the new `CustomerDeleteTests` and in 1 of 8 runs without them, so it is older than 2.3-T6. It deletes a Provider in the database that the other test classes write to at the same time.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t6-delete-a-customer-with-no-jobs.md`
+  summary: Give `CustomerService.load` a time limit and a status text, for **Reload** in Edit customer and for the read after a refused delete.
+  evidence: 2.3-T6 review: while the Customer is read, the form is locked (nothing can be tapped while a request is on its way), and on a connection that hangs it stays locked with no text. Reload has done this since 2.1-T3.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t6-delete-a-customer-with-no-jobs.md`
+  summary: Decide what the phone's Back does while Edit customer sends a Save, an Archive or a Delete. New job holds it through `requestClose()`; Edit customer does not.
+  evidence: 2.3-T6 review: Back leaves the card, the request still goes on, and a failed or refused one is not reported. The same for Save and Archive before 2.3-T6.
