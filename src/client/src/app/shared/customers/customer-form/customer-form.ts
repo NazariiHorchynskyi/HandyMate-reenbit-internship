@@ -46,8 +46,11 @@ import {
   ARCHIVE_EXPLANATION,
   ARCHIVE_UNSAVED_WARNING,
   CUSTOMER_LOAD_ERROR_MESSAGE,
-  CUSTOMER_NOT_FOUND_MESSAGE,
+  DELETE_CUSTOMER_ERROR_MESSAGE,
+  DELETE_CUSTOMER_EXPLANATION,
+  DELETE_CUSTOMER_LABEL,
   archiveQuestion,
+  deleteCustomerQuestion,
   duplicatePhoneMessage,
 } from '../customer-messages';
 import {
@@ -84,9 +87,9 @@ interface FormBanner {
   readonly text: string;
   /**
    * `reload`: Reload (a conflict); `reload-again`: Try again after Reload failed; `retry`: Try again, Save once more;
-   * `archive`: Try again, Archive once more.
+   * `archive`: Try again, Archive once more; `delete`: Try again, Delete once more.
    */
-  readonly action: 'reload' | 'reload-again' | 'retry' | 'archive' | null;
+  readonly action: 'reload' | 'reload-again' | 'retry' | 'archive' | 'delete' | null;
 }
 
 /** The amber banner under Phone: another Customer has one of the numbers. */
@@ -158,6 +161,12 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
  *   the archive (one request at a time, the fields read-only). `archived` carries the answer and the form stays busy:
  *   the host leaves the card. A failure closes the dialog, keeps what was typed and shows the top banner; Try again
  *   on it repeats the archive.
+ * - Edit only: **Delete customer** above it, only while the Customer can be deleted (Design Note 2.3-T6), asks and sends
+ *   in the same way; `deleted` follows a success and the form stays busy. When the Customer has a Job meanwhile, the
+ *   button goes at once, the amber banner says why, and the Customer is read again for the host (`reread`); the form
+ *   takes only `canBeDeleted` from it, so what was typed stays.
+ * - Edit only: a Save, Archive, Delete or Reload that finds the Customer gone (`404`) emits `gone` and the form stays
+ *   busy: the host takes it away and says so on the card.
  *
  * Nothing typed (names, emails, phones, Addresses, notes) is logged.
  */
@@ -223,11 +232,22 @@ export class CustomerForm {
 
   /** Archive is on its way (and stays so after it succeeded, until the host takes the form away). */
   protected readonly archiving = signal(false);
-  /** Save is on its way (Archive goes through the same one-request rule, but is not a Save). */
-  protected readonly saving = computed(() => this.service.saving() && !this.archiving());
-  /** Save, Archive or Reload is on its way: nothing else can be sent. */
+  /** Delete is on its way (and stays so after it succeeded, until the host takes the form away). */
+  protected readonly deleting = signal(false);
+  /** The Customer is gone: the form stays locked until the host takes it away. */
+  private readonly leaving = signal(false);
+  /** Save is on its way (Archive and Delete go through the same one-request rule, but are not a Save). */
+  protected readonly saving = computed(
+    () => this.service.saving() && !this.archiving() && !this.deleting(),
+  );
+  /** Save, Archive, Delete or Reload is on its way: nothing else can be sent. */
   protected readonly busy = computed(
-    () => this.service.saving() || this.service.loading() || this.archiving(),
+    () =>
+      this.service.saving() ||
+      this.service.loading() ||
+      this.archiving() ||
+      this.deleting() ||
+      this.leaving(),
   );
 
   protected readonly heading = computed(() => (this.customer() ? 'Edit customer' : 'New customer'));
@@ -241,6 +261,17 @@ export class CustomerForm {
   protected readonly archiveHeading = computed(() => archiveQuestion(this.baseline()?.name ?? ''));
   /** The confirm dialog "Archive Linda Carter?" is open. */
   protected readonly confirmingArchive = signal(false);
+
+  protected readonly deleteLabel = DELETE_CUSTOMER_LABEL;
+  protected readonly deleteText = DELETE_CUSTOMER_EXPLANATION;
+  /** The dialog names the Customer as saved, not as typed. */
+  protected readonly deleteHeading = computed(() =>
+    deleteCustomerQuestion(this.baseline()?.name ?? ''),
+  );
+  /** **Delete customer** shows: what the server last said, or no longer once it refused a delete. */
+  protected readonly deletable = signal(false);
+  /** The confirm dialog "Delete Linda Carter?" is open. */
+  protected readonly confirmingDelete = signal(false);
 
   protected readonly addressLabels = ADDRESS_LABELS;
   protected readonly maxPhones = CUSTOMER_MAX_PHONES;
@@ -322,6 +353,7 @@ export class CustomerForm {
       case 'reload-again':
       case 'retry':
       case 'archive':
+      case 'delete':
         return 'Try again';
       default:
         return undefined;
@@ -438,8 +470,9 @@ export class CustomerForm {
   }
 
   /**
-   * The action of the top banner: Reload on the conflict, Try again on a failed save (Save), a failed Reload (Reload)
-   * or a failed archive (Archive, with no second question: the Provider has already confirmed it).
+   * The action of the top banner: Reload on the conflict, Try again on a failed save (Save), a failed Reload (Reload),
+   * a failed archive (Archive) or a failed delete (Delete), the last two with no second question: the Provider has
+   * already confirmed it.
    */
   protected runBannerAction(): void {
     const action = this.banner()?.action;
@@ -447,6 +480,8 @@ export class CustomerForm {
       void this.reload();
     } else if (action === 'archive') {
       void this.archive();
+    } else if (action === 'delete') {
+      void this.delete();
     } else {
       void submit(this.form);
     }
@@ -501,7 +536,7 @@ export class CustomerForm {
     }
   }
 
-  /** A failed archive: Reload on a lost race, the gone text on a `404`, else Try again (which archives again). */
+  /** A failed archive: Reload on a lost race, the gone card on a `404`, else Try again (which archives again). */
   private onArchiveFailed(error: CustomerError): void {
     switch (error.kind) {
       case 'conflict':
@@ -512,7 +547,7 @@ export class CustomerForm {
         });
         return;
       case 'notFound':
-        this.showBanner({ variant: 'danger', text: CUSTOMER_NOT_FOUND_MESSAGE, action: null });
+        this.leaveGone();
         return;
       case 'network':
         this.showBanner({ variant: 'danger', text: SAVE_NETWORK_ERROR_MESSAGE, action: 'archive' });
@@ -523,6 +558,111 @@ export class CustomerForm {
       default:
         this.showBanner({ variant: 'danger', text: errorMessageFor(undefined), action: 'archive' });
     }
+  }
+
+  /** **Delete customer**: asks first. */
+  protected askDelete(): void {
+    if (this.busy()) {
+      return;
+    }
+    this.footer()?.reset();
+    this.confirmingDelete.set(true);
+  }
+
+  /**
+   * **Keep it**, Esc or the scrim of the delete dialog: nothing is lost, and the focus goes back to Delete customer (as
+   * in `keepCustomer`). The banner of a delete that failed before goes with its Try again: the Customer is kept now.
+   */
+  protected keepFromDelete(): void {
+    this.confirmingDelete.set(false);
+    if (this.banner()?.action === 'delete') {
+      this.banner.set(null);
+    }
+    afterNextRender(() => this.actions()?.focusDelete(), { injector: this.injector });
+  }
+
+  /** **Delete customer** in the dialog. */
+  protected confirmDelete(): void {
+    this.banner.set(null);
+    void this.delete();
+  }
+
+  /**
+   * Sends the delete. Success tells the host and stays busy (the host leaves the card); a failure closes the dialog and
+   * shows the top banner, keeping everything typed.
+   */
+  private async delete(): Promise<void> {
+    const id = this.baseline()?.id;
+    if (id === undefined || this.busy()) {
+      return;
+    }
+    this.deleting.set(true);
+    const result = await this.service.delete(id);
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    if (result.kind === 'deleted') {
+      this.deleted.emit();
+      return;
+    }
+    this.deleting.set(false);
+    if (result.kind === 'failed') {
+      this.confirmingDelete.set(false);
+      this.onDeleteFailed(id, result.error);
+    }
+  }
+
+  /** A failed delete: the gone card on a `404`, no Delete any more when there is a Job now, else Try again. */
+  private onDeleteFailed(id: string, error: CustomerError): void {
+    switch (error.kind) {
+      case 'notFound':
+        this.leaveGone();
+        return;
+      case 'cannotBeDeleted':
+        this.deletable.set(false);
+        this.showBanner({
+          variant: 'warning',
+          text: errorMessageFor(ApiProblemDetailsCode.Customer_cannot_be_deleted),
+          action: null,
+        });
+        void this.readAfterRefusal(id);
+        return;
+      case 'network':
+        this.showBanner({
+          variant: 'danger',
+          text: DELETE_CUSTOMER_ERROR_MESSAGE,
+          action: 'delete',
+        });
+        return;
+      case 'banner':
+        this.showBanner({ variant: 'danger', text: error.message, action: 'delete' });
+        return;
+      default:
+        this.showBanner({ variant: 'danger', text: errorMessageFor(undefined), action: 'delete' });
+    }
+  }
+
+  /**
+   * The Customer again after a refused delete, for the host. The form takes only `canBeDeleted` from it; a failed read
+   * changes nothing.
+   */
+  private async readAfterRefusal(id: string): Promise<void> {
+    const result = await this.service.load(id);
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    if (result.kind === 'loaded') {
+      this.deletable.set(result.customer.canBeDeleted);
+      this.reread.emit(result.customer);
+    } else if (result.kind === 'failed' && result.error.kind === 'notFound') {
+      this.leaveGone();
+    }
+  }
+
+  /** The Customer is gone: the host takes the form away, with what was typed, and says so on the card. */
+  private leaveGone(): void {
+    this.leaving.set(true);
+    this.gone.emit();
   }
 
   /** **Choose {name}** (with `chooseDuplicate`): hands the existing Customer to the host. */
@@ -541,7 +681,7 @@ export class CustomerForm {
 
   /**
    * Reload on the conflict banner: reads the Customer again. Nothing typed is dropped until the answer arrives; then
-   * the form is rebuilt from it. A failed read keeps what is typed and shows Try again.
+   * the form is rebuilt from it. A failed read keeps what is typed and shows Try again; a `404` gives the gone card.
    */
   private async reload(): Promise<void> {
     const id = this.baseline()?.id;
@@ -557,11 +697,15 @@ export class CustomerForm {
         this.rebuild(result.customer);
         return;
       case 'failed':
-        this.showBanner(
-          result.error.kind === 'notFound'
-            ? { variant: 'danger', text: CUSTOMER_NOT_FOUND_MESSAGE, action: null }
-            : { variant: 'danger', text: CUSTOMER_LOAD_ERROR_MESSAGE, action: 'reload-again' },
-        );
+        if (result.error.kind === 'notFound') {
+          this.leaveGone();
+          return;
+        }
+        this.showBanner({
+          variant: 'danger',
+          text: CUSTOMER_LOAD_ERROR_MESSAGE,
+          action: 'reload-again',
+        });
         return;
       case 'busy':
         return;
@@ -627,7 +771,7 @@ export class CustomerForm {
         });
         return undefined;
       case 'notFound':
-        this.showBanner({ variant: 'danger', text: CUSTOMER_NOT_FOUND_MESSAGE, action: null });
+        this.leaveGone();
         return undefined;
       case 'network':
         this.showBanner({ variant: 'danger', text: SAVE_NETWORK_ERROR_MESSAGE, action: 'retry' });
@@ -765,6 +909,8 @@ export class CustomerForm {
     // Also here: an answer can arrive before the footer has seen the form busy.
     this.footer()?.reset();
     this.confirmingArchive.set(false);
+    this.confirmingDelete.set(false);
+    this.deletable.set(customer?.canBeDeleted ?? false);
     this.foundDuplicate.set(null);
     this.confirmedAnyway.set(null);
   }

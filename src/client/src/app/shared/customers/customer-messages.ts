@@ -1,4 +1,4 @@
-/** The banner when a Customer is gone (`404`), as the card says it (2.1-T1). */
+/** The card of a Customer who is gone (`404`), also when a request of its Edit sheet finds it out (2.1-T1, 2.3-T6). */
 export const CUSTOMER_NOT_FOUND_MESSAGE = 'This customer no longer exists.';
 
 /** The banner when Reload cannot read the Customer. */
@@ -27,10 +27,22 @@ export const ARCHIVE_EXPLANATION =
 /** Added to the confirm dialog's sentence when the Edit sheet has changes that are not saved. */
 export const ARCHIVE_UNSAVED_WARNING = "Changes you haven't saved will be lost.";
 
-/** The toast after an archive, on the Customers list. */
-export function archivedMessage(name: string): string {
-  return `${name} archived.`;
+// Delete (Design Note 2.3-T6), in the same sheet and with the same rule: none of these texts is logged. The text of a
+// Customer who has a Job now is the one of its error code (`customer.cannot_be_deleted`).
+
+/** The button above Archive customer, and the action of its confirm dialog. */
+export const DELETE_CUSTOMER_LABEL = 'Delete customer';
+
+/** The title of the confirm dialog. */
+export function deleteCustomerQuestion(name: string): string {
+  return `Delete ${name}?`;
 }
+
+/** The sentence of the confirm dialog. */
+export const DELETE_CUSTOMER_EXPLANATION = "This can't be undone.";
+
+/** The danger banner when a delete fails for no connection or a server error, with Try again. */
+export const DELETE_CUSTOMER_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
 
 /** The toast after a restore, on the Archived customers screen or the card. */
 export function restoredMessage(name: string): string {

@@ -25,8 +25,8 @@ export interface CustomerFieldError {
  * - `fields`: each text under its field, in the order the server sent them;
  * - `conflict`: the warning banner "changed on another device" with Reload;
  * - `duplicate`: the amber banner under Phone, naming the Customer that has the number;
- * - `notFound`: the banner "This customer no longer exists.";
- * - `cannotBeDeleted` (a delete only): the Customer has a Job now, so they can only be archived;
+ * - `notFound`: the card says "This customer no longer exists.";
+ * - `cannotBeDeleted` (a delete only): the Customer has a Job now: the amber banner, and Delete customer goes;
  * - `network`: the danger banner "Couldn't save. Check your signal…" with Try again, for no connection and for a
  *   server error alike (as on the Company profile);
  * - `banner`: the danger banner with the text of the error code.
@@ -48,9 +48,10 @@ interface Problem {
 }
 
 /**
- * Maps anything `createCustomer`, `updateCustomer`, `archiveCustomer`, `restoreCustomer` or `getCustomer` throws to
- * what the screen shows.
+ * Maps anything `createCustomer`, `updateCustomer`, `archiveCustomer`, `restoreCustomer`, `deleteCustomer` or
+ * `getCustomer` throws to what the screen shows.
  * - `customer.duplicate_phone` (`409`) with `duplicate { id, name }`: `duplicate`;
+ * - `customer.cannot_be_deleted` (`409`): `cannotBeDeleted`;
  * - `resource.changed_elsewhere` (`409`): `conflict`;
  * - `resource.not_found` (`404`): `notFound`;
  * - `validation.failed` (`400`) with errors of known fields: `fields`, the texts of their codes (`phones[1]`,
@@ -67,6 +68,8 @@ export function toCustomerError(error: unknown): CustomerError {
           ? { kind: 'banner', message: errorMessageFor(error.code) }
           : { kind: 'duplicate', ...duplicate };
       }
+      case ApiProblemDetailsCode.Customer_cannot_be_deleted:
+        return { kind: 'cannotBeDeleted' };
       case ApiProblemDetailsCode.Resource_changed_elsewhere:
         return { kind: 'conflict' };
       case ApiProblemDetailsCode.Resource_not_found:
