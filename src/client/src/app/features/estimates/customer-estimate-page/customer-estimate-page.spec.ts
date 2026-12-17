@@ -867,6 +867,50 @@ describe('CustomerEstimatePage', () => {
       expect(isInactive(sendButton())).toBe(true);
     });
 
+    it.each([
+      { why: 'a timeout whose read finds it rejected', error: () => new TimeoutError() },
+      {
+        why: '409 already answered',
+        error: () => problem(409, ApiProblemDetailsCode.Estimate_already_answered),
+      },
+    ])(
+      'a rejection saved after $why clears the comment: the next Reject opens empty (Bug-027)',
+      async ({ error }) => {
+        rejectPublicEstimate.mockReturnValue(throwError(error));
+        await open();
+        await openSheet();
+        await typeComment('Skip the hedge.');
+        getPublicEstimate.mockReturnValue(
+          of(publicEstimate({ notApprovedOn: '2026-12-02', customerComment: 'x', version: 4 })),
+        );
+        await tap(sendButton(), 'Send');
+        expect(text(root())).toContain('You rejected this estimate on 12/02/2026.');
+
+        getPublicEstimateVersion.mockReturnValue(of({ version: 5 }));
+        await wait(VERSION_CHECK_INTERVAL_MS);
+        getPublicEstimate.mockReturnValue(of(publicEstimate({ version: 5 })));
+        await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+        await openSheet();
+
+        expect(field().value).toBe('');
+        expect(isInactive(sendButton())).toBe(true);
+      },
+    );
+
+    it('a failed Send keeps the comment: closed and opened again, the field still has it', async () => {
+      rejectPublicEstimate.mockReturnValue(throwError(() => bare(503)));
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+      await tap(sendButton(), 'Send');
+      expect(text(sheet()!)).toContain("Couldn't send.");
+
+      await tap(controlsNamed(sheet()!, 'Close')[0], 'Close');
+      await openSheet();
+
+      expect(field().value).toBe('Skip the hedge.');
+    });
+
     it('closing with ✕, Esc or the scrim while the answer is on its way leaves the sheet open and sends once', async () => {
       const answer = new Subject<PublicEstimateResponse>();
       rejectPublicEstimate.mockReturnValue(answer);

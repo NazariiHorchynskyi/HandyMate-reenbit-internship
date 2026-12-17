@@ -375,6 +375,7 @@ describe('MyItemsPage', () => {
       expect(query('.empty-title')?.textContent?.trim()).toBe('No items yet');
       expect(query('.empty-text')?.textContent?.trim()).toBe('Add your first item.');
       expect(rows()).toHaveLength(0);
+      expect(query('.counter')).toBeNull();
       expect(addButton()).toBeDefined();
       expect(query('app-sticky-action-bar')?.contains(addButton()!)).toBe(true);
     });

@@ -210,6 +210,7 @@ describe('ChooseJob', () => {
 
     expect(text(dialog()!)).toContain('No jobs without an estimate or an invoice.');
     expect(cards()).toEqual([]);
+    expect(dialog()!.querySelector('.counter')).toBeNull();
   });
 
   it('for an Invoice a tap on a card answers with the Job as the form keeps it (5.6)', async () => {
@@ -379,6 +380,7 @@ describe('ChooseJob', () => {
     expect(shown).toContain('Create a new job first.');
     expect(field()).toBeNull();
     expect(cards()).toEqual([]);
+    expect(dialog()!.querySelector('.counter')).toBeNull();
   });
 
   describe('loading and error', () => {

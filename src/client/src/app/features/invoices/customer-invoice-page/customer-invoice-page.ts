@@ -136,8 +136,8 @@ export class CustomerInvoicePage {
   protected readonly rejecting = this.rejectingState.asReadonly();
 
   /**
-   * The comment as typed. It lives on the page, so closing and opening the sheet again keeps it; another link's token
-   * starts it empty.
+   * The comment as typed. It lives on the page, so closing and opening the sheet again keeps an unsent comment; an
+   * answered Invoice clears it, and another link's token starts it empty.
    */
   protected readonly comment = linkedSignal({ source: this.store.token, computation: () => '' });
 
@@ -271,7 +271,7 @@ export class CustomerInvoicePage {
     afterNextRender(() => this.keepFocus(), { injector: this.injector });
   }
 
-  /** **Reject**: opens the sheet; the comment typed before is still there. Nothing is sent. */
+  /** **Reject**: opens the sheet; a comment typed before and not sent is still there. Nothing is sent. */
   protected reject(): void {
     this.rejectingState.set(true);
   }
@@ -300,11 +300,7 @@ export class CustomerInvoicePage {
       const rejected = await firstValueFrom(
         this.invoices.reject(this.store.token(), invoice.version, comment),
       );
-      return this.answered(() => {
-        // Sent: the next Reject (after a Revise and Refresh, on this same page) starts with an empty field.
-        this.comment.set('');
-        this.store.show(rejected);
-      });
+      return this.answered(() => this.store.show(rejected));
     } catch (error) {
       return this.rejectFailed(error, invoice);
     }
@@ -386,9 +382,14 @@ export class CustomerInvoicePage {
     return FAILED;
   }
 
-  /** The sheet goes, `update` shows the outcome, and the focus, lost with the bar, waits on the page. */
+  /**
+   * The sheet goes, `update` shows the outcome, and the focus, lost with the bar, waits on the page. The Invoice is
+   * answered (by this Send, one before it that timed out, or a saved answer found), so the comment is cleared: the next
+   * Reject (after a Revise and Refresh, on this same page) starts with an empty field.
+   */
   private answered(update: () => void): RejectSendResult {
     this.rejectingState.set(false);
+    this.comment.set('');
     update();
     this.keepFocusAfterRender();
     return DONE;

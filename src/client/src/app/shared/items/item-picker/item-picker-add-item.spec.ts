@@ -317,7 +317,7 @@ describe('ItemPicker: Add new item', () => {
     return candidate.getAttribute('aria-label') ?? (labelledBy(candidate) || labels);
   }
 
-  /** The search field of the picker, named "Search items" (no visible label in the layouts). */
+  /** The search field of the picker, named "Search items" by its visible label. */
   function searchField(): HTMLInputElement {
     const found = [...dialog(PICKER_HEADING).querySelectorAll('input')].filter(
       (candidate) => fieldName(candidate) === 'Search items',

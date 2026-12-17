@@ -919,6 +919,47 @@ describe('CustomerInvoicePage', () => {
       expect(isInactive(sendButton())).toBe(true);
     });
 
+    it.each([
+      { why: 'a timeout whose read finds it rejected', error: () => new TimeoutError() },
+      {
+        why: '409 already answered',
+        error: () => problem(409, ApiProblemDetailsCode.Invoice_already_answered),
+      },
+    ])(
+      'a rejection saved after $why clears the comment: the next Reject opens empty (Bug-027)',
+      async ({ error }) => {
+        rejectPublicInvoice.mockReturnValue(throwError(error));
+        await open();
+        getPublicInvoice.mockReturnValue(
+          of(publicInvoice({ rejectedOn: '2026-11-24', customerComment: COMMENT, version: 4 })),
+        );
+        await openSheet();
+        await typeComment(COMMENT);
+        await tap(sendButton(), 'Send');
+        expect(pageText()).toContain(REJECTED_LINE);
+
+        getPublicInvoiceVersion.mockReturnValue(of({ version: 5 }));
+        await wait(VERSION_CHECK_INTERVAL_MS);
+        getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 5 })));
+        await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+        await openSheet();
+
+        expect(field().value).toBe('');
+        expect(isInactive(sendButton())).toBe(true);
+      },
+    );
+
+    it('a failed Send keeps the comment: closed and opened again, the field still has it', async () => {
+      rejectPublicInvoice.mockReturnValue(throwError(() => bare(503)));
+      await send();
+      expect(text(sheet()!)).toContain(SEND_FAILED);
+
+      await tap(controlsNamed(sheet()!, 'Close')[0], 'Close');
+      await openSheet();
+
+      expect(field().value).toBe(COMMENT);
+    });
+
     it('✕, Esc and the scrim close it, send nothing, give the focus to Reject, and the text is back on reopen', async () => {
       await open();
 

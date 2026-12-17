@@ -210,6 +210,7 @@ describe('JobsPage', () => {
     it('has a labelled search field with the placeholder Job, customer or phone and no clear button until there is text', () => {
       expect(field().placeholder).toBe('Job, customer or phone');
       expect(field().labels?.[0].textContent?.trim()).toBe('Search jobs');
+      expect(field().labels?.[0].classList).not.toContain('visually-hidden');
       expect(root().querySelector('button[aria-label="Clear search"]')).toBeNull();
     });
   });
@@ -327,10 +328,17 @@ describe('JobsPage', () => {
       expect(field().value).toBe('GUTTER ');
     });
 
-    it('counts the Jobs of the open tab: "3 jobs", then "1 job found", then "0 jobs found"', async () => {
+    it('counts the Jobs of the open tab: "6 jobs", "2 jobs" on Completed, then "1 job found", then "0 jobs found"', async () => {
       const counter = () => root().querySelector('.counter')?.textContent?.trim();
-      expect(counter()).toMatch(/^\d+ jobs$/);
+      expect(counter()).toBe('6 jobs');
       expect(root().querySelector('.counter')?.getAttribute('role')).toBe('status');
+
+      tab('Completed').click();
+      await wait(0);
+      expect(counter()).toBe('2 jobs');
+
+      tab('Active').click();
+      await wait(0);
 
       await type('riverside');
       expect(counter()).toBe('1 job found');
@@ -448,6 +456,7 @@ describe('JobsPage', () => {
       expect(root().querySelector('.empty-icon')).not.toBeNull();
       expect(root().querySelector('[role="tablist"]')).not.toBeNull();
       expect(root().querySelector('#job-search')).not.toBeNull();
+      expect(root().querySelector('.counter')).toBeNull();
     });
 
     it('says no Job is found for a search on a tab with no Jobs, and the tab text again once it is cleared', async () => {

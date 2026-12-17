@@ -173,7 +173,10 @@ export class CustomerEstimatePage {
 
   protected readonly sendFailedText = ANSWER_SEND_ERROR_MESSAGE;
 
-  /** The comment as typed. It lives on the page, so closing and opening the sheet again keeps it. */
+  /**
+   * The comment as typed. It lives on the page, so closing and opening the sheet again keeps an unsent comment; a
+   * Reject that ends with an answered Estimate clears it.
+   */
   protected readonly comment = signal('');
 
   /** The highest version a check has seen, so an older answer to Refresh keeps the banner. */
@@ -371,7 +374,7 @@ export class CustomerEstimatePage {
     }
   }
 
-  /** **Reject**: opens the sheet; the comment typed before is still there. */
+  /** **Reject**: opens the sheet; a comment typed before and not sent is still there. */
   protected reject(): void {
     this.rejectingState.set(true);
   }
@@ -435,18 +438,19 @@ export class CustomerEstimatePage {
       }
       const answer = problemOf(error)?.['answer'] as ApiEstimateAnswer | undefined;
       if (fresh) {
-        this.show(fresh);
-        this.keepFocusAfterRender();
+        this.showAnswered(fresh, answering);
         return DONE;
       }
       if (answer) {
-        this.show({
-          ...state.estimate,
-          approvedOn: answer.approvedOn,
-          notApprovedOn: answer.notApprovedOn,
-          customerComment: answer.customerComment,
-        });
-        this.keepFocusAfterRender();
+        this.showAnswered(
+          {
+            ...state.estimate,
+            approvedOn: answer.approvedOn,
+            notApprovedOn: answer.notApprovedOn,
+            customerComment: answer.customerComment,
+          },
+          answering,
+        );
         return DONE;
       }
     } else if (isChangedElsewhere(error)) {
@@ -466,8 +470,7 @@ export class CustomerEstimatePage {
         return DONE;
       }
       if (fresh) {
-        this.show(fresh);
-        this.keepFocusAfterRender();
+        this.showAnswered(fresh, answering);
         return DONE;
       }
     } else {
@@ -488,6 +491,18 @@ export class CustomerEstimatePage {
       }
     }
     return FAILED;
+  }
+
+  /**
+   * A saved answer found after a failed Send (`409 already_answered`, or a timeout whose read finds it) is shown. After
+   * a Reject the comment is cleared, as after a `200`: the next Reject (after a Revise and Refresh) starts empty.
+   */
+  private showAnswered(estimate: PublicEstimateResponse, answering: 'approve' | 'reject'): void {
+    if (answering === 'reject') {
+      this.comment.set('');
+    }
+    this.show(estimate);
+    this.keepFocusAfterRender();
   }
 
   /** Reads the Estimate once, quietly; it counts only when it carries an answer. */
