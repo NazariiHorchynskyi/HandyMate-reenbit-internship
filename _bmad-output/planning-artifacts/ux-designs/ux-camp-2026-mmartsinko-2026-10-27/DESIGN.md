@@ -441,7 +441,7 @@ Visual specs only. Behaviour, including where each component appears and when, i
 - **Secondary button:** white with a 2 px blue border, the same size. At most one, next to a primary.
 - **Text button:** blue text, no border, 48 px tall. Used for "Add item", "Add visit", "Add expense", "More actions" and links inside cards.
 - **Danger button:** white with a 2 px red border and red text, in confirm dialogs, in menus ("Delete job", "Cancel job") and in edit forms ("Delete item", "Delete visit") (MI19 mockups; BA decision, 24 Nov 2026). Never a red filled button.
-- **No "+" on buttons:** no button or link has a "+" sign or a plus icon in its label, including the Add actions: "Add job", "Add visit", "Add item", "Add new item", "Add customer", "Add phone", "Add address" (BA decision, 30 Nov 2026; names: BUG-028, agreed with the client, 17 Dec 2026).
+- **No "+" on buttons:** no button or link has a "+" sign or a plus icon in its label, including the Add actions: "Add job", "Add visit", "Add item", "Add new item", "Add customer", "Add phone", "Add address" (BA decision, 30 Nov 2026; names: BUG-029, agreed with the client, 17 Dec 2026).
 - **Focus:** every focusable element shows `{components.focus-indicator}`: a 2 px white gap, then a 3 px ink ring, following the element's radius.
 
 ### Navigation

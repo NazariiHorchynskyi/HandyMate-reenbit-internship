@@ -142,7 +142,7 @@ FR17: While adding Line items, a Provider can select one or several Catalog item
 
 FR18: A Provider creates a Job only with **Add job** in the navigation (MVP Scope v1.1 App navigation, Job actions; M20 1:57). A Job has:
 - a short description of the work;
-- a Customer, picked from the Customer list or added with **Add customer** (BUG-028, agreed with the client, 17 Dec 2026; was: **New customer**) (MVP Scope v1.1 Job card; M20 1:57). **Add customer** opens the existing Customer form, titled "New customer", with all its fields, rules and checks (name and email required, phone not required); the Customer is saved to Customers at once and stays even if the Job isn't saved; there is no "added by hand" Customer and no "Save to Customers" option (BA decision, 24 Nov 2026; phone: client decision, 24 Nov 2026);
+- a Customer, picked from the Customer list or added with **Add customer** (BUG-029, agreed with the client, 17 Dec 2026; was: **New customer**) (MVP Scope v1.1 Job card; M20 1:57). **Add customer** opens the existing Customer form, titled "New customer", with all its fields, rules and checks (name and email required, phone not required); the Customer is saved to Customers at once and stays even if the Job isn't saved; there is no "added by hand" Customer and no "Save to Customers" option (BA decision, 24 Nov 2026; phone: client decision, 24 Nov 2026);
 - the Customer's name, email and phone (if the Customer has one), and the Job's address, pre-filled with the Customer's first Address (MVP Scope v1.1 Job card; M20 1:57; client decision, 24 Nov 2026);
 - one to five Visits (FR22; client decision, 24 Nov 2026);
 - at most one Estimate and one Invoice (MVP Scope v1.1 Job card; M20 7:13);
@@ -419,7 +419,7 @@ UX-DR14: Toast — dark ink block, 18 px white text, above the action bar, 6 s, 
 UX-DR15: Confirm dialog — title + one sentence + two verb buttons; used only for irreversible or Customer-visible actions. For destructive actions (delete, cancel) the two buttons are stacked, full width: the keep button on top (filled blue, in focus, for example "Keep item", "Keep estimate", "Keep invoice") and the action below it (white, red text and red border, for example "Delete") (D4 slide 4; BA decision, 7 Dec 2026; was: side by side, MI19 2.4 §5). Other confirmations: action on top, "Not yet" below.
 UX-DR16: Removed from the MVP: Documents aren't emailed. Replaced by **Generate link** and **Copy link** on the Document (MVP Scope v1.1 Send an estimate, Send an invoice); the control and the "link copied" message `[OPEN — OQ-62]`. Was: Send confirmation sheet on every Send and Resend: "Send estimate E-0001?" / "Send again?", recipient email in body-strong, Total in amount-large, Send + Not yet.
 UX-DR17: Bottom sheet — add and edit forms are bottom sheets and lists are full screens (the team rule; BA decision, 25 Nov 2026; was: for forms of ≤ 4 fields), including the Customer form and the Invoice editor; the Estimate form (P-11) is a full screen, and its pickers (Item picker, the New item form, Choose job) are bottom sheets over it (E4S 4.1); how the Invoice editor looks on a computer is designed with Epic 5; New job is a bottom sheet; never stacked: the New visit and Edit visit sheets opened from New job replace the content of the same sheet, as the Item picker does, and after Save the New job form comes back with everything kept (BA decision, 25 Nov 2026); becomes a centred dialog on desktop; sheets and dialogs trap and return focus.
-UX-DR18: Customer picker — the Choose customer screen, a full-screen list with search (BA decision, 25 Nov 2026); used on Add job (MVP Scope v1.1 Job card; M20 1:57); **Add customer** pinned at the bottom opens the existing Customer form (P-10), titled "New customer", and the new Customer is saved to Customers at once and chosen on the Job (Story 3.2; BA decision, 24 Nov 2026). When the search finds no one: "No one called 'Lin'." with no button; **Add customer** stays at the bottom and always opens an empty form (BUG-028, agreed with the client, 17 Dec 2026; was: the button "Add 'Lin' as a new customer", which filled in the Name with the search text); a phone that already belongs to another Customer shows a warning with **Choose {name}** and **Save anyway** (BA decision, 25 Nov 2026). When all the Provider's Customers are archived: "All your customers are archived.", as on P-09. After **Save** in the Customer form, P-28 opens with the new Customer chosen and no "Saved." message (BA decision, 25 Nov 2026). There is no "added by hand" Customer and no "Save to Customers" option. Was: first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
+UX-DR18: Customer picker — the Choose customer screen, a full-screen list with search (BA decision, 25 Nov 2026); used on Add job (MVP Scope v1.1 Job card; M20 1:57); **Add customer** pinned at the bottom opens the existing Customer form (P-10), titled "New customer", and the new Customer is saved to Customers at once and chosen on the Job (Story 3.2; BA decision, 24 Nov 2026). When the search finds no one: "No one called 'Lin'." with no button; **Add customer** stays at the bottom and always opens an empty form (BUG-029, agreed with the client, 17 Dec 2026; was: the button "Add 'Lin' as a new customer", which filled in the Name with the search text); a phone that already belongs to another Customer shows a warning with **Choose {name}** and **Save anyway** (BA decision, 25 Nov 2026). When all the Provider's Customers are archived: "All your customers are archived.", as on P-09. After **Save** in the Customer form, P-28 opens with the new Customer chosen and no "Saved." message (BA decision, 25 Nov 2026). There is no "added by hand" Customer and no "Save to Customers" option. Was: first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
 UX-DR19: Removed (FR19 removed; MVP Scope v1.1 Job actions). Was: "Add to open job?" sheet — Add to this job / Start a new job; silent new Job titled "{Customer name} – {date}" when no match.
 UX-DR20: Item row and item picker (E4S 4.2) — on the Estimate form each Line item looks like a My Items row: the round S / M badge, the name in bold with the unit price under it and the tax label (Taxable: green text on a light green fill; Not taxable: grey text on a light grey fill; no outline; BA decision, 9 Dec 2026) under the price; a − / + stepper on the right (− inactive at 1) and a ✕ in the top-right corner above the stepper that removes the row; no row editor, no swipe, no price edit. **Choose items** opens the Item picker as a bottom sheet titled "Choose items": search, a full-width **Add new item** button under it (always shown), My Items A–Z with a square checkbox on each row (a ticked row is light blue with a blue border); **Cancel** and **Save** at the bottom, Save inactive until an item is ticked; ticked items are added in the order tapped. Add new item opens the My Items form as a bottom sheet with **Save to My Items** ticked, on its own light blue card with a bold label, ticked or not; after saving with it ticked, the toast "Saved to My Items.". At most 20 Line items: then Choose items is inactive with "An estimate can have up to 20 items.", and the picker shows "You can add N more items." (MVP Scope v1.1 Estimate management and actions).
 UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate (0–100%, M05 slide 9) for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4). The Document can't be saved without a tax rate, with a prompt to fill in the tax form (MVP Scope v1.1 Estimate management and actions) `[OPEN — OQ-47]`.
@@ -1029,7 +1029,7 @@ So that I can open the right card in seconds on site.
 
 **Given** I open the Customers tab (P-09)
 **When** I have no Customers
-**Then** I see "No customers yet. Add your first customer." with **Add customer** in the sticky action bar (EXPERIENCE.md P-09 empty; BUG-028, agreed with the client, 17 Dec 2026; was: **New customer**)
+**Then** I see "No customers yet. Add your first customer." with **Add customer** in the sticky action bar (EXPERIENCE.md P-09 empty; BUG-029, agreed with the client, 17 Dec 2026; was: **New customer**)
 
 **Given** I have Customers
 **When** the list loads
@@ -1044,8 +1044,8 @@ So that I can open the right card in seconds on site.
 
 **Given** my search matches no one, for example "Lin"
 **When** the list is empty
-**Then** I see "No one called 'Lin'." with no button; **Add customer** stays at the bottom (EXPERIENCE.md P-09 empty; BUG-028, agreed with the client, 17 Dec 2026; was: the button "Add 'Lin' as a new customer", BA decision, 25 Nov 2026)
-**And** **Add customer** always opens an empty form (BUG-028, agreed with the client, 17 Dec 2026)
+**Then** I see "No one called 'Lin'." with no button; **Add customer** stays at the bottom (EXPERIENCE.md P-09 empty; BUG-029, agreed with the client, 17 Dec 2026; was: the button "Add 'Lin' as a new customer", BA decision, 25 Nov 2026)
+**And** **Add customer** always opens an empty form (BUG-029, agreed with the client, 17 Dec 2026)
 
 **Given** the list is loading or fails
 **When** I open the tab
@@ -1083,7 +1083,7 @@ MVP Scope v1.1 marks this feature DONE; check the built behaviour against these 
 **Given** I have archived Customers
 **When** I open the Customers tab
 **Then** I can view them under a dedicated tab and reactivate any of them with **Restore**, which brings them back to the list and search (FR15; M12 D6, slide 9; MVP Scope v1.1 Delete or archive a customer)
-**And** with no archived Customers, the tab shows "No archived customers yet." and "When you archive a customer, they show up here. You can restore them anytime.", with no search field and no counter, as the other empty lists (EXPERIENCE.md "Empty states and 'yet'"; BUG-029, BA decision, 17 Dec 2026; was: "No archived customers." under the search field)
+**And** with no archived Customers, the tab shows "No archived customers yet." and "When you archive a customer, they show up here. You can restore them anytime.", with no search field and no counter, as the other empty lists (EXPERIENCE.md "Empty states and 'yet'"; BUG-030, BA decision, 17 Dec 2026; was: "No archived customers." under the search field)
 **And** when a search there finds no one, the counter shows "0 archived customers found", with the word archived, as the counter without a search ("1 archived customer") (BA decision, 16 Dec 2026)
 
 ### Story 2.4: My Items: manage catalog items
@@ -1101,7 +1101,7 @@ So that I don't have to re-enter item details every time I create an Estimate or
 
 **Given** I have items
 **When** the My Items screen loads
-**Then** I see a Search field at the top, the list of my items below it, and an **Add item** button (FR16; MI19 2.4 §2.1–§2.2; BUG-028, agreed with the client, 17 Dec 2026; was: **Add new item**)
+**Then** I see a Search field at the top, the list of my items below it, and an **Add item** button (FR16; MI19 2.4 §2.1–§2.2; BUG-029, agreed with the client, 17 Dec 2026; was: **Add new item**)
 **And** each row shows, from left to right: a round Type badge (**S** for Service, **M** for Material), the Item name, the Unit price, the Tax status, and a three-dot button (⋮) on the right (MI19 2.4 §2.1)
 **And** items are sorted A–Z by Item name, case-insensitive; names that start with a digit or a symbol (for example "3/4" pipe" or "#2 filter") are listed after Z, at the end of the list (MI19 2.4 §2.1)
 
@@ -1112,7 +1112,7 @@ So that I don't have to re-enter item details every time I create an Estimate or
 **And** if nothing matches, I see "No items found for 'Lin'." (with the words typed in straight quotes; was: "No items found.", BA decision, 16 Dec 2026) and **Add item** stays available; clearing the Search field shows the full list again (MI19 2.4 §2.2)
 
 **Given** I tap **Add item**
-**When** the New item form opens (BUG-028, agreed with the client, 17 Dec 2026; was: the Add new item form)
+**When** the New item form opens (BUG-029, agreed with the client, 17 Dec 2026; was: the Add new item form)
 **Then** it has four required fields, all empty with nothing selected: Item name, Unit price, Type (Service / Material) and Tax status (Taxable / Not taxable); Type is between Unit price and Tax status (FR16; MI19 2.4 §3.1)
 **And** Item name is single-line text up to 100 characters, any characters allowed, Enter doesn't start a new line, leading and trailing spaces are trimmed, and an empty or spaces-only name is not allowed (MI19 2.4 §3.1)
 **And** item names don't have to be unique: the catalog can contain several items with the same name (FR16; MI19 2.4 §1)
@@ -1327,7 +1327,7 @@ So that I never type the same Customer twice.
 
 **Given** the New Job form
 **When** I tap the Customer row
-**Then** the Choose customer screen opens as a full-screen list (BA decision, 25 Nov 2026) with "‹ New job" on the left, the title "Choose customer", a search field at the top and **Add customer** pinned at the bottom (UX-DR18; BA decision, 24 Nov 2026; BUG-028, agreed with the client, 17 Dec 2026; was: **New customer**)
+**Then** the Choose customer screen opens as a full-screen list (BA decision, 25 Nov 2026) with "‹ New job" on the left, the title "Choose customer", a search field at the top and **Add customer** pinned at the bottom (UX-DR18; BA decision, 24 Nov 2026; BUG-029, agreed with the client, 17 Dec 2026; was: **New customer**)
 
 **Given** the Choose customer screen
 **When** it loads
@@ -1360,7 +1360,7 @@ So that I never type the same Customer twice.
 
 **Given** the search finds no one, for example "Lin"
 **When** the list is empty
-**Then** the search field keeps "Lin"; right under the field, in bold, as on the Customers screen: "No one called 'Lin'." (was: in the center, BA decision, 16 Dec 2026), with no button; **Add customer** is at the bottom (BA decision, 24 Nov 2026; BUG-028, agreed with the client, 17 Dec 2026; was: the button "Add 'Lin' as a new customer", which opened the Customer form with the Name filled in, BA decision, 25 Nov 2026)
+**Then** the search field keeps "Lin"; right under the field, in bold, as on the Customers screen: "No one called 'Lin'." (was: in the center, BA decision, 16 Dec 2026), with no button; **Add customer** is at the bottom (BA decision, 24 Nov 2026; BUG-029, agreed with the client, 17 Dec 2026; was: the button "Add 'Lin' as a new customer", which opened the Customer form with the Name filled in, BA decision, 25 Nov 2026)
 
 **Given** the Choose customer screen
 **When** I scroll or search
@@ -1369,7 +1369,7 @@ So that I never type the same Customer twice.
 **Given** I tap **Add customer**
 **When** the Customer form opens, titled "New customer"
 **Then** it is the existing Customer form (P-10, Story 2.1) with all its fields, rules and checks: Name *, Email *, Phone (not required, up to 3), Address with labels (up to 3), On-site contact, Notes (FR11; M12 slide 6; phone not required: client decision, 24 Nov 2026; BA decision, 24 Nov 2026)
-**And** the form opens empty, even if I typed text in the search field (BUG-028, agreed with the client, 17 Dec 2026)
+**And** the form opens empty, even if I typed text in the search field (BUG-029, agreed with the client, 17 Dec 2026)
 **And** there is no Customer "added by hand" on the Job and no "Save to Customers" option (BA decision, 24 Nov 2026)
 
 **Given** the Customer form
@@ -1412,7 +1412,7 @@ So that I stop forgetting appointments.
 **And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day, and the card shows the time window as usual, for example "12/01/2026, 10:00 PM–1:00 AM", with no next-day mark (FR22; BA decision, 25 Nov 2026; no mark: BA decision, 30 Nov 2026)
 
 **Given** I tap **Add visit**
-**When** the "New visit" sheet (P-08) opens (BUG-028, agreed with the client, 17 Dec 2026; was: "Add visit")
+**When** the "New visit" sheet (P-08) opens (BUG-029, agreed with the client, 17 Dec 2026; was: "Add visit")
 **Then** it has ✕, **Cancel** and **Save** (Cancel: BA decision, 25 Nov 2026) and four fields: Date, Start time, End time, Purpose (FR22; MVP Scope v1.1 Job card; M20 1:57; time window: BA decision, 24 Nov 2026)
 **And** Date is today by default, and the fields always show the date as MM/DD/YYYY and the times in the 12-hour format, for example "11/25/2026" and "8:00 AM"; a tap opens the phone's own date or time picker, which looks the way the phone is set up (with a 24-hour phone it has no AM/PM), and the field still shows the 12-hour time (BA decision, 25 Nov 2026); there's no End date field: an end time earlier than the start time is on the next day (UX-DR46; NFR6; next day: BA decision, 25 Nov 2026)
 **And** Purpose is free text of up to 100 characters on one line; spaces at the start and the end are removed (BA decision, 24 Nov 2026)
@@ -1869,7 +1869,7 @@ As a Provider, I want to add items from My Items or new ones and change their qu
 - Given items are ticked, when the Provider taps **Save**, then the picker closes and the items are added to the form.
 - Given the Item picker, when the Provider taps **Cancel** or ✕, then the picker closes and nothing is added.
 - Given items are added from the picker, then each becomes a separate Line item, in the order they were tapped. An item already on the Estimate stays in the picker, grey, and can't be ticked; ✕ on its row makes it available again; for more of it, the Provider uses + on the row (BA decision, 2 Dec 2026; was: the same item can be added again as one more Line item).
-- Given the Item picker, when the Provider taps **Add new item**, then the New item form opens as a bottom sheet, the same form as in My Items (BUG-028, agreed with the client, 17 Dec 2026; was: titled "Add new item"), with **Save to My Items** ticked.
+- Given the Item picker, when the Provider taps **Add new item**, then the New item form opens as a bottom sheet, the same form as in My Items (BUG-029, agreed with the client, 17 Dec 2026; was: titled "Add new item"), with **Save to My Items** ticked.
 - Given the New item form, then **Save to My Items** sits on its own light blue card with a bold label, whether it is ticked or not, so it doesn't blend in with the fields; a tap anywhere on the card ticks or unticks it.
 - Given a new item is saved, then the Item picker comes back with the items ticked before still ticked and the new item ticked too, and the Provider taps **Save** to add them to the form; if Save to My Items is ticked, the new item is also saved to My Items; two items in My Items may have the same name with different prices.
 - Given Save to My Items was ticked, when the new item is saved, then a toast "Saved to My Items." shows above the buttons for 6 seconds: a white card with a soft shadow, a green check icon and the text in bold, with no button; it is announced politely to screen readers.
@@ -1906,7 +1906,7 @@ As a Provider, I want to change or delete a Pending Estimate, so that I can fix 
 **Acceptance Criteria:**
 
 - Given a Pending Estimate, then the Estimate screen shows **Edit** on the right of the header; when the Provider taps it, then the same form opens (Story 4.1) with the saved items and with the title "Estimate E-0001".
-- Given the edit form opened from the Estimate screen, then the header shows "‹ Estimate" on the left, and a tap on it returns to the Estimate screen, with the unsaved changes question first when something has changed (Story 1.6; BUG-029, BA decision, 17 Dec 2026)
+- Given the edit form opened from the Estimate screen, then the header shows "‹ Estimate" on the left, and a tap on it returns to the Estimate screen, with the unsaved changes question first when something has changed (Story 1.6; BUG-030, BA decision, 17 Dec 2026)
 - Given the edit form, then **Save** is active only when it has at least one Line item and something has changed: the Line items, or the tax in Settings when the Estimate has a Taxable Line item (Story 4.3).
 - Given the Estimate was changed on another device since the edit form opened, when the Provider taps **Save**, then the shared "changed on another device" behaviour from Story 1.7 applies (NFR21).
 - Given the edit form is open and meanwhile the Customer approves or rejects the Estimate, or it is canceled, when the Provider taps **Save** or **Reload**, then the change isn't saved, the Estimate screen opens with its new status and the toast "This estimate can't be changed any more." shows with no icon (BA decision, 16 Dec 2026; was: the screen opened with no message).
@@ -2012,7 +2012,7 @@ As a Provider, I want to change a Rejected Estimate and share it again, so that 
 - Given a Rejected Estimate, when the Provider taps **Revise**, then the form opens (Story 4.1) with the Customer's comment pinned on top, for example "Linda asked: "Can you do $150?"".
 - Given the form opened with Revise, when the Provider taps **Save**, then the Estimate becomes **Pending** again, with the same number, the same created date and the same link.
 - Given the form opened with Revise, when the Provider taps **Cancel**, then the Estimate stays **Rejected**.
-- Given the form opened with Revise, then the header shows "‹ Estimate" on the left, and a tap on it returns to the Estimate screen, as in Story 4.4 (Story 1.6; BUG-029, BA decision, 17 Dec 2026)
+- Given the form opened with Revise, then the header shows "‹ Estimate" on the left, and a tap on it returns to the Estimate screen, as in Story 4.4 (Story 1.6; BUG-030, BA decision, 17 Dec 2026)
 - Given a revised Pending Estimate, then its link shows the new version with **Approve** and **Reject** again; a page that is open asks to refresh (Story 4.7).
 - Given the form opened with Revise, when the Provider taps **Save**, then a new 7 days start; there's no need to tap **Generate link** again (BA decision, 7 Dec 2026; was: "the link's 7 days aren't extended; only Generate link starts a new 7 days").
 - Given the Customer rejects again, then only the latest comment is shown, on the Estimate screen and pinned in Revise.
@@ -2186,7 +2186,7 @@ As a Provider, I want to change a Pending Invoice and its items, so that the bil
 **Acceptance Criteria:**
 
 - Given a Pending Invoice, when the Provider taps **Edit** in the header, then the Invoice form opens with the title "Invoice I-0001" and the saved items (as Story 4.4; BA decision, 8 Dec 2026); each line has − / + for the quantity and × to remove it; **Choose items** opens the Item picker; **Delete**, a full-width button with a red outline, is under the totals (Story 5.8); **Cancel** and **Save** are at the bottom (D4 slide 2).
-- Given the edit form opened from the Invoice screen, then the header shows "‹ Invoice" on the left, and a tap on it returns to the Invoice screen, as in Story 4.4 (Story 1.6; BUG-029, BA decision, 17 Dec 2026)
+- Given the edit form opened from the Invoice screen, then the header shows "‹ Invoice" on the left, and a tap on it returns to the Invoice screen, as in Story 4.4 (Story 1.6; BUG-030, BA decision, 17 Dec 2026)
 - Given the Item picker, then it is a bottom sheet "Choose items" with "Search items", **Add new item** and My Items A–Z; a tap selects an item and a tap again unselects it; several items can be selected at once; **Save** adds each one as a new line; an item already on the Invoice is grey and can't be selected again, as Story 4.2 (D4 slide 2; as Story 4.2; BA decision, 2 Dec 2026).
 - Given a Line item, then only the quantity changes; the name, price and tax come from My Items (D4 slide 2; FR27).
 - Given an Invoice, then it has up to 20 Line items; nothing is saved until **Save** (D4 slide 2).
@@ -2258,7 +2258,7 @@ As a Provider, I want to change a Rejected Invoice and have the Customer see it 
 - Given the form opened with Revise, then **Save** is active when it has at least one Line item, as Story 4.1, also with no changes (BA decision, 7 Dec 2026).
 - Given the form opened with Revise, when the Provider taps **Save**, then the Invoice is **Pending** again, with the same number and the **same link**; Save starts a new 7 days, so there is nothing to send again and the screen shows **Copy link** (D4 slide 9; D4 21:30–21:48).
 - Given the form opened with Revise, when the Provider taps **Cancel**, then the Invoice stays **Rejected**.
-- Given the form opened with Revise, then the header shows "‹ Invoice" on the left, and a tap on it returns to the Invoice screen, as in Story 5.7 (Story 1.6; BUG-029, BA decision, 17 Dec 2026)
+- Given the form opened with Revise, then the header shows "‹ Invoice" on the left, and a tap on it returns to the Invoice screen, as in Story 5.7 (Story 1.6; BUG-030, BA decision, 17 Dec 2026)
 - Given the Customer's page is open, then it shows "This invoice was just updated. Refresh the page to see the latest version." with **Refresh**; after a tap, the latest version with **Reject** and **Pay** (D4 slide 9; D4 21:58–22:19).
 - Given one link, then it always shows the latest version (D4 slide 9).
 - Given the Customer rejects again, then only the latest comment is shown, on the Invoice screen and pinned in Revise (as Story 4.11).
@@ -2305,7 +2305,7 @@ As a Provider, I want to note what a Job cost me, like a part or fuel, so that I
 
 **Acceptance Criteria:**
 
-- Given the Expenses part of a Job (Story 6.3), when the Provider taps **Add expense**, then the "New expense" sheet opens as a bottom sheet over the Job: the title "New expense" on the left, ✕ on the right, no grab bar and a line under the title, as the New visit sheet (BUG-028, agreed with the client, 17 Dec 2026; was: "Add expense").
+- Given the Expenses part of a Job (Story 6.3), when the Provider taps **Add expense**, then the "New expense" sheet opens as a bottom sheet over the Job: the title "New expense" on the left, ✕ on the right, no grab bar and a line under the title, as the New visit sheet (BUG-029, agreed with the client, 17 Dec 2026; was: "Add expense").
 - Given the sheet, then it has exactly two fields, both required and marked with an asterisk: **Expense name \*** and **Amount \***, and **Cancel** and **Save** side by side at the bottom. There is no date, no Visit, no receipt photo and no category.
 - Given Expense name on New expense, then the grey hint under it reads "What you paid for, like mulch or fuel."
 - Given Amount on New expense, then the grey hint under it reads "The amount you paid, including tax."
