@@ -93,6 +93,7 @@ export class ArchivedCustomersPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly failureMessage = viewChild<Banner>('failureMessage');
   private readonly searchField = viewChild(SearchField);
+  private readonly screenState = viewChild.required(ScreenState, { read: ElementRef<HTMLElement> });
   private readonly restoreButtons = viewChildren<ElementRef<HTMLButtonElement>>('restoreButton');
 
   protected readonly emptyTitle = NO_ARCHIVED_TITLE;
@@ -183,7 +184,8 @@ export class ArchivedCustomersPage {
       (list) => list && { ...list, items: list.items.filter((item) => item.id !== row.id) },
     );
     this.toast.show(restoredMessage(name));
-    // The button that had the focus is gone: the next row's Restore takes it, else the one before, else the search.
+    // The button that had the focus is gone: the next row's Restore takes it, else the one before, else the search
+    // field (the search finds no one else), else the empty state (no search field there, BUG-030).
     afterNextRender(
       () => {
         const buttons = this.restoreButtons();
@@ -191,7 +193,12 @@ export class ArchivedCustomersPage {
         if (next) {
           next.nativeElement.focus();
         } else {
-          this.searchField()?.focus();
+          const searchField = this.searchField();
+          if (searchField) {
+            searchField.focus();
+          } else {
+            this.screenState().nativeElement.focus();
+          }
         }
       },
       { injector: this.injector },

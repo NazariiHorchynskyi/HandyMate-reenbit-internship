@@ -28,7 +28,8 @@ body {
 
 // Form controls take the page font instead of the browser's control font.
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
