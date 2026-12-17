@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Tests.Shared;
@@ -15,6 +16,8 @@ namespace ServiceProvider.Api.Tests.TestSupport;
 /// Email settings are valid (they are checked on start): SMTP in Development, ACS with a made-up connection string elsewhere.
 /// The storage settings are valid too (Azurite's development account, never called) and the file storage is an in-memory
 /// <see cref="FakeFileStorage"/>, so a test never reaches Azure.
+/// Without a <paramref name="connectionString"/> every session counts as active (<see cref="ActiveSessionStore"/>), so a
+/// token made by the test is accepted; with one the real check runs.
 /// </summary>
 /// <param name="settings">Extra configuration values for one test, e.g. a lower rate limit or another email provider.</param>
 /// <param name="emailSender">
@@ -63,6 +66,10 @@ internal sealed class ApiFactory(
         {
             services.AddSingleton(sender);
             services.AddSingleton<IFileStorage>(FileStorage);
+            if (connectionString is null)
+            {
+                services.AddScoped<IRefreshTokenStore, ActiveSessionStore>();
+            }
         });
 
         if (configureServices is not null)

@@ -88,8 +88,8 @@ public sealed partial class ResetPasswordCommandHandler(
                 throw new InvalidOperationException($"Unknown {nameof(ResetPasswordResult)}: {result}.");
         }
 
-        // Before the new session is issued, so only the new refresh token survives: other devices reach P-01 at
-        // their next refresh.
+        // Before the new session is issued, so only the new one survives: other devices are signed out at their next
+        // request.
         await refreshTokenStore.RevokeAllAsync(userId, timeProvider.GetUtcNow(), cancellationToken);
 
         // A new sign-in: a new token family.

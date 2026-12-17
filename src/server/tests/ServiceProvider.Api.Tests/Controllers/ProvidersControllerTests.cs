@@ -88,7 +88,7 @@ public sealed class ProvidersControllerTests
     {
         using var factory = new ApiFactory();
         using var client = factory.CreateClient();
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()).Token;
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/providers/abc");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 

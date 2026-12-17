@@ -502,7 +502,7 @@ public sealed class ProviderLogoTests
             ["RateLimiting:LogoUpload:Window"] = "00:15:00",
         });
         using var client = factory.CreateClient();
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()).Token;
         var provider = new SignedUpProvider(Guid.NewGuid(), token);
 
         // An empty file is refused before the database is touched, but it still counts.

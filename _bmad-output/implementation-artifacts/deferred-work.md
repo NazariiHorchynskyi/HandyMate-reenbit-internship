@@ -63,6 +63,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
   summary: After a password change (as after a reset) other devices keep a working access token for up to 1 hour, because the security stamp is not checked per request.
   evidence: Review finding E3; pre-existing behaviour shared with Story 1.4 (Design Note 1.4-T1 risk 2, Design Note 1.9-T1 risk 2).
+  closed: Done in BUG-025 (#605, `docs/design/epic1/story4/design-note-sign-out-other-devices.md`), not with the security stamp: the access token carries its session id (`sid`), and every request with one checks that the session is not revoked.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
   summary: A refresh on another device that rotates its token while a password change (or reset) revokes all tokens can insert a token row the revoke does not see, so that session survives.
   evidence: Follow-up review 2026-11-16 (adversarial and edge-case lenses); `RevokeAllAsync` is one UPDATE with no lock shared with the refresh path. Fix needs a lock or a per-user "sessions valid after" checked by refresh (Story 1.3 code).
@@ -629,3 +630,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-9-t2-customer-invoice-page-and-payment-page.md`
   summary: Add a test that `CustomerInvoiceStore` drops a read answered for a token that is no longer current.
   evidence: The `loads` guard in `customer-invoice.store.ts` is untested (the token-change test uses synchronous reads); the race needs two tokens in one document, which no UI produces today.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
+  summary: Watch the first push-to-main run after the CI task (#636) merges: `Save the tested api and migrator images`, the gha cache write, `Publish images` and `Deploy to staging` must run, not skip. Unverified; would be high if they skip. Also note how much the cache write adds to `Smoke test` and `Web image` on these pushes: the first write (on the throwaway branch) added about 4.5 minutes; if repeat writes stay above about 1.5 minutes, the cache saves less than it costs and the three Docker actions should go.
+  evidence: Review finding VG2 of the CI task (#636); these steps run only on `main` and cannot run before the merge.

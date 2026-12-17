@@ -2,11 +2,11 @@
 
 | Story | Folder |
 |---|---|
-| 5.1 Invoice created automatically when the Estimate is approved | — |
-| 5.2 Add an invoice in a Job without an Estimate | — |
-| 5.3 Invoice screen, Generate link and Copy link | — |
-| 5.4 Paid Invoice locked; Invoice canceled with its Job and back to Active | — |
-| 5.5 Invoices list in Estimates & Invoices | — |
+| 5.1 Invoice created automatically when the Estimate is approved | [5.1-invoice-created-on-approval](5.1-invoice-created-on-approval/) |
+| 5.2 Add an invoice in a Job without an Estimate | [5.2-add-invoice-in-a-job](5.2-add-invoice-in-a-job/) |
+| 5.3 Invoice screen, Generate link and Copy link | [5.3-invoice-screen-and-link](5.3-invoice-screen-and-link/) |
+| 5.4 Paid Invoice locked; Invoice canceled with its Job and back to Active | [5.4-paid-locked-cancel-and-back-to-active](5.4-paid-locked-cancel-and-back-to-active/) |
+| 5.5 Invoices list in Estimates & Invoices | [5.5-invoices-list](5.5-invoices-list/) |
 | 5.6 Add an invoice from the Invoices list | [5.6-add-from-invoices-list](5.6-add-from-invoices-list/) |
 | 5.7 Edit a Pending Invoice, choose and add items | [5.7-edit-pending-invoice](5.7-edit-pending-invoice/) |
 | 5.8 Delete a Pending Invoice and add it again | [5.8-delete-and-add-again](5.8-delete-and-add-again/) |
@@ -14,7 +14,7 @@
 | 5.10 Customer rejects the Invoice | [5.10-customer-rejects](5.10-customer-rejects/) |
 | 5.11 Revise a Rejected Invoice | [5.11-revise-rejected](5.11-revise-rejected/) |
 
-The cases are written from the Epic 5 stories in `_bmad-output/planning-artifacts/epics.md` and checked against the design notes in `docs/design/epic5/`. Stories 5.6–5.9 are on `main` (PR #593, 14 Dec 2026); 5.10 and 5.11 are on `feature/5.10-5.11-reject-and-revise-invoice`, not merged yet.
+The cases are written from the Epic 5 stories in `_bmad-output/planning-artifacts/epics.md` and checked against the design notes in `docs/design/epic5/`. Stories 5.6–5.9 are on `main` (PR #593, 14 Dec 2026); 5.10 and 5.11 are on `feature/5.10-5.11-reject-and-revise-invoice`, not merged yet. Stories 5.1–5.5 are on `main` as well; 5.1 and 5.2 were run on 2026-12-16 (iPhone).
 
 Add a folder for each story as its test cases are written, and link it here. See [how to add test cases](../README.md#how-to-add-test-cases).
 

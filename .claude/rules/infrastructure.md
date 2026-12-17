@@ -37,7 +37,7 @@ Update these tables whenever a version changes.
 | Log Analytics workspace | API `2023-09-01` | Container Apps logs |
 | Azure Monitor action groups | API `2023-01-01` | No alert uses the action group for now |
 | Cost Management budgets | API `2023-11-01` | |
-| GitHub Actions | `actions/checkout@v4`, `setup-dotnet@v4`, `setup-node@v4`, `upload-artifact@v4`, `download-artifact@v4`, `azure/login@v2` | `.github/workflows/ci-cd.yml` |
+| GitHub Actions | `actions/checkout@v4`, `setup-dotnet@v4`, `setup-node@v4`, `upload-artifact@v4`, `download-artifact@v4`, `azure/login@v2`, `docker/setup-buildx-action@v3`, `docker/bake-action@v6`, `docker/build-push-action@v6` | `.github/workflows/ci-cd.yml`; the Docker actions build the api, migrator and web images with the `type=gha` layer cache (measured 2026-12-16: about 1.5 minutes saved on runs that build both images, 1.1 GB; kept) |
 | GitHub Container Registry | — | `api`, `migrator`, `web` images |
 
 ## Project Structure
@@ -58,7 +58,7 @@ infrastructure/
     └── budget.bicep          # Monthly cost budget on the resource group
 
 .github/workflows/
-├── ci-cd.yml                 # Jobs: .NET, Angular, Bicep, smoke test, web image check, publish images, deploy to staging
+├── ci-cd.yml                 # Jobs: changes (which check jobs a PR needs), .NET, Angular, Bicep, smoke test, web image check, publish images, deploy to staging
 └── pr-assignees.yml          # Adds the logins of the repository variable PR_ASSIGNEES (comma-separated) as assignees of every PR
 
 docker-compose.yml            # Local stack: sqlserver → migrator; api waits for migrator and mailpit; web waits for api
@@ -69,6 +69,13 @@ The Dockerfiles live with their projects: `src/server/Dockerfile` (api, migrator
 
 
 ## Patterns
+
+**CI runs only the checks a pull request needs** (`.github/workflows/ci-cd.yml`):
+
+- Pull requests into `main`, `feature/**` and `task/**` trigger it (a PR into `task/**` follows the rules of one into `feature/**`). The push and pull request triggers share one `paths-ignore` list (documentation: `_bmad-output/**`, `docs/**`, `qa/**`, `layouts/**`, `.claude/**`, `_bmad/**`, `**/*.md`; no image or PDF patterns, because the app icons in `src/client/public/icons/` are shipped files), so a documentation-only change starts no run. Keep both lists equal.
+- The `changes` job lists the PR's files with `git diff -z --name-only --no-renames <base sha>...<head sha>` (a moved file lists both paths; NUL-separated, so no name is ever quoted; a blobless checkout of `.github` only) and writes its decision to the run's summary page and sets one output per job: `dotnet` (`src/server/**`), `angular` (`src/client/**`, `openapi.json`, `src/server/global.json`), `bicep` (`infrastructure/**`), `smoke` (`docker-compose.yml`, `src/server/Dockerfile`, `src/server/.dockerignore`, `src/server/dotnet-tools.json`, `src/server/global.json`), `web` (`src/client/Dockerfile`, `src/client/.dockerignore`, `src/client/nginx/**`, `src/client/ngsw-config.json`), `web_dev` (the `dev` stage: `src/client/Dockerfile`, `src/client/.dockerignore`). `.github/workflows/**` turns on every job except the `dev` stage (`web_dev`), and a PR into `main` always runs `smoke`, `web` and `web_dev`. A push to `main` and Run workflow set every output to `true`. A draft PR skips `changes` and so every job; Ready for review starts the run.
+- Each check job skips itself with a job-level `if:` on its output, never a `paths:` filter, so it reports "Skipped", which counts as passed. A job that `needs` a job that can be skipped guards against a bad need: `Smoke test` and `Web image` use `!cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')` (a timed-out job ends `cancelled`, which `!failure()` misses); `Publish images` and `Deploy` use `!failure() && !cancelled()` and require the jobs they need to be `success` (`Publish images`: `Smoke test`, `Web image` and `Bicep`). Never weaken these to `!failure()` alone.
+- A new file type that can break a job needs a pattern in `changes`, or a task PR skips that job and the failure shows only on the PR into `main`.
 
 
 ## Preferences
@@ -95,7 +102,7 @@ docker compose down                                   # stop, keep the database
 docker compose down -v                                # stop and delete the database (also needed to change the SA password)
 ```
 
-**Smoke test, as in CI**
+**Smoke test** (CI builds the api and migrator images with bake and the gha layer cache first, then starts them with `--no-build`; locally `--build` does both)
 
 ```sh
 docker compose up --build --detach --wait --wait-timeout 300 api

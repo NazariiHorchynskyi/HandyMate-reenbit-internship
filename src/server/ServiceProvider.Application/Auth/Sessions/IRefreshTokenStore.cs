@@ -35,10 +35,15 @@ public interface IRefreshTokenStore
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Revokes every token of the user: used after a password reset (Story 1.4); signing out other sessions after
-    /// a password change (Story 1.9) will use it too.
+    /// Revokes every token of the user: used after a password reset (Story 1.4) and a password change (Story 1.9).
     /// </summary>
     Task RevokeAllAsync(Guid userId, DateTimeOffset utcNow, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// True while the user's sign-in with this family has a token that is not revoked. Asked for every request with an
+    /// access token, so a revoked session stops at once and not when its access token expires (BUG-025).
+    /// </summary>
+    Task<bool> IsSessionActiveAsync(Guid userId, Guid familyId, CancellationToken cancellationToken);
 }
 
 /// <summary>Why a family of refresh tokens is revoked.</summary>

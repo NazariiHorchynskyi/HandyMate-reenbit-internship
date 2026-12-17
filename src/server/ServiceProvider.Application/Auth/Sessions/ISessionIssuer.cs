@@ -10,7 +10,7 @@ public interface ISessionIssuer
     /// <param name="providerId">The user's Provider; the access token's <c>provider_id</c>.</param>
     /// <param name="familyId">
     /// Null for a new sign-in (starts a new family). The family of the redeemed token for a refresh, so reuse of
-    /// any older token of this sign-in revokes the new tokens too.
+    /// any older token of this sign-in revokes the new tokens too. Also the access token's <c>sid</c>.
     /// </param>
     /// <param name="cancellationToken">Cancels saving the refresh token.</param>
     Task<AuthSession> IssueAsync(Guid userId, Guid providerId, Guid? familyId, CancellationToken cancellationToken);

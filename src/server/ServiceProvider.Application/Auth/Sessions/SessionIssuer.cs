@@ -12,10 +12,13 @@ public sealed class SessionIssuer(ITokenService tokenService, IRefreshTokenStore
     {
         var utcNow = timeProvider.GetUtcNow();
 
-        var accessToken = tokenService.IssueAccessToken(userId, providerId);
+        // Both tokens carry the same family, so revoking it can stop the access token too (BUG-025).
+        var sessionId = familyId ?? Guid.CreateVersion7(utcNow);
+
+        var accessToken = tokenService.IssueAccessToken(userId, providerId, sessionId);
         var refreshToken = await refreshTokenStore.CreateAsync(
             userId,
-            familyId ?? Guid.CreateVersion7(utcNow),
+            sessionId,
             utcNow,
             utcNow + SessionPolicy.RefreshTokenLifetime,
             cancellationToken);
