@@ -1,18 +1,21 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { TabNewsResponse } from '../../api/generated/api-client';
+import { EstimatesAndInvoicesClient, TabNewsResponse } from '../../api/generated/api-client';
 import { DocumentTab } from './document-tabs/document-tabs';
 
-/** Stub (6.7-T2 tests first): the news of the Estimates & Invoices tabs and a tab shown. */
+/**
+ * The dots of the Estimates & Invoices tabs (Story 6.7): which tab has an answer the Provider has not seen
+ * (`GET /api/estimates-and-invoices/news`), and a tab shown (`POST …/{tab}/seen`).
+ */
 @Injectable({ providedIn: 'root' })
 export class TabNewsService {
+  private readonly client = inject(EstimatesAndInvoicesClient);
+
   news(): Observable<TabNewsResponse> {
-    throw new Error('Not implemented');
+    return this.client.getEstimatesAndInvoicesNews();
   }
 
-  // Stub (6.7-T2 tests first): the tab is not used yet.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  markSeen(_tab: DocumentTab): Observable<void> {
-    throw new Error('Not implemented');
+  markSeen(tab: DocumentTab): Observable<void> {
+    return this.client.markEstimatesAndInvoicesTabSeen(tab);
   }
 }

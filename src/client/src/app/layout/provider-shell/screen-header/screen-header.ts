@@ -19,13 +19,11 @@ import {
   TitleStrategy,
 } from '@angular/router';
 import { filter, map, take } from 'rxjs';
+import { NotificationDotService } from '../../../shared/notifications/notification-dot.service';
+import { notificationsStateOf } from '../../../shared/notifications/notifications-origin';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { AppHistoryService } from '../app-history.service';
 import { HEADER_ACTION_ID, HeaderBack, ScreenHeaderService } from './screen-header.service';
-
-/** What the bell says until notifications ship (Epic 4). */
-export const NOTIFICATIONS_COMING_SOON = 'Coming soon';
 
 /** The tab a screen is below: its URL (`/more` for `/more/account`) and its label in the tab bar ("More"). */
 interface TabOfScreen {
@@ -53,11 +51,16 @@ interface HeaderState {
  * app is not stable (`PendingTasks`): a browser Back arrives in a task of its own. With `alwaysUrl` it opens its URL in
  * place of going back; with `run` it calls the screen's `run` and does nothing else.
  *
+ * The bell (Story 6.7, Design Note 6.7-T2) shows only on a tab screen (Home, Jobs, Customers, More: no tab above the
+ * screen's route), never on a screen below a tab, and a screen can still turn it off. It is named "Notifications", or
+ * "Notifications, new" with a red dot (`NotificationDotService.hasNew`, no number). A tap opens Notifications as a new
+ * history entry, with the tab it was tapped on in the router state.
+ *
  * When the whole worded back doesn't fit beside the centred title, the bar is `wrapped`: the back on a row of its own
  * and the title centred under it, the same look as a `stacked` back (BUG-018).
  *
  * Back goes to the previous screen through the browser history, or to the screen's tab when there is no in-app
- * screen before it (`AppHistoryService`). The bell shows "Coming soon" until Epic 4.
+ * screen before it (`AppHistoryService`).
  */
 @Component({
   selector: 'app-screen-header',
@@ -106,14 +109,17 @@ interface HeaderState {
           >
             <app-icon name="more" />
           </button>
-        } @else if (override.bell()) {
+        } @else if (bellShown()) {
           <button
             type="button"
             class="icon-button bell"
-            aria-label="Notifications"
+            [attr.aria-label]="bellName()"
             (click)="showNotifications()"
           >
             <app-icon name="bell" />
+            @if (hasNew()) {
+              <span class="dot" aria-hidden="true"></span>
+            }
           </button>
         }
       </div>
@@ -126,8 +132,9 @@ export class ScreenHeader {
   private readonly router = inject(Router);
   private readonly titleStrategy = inject(TitleStrategy);
   private readonly history = inject(AppHistoryService);
-  private readonly toast = inject(ToastService);
   private readonly pendingTasks = inject(PendingTasks);
+  /** Outside the shell (a spec's stand-in) there is none: no dot. */
+  private readonly dot = inject(NotificationDotService, { optional: true });
 
   protected readonly override = inject(ScreenHeaderService);
   protected readonly actionId = HEADER_ACTION_ID;
@@ -144,7 +151,7 @@ export class ScreenHeader {
         this.worded();
         this.override.action();
         this.override.menu();
-        this.override.bell();
+        this.bellShown();
         this.titleWords();
         // A new object every time, so the write below always runs: the observer may have set the class in between.
         return { wrap: this.mustWrap() };
@@ -207,6 +214,13 @@ export class ScreenHeader {
     { equal: sameBack },
   );
 
+  /** The bell shows on a tab screen only, unless the screen turned it off. */
+  protected readonly bellShown = computed(() => this.state().tab === null && this.override.bell());
+  protected readonly hasNew = computed(() => this.dot?.hasNew() ?? false);
+  protected readonly bellName = computed(() =>
+    this.hasNew() ? 'Notifications, new' : 'Notifications',
+  );
+
   /**
    * The worded back: the screen's `run` when it gives one, its URL with `alwaysUrl`, else back through the history,
    * or to its URL when there is no in-app screen before (`AppHistoryService`), with the app kept unstable until the
@@ -238,7 +252,13 @@ export class ScreenHeader {
   }
 
   protected showNotifications(): void {
-    this.toast.show(NOTIFICATIONS_COMING_SOON, { icon: false });
+    // The tab screen the bell was tapped on: the first segment of the URL (`/jobs?tab=completed` and `/jobs;x=1` are Jobs).
+    const tab =
+      this.router.url
+        .split(/[?#;]/)[0]
+        .split('/')
+        .find((segment) => segment !== '') ?? '';
+    void this.router.navigateByUrl('/notifications', { state: notificationsStateOf(tab) });
   }
 
   /**

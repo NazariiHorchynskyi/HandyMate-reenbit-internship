@@ -6,13 +6,19 @@
       type="button"
       role="tab"
       [id]="'document-tab-' + entry.tab"
+      [attr.aria-label]="news()[entry.tab] ? entry.label + ', new' : null"
       [attr.aria-selected]="selected() === entry.tab"
       [attr.aria-controls]="panelId()"
       [tabindex]="selected() === entry.tab ? 0 : -1"
       (click)="changed.emit(entry.tab)"
       (keydown)="onKeydown($event, index)"
     >
-      {{ entry.label }}
+      <span class="label"
+        >{{ entry.label }}
+        @if (news()[entry.tab]) {
+          <span class="dot" aria-hidden="true"></span>
+        }
+      </span>
     </button>
   }
 </div>
