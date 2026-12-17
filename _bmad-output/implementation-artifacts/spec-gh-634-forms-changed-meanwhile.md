@@ -82,6 +82,9 @@ context:
   - Amended: the frozen Approach (C1 → C2), Always (the 404 rule, the one new text), Never (the Invoice `job.invoiced` toast) and two matrix rows.
   - Known-bad state avoided: lost items on a stray `404`; a form that bounces on every open; Save and Reload disagreeing; a "check your signal" text for a deleted Job. Also found while writing its spec: Try again never retried the way back, because `jobGone` stays `true` across the re-read; its effect now also reads `awayFailed`.
   - KEEP: decisions A1, B1 and D1, the four status toasts, the `leaving` check after `leave`, and every spec of the first pass.
+- 17 Dec 2026, after the developer's manual checks. Not a loopback.
+  - Trigger: Save in the edit and revise forms after the Customer answered showed the conflict banner, not the toast (the server checks the version first, and the answer raised it); the Job screen still showed "Back to jobs" under "This job no longer exists." (issue #644); Try again after a deleted saved document whose way back failed did nothing (the same pattern as `jobGone`).
+  - Amended in code: a Save refused with `409 resource.changed_elsewhere` in the edit and revise forms reads the document again and leaves with the mode's toast when it left the status, else the banner; the `gone` effect also reads `awayFailed`; the Job screen's link is removed. Matrix rows unchanged: they already say Save leaves with the toast.
 
 ## Review Triage Log
 

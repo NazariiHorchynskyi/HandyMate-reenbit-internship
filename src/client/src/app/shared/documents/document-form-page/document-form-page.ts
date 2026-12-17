@@ -454,8 +454,11 @@ function unhandledMode(mode: never): never {
  * recorded history shows it there, else in place of the form. An Estimate that left the Draft status while the form
  * was open (Save or Delete refused with `estimate.not_draft` or `estimate.invoiced`, or Reload reads another status)
  * goes back to its screen with the mode's toast (`leftStatusToast`, #634) "This estimate can't be changed any more.";
- * a Delete refused with a plain `409` goes back with no toast. An Estimate that is not a Draft when the form opens (a
- * stale or direct URL) opens its screen in place of the form, with no toast.
+ * a Delete refused with a plain `409` goes back with no toast. Every answer of the Customer, Paid in cash and a cancel
+ * change the version, so the server refuses such a Save with `409 resource.changed_elsewhere` before it checks the
+ * status: the edit and revise forms read the document again first, and leave with the toast when it left the status,
+ * else show the conflict banner (also when that read fails, or the way back does not happen). An Estimate that is not
+ * a Draft when the form opens (a stale or direct URL) opens its screen in place of the form, with no toast.
  *
  * Revise mode (Design Note 4.11-T2): the route `:id/revise` is this edit form on a Rejected (Not approved) Estimate,
  * with the Customer's comment pinned above the sheet (`DocumentComment`), no Delete, and Save always active once the
@@ -924,8 +927,10 @@ export class DocumentFormPage {
         void this.goAway(target);
       }
     });
+    // `awayFailed` is read too: `gone` stays `true` across the re-read of Try again, so only the reset of `awayFailed`
+    // makes the way back run again (#634).
     effect(() => {
-      if (this.gone()) {
+      if (this.gone() && !this.awayFailed()) {
         void this.goGone();
       }
     });
@@ -1487,9 +1492,44 @@ export class DocumentFormPage {
       this.failure.set('refused');
       return;
     }
+    if (problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere && this.editsSaved()) {
+      // The app stays unstable until the banner or the way back, as `leave` keeps it: nothing settles in between.
+      const done = this.pendingTasks.add();
+      try {
+        if (await this.leftStatusMeanwhile()) {
+          // The document left the status the form needs (the server checks the version first, and each such change
+          // raises it): its screen with the mode's toast, as for `estimate.not_draft`. When the way back does not
+          // happen, the conflict banner shows, so Reload can be tapped.
+          this.failure.set(null);
+          await this.leaveLeftStatus();
+          if (!this.leaving && !this.destroyRef.destroyed) {
+            this.failure.set('conflict');
+          }
+        } else if (!this.destroyRef.destroyed) {
+          this.failure.set('conflict');
+        }
+      } finally {
+        done();
+      }
+      return;
+    }
     this.failure.set(
       problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ? 'conflict' : 'save',
     );
+  }
+
+  /**
+   * After a Save refused with `409 resource.changed_elsewhere` in the edit and revise forms: the saved document is read
+   * again, and `true` when it is no longer in the status the form needs (#634). A failed read is `false`: the conflict
+   * banner's Reload reads it again.
+   */
+  private async leftStatusMeanwhile(): Promise<boolean> {
+    try {
+      const fresh = await firstValueFrom(this.readSaved());
+      return !this.destroyRef.destroyed && fresh.status !== this.requiredStatus;
+    } catch {
+      return false;
+    }
   }
 
   /**

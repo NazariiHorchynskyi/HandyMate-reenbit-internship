@@ -515,6 +515,22 @@ describe('DocumentFormPage in revise mode', () => {
     }
   });
 
+  // #634: a change of status raises the version, so the server refuses the Save with a 409 before the status check.
+  it('a 409 when the Estimate is no longer Not approved goes straight to the Estimate screen with the toast, with no banner', async () => {
+    revise.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openRevise();
+    getEstimate.mockReturnValue(of(rejected({ status: EstimateStatus.Draft })));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(button('Reload')).toBeNull();
+    expect(toast()).toMatchObject(CANT_REVISE);
+  });
+
   it('with no rows Save is inactive, though revise ignores the changes', async () => {
     await openRevise();
     const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))

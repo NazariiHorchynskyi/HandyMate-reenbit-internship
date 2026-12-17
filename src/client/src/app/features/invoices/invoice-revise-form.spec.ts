@@ -666,6 +666,22 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     }
   });
 
+  // #634: a change of status raises the version, so the server refuses the Save with a 409 before the status check.
+  it('a 409 when the Invoice is no longer Rejected goes straight to the Invoice screen with the toast, with no banner', async () => {
+    revise.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openRevise();
+    readInvoice.mockReturnValue(of(pending()));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(INVOICE_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(toast()).toMatchObject(CANT_REVISE);
+  });
+
   it('a 404 (deleted elsewhere) leaves for where the Invoice was opened from, with no banner', async () => {
     revise.mockReturnValueOnce(
       throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),

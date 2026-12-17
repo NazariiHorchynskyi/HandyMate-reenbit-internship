@@ -497,6 +497,46 @@ describe('DocumentFormPage in edit mode', () => {
     expect(url()).toBe(EDIT_URL);
   });
 
+  // #634: the Customer's answer raises the version, so the server refuses the Save with a 409 before the status check.
+  it('a 409 when the Estimate is no longer a Draft (the Customer answered) goes straight to the Estimate screen with the toast "This estimate can\'t be changed any more.", with no banner', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(text(root())).not.toContain('changed on another device');
+    expect(toast()).toMatchObject(CANT_CHANGE);
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it('a 409 when the Estimate is no longer a Draft shows the conflict banner and no toast while the way back does not happen', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
+    const backTo = stallWayBack();
+
+    try {
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(EDIT_URL);
+      expect(toast()).toBeNull();
+      expect(button('Reload')).not.toBeNull();
+    } finally {
+      backTo.mockRestore();
+    }
+  });
+
   it('Reload keeps the banner and the typed changes when the profile cannot be read', async () => {
     update.mockReturnValueOnce(
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -652,6 +692,38 @@ describe('DocumentFormPage in edit mode', () => {
 
     expect(url()).toBe(JOB_URL);
     expect(button('Try again')).toBeNull();
+  });
+
+  // #634: Try again of the failed load retries the way back (it used to do nothing, as the deleted state never changed).
+  it('a 404 when the edit form reads the Estimate, when the way back does not happen, shows "Couldn\'t load…"; Try again goes back to where it was opened from', async () => {
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+    await harness.navigateByUrl(ESTIMATE_URL);
+    await settle();
+    getEstimate.mockReturnValue(
+      throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+    );
+    const backTo = stallWayBack();
+
+    try {
+      await TestBed.inject(Router).navigateByUrl(EDIT_URL, {
+        state: { returnTarget: { label: 'Job', url: JOB_URL } },
+      });
+      await settle();
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain("Couldn't load");
+      expect(button('Try again')).not.toBeNull();
+    } finally {
+      backTo.mockRestore();
+    }
+
+    await tap(button('Try again'), 'Try again');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
   });
 
   it('a 404 on Reload (the Estimate was deleted elsewhere) leaves for where it was opened from', async () => {
