@@ -6513,7 +6513,7 @@ export interface NotificationResponse {
     /** The Job's title as it read then. */
     jobTitle: string;
     /** The document's stored total, with tax: the same amount as the email. */
-    total: Total;
+    total: number;
     /** The Customer's comment of a rejection, whole; null for an approval or a payment. */
     comment: string | undefined;
     /** When the Customer answered, with a zero offset. */
@@ -7225,11 +7225,6 @@ export enum ApiProblemDetailsCode {
     Invoice_comment_required = "invoice.comment_required",
     Invoice_comment_too_long = "invoice.comment_too_long",
     Invoice_not_revisable = "invoice.not_revisable",
-}
-
-export interface Total {
-
-    [key: string]: any;
 }
 
 export interface FileParameter {

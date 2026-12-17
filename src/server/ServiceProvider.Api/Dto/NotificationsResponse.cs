@@ -43,7 +43,7 @@ public sealed record NotificationResponse(
     string DocumentNumber,
     string CustomerName,
     string JobTitle,
-    decimal Total,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Total,
     string? Comment,
     DateTimeOffset OccurredAt)
 {
