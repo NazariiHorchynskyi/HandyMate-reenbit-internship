@@ -62,7 +62,6 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.HasOne<Customer>()
             .WithMany()
             .HasForeignKey(job => job.CustomerId)
-            .HasConstraintName(CustomerForeignKeyName)
             .OnDelete(DeleteBehavior.NoAction);
 
         // Serves the Jobs list (Story 3.7): a seek on the Provider's rows by creation day. It also covers the Provider
