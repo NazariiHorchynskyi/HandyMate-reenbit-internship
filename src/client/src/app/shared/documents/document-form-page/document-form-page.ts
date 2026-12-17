@@ -991,8 +991,8 @@ export class DocumentFormPage {
   }
 
   /**
-   * "‹ Job" and Back: with the picker open, close it as its ✕ does (or ask "Discard changes?" in its Add new item
-   * form); else close the form, or ask "Discard changes?" first when there are Line items.
+   * "‹ back" of the header and Back: with the picker open, close it as its ✕ does (or ask "Discard changes?" in its
+   * Add new item form); else close the form, or ask "Discard changes?" first when there are Line items.
    */
   private requestClose(): void {
     // `choosingJob` is the truth, not the view child, as for the picker below.
@@ -1018,7 +1018,7 @@ export class DocumentFormPage {
     this.footer()?.requestClose();
   }
 
-  /** Cancel with no changes, "‹ Job" with none, Discard: back to the Job. */
+  /** Cancel or "‹ back" with no changes, and Discard: to where the mode closes to (`closesTo`). */
   protected close(): void {
     if (this.leaving) {
       return;
