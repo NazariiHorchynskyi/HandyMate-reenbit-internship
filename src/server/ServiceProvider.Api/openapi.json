@@ -1466,6 +1466,113 @@
         }
       }
     },
+    "/api/estimates-and-invoices/news": {
+      "get": {
+        "tags": [
+          "EstimatesAndInvoices"
+        ],
+        "summary": "Returns which tabs of the Estimates and Invoices screen have news since the Provider last opened them (Story 6.7).",
+        "description": "Never cached (`Cache-Control: no-store`). A tab has news when a Customer answered one of its documents later than the last `POST /api/estimates-and-invoices/{tab}/seen` of that tab; a tab that was never opened has news as soon as it has one answer. The two tabs are independent, and reading the notifications list changes neither. There are no parameters.",
+        "operationId": "GetEstimatesAndInvoicesNews",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabNewsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabNewsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabNewsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estimates-and-invoices/{tab}/seen": {
+      "post": {
+        "tags": [
+          "EstimatesAndInvoices"
+        ],
+        "summary": "Records that the Provider opened one tab now, which clears that tab's dot (Story 6.7).",
+        "description": "Never cached (`Cache-Control: no-store`). `tab` is `estimates` or `invoices`; anything else is 404. Only that tab's dot clears, and a later answer of its documents brings it back. No notification is read or changed. There is no body in the request or in the answer, which is `204`.",
+        "operationId": "MarkEstimatesAndInvoicesTabSeen",
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs/{jobId}/estimates": {
       "post": {
         "tags": [
@@ -2050,6 +2157,335 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{jobId}/expenses": {
+      "post": {
+        "tags": [
+          "Expenses"
+        ],
+        "summary": "Adds an Expense to a Job of the signed-in Provider (Story 6.1).",
+        "description": "Both fields are required. The answer is `201` with the Expense and the Job's address in `Location`; the Expense is listed last in the Job's `expenses`, and `expensesTotal` and `hasExpenses` change with it. Invalid fields return `validation.failed` with every field error at once, checked before anything is loaded: `expense.name_required`, `expense.name_one_line` or `expense.name_too_long` (over 100 characters after trimming) on `name`, and `expense.amount_out_of_range` on `amount` (missing, 0 or less, more than 999999.99, or more than 2 decimal places); nothing is saved. An Active, a Completed and a Canceled Job all take an Expense. A Job that already has 20 Expenses returns `400 validation.failed` with `expense.too_many` on `expenses`. Adding an Expense raises the Job's `version` by 1, as every Expense change (add, edit, delete) does, so the client reads the Job again; a save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "AddExpense",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddExpenseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddExpenseRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddExpenseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{jobId}/expenses/{expenseId}": {
+      "put": {
+        "tags": [
+          "Expenses"
+        ],
+        "summary": "Replaces the name and the amount of an Expense of a Job of the signed-in Provider (Story 6.2).",
+        "description": "Send the Expense's `version` last read; a different one returns `409 resource.changed_elsewhere` and the client reads the Job again. The answer is `200` with the Expense at its `version` raised by 1; it keeps its place in the Job's `expenses`, `expensesTotal` changes with it, and the Job's `version` rises by 1, as with every Expense change (add, edit, delete), so the client reads the Job again. Invalid fields return `validation.failed` with every field error at once, with the rules and codes of the add body, checked before anything is loaded: `expense.name_required`, `expense.name_one_line` or `expense.name_too_long` on `name`, and `expense.amount_out_of_range` on `amount`; nothing is saved. A body without `version`, with a number as text or with a negative one is `validation.failed` without field errors, checked before anything is loaded. An edit whose trimmed `name` and rounded `amount` equal the stored ones changes nothing: the answer is `200` with the Expense at the same `version`, and neither its nor the Job's `version` rises. An Expense of an Active, a Completed and a Canceled Job can be edited. A Job or Expense that does not exist, was deleted, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`, answered before a different `version`. A save that lost a race with another device (a change of the Job or of this Expense) returns `409 resource.changed_elsewhere`.",
+        "operationId": "UpdateExpense",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expenseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Expenses"
+        ],
+        "summary": "Deletes an Expense of a Job of the signed-in Provider for good (Story 6.2).",
+        "description": "No body; send the Expense's `version` last read as the query value `version` (`?version=0`): a different one means the Expense was edited since, and it returns `409 resource.changed_elsewhere` with nothing deleted, so the client reads the Job again. A missing, non-numeric or negative `version` is `400 validation.failed` without field errors, checked before anything is loaded. The answer is `204`; the Expense is no longer in the Job's `expenses`, `expensesTotal` drops by its amount and `hasExpenses` is false after the last one. Deleting an Expense raises the Job's `version` by 1, as with every Expense change (add, edit, delete), so the client reads the Job again. An Expense of an Active, a Completed and a Canceled Job can be deleted, and so can the only one. A Job or Expense that does not exist, was already deleted, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`. A save that lost a race with another device (a change of the Job or of this Expense) returns `409 resource.changed_elsewhere`.",
+        "operationId": "DeleteExpense",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expenseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "400": {
             "description": "Bad Request",
@@ -3986,6 +4422,110 @@
         }
       }
     },
+    "/api/notifications": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Returns the notifications the Provider has not read, newest first, and marks exactly those read (Story 6.7).",
+        "description": "Never cached (`Cache-Control: no-store`). A `POST` on purpose: it changes the read state, so a `GET` repeated by the service worker, a retry interceptor or a prefetch would lose unseen cards. The list is never paged or capped and holds only unread rows, newest first (by the time the Customer answered, then the id); a row it returns is read from now on and never returned again. Every value is a copy made when the Customer answered, so a renamed Job or a deleted document changes nothing. `comment` is set only for a rejection. Reading the list does not clear the dots of the Estimates and Invoices tabs. There are no parameters and no body.",
+        "operationId": "ReadNotifications",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/has-new": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Returns whether the bell shows a dot: the Provider has at least one notification they have not read (Story 6.7).",
+        "description": "Never cached (`Cache-Control: no-store`). An existence check, never a count. It becomes false once `POST /api/notifications` has returned the unread cards, and true again on the next Customer answer. There are no parameters.",
+        "operationId": "GetHasNewNotifications",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HasNewNotificationsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HasNewNotificationsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HasNewNotificationsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/forgot-password": {
       "post": {
         "tags": [
@@ -5752,6 +6292,27 @@
   },
   "components": {
     "schemas": {
+      "AddExpenseRequest": {
+        "required": [
+          "name",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the Provider paid for; trimmed, one line, up to 100 characters, any other characters allowed.",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "description": "The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places.",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/jobs/{jobId}/expenses`: a new Expense of the Job. Both fields are required."
+      },
       "AddVisitRequest": {
         "required": [
           "date",
@@ -5953,7 +6514,12 @@
               "invoice.already_answered",
               "invoice.comment_required",
               "invoice.comment_too_long",
-              "invoice.not_revisable"
+              "invoice.not_revisable",
+              "expense.name_required",
+              "expense.name_one_line",
+              "expense.name_too_long",
+              "expense.amount_out_of_range",
+              "expense.too_many"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -6119,7 +6685,12 @@
               "invoice.already_answered",
               "invoice.comment_required",
               "invoice.comment_too_long",
-              "invoice.not_revisable"
+              "invoice.not_revisable",
+              "expense.name_required",
+              "expense.name_one_line",
+              "expense.name_too_long",
+              "expense.amount_out_of_range",
+              "expense.too_many"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -7130,6 +7701,37 @@
         },
         "description": "The Estimate of a Job, as `GET /api/jobs/{id}` shows it."
       },
+      "ExpenseResponse": {
+        "required": [
+          "id",
+          "name",
+          "amount",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Expense id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "What the Provider paid for, trimmed."
+          },
+          "amount": {
+            "type": "number",
+            "description": "The amount paid in USD.",
+            "format": "double"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The Expense's edit-conflict version: 0 for a new Expense; send it back with `PUT`.",
+            "format": "int32"
+          }
+        },
+        "description": "One Expense of a Job, as `POST /api/jobs/{jobId}/expenses`, `PUT /api/jobs/{jobId}/expenses/{expenseId}` and `GET /api/jobs/{id}` return it."
+      },
       "ForgotPasswordRequest": {
         "required": [
           "email"
@@ -7143,6 +7745,19 @@
           }
         },
         "description": "Body of `POST /api/auth/forgot-password`."
+      },
+      "HasNewNotificationsResponse": {
+        "required": [
+          "hasNew"
+        ],
+        "type": "object",
+        "properties": {
+          "hasNew": {
+            "type": "boolean",
+            "description": "True while the Provider has a notification they have not read."
+          }
+        },
+        "description": "Whether the bell shows a dot (Story 6.7), in an object so later fields do not break the contract."
       },
       "HomeResponse": {
         "required": [
@@ -7518,6 +8133,7 @@
           "number",
           "status",
           "createdOn",
+          "subtotal",
           "total",
           "version"
         ],
@@ -7539,6 +8155,11 @@
             "type": "string",
             "description": "The day the Invoice was made in the Provider's time zone, e.g. `2026-12-07`.",
             "format": "date"
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "The stored total without the sales tax, in USD: what the Job Profit is worked out from.",
+            "format": "double"
           },
           "total": {
             "type": "number",
@@ -7746,7 +8367,9 @@
           "hasDraftDocuments",
           "hasExpenses",
           "estimate",
-          "invoice"
+          "invoice",
+          "expenses",
+          "expensesTotal"
         ],
         "type": "object",
         "properties": {
@@ -7809,7 +8432,7 @@
           },
           "hasExpenses": {
             "type": "boolean",
-            "description": "Whether a delete also removes Expenses; always false until Epic 6."
+            "description": "Whether the Job has at least one Expense, which a delete also removes (Story 6.1)."
           },
           "estimate": {
             "oneOf": [
@@ -7836,6 +8459,18 @@
                 "$ref": "#/components/schemas/InvoiceSummaryResponse"
               }
             ]
+          },
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseResponse"
+            },
+            "description": "The Expenses (Story 6.1) in the order they were added; empty when there are none."
+          },
+          "expensesTotal": {
+            "type": "number",
+            "description": "The sum of the Expenses' amounts in USD; 0 when there are none.",
+            "format": "double"
           }
         },
         "description": "A Job, as `POST /api/jobs`, `GET /api/jobs/{id}`, `PUT /api/jobs/{id}` and the status actions return it."
@@ -7941,6 +8576,88 @@
           }
         },
         "description": "Body of `POST /api/jobs/{id}/move-to-active`."
+      },
+      "NotificationResponse": {
+        "required": [
+          "id",
+          "type",
+          "documentId",
+          "documentNumber",
+          "customerName",
+          "jobTitle",
+          "total",
+          "comment",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The notification id.",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "documentId": {
+            "type": "string",
+            "description": "The Estimate's or the Invoice's id, kept for later; the card is not tappable.",
+            "format": "uuid"
+          },
+          "documentNumber": {
+            "type": "string",
+            "description": "The document's number as it was then, e.g. `E-0001`."
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The Customer's name as the document copied it."
+          },
+          "jobTitle": {
+            "type": "string",
+            "description": "The Job's title as it read then."
+          },
+          "total": {
+            "type": "number",
+            "description": "The document's stored total, with tax: the same amount as the email.",
+            "format": "double"
+          },
+          "comment": {
+            "type": "string",
+            "description": "The Customer's comment of a rejection, whole; null for an approval or a payment.",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "description": "When the Customer answered, with a zero offset.",
+            "format": "date-time"
+          }
+        },
+        "description": "One notification card (Story 6.7), with the values copied when the Customer answered: a renamed Job or a deleted document never changes it."
+      },
+      "NotificationsResponse": {
+        "required": [
+          "notifications"
+        ],
+        "type": "object",
+        "properties": {
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationResponse"
+            },
+            "description": "The unread notifications, newest first; empty when there are none."
+          }
+        },
+        "description": "The cards the Notifications screen shows (Story 6.7), in an object so later fields do not break the contract. The same rows are read from this moment on."
+      },
+      "NotificationType": {
+        "enum": [
+          "EstimateApproved",
+          "EstimateRejected",
+          "InvoiceRejected",
+          "InvoicePaid"
+        ],
+        "description": "What a Notification tells the Provider about (Story 6.7, Design Note 6.7-T1, decision 9). Its own enum: the\nDomain cannot see the email's `CustomerActionKind`, so `EstimateEventType.EstimateNotApproved` is mapped to\nNotificationType.EstimateRejected. Stored by name; the database `CHECK CK_Notifications_Type` allows only these names."
       },
       "OnboardingRequest": {
         "required": [
@@ -8665,6 +9382,24 @@
         },
         "description": "Result of `GET /api/status`."
       },
+      "TabNewsResponse": {
+        "required": [
+          "estimates",
+          "invoices"
+        ],
+        "type": "object",
+        "properties": {
+          "estimates": {
+            "type": "boolean",
+            "description": "True when an Estimate answer is later than the last time the Estimates tab was opened."
+          },
+          "invoices": {
+            "type": "boolean",
+            "description": "True when an Invoice answer is later than the last time the Invoices tab was opened."
+          }
+        },
+        "description": "The dots of the Estimates and Invoices screen (Story 6.7), in an object so later tabs do not break the contract."
+      },
       "TaxStatus": {
         "enum": [
           "Taxable",
@@ -8818,6 +9553,33 @@
           }
         },
         "description": "Body of `PUT /api/estimates/{id}`: the full list of Line items of a Draft Estimate; it replaces the old ones. Nothing else of the Estimate can be edited."
+      },
+      "UpdateExpenseRequest": {
+        "required": [
+          "name",
+          "amount",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the Provider paid for; trimmed, one line, up to 100 characters, see AddExpenseRequest.",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "description": "The amount paid in USD, tax included, as a JSON number: more than 0 and up to 999999.99 with up to 2 decimal places.",
+            "format": "double",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Expense as last read; a different one returns `409 resource.changed_elsewhere`. A body without it, with it as text or with a negative number is `validation.failed` without field errors.",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/jobs/{jobId}/expenses/{expenseId}`: the whole Expense, with the rules of the add body."
       },
       "UpdateInvoiceRequest": {
         "required": [
@@ -9042,7 +9804,13 @@
       "name": "EmailConfirmation"
     },
     {
+      "name": "EstimatesAndInvoices"
+    },
+    {
       "name": "Estimates"
+    },
+    {
+      "name": "Expenses"
     },
     {
       "name": "Home"
@@ -9055,6 +9823,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "Notifications"
     },
     {
       "name": "PasswordReset"

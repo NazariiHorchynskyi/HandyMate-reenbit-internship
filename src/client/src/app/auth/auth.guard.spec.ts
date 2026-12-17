@@ -1,7 +1,9 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CanMatchFn, Route, Router, UrlSegment, UrlTree, provideRouter } from '@angular/router';
 import { authGuard } from './auth.guard';
 import { AuthService, SIGN_IN_PATH } from './auth.service';
+import { REFRESH_TOKEN_KEY } from './token-storage';
 
 describe('authGuard', () => {
   let auth: {
@@ -123,5 +125,34 @@ describe('authGuard', () => {
 
   it('uses the real P-01 URL', () => {
     expect(SIGN_IN_PATH).toBe('/sign-in');
+  });
+});
+
+describe('authGuard on a Job page (6.6-T1)', () => {
+  const JOB_ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d';
+
+  @Component({ template: '' })
+  class EmptyPage {}
+
+  beforeEach(() => {
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'jobs/:id', canMatch: [authGuard], component: EmptyPage },
+          { path: 'sign-in', component: EmptyPage },
+        ]),
+      ],
+    });
+  });
+
+  afterEach(() => localStorage.removeItem(REFRESH_TOKEN_KEY));
+
+  it('sends a signed-out Provider who opens /jobs/{id} from an email to sign-in with that Job as the way back, not Home', async () => {
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl(`/jobs/${JOB_ID}`);
+
+    expect(router.url).toBe(`/sign-in?returnUrl=%2Fjobs%2F${JOB_ID}`);
   });
 });

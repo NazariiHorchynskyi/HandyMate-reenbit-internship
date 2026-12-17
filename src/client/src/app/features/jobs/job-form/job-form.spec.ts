@@ -265,6 +265,8 @@ const CREATED: JobResponse = {
   canBeDeleted: true,
   hasDraftDocuments: false,
   hasExpenses: false,
+  expenses: [],
+  expensesTotal: 0,
 };
 
 const NETWORK = (): Observable<never> =>

@@ -129,6 +129,16 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
         (m) => m.DocumentFormPage,
       ),
   },
+  // Notifications (Story 6.7, Design Note 6.7-T2): no tab; the tab it was opened from comes in the router state and the
+  // page marks it in the bar (`setActiveTab`).
+  {
+    path: 'notifications',
+    title: 'Notifications',
+    loadComponent: () =>
+      import('../../features/notifications/notifications-page/notifications-page').then(
+        (m) => m.NotificationsPage,
+      ),
+  },
   {
     path: 'more',
     data: { tab: { label: 'More', icon: 'more', order: 5 } },

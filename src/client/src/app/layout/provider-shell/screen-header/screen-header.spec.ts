@@ -1,21 +1,22 @@
 import { Location } from '@angular/common';
 import { SpyLocation, provideLocationMocks } from '@angular/common/testing';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, WritableSignal, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By, Title } from '@angular/platform-browser';
 import { Router, RouterOutlet, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { NotificationDotService } from '../../../shared/notifications/notification-dot.service';
+import { NOTIFICATIONS_FROM_KEY } from '../../../shared/notifications/notifications-origin';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { AppHistoryService } from '../app-history.service';
-import { NOTIFICATIONS_COMING_SOON, ScreenHeader } from './screen-header';
+import { ScreenHeader } from './screen-header';
 import { ScreenHeaderService } from './screen-header.service';
 
 /** Stands in for `ProviderShell`: provides what the header uses, and creates the history in its first navigation. */
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [AppHistoryService],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -32,6 +33,13 @@ class Screen {}
 
 const TAB = { label: 'Tab', icon: 'more', order: 4 };
 
+/** The four tabs of the app, each with a screen of its own, for the bell's trip to Notifications. */
+const APP_TABS = ['home', 'jobs', 'customers', 'more'].map((path) => ({
+  path,
+  data: { tab: { label: path[0].toUpperCase() + path.slice(1), icon: 'more', order: 1 } },
+  children: [{ path: '', title: path[0].toUpperCase() + path.slice(1), component: Screen }],
+}));
+
 /** Lets the router handle a popstate: it reacts to it in a `setTimeout`. */
 async function settle(): Promise<void> {
   for (let i = 0; i < 3; i++) {
@@ -42,11 +50,15 @@ async function settle(): Promise<void> {
 describe('ScreenHeader', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
+  /** What `NotificationDotService` says; the shell provides the real service, which has its own tests. */
+  let hasNew: WritableSignal<boolean>;
 
   beforeEach(async () => {
+    hasNew = signal(false);
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
+        { provide: NotificationDotService, useValue: { hasNew } },
         provideRouter([
           {
             path: '',
@@ -70,6 +82,8 @@ describe('ScreenHeader', () => {
                 ],
               },
               { path: 'plain', title: 'Plain', component: Screen },
+              ...APP_TABS,
+              { path: 'notifications', title: 'Notifications', component: Screen },
               // A tab whose `data.tab` has no label: a slip in the routes.
               {
                 path: 'bare',
@@ -144,8 +158,10 @@ describe('ScreenHeader', () => {
     expect(button.querySelector('app-icon')).not.toBeNull();
   });
 
-  it('puts the back, the title, then the bell in the bar', async () => {
-    const element = await open('/tab/inner');
+  it('puts the back, the title, then the bell in the bar, on a tab screen with a back of its own', async () => {
+    const element = await open('/plain');
+    TestBed.inject(ScreenHeaderService).setBack({ label: 'Home', url: '/home' });
+    harness.detectChanges();
 
     const bar = element.querySelector('.bar')!;
     expect([...bar.children].map((child) => child.className.split(' ')[0])).toEqual([
@@ -158,7 +174,7 @@ describe('ScreenHeader', () => {
   });
 
   it('shows the title and action a screen gives it instead of the route title and the bell', async () => {
-    const element = await open('/tab/inner');
+    const element = await open('/tab');
     const run = vi.fn();
 
     TestBed.inject(ScreenHeaderService).set('Ana Ruiz', { label: 'Edit', run });
@@ -174,7 +190,7 @@ describe('ScreenHeader', () => {
     TestBed.inject(ScreenHeaderService).clear();
     harness.detectChanges();
 
-    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Tab');
     expect(bell(element)).not.toBeNull();
   });
 
@@ -230,7 +246,7 @@ describe('ScreenHeader', () => {
     ).toBe(false);
     expect(element.querySelector('.bar')?.classList).toContain('centred');
     expect(back(element)?.getAttribute('aria-label')).toBe('Back to Tab');
-    expect(bell(element)).not.toBeNull();
+    expect(bell(element), 'no bell below a tab').toBeNull();
   });
 
   it('with `alwaysUrl`, the worded back opens its URL and does not go back in the history', async () => {
@@ -295,10 +311,13 @@ describe('ScreenHeader', () => {
     });
   });
 
+  // Design Note 6.7-T2: the bell only on a tab screen, with a red dot (no number) and its own name when something is
+  // new, and a tap opens Notifications from the tab it was tapped on.
   describe('the bell', () => {
-    it('is a button named Notifications with the bell icon, on every screen', async () => {
-      for (const path of ['/tab', '/tab/inner', '/plain']) {
+    it('is a button named Notifications with the bell icon on a tab screen and on a screen with no tab', async () => {
+      for (const path of ['/tab', '/plain', '/home']) {
         const button = bell(await open(path))!;
+        expect(button, path).not.toBeNull();
         expect(button.getAttribute('type')).toBe('button');
         expect(button.getAttribute('aria-label')).toBe('Notifications');
         const icon = harness.routeDebugElement!.query(By.css('button.bell app-icon'));
@@ -306,15 +325,95 @@ describe('ScreenHeader', () => {
       }
     });
 
-    it('shows the toast "Coming soon" and does nothing else', async () => {
+    it('is not on a screen below a tab: Inner, Deep, a tab with no label', async () => {
+      for (const path of ['/tab/inner', '/tab/inner/7/deep', '/bare/inner']) {
+        const element = await open(path);
+
+        expect(bell(element), path).toBeNull();
+        expect(back(element), `${path} has its back`).not.toBeNull();
+      }
+    });
+
+    it('has no dot, and the name "Notifications", while there is nothing new or no answer yet', async () => {
       const element = await open('/tab');
-      const toast = harness.routeDebugElement!.injector.get(ToastService);
+
+      expect(hasNew()).toBe(false);
+      expect(bell(element)!.getAttribute('aria-label')).toBe('Notifications');
+      expect(element.querySelector('button.bell .dot')).toBeNull();
+    });
+
+    it('shows a red dot, aria-hidden and with no number, and the name "Notifications, new" when something is new', async () => {
+      const element = await open('/tab');
+
+      hasNew.set(true);
+      harness.detectChanges();
+
+      const button = bell(element)!;
+      expect(button.getAttribute('aria-label')).toBe('Notifications, new');
+      const dot = button.querySelector('.dot');
+      expect(dot, 'the dot').not.toBeNull();
+      expect(dot!.getAttribute('aria-hidden')).toBe('true');
+      expect((button.textContent ?? '').trim(), 'no number').toBe('');
+      expect(dot!.textContent?.trim()).toBe('');
+    });
+
+    it('takes the dot away when nothing is new any more', async () => {
+      hasNew.set(true);
+      const element = await open('/tab');
+      expect(element.querySelector('button.bell .dot')).not.toBeNull();
+
+      hasNew.set(false);
+      harness.detectChanges();
+
+      expect(element.querySelector('button.bell .dot')).toBeNull();
+      expect(bell(element)!.getAttribute('aria-label')).toBe('Notifications');
+    });
+
+    it('shows no dot on **…** or on a bell a screen turned off', async () => {
+      hasNew.set(true);
+      const element = await open('/tab');
+      TestBed.inject(ScreenHeaderService).setBell(false);
+      harness.detectChanges();
+      expect(element.querySelector('.dot')).toBeNull();
+
+      TestBed.inject(ScreenHeaderService).setMenu({ label: 'More actions', run: vi.fn() });
+      harness.detectChanges();
+      expect(element.querySelector('.dot')).toBeNull();
+    });
+
+    it.each(['home', 'jobs', 'customers', 'more'])(
+      'opens Notifications on a tap, as a new history entry, with the tab %s in the router state',
+      async (tab) => {
+        const element = await open(`/${tab}`);
+
+        bell(element)!.click();
+        await settle();
+        harness.detectChanges();
+
+        expect(url()).toBe('/notifications');
+        expect(location.urlChanges.at(-1)).toBe('/notifications');
+        expect(location.getState()).toMatchObject({ [NOTIFICATIONS_FROM_KEY]: tab });
+      },
+    );
+
+    it('opens Notifications from the first segment of the URL, whatever the query says', async () => {
+      const element = await open('/jobs?tab=completed&q=lin');
 
       bell(element)!.click();
+      await settle();
 
-      expect(toast.toast()?.message).toBe(NOTIFICATIONS_COMING_SOON);
-      expect(NOTIFICATIONS_COMING_SOON).toBe('Coming soon');
-      expect(url()).toBe('/tab');
+      expect(url()).toBe('/notifications');
+      expect(location.getState()).toMatchObject({ [NOTIFICATIONS_FROM_KEY]: 'jobs' });
+    });
+
+    it('no longer shows the "Coming soon" toast', async () => {
+      const element = await open('/tab');
+
+      bell(element)!.click();
+      await settle();
+      harness.detectChanges();
+
+      expect(harness.routeNativeElement!.textContent).not.toContain('Coming soon');
     });
   });
 
@@ -337,7 +436,8 @@ describe('ScreenHeader', () => {
     }
 
     it('shows **…** named "More actions" in place of the bell, and a tap runs it', async () => {
-      const element = await open('/tab/inner');
+      const element = await open('/tab');
+      expect(bell(element), 'the bell before').not.toBeNull();
       const run = vi.fn();
 
       TestBed.inject(ScreenHeaderService).setMenu({ label: 'More actions', run });
@@ -353,7 +453,8 @@ describe('ScreenHeader', () => {
     });
 
     it('hides the bell when the screen turns it off, and leaves the right side empty', async () => {
-      const element = await open('/tab/inner');
+      const element = await open('/tab');
+      expect(bell(element), 'the bell before').not.toBeNull();
 
       TestBed.inject(ScreenHeaderService).setBell(false);
       harness.detectChanges();
@@ -361,12 +462,11 @@ describe('ScreenHeader', () => {
       expect(bell(element)).toBeNull();
       expect(named(element, 'Notifications')).toBeNull();
       expect(named(element, 'More actions')).toBeNull();
-      expect(back(element)).not.toBeNull();
-      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Tab');
     });
 
     it('goes back to the bell when the screen clears what it gave', async () => {
-      const element = await open('/tab/inner');
+      const element = await open('/tab');
       const header = TestBed.inject(ScreenHeaderService);
       header.setBell(false);
       header.setMenu({ label: 'More actions', run: vi.fn() });
@@ -382,12 +482,22 @@ describe('ScreenHeader', () => {
       expect(named(element, 'More actions')).toBeNull();
     });
 
-    it('without them is the header as before: the back below a tab, the bell and no "More actions"', async () => {
+    it('without them is the header as before: the back below a tab (no bell there) and no "More actions"', async () => {
       const element = await open('/tab/inner');
 
       expect(back(element)).not.toBeNull();
-      expect(bell(element)).not.toBeNull();
+      expect(bell(element)).toBeNull();
       expect(named(element, 'More actions')).toBeNull();
+    });
+
+    it('gives a screen a worded back of its own with no bell where the screen has no tab', async () => {
+      const element = await open('/plain');
+      TestBed.inject(ScreenHeaderService).setBack({ label: 'Home', url: '/home' });
+      TestBed.inject(ScreenHeaderService).setBell(false);
+      harness.detectChanges();
+
+      expect(back(element)!.textContent?.trim()).toBe('Home');
+      expect(bell(element)).toBeNull();
     });
   });
 
@@ -521,8 +631,9 @@ describe('ScreenHeader', () => {
       frames.splice(before).forEach((run) => run());
     }
 
-    async function withBack(label: string): Promise<HTMLElement> {
-      const element = await open('/tab/inner');
+    /** A screen with a worded back; `/plain` has the bell (a tab screen), `/tab/inner` has none (below a tab). */
+    async function withBack(label: string, screen = '/tab/inner'): Promise<HTMLElement> {
+      const element = await open(screen);
       TestBed.inject(ScreenHeaderService).setBack({ label, url: '/tab' });
       harness.detectChanges();
       return element;
@@ -722,7 +833,7 @@ describe('ScreenHeader', () => {
       layout.word = 142;
       layout.back = 50;
       layout.right = 48; // 2 × 50 + 142 = 242: one row
-      const element = await withBack('Job');
+      const element = await withBack('Job', '/plain');
       expect(bar(element).classList, 'first render').not.toContain('wrapped');
 
       layout.right = 69; // the bell grows (larger text): 2 × 69 + 142 = 280
@@ -751,7 +862,7 @@ describe('ScreenHeader', () => {
       layout.word = 142;
       layout.back = 50; // 2 × 50 + 142 = 242 fits
       layout.right = 69; // 2 × 69 + 142 = 280 does not
-      const element = await withBack('Job');
+      const element = await withBack('Job', '/plain');
       TestBed.inject(ScreenHeaderService).setBell(false);
       harness.detectChanges();
       expect(bar(element).classList, 'no right side').not.toContain('wrapped');

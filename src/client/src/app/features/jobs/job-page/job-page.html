@@ -1,7 +1,6 @@
 <div class="page">
   @if (notFound()) {
     <p class="message" role="alert">{{ notFoundText }}</p>
-    <a class="back" routerLink="/jobs">Back to jobs</a>
   } @else {
     <app-screen-state [state]="state()" errorLook="centered" (retry)="job.reload()">
       <ng-template appScreenSkeleton>
@@ -103,6 +102,16 @@
               (add)="addInvoice()"
               (opened)="openInvoice()"
             />
+            <app-expenses-part
+              class="block"
+              [expenses]="j.expenses"
+              [total]="j.expensesTotal"
+              [expanded]="expensesExpanded()"
+              (toggled)="toggleExpenses()"
+              (add)="addExpense()"
+              (opened)="openExpense($event)"
+            />
+            <app-profit-part class="block" [job]="j" />
           </div>
           @if (sheetOpen()) {
             <app-visit-sheet
@@ -117,6 +126,16 @@
               (closed)="onSheetClosed()"
               (retried)="onRetried()"
               (reloaded)="reload()"
+            />
+          }
+          @if (expenseOpen(); as open) {
+            <app-expense-sheet
+              [jobId]="j.id"
+              [expense]="open === 'add' ? null : open"
+              (saved)="onExpenseSaved($event)"
+              (deleted)="onExpenseDeleted($event)"
+              (closed)="closeExpense()"
+              (reloadRequested)="onExpenseReload()"
             />
           }
         }

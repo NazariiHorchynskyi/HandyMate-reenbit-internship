@@ -5,7 +5,6 @@ using NSubstitute;
 using ServiceProvider.Application.AnswerEmails;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Tests.Email;
-using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Application.Tests.AnswerEmails;
 
@@ -142,8 +141,8 @@ public sealed class SendAnswerEmailsHandlerKindTests
 
     private (ClaimedAnswerEvent Claimed, AnswerEmailToSend Email) Claim(int attempt, AnswerEmailToSend? existing = null)
     {
-        var data = InvoiceAnswerEmailTests.Data(InvoiceEventType.InvoiceRejected, Comment);
-        var email = existing ?? new AnswerEmailToSend { EventId = data.EventId, DocumentId = data.InvoiceId, Message = new EmailMessage(data.To, "Subject", "<p>Body</p>", "Body") };
+        var data = CustomerActionEmailTests.Data(CustomerActionKind.InvoiceRejected, Comment);
+        var email = existing ?? new AnswerEmailToSend { EventId = data.EventId, DocumentId = data.DocumentId, Message = new EmailMessage(data.To, "Subject", "<p>Body</p>", "Body") };
         var claimed = new ClaimedAnswerEvent(email.EventId, attempt);
         _outbox.ClaimDueAsync(Now, Arg.Any<CancellationToken>()).Returns([claimed]);
         _outbox.FindAsync(email.EventId, Arg.Any<CancellationToken>()).Returns(email);

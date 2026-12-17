@@ -269,6 +269,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t1-edit-and-delete-job-endpoints.md`
   summary: Epics 4–6 must replace the constant `false` of `hasDraftDocuments` and `hasExpenses` in `JobRepository.GetAsync` and extend `JobRules.CanBeDeleted` with the documents' statuses, and add their rows to the Job delete.
   evidence: Real (high once documents or Expenses exist): the 3.6-T2 delete dialog names what a delete also removes from these two flags; left as they are, a delete removes Drafts or Expenses without the Provider being told. Marked with a TODO in `JobRepository.GetAsync` (bmad-review of 3.6-T1, adversarial finding 5).
+  closed: `hasDraftDocuments` was made real in 5.1-T1 (a Draft Estimate and a Pending Invoice, removed with their Job). `hasExpenses` is made real in 6.1-T1 (`spec-6-1-t1-expense-model-and-add-api.md`): `JobRepository` reads it as "the Job has at least one Expense" and the `TODO(Epic 6)` is gone; the Expenses go with their Job by the cascade of `FK_Expenses_Jobs_JobId`. `JobRules.CanBeDeleted` stays as it is on purpose: Expenses never stop a delete (FR25, Design Note 6.1-T1, decision B).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
   summary: The `shared/history/` entry in `.claude/rules/client.md` should list the Job page (Visit sheet and Edit job) among the `OverlayHistory` users.
@@ -579,6 +580,29 @@
   summary: Together with the mode table above, replace the document form's lifecycle flags (`saving`, `reloading`, `deleting`, `awayFailed` signals and the plain `sending` and `leaving` fields, with about 40 guards such as `if (this.sending || this.leaving || this.reloading)`) by one `phase` signal: a union with a `kind` (`loading`, `editing` with its failure, `saving`, `reloading`, `deleting`, `leaving` with the toast to show after it, `loadFailed`) and one `transition(event)` with a `switch` that must cover every phase. The overlays (tax prompt, Discard, Delete, Item picker, Choose job) keep their own small state. No state machine library. Estimate: about 150–200 more changed lines.
   evidence: PR #519 review discussion: the flags allow combinations that must never happen (saving and reloading at once, a toast after `leaving` was reset), which is where the 5.2-T2 reviews found bugs (a saved Invoice whose screen did not open left an active Save; toasts over a form that had not left). The five Estimate form specs and the Invoice form spec test behaviour, not flags, so they cover the refactor.
 
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t1-expense-model-and-add-api.md`
+  summary: Add an over-the-top amount (`1000000.00`) to the CHECK theory of `AddExpensesMigrationTests`, so the upper bound of `CK_Expenses_Amount` is tested.
+  evidence: Real (low): the test refuses only 0 and -1, so a CHECK without `<= 999999.99` passes every test while `decimal(9,2)` still holds 1,000,000.00. Left because 6.1-T1 does not change its committed tests (bmad-review of 6.1-T1, verification gap).
+  closed: done in 6.1-T1 at the developer's request: the theory, renamed `An_amount_of_0_or_less_or_over_999999_99_is_refused_by_the_CHECK`, also refuses `1000000.00`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t1-expense-model-and-add-api.md`
+  summary: Raise the local `dotnet-ef` tool in `dotnet-tools.json` to EF Core's 10.0.16 and the versions in `.claude/rules/server.md`.
+  evidence: Real (low): EF Core is 10.0.16 since 530c59de, the tool is 10.0.14 and warns on every migration; the `AddExpenses` snapshot already carries ProductVersion 10.0.16.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t1-expense-model-and-add-api.md`
+  summary: `ChangePasswordTests.Logs_contain_no_email_or_password` fails now and then in a full `dotnet test` run with "Cannot access a disposed object" while writing to a logger.
+  evidence: Real (low, flaky): it failed once in the full Release run of 6.1-T1 (`System.AggregateException: An error occurred while writing to logger(s)`) and passed 3 of 3 runs on its own; not related to the Expenses. A logger that outlives its test host is the likely cause; it can fail CI at random.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
+  summary: The Add expense sheet's Enter block and read-only fields while saving have no test (also untested in job-form and visit-sheet).
+  evidence: Removing the `(keydown.enter)` bindings or `readonly(...)` in expense-sheet leaves every test green.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
+  summary: The Expenses part's Total row is an `<li>` in the same list as the expenses, so a screen reader counts it as one more expense.
+  evidence: `expenses-part.html` puts Total in the `<ul>`; the committed part and page specs read rows through `li` incl. Total, so a fix needs a test change.
+  closed: Done in 6.3/6.4/6.5-T1 (`spec-6-3-t1-expenses-fold-and-job-profit.md`): the Total row is a `<p>` under the list, inside the same card; `expenses-part-fold.spec.ts` checks that the list holds only expenses.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-t2-add-expense-sheet-and-expenses-part.md`
+  summary: `.claude/rules/client.md` does not say the Job page owns the Add expense sheet, its history entry, the merge with `version` + 1 and the reload.
+  evidence: The 6.1-T2 rules entry names the new files and `addExpense` only.
+
 ## Deferred from: 5.3-T1 build (invoice link API, 2026-12-08)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t1-invoice-link-api.md`
@@ -634,3 +658,24 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-636-ci-checks-a-pull-request-needs.md`
   summary: Watch the first push-to-main run after the CI task (#636) merges: `Save the tested api and migrator images`, the gha cache write, `Publish images` and `Deploy to staging` must run, not skip. Unverified; would be high if they skip. Also note how much the cache write adds to `Smoke test` and `Web image` on these pushes: the first write (on the throwaway branch) added about 4.5 minutes; if repeat writes stay above about 1.5 minutes, the cache saves less than it costs and the three Docker actions should go.
   evidence: Review finding VG2 of the CI task (#636); these steps run only on `main` and cannot run before the merge.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
+  summary: Correct the comment on `tooMany` in `expense-sheet.ts`: it calls the behaviour temporary "until Story 6.3 hides Add expense at 20".
+  evidence: 6.3/6.4/6.5-T1 review: Add expense is now hidden at 20, and the sheet still closes with no banner when the 20th expense came from another device (decision 5). Only the comment is wrong; the approved spec kept the expense sheet unchanged.
+  closed: Done in 6.3/6.4/6.5-T1 after the review, with the developer's agreement: the comment now says when `tooMany` still happens.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
+  summary: Correct the XML doc of `Total` in `InvoiceSummaryResponse.cs` ("copied from the approved Estimate") and generate `openapi.json` and the client again.
+  evidence: 6.3/6.4/6.5-T1 review: an Invoice can be made without an Estimate and can be edited, so the text is wrong; it is older than this task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-t1-expenses-fold-and-job-profit.md`
+  summary: Give the client's lists drawn with `list-style: none` the role `list`, so VoiceOver in Safari announces them as lists.
+  evidence: 6.3/6.4/6.5-T1 `bmad-review`: Safari is known to drop the list meaning of a `<ul>` with `list-style: none` unless it has `role="list"`, and no list of the client has the role. Not checked on an iPhone; a check with VoiceOver on the Job screen's Expenses settles it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-6-t1-emails-to-the-provider-new-layout-and-job-link.md`
+  summary: When a new event type is added to `EstimateEventType` or `InvoiceEventType` (for example "viewed"), give it its `CustomerActionKind` and words in `CustomerActionEmail` and the switch in its outbox's `FindAsync`, and add it to `Every_*_type_is_known_to_this_outbox` in the two outbox test classes. Also decide then whether an event with no email should be settled instead of left with `EmailSentAt` and `EmailFailedAt` both empty: for example a dedicated exception for "no email for this type" that `SendAnswerEmailsHandler` catches and answers with `MarkFailedAsync` and the `GaveUp` log, while any other exception (the database down) stays a retried try.
+  evidence: 6.6-T1 review: an unknown event type throws in `FindAsync` after the claim has used a try; the general catch only logs `EventFailed`, so after three tries the event is never claimed again and shows no failure in the database. Marking every exception as failed would give up on a good email after a short database outage, so the split needs its own task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-7-t2-notifications-screen-bell-dot-and-tab-dots.md`
+  summary: Make a header back with `alwaysUrl` replace the current entry instead of adding one, so the phone's Back after it does not return to the screen just left. Today `ScreenHeader.backTo` calls `router.navigateByUrl(url)` with no `replaceUrl`. Decide whether every `alwaysUrl` back replaces (the Job screen's "‹ Jobs" and Estimates & Invoices' "‹ More" opened from Notifications) or only some, for example through `AppHistoryService.backTo`, which already replaces when the entry before is not the target; then check each screen that uses it.
+  evidence: 6.7-T2 review (adversarial): after "‹ More" on Estimates & Invoices opened from Notifications, the phone's Back opens Estimates & Invoices again. The behaviour is older than 6.7-T2: `alwaysUrl` came with the Job screen's "‹ Jobs" (`job-page.ts`), so it is recorded rather than changed in this task.

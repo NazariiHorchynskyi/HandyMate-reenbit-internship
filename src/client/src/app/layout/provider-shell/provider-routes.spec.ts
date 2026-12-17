@@ -1,6 +1,7 @@
 import { DocumentFormPage } from '../../shared/documents/document-form-page/document-form-page';
 import { INVOICES_ROUTES } from '../../features/invoices/invoices.routes';
 import { JobForm } from '../../features/jobs/job-form/job-form';
+import { NotificationsPage } from '../../features/notifications/notifications-page/notifications-page';
 import {
   PROVIDER_ROUTES,
   ProviderRoute,
@@ -83,6 +84,7 @@ describe('provider routes', () => {
       'customers',
       'more/estimates-and-invoices/new-estimate',
       'more/estimates-and-invoices/new-invoice',
+      'notifications',
       'more',
     ]);
     expect(screens.every((route) => route.path !== undefined)).toBe(true);
@@ -116,6 +118,25 @@ describe('provider routes', () => {
     expect(paths.indexOf('more/estimates-and-invoices/new-invoice')).toBeLessThan(
       paths.indexOf('more'),
     );
+  });
+
+  // Design Note 6.7-T2: the Notifications screen, no tab of its own (the tab it was opened from is in the router state).
+  it('has the Notifications screen before More: titled Notifications, no tab and no data, lazy-loaded', async () => {
+    const route = PROVIDER_ROUTES.find((candidate) => candidate.path === 'notifications');
+
+    expect(route, 'the route').toBeTruthy();
+    expect(route!.title).toBe('Notifications');
+    expect(route!.data).toBeUndefined();
+    expect(route!.loadComponent, 'a lazy component').toBeTypeOf('function');
+    expect(route!.component, 'not an eager import').toBeUndefined();
+    expect(await route!.loadComponent!()).toBe(NotificationsPage);
+    const paths = PROVIDER_ROUTES.map((candidate) => candidate.path);
+    expect(paths.indexOf('notifications')).toBeLessThan(paths.indexOf('more'));
+  });
+
+  it('does not make Notifications a tab or a button of the navigation', () => {
+    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.path)).not.toContain('notifications');
+    expect(navItemsOf(PROVIDER_ROUTES).map((item) => item.label)).not.toContain('Notifications');
   });
 
   it('mounts the Invoice screens of a Job lazily at jobs/:jobId/invoices (Design Note 5.1-T2)', async () => {

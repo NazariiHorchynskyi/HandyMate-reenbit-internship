@@ -77,6 +77,8 @@ function activeJob(overrides: Partial<JobResponse> = {}): JobResponse {
     canBeDeleted: true,
     hasDraftDocuments: false,
     hasExpenses: false,
+    expenses: [],
+    expensesTotal: 0,
     estimate: undefined,
     invoice: undefined,
     ...overrides,
@@ -549,7 +551,7 @@ describe('JobPage: Delete job', () => {
     }
   });
 
-  it('when the Jobs list does not open after the delete, the screen says the Job no longer exists, with Back to jobs', async () => {
+  it('when the Jobs list does not open after the delete, the screen says the Job no longer exists, with no second back', async () => {
     await open(activeJob());
     deleteJob.mockReturnValue(of(undefined));
     const history = harness.routeDebugElement!.injector.get(AppHistoryService);
@@ -561,7 +563,7 @@ describe('JobPage: Delete job', () => {
     expect(backTo).toHaveBeenCalledWith('/jobs');
     expect(url()).toBe(`/jobs/${ID}`);
     expect(text(root())).toContain('This job no longer exists.');
-    expect(named(root(), 'Back to jobs')).not.toBeNull();
+    expect(named(root(), 'Back to jobs')).toBeNull();
     expect(moreActions()).toBeNull();
   });
 

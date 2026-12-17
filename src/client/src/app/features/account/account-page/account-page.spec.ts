@@ -12,6 +12,7 @@ import { AuthService, WEB_LOCKS } from '../../../auth/auth.service';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { REFRESH_TOKEN_KEY } from '../../../auth/token-storage';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { answerHasNew } from '../../../shared/notifications/notification-dot.testing';
 import { AccountPage } from './account-page';
 
 const API = 'http://api.test';
@@ -191,6 +192,8 @@ describe('AccountPage', () => {
     });
 
     afterEach(() => {
+      // The shell's bell reads `has-new` on each navigation (6.7-T2); these specs don't look at it.
+      answerHasNew(backend);
       backend.verify();
       localStorage.clear();
     });

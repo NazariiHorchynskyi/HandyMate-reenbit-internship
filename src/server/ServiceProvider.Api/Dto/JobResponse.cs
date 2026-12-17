@@ -18,9 +18,11 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Version">The edit-conflict version: 0 for a new Job.</param>
 /// <param name="CanBeDeleted">Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft and whose Invoice, if any, is Pending can (Stories 3.6, 4.1 and 5.1).</param>
 /// <param name="HasDraftDocuments">Whether a delete also removes a Draft Estimate or a Pending Invoice (Story 5.1).</param>
-/// <param name="HasExpenses">Whether a delete also removes Expenses; always false until Epic 6.</param>
+/// <param name="HasExpenses">Whether the Job has at least one Expense, which a delete also removes (Story 6.1).</param>
 /// <param name="Estimate">The Job's Estimate (Story 4.1): its number, status, day and total with tax; null when the Job has none.</param>
 /// <param name="Invoice">The Job's Invoice (Story 5.1): its number, status, day and total; null when the Job has none.</param>
+/// <param name="Expenses">The Expenses (Story 6.1) in the order they were added; empty when there are none.</param>
+/// <param name="ExpensesTotal">The sum of the Expenses' amounts in USD; 0 when there are none.</param>
 public sealed record JobResponse(
     Guid Id,
     [property: JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))] JobStatus Status,
@@ -36,7 +38,9 @@ public sealed record JobResponse(
     bool HasDraftDocuments,
     bool HasExpenses,
     EstimateSummaryResponse? Estimate,
-    InvoiceSummaryResponse? Invoice)
+    InvoiceSummaryResponse? Invoice,
+    IReadOnlyList<ExpenseResponse> Expenses,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal ExpensesTotal)
 {
     public static JobResponse From(JobDetails job)
     {
@@ -57,6 +61,8 @@ public sealed record JobResponse(
             job.HasDraftDocuments,
             job.HasExpenses,
             job.Estimate is { } estimate ? EstimateSummaryResponse.From(estimate) : null,
-            job.Invoice is { } invoice ? InvoiceSummaryResponse.From(invoice) : null);
+            job.Invoice is { } invoice ? InvoiceSummaryResponse.From(invoice) : null,
+            [.. job.Expenses.Select(ExpenseResponse.From)],
+            job.ExpensesTotal);
     }
 }

@@ -114,6 +114,7 @@ function jobWithInvoice(status: InvoiceStatus): JobResponse {
       number: 'I-0001',
       status,
       createdOn: '2026-12-08',
+      subtotal: 275,
       total: 282.43,
       version: 3,
     },

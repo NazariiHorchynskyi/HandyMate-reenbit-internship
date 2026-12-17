@@ -358,6 +358,23 @@ internal static class ErrorCodes
     /// <summary>A revise of an Invoice that is not Rejected: Pending, Paid or Canceled (field error on <c>id</c>, Story 5.11).</summary>
     public const string InvoiceNotRevisable = InvoiceErrorCodes.NotRevisable;
 
+    // Expense codes (Story 6.1) are produced by Application handlers; the strings are defined once, in ExpenseErrorCodes.
+
+    /// <summary>An Expense without a name, or with spaces only (field error on <c>name</c>).</summary>
+    public const string ExpenseNameRequired = ExpenseErrorCodes.NameRequired;
+
+    /// <summary>An Expense name with a line break (field error on <c>name</c>).</summary>
+    public const string ExpenseNameOneLine = ExpenseErrorCodes.NameOneLine;
+
+    /// <summary>An Expense name over 100 characters after trimming (field error on <c>name</c>).</summary>
+    public const string ExpenseNameTooLong = ExpenseErrorCodes.NameTooLong;
+
+    /// <summary>An Expense without an amount, or with 0, a negative amount, more than 999,999.99 or more than 2 decimal places (field error on <c>amount</c>).</summary>
+    public const string ExpenseAmountOutOfRange = ExpenseErrorCodes.AmountOutOfRange;
+
+    /// <summary>An Expense added to a Job that already has 20 (field error on <c>expenses</c>, Story 6.1).</summary>
+    public const string ExpenseTooMany = ExpenseErrorCodes.TooMany;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)
