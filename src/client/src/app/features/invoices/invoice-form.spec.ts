@@ -216,6 +216,22 @@ describe('DocumentFormPage: the new Invoice form', () => {
     return host.injector.get(ToastService).toast();
   }
 
+  /**
+   * Makes the way back to the Job not happen: the step back is skipped (the same URL again), as a navigation that does
+   * not end. The host (the shell's stand-in) must exist, so call it after the first navigation.
+   */
+  function stallWayBack() {
+    const router = TestBed.inject(Router);
+    return vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(InvoicesHost))
+          .injector.get(AppHistoryService),
+        'back',
+      )
+      .mockImplementation(() => void router.navigateByUrl(router.url));
+  }
+
   async function settle(): Promise<void> {
     for (let i = 0; i < 3; i++) {
       harness.detectChanges();
@@ -470,20 +486,17 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(toast()).toBeNull();
     });
 
-    it('opened on a Job whose read answers a 404 with no body (any 404 counts), when the way back does not happen, shows "Couldn\'t load…" with Try again and no toast', async () => {
+    // Changed after the review of #634 (decision C2): the failed load says the Job is gone, and Try again goes back.
+    it('opened on a Job that was deleted (404), when the way back does not happen, says "This job no longer exists." with Try again and no toast; Try again goes back to the Job', async () => {
       await harness.navigateByUrl(JOB_URL);
       await settle();
-      readJob.mockReturnValue(throwError(() => new SwaggerException('x', 404, '', {}, null)));
-      const router = TestBed.inject(Router);
-      // The step back is skipped (the same URL again), as a navigation that does not end.
-      const back = vi
-        .spyOn(
-          harness.fixture.debugElement
-            .query(By.directive(InvoicesHost))
-            .injector.get(AppHistoryService),
-          'back',
-        )
-        .mockImplementation(() => void router.navigateByUrl(router.url));
+      readJob.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+      jobScreenGet.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+      const back = stallWayBack();
 
       try {
         await harness.navigateByUrl(FORM_URL);
@@ -491,6 +504,36 @@ describe('DocumentFormPage: the new Invoice form', () => {
         await settleAfterBack();
 
         expect(back).toHaveBeenCalled();
+        expect(url()).toBe(FORM_URL);
+        expect(text(root())).toContain(JOB_NOT_FOUND);
+        expect(text(root())).not.toContain(LOAD_ERROR);
+        expect(button('Try again')).not.toBeNull();
+        expect(toast()).toBeNull();
+      } finally {
+        back.mockRestore();
+      }
+
+      await tap(button('Try again'), 'Try again');
+      await settleAfterBack();
+
+      expect(url()).toBe(JOB_URL);
+      expect(text(root())).toContain(JOB_NOT_FOUND);
+      expect(root().querySelector('app-document-sheet')).toBeNull();
+    });
+
+    // After the review of #634 (decision C2): only the Job's `404 resource.not_found` means the Job was deleted.
+    it('opened on a Job whose read answers a 404 with no body shows "Couldn\'t load…" with Try again and stays, with no way back tried', async () => {
+      await harness.navigateByUrl(JOB_URL);
+      await settle();
+      readJob.mockReturnValue(throwError(() => new SwaggerException('x', 404, '', {}, null)));
+      const back = stallWayBack();
+
+      try {
+        await harness.navigateByUrl(FORM_URL);
+        await settle();
+        await settleAfterBack();
+
+        expect(back).not.toHaveBeenCalled();
         expect(url()).toBe(FORM_URL);
         expect(text(root())).toContain(LOAD_ERROR);
         expect(button('Try again')).not.toBeNull();
@@ -725,6 +768,21 @@ describe('DocumentFormPage: the new Invoice form', () => {
         expect(toast()).toBeNull();
       },
     );
+
+    // After the review of #634: the same toast as when the form opens or reloads on a Job that has an Invoice.
+    it('on job.invoiced goes back to the Job and shows the toast "This job already has an invoice." with no icon', async () => {
+      createInvoice.mockReturnValue(
+        throwError(() => refusedOnJobId(ApiFieldErrorCode.Job_invoiced)),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      expect(url()).toBe(JOB_URL);
+      expect(text(root())).not.toContain("Couldn't save");
+      expect(toast()).toMatchObject({ message: 'This job already has an invoice.', icon: false });
+    });
 
     it('on 404 resource.not_found (the Job was deleted) goes back to the Job with no banner', async () => {
       createInvoice.mockReturnValue(
@@ -962,6 +1020,31 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(text(root())).toContain(JOB_NOT_FOUND);
       expect(toast()).toBeNull();
       expect(createInvoice).toHaveBeenCalledOnce();
+    });
+
+    it('Reload of the conflict banner on a Job that was deleted (404) keeps the banner and shows no toast while the way back does not happen', async () => {
+      createInvoice.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openForm();
+      await giveItems();
+      await tap(save(), 'Save');
+      readJob.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+      const back = stallWayBack();
+
+      try {
+        await tap(button('Reload'), 'Reload');
+
+        expect(back).toHaveBeenCalledOnce();
+        expect(url()).toBe(FORM_URL);
+        expect(text(root())).toContain(CHANGED_ELSEWHERE);
+        expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+        expect(toast()).toBeNull();
+      } finally {
+        back.mockRestore();
+      }
     });
   });
 

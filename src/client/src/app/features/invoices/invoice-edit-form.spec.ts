@@ -774,6 +774,29 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       expect(toast()).toMatchObject(CANT_CHANGE);
     });
 
+    it('a 409 and Reload of an Invoice that is not Pending any more shows no toast while the way back does not happen, and the form stays', async () => {
+      update.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openEdit();
+      await changeQuantity();
+      await tap(save(), 'Save');
+      readInvoice.mockReturnValue(of(invoice({ status: InvoiceStatus.Paid })));
+      const backTo = stallWayBack();
+
+      try {
+        await tap(button('Reload'), 'Reload');
+        await settleAfterBack();
+
+        expect(backTo).toHaveBeenCalled();
+        expect(url()).toBe(EDIT_URL);
+        expect(toast()).toBeNull();
+        expect(button('Reload')).not.toBeNull();
+      } finally {
+        backTo.mockRestore();
+      }
+    });
+
     it('a 404 (deleted elsewhere) leaves for where the Invoice was opened from, with no banner', async () => {
       update.mockReturnValueOnce(
         throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),

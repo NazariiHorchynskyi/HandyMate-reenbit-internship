@@ -50,6 +50,12 @@ export function itemsLimitMessageOf(kind: DocumentKind): string {
 /** "Couldn't load…" of a failed read on the document screens and forms, with Try again (the Job screen's wording). */
 export const DOCUMENT_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
 
+/**
+ * The failed load of a new form from a Job whose Job was deleted, when the way back to the Job did not happen (#634):
+ * the Job screen's own words for a deleted Job, which `shared/` cannot import from `features/jobs/`.
+ */
+export const JOB_DELETED_MESSAGE = 'This job no longer exists.';
+
 /** "+" stopped at the largest quantity (Design Note 4.2-T3, decision 8): a client-only text, shown under the row. */
 export const QUANTITY_MAX_MESSAGE = `You can add up to ${ESTIMATE_ITEM_QUANTITY_MAX} of one item.`;
 

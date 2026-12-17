@@ -34,7 +34,7 @@
       <!-- No action: the same rows would be refused again. It closes when the rows change or on the next Save. -->
       <app-banner class="banner" variant="danger" announce="alert">{{ refusedText() }}</app-banner>
     }
-    <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="retryLoad()">
+    <app-screen-state [state]="state()" [errorText]="screenErrorText()" (retry)="retryLoad()">
       <ng-template appScreenSkeleton>
         <app-skeleton class="sheet-skeleton" />
       </ng-template>

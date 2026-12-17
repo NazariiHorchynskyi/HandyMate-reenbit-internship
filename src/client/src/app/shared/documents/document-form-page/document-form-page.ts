@@ -22,8 +22,18 @@ import {
   NavigationSkipped,
   Router,
 } from '@angular/router';
-import { Observable, catchError, filter, finalize, firstValueFrom, forkJoin, of, take } from 'rxjs';
-import { isNotFound } from '../../../api/api-errors';
+import {
+  Observable,
+  catchError,
+  filter,
+  finalize,
+  firstValueFrom,
+  forkJoin,
+  of,
+  take,
+  throwError,
+} from 'rxjs';
+import { isNotFound, problemOf } from '../../../api/api-errors';
 import {
   ERROR_MESSAGES,
   SAVE_NETWORK_ERROR_MESSAGE,
@@ -87,6 +97,7 @@ import {
   DocumentKind,
   ESTIMATE_DELETE_ERROR_MESSAGE,
   DocumentLineItem,
+  JOB_DELETED_MESSAGE,
   JOB_TAKEN_MESSAGE,
   estimateUrlOf,
   invoiceUrlOf,
@@ -411,15 +422,17 @@ function unhandledMode(mode: never): never {
  *   back to the Job with no banner and no toast, where the Job says it no longer exists;
  * - `409 resource.changed_elsewhere` (the Provider's version: the profile, the tax or another new Estimate changed
  *   elsewhere): the amber banner with **Reload**, which reads the Job and the profile again: a Job that takes no new
- *   Estimate now goes back to itself as on open, a Job read that answers `404` goes back to the Job with no toast,
- *   else the sheet shows both as read, the banner closes and the items stay, so Save can be tapped again; any other
- *   failed read keeps it;
+ *   Estimate now goes back to itself as on open, a Job read that answers `404 resource.not_found` (by its code, as
+ *   Save) goes back to the Job with no toast, else the sheet shows both as read, the banner closes and the items stay,
+ *   so Save can be tapped again; any other failed read, a bare `404` with no body included, keeps it;
  * - anything else (no signal, a `500`, a bare `404` with no body, another `400`, such as an `estimate.item_*` code):
  *   "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**, which sends the
  *   same items.
  *
- * Every toast of the form shows with no icon, and only once the form has left: when the navigation away does not
- * happen, there is no toast and the form works again.
+ * Every toast of the form shows with no icon. The toasts of the forms from a Job and of the edit and revise forms show
+ * only once the form has left: when the navigation away does not happen, there is no toast and the form works again.
+ * The forms from the Estimates and Invoices lists show "That job can't take … any more." over the form, which stays
+ * open with Choose job.
  *
  * Tax (Design Note 4.3-T2 build): the sheet works the totals out live with the profile's tax name and rate. Save with a
  * Taxable item and the rate 0 sends nothing and opens "Set up tax rate" (`ConfirmDialog` with `closable`; the focus on
@@ -471,10 +484,11 @@ function unhandledMode(mode: never): never {
  * `layouts/invoice-form/`): the new form from a Job, with the sheet's Invoice words ("Invoice", "Number and date after
  * Save · Due on receipt", "An invoice can have up to 20 items."). `canAddInvoice` is its only gate: a Job it refuses
  * goes back to itself before the sheet shows. Save sends `POST /api/jobs/{jobId}/invoices` once and opens the Invoice
- * in place of the form. `job.locked`, `job.completed_locked`, `job.invoiced` and a `404 resource.not_found` go back to
- * the Job with no banner and no toast; `invoice.estimate_exists` and `invoice.already_exists` do too, with the toast
- * "This job already has an estimate." or "This job already has an invoice." and no icon. Reload and the form's load
- * that answer `404` go back to the Job, as for an Estimate. The tax pop-up says "This invoice has…", Go to Settings
+ * in place of the form. `job.locked`, `job.completed_locked` and a `404 resource.not_found` go back to the Job with no
+ * banner and no toast; `invoice.estimate_exists`, `invoice.already_exists` and `job.invoiced` do too, with the toast
+ * "This job already has an estimate." or "This job already has an invoice." and no icon, the same toasts as when the
+ * form opens or reloads on such a Job (#634). A Reload or a load that answers `404 resource.not_found` goes back to
+ * the Job, as for an Estimate. The tax pop-up says "This invoice has…", Go to Settings
  * opens Tax & Time zone with "‹ Invoice", and the draft is kept under its own key, so an Estimate draft never reaches
  * an Invoice form. Every other failure works as for a new Estimate.
  *
@@ -508,8 +522,11 @@ function unhandledMode(mode: never): never {
  * form, with no toast.
  *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
- * which reads both again; Save stays inactive. A read of the new forms from a Job that answers `404` (the Job was
- * deleted, for example on return from Tax & Time zone; #634, decision C1) goes back to the Job with no toast instead.
+ * which reads both again; Save stays inactive. A Job read of the new forms from a Job that answers
+ * `404 resource.not_found` (the Job was deleted, for example on return from Tax & Time zone; #634, decision C2) goes
+ * back to the Job with no toast instead; when that way back does not happen, the failed load says "This job no longer
+ * exists." and Try again reads again and tries the way back again. A bare `404` with no body, or any failed profile
+ * read, is a failed load.
  *
  * A Job that takes no new document (a stale or direct URL) is sent away as soon as it is read, before the sheet
  * shows, the way Save leaves for the same cases (mentor's review of PR #369). `canAddEstimate` (or `canAddInvoice`) is
@@ -556,6 +573,13 @@ export class DocumentFormPage {
   private readonly catalogItems = inject(CatalogItemService);
 
   protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
+  /**
+   * The failed load's words: "This job no longer exists." when the Job was deleted and the way back to it did not
+   * happen (#634; Try again tries it again), else "Couldn't load…".
+   */
+  protected readonly screenErrorText = computed(() =>
+    this.jobGone() && this.awayFailed() ? JOB_DELETED_MESSAGE : DOCUMENT_LOAD_ERROR_MESSAGE,
+  );
   protected readonly saveErrorText = SAVE_NETWORK_ERROR_MESSAGE;
   protected readonly conflictText =
     ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere];
@@ -700,7 +724,14 @@ export class DocumentFormPage {
         : this.spec.reads === 'profile'
           ? forkJoin({ profile: this.documents.profile(params.providerId) })
           : forkJoin({
-              job: this.documents.job(params.jobId),
+              // Marked, so `jobGone` knows the Job read failed, not the profile read (#634).
+              job: this.documents
+                .job(params.jobId)
+                .pipe(
+                  catchError((cause: unknown) =>
+                    throwError(() => new JobReadFailure('The Job read failed.', { cause })),
+                  ),
+                ),
               profile: this.documents.profile(params.providerId),
             }),
   });
@@ -744,14 +775,18 @@ export class DocumentFormPage {
   );
 
   /**
-   * A new document from a Job: the read when the form opens answered `404` (any `404`, #634, decision C1), the Job was
-   * deleted meanwhile (for example on return from Tax & Time zone), so the form goes back to the Job with no toast,
-   * which says itself that it no longer exists. "Couldn't load…" with a Try again that could never work is not shown.
+   * A new document from a Job: the Job read when the form opens answered `404 resource.not_found` (by its code, #634,
+   * decision C2), the Job was deleted meanwhile (for example on return from Tax & Time zone), so the form goes back to
+   * the Job with no toast, which says itself that it no longer exists. A failed profile read, or a bare `404` with no
+   * body, stays a failed load with Try again.
    */
-  private readonly jobGone = computed(
-    () =>
-      this.spec.reads === 'job' && this.data.status() === 'error' && isNotFound(this.data.error()),
-  );
+  private readonly jobGone = computed(() => {
+    if (this.spec.reads !== 'job' || this.data.status() !== 'error') {
+      return false;
+    }
+    const error = this.data.error();
+    return error instanceof JobReadFailure && isJobDeleted(error.cause);
+  });
 
   /** What the sheet shows, from the Job and the profile. */
   protected readonly view = computed(() => {
@@ -894,9 +929,10 @@ export class DocumentFormPage {
         void this.goGone();
       }
     });
-    // The Job was deleted: back to the Job, which says it no longer exists.
+    // The Job was deleted: back to the Job, which says it no longer exists. `awayFailed` is read too: `jobGone` stays
+    // `true` across the re-read of Try again, so only the reset of `awayFailed` makes the way back run again.
     effect(() => {
-      if (this.jobGone()) {
+      if (this.jobGone() && !this.awayFailed()) {
         void this.goAway({ kind: 'job' });
       }
     });
@@ -1312,8 +1348,9 @@ export class DocumentFormPage {
    * **Reload** of the conflict banner: the Job and the profile are read again, as when the form opens (the conflict may
    * come from either). A Job that takes no new document now is left as on open (back to the Job with no banner, as Save
    * does; an Active Job that got an Estimate or an Invoice says why in a toast), even when the profile could not be
-   * read; a Job read that answers `404` (the Job was deleted, #634 decision C1) goes back to the Job with no toast;
-   * else the sheet shows both and the banner closes. Any other failed read keeps the banner.
+   * read; a Job read that answers `404 resource.not_found` (the Job was deleted, #634 decision C2) goes back to the Job
+   * with no toast; else the sheet shows both and the banner closes. Any other failed read, a bare `404` with no body
+   * included, keeps the banner and the items.
    */
   protected async reload(): Promise<void> {
     const providerId = this.providerId();
@@ -1356,11 +1393,12 @@ export class DocumentFormPage {
       this.data.set({ job: fresh.job, profile: fresh.profile });
       this.failure.set(null);
     } catch (failure: unknown) {
-      // The Job was deleted: Reload could never work, so back to the Job, which says it no longer exists. The
-      // `reads === 'job'` guard limits this to the Job read of the forms from a Job (their failed profile read is
-      // `null` above); the profile-only read of the forms from a list goes through this catch too and keeps the
-      // banner. When that navigation does not happen, the banner stays.
-      if (this.spec.reads === 'job' && isNotFound(failure) && !this.destroyRef.destroyed) {
+      // The Job was deleted (`404 resource.not_found` by its code; a bare `404` with no body keeps the banner and the
+      // items): Reload could never work, so back to the Job, which says it no longer exists. The `reads === 'job'`
+      // guard limits this to the Job read of the forms from a Job (their failed profile read is `null` above); the
+      // profile-only read of the forms from a list goes through this catch too and keeps the banner. When that
+      // navigation does not happen, the banner stays.
+      if (this.spec.reads === 'job' && isJobDeleted(failure) && !this.destroyRef.destroyed) {
         await this.leaveFor({ kind: 'job' });
       }
       // Any other failed read: the banner stays, and Reload can be tapped again.
@@ -1899,25 +1937,39 @@ function invoiceTakenOf(problem: Partial<ApiProblemDetails> | undefined): string
 }
 
 /**
- * The toast of a new document from a Job refused because the Job got a document meanwhile (#634, decision B1): for an
- * Estimate "This job already has an estimate." on `409 estimate.already_exists` and "This job already has an
- * invoice." on `job.invoiced` on `jobId`; for an Invoice `invoiceTakenOf` (no toast on `job.invoiced`, as before);
- * `null` for any other failure.
+ * The toast of a new document from a Job refused because the Job got a document meanwhile (#634, decision B1), the
+ * same toast as when the form opens or reloads on such a Job: for an Estimate "This job already has an estimate." on
+ * `409 estimate.already_exists`, for an Invoice `invoiceTakenOf`; for both "This job already has an invoice." on
+ * `job.invoiced` on `jobId`; `null` for any other failure.
  */
 function jobTakenToastOf(
   kind: DocumentKind,
   problem: Partial<ApiProblemDetails> | undefined,
 ): string | null {
-  if (kind === 'invoice') {
-    return invoiceTakenOf(problem);
-  }
-  if (problem?.code === ApiProblemDetailsCode.Estimate_already_exists) {
-    return ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_already_exists];
+  const taken =
+    kind === 'invoice'
+      ? invoiceTakenOf(problem)
+      : problem?.code === ApiProblemDetailsCode.Estimate_already_exists
+        ? ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_already_exists]
+        : null;
+  if (taken) {
+    return taken;
   }
   if (hasJobIdCode(problem, ApiFieldErrorCode.Job_invoiced)) {
     return ERROR_MESSAGES[ApiProblemDetailsCode.Job_invoiced];
   }
   return null;
+}
+
+/** The Job read of a new form from a Job failed when the form opened; `cause` is what the read threw (#634). */
+class JobReadFailure extends Error {}
+
+/**
+ * The Job was deleted: `404 resource.not_found` by its code (#634, decision C2). A bare `404` with no body (routing or
+ * a proxy, not the Job) is not, as for Save.
+ */
+function isJobDeleted(error: unknown): boolean {
+  return problemOf(error)?.['code'] === ApiProblemDetailsCode.Resource_not_found;
 }
 
 /** A `400 validation.failed` with one of `LOCKED_CODES` on `jobId`. */

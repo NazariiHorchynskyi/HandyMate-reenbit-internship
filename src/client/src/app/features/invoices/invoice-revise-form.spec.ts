@@ -637,6 +637,35 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     expect(toast()).toMatchObject(CANT_REVISE);
   });
 
+  it('a 409 and Reload when the Invoice is no longer Rejected shows no toast while the way back does not happen, and the form stays', async () => {
+    revise.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openRevise();
+    await tap(save(), 'Save');
+    readInvoice.mockReturnValue(of(pending()));
+    const backTo = vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(InvoicesHost))
+          .injector.get(AppHistoryService),
+        'backTo',
+      )
+      .mockResolvedValue(false);
+
+    try {
+      await tap(button('Reload'), 'Reload');
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(REVISE_URL);
+      expect(toast()).toBeNull();
+      expect(button('Reload')).not.toBeNull();
+    } finally {
+      backTo.mockRestore();
+    }
+  });
+
   it('a 404 (deleted elsewhere) leaves for where the Invoice was opened from, with no banner', async () => {
     revise.mockReturnValueOnce(
       throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),

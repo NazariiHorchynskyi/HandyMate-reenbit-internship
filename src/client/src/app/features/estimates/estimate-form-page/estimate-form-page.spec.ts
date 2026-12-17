@@ -792,6 +792,47 @@ describe('DocumentFormPage', () => {
     }
   });
 
+  // After the review of #634 (decision C2): a 404 with no body is not the Job's answer, so the typed items stay.
+  it('Reload of the conflict banner whose Job read answers a 404 with no body keeps the banner and the items, with no way back tried', async () => {
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+    readJob.mockReturnValue(throwError(bareNotFound));
+    const back = stallWayBack();
+
+    try {
+      await tap(button('Reload'), 'Reload');
+
+      expect(back).not.toHaveBeenCalled();
+      expect(url()).toBe(FORM_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+      expect(toast()).toBeUndefined();
+    } finally {
+      back.mockRestore();
+    }
+  });
+
+  it('on 404 resource.not_found shows no toast while the way back to the Job does not happen, and the form stays with its items', async () => {
+    create.mockReturnValue(throwError(notFound));
+    await openForm();
+    await giveItems();
+    const back = stallWayBack();
+
+    try {
+      await tap(save(), 'Save');
+
+      expect(back).toHaveBeenCalledOnce();
+      expect(url()).toBe(FORM_URL);
+      expect(toast()).toBeUndefined();
+      expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+      expect(isInactive(save())).toBe(false);
+    } finally {
+      back.mockRestore();
+    }
+  });
+
   it('when the navigation to the saved Estimate does not happen, keeps the form: a second Save sends again and Back asks "Discard changes?"', async () => {
     create.mockReturnValue(of(savedEstimate()));
     await openForm();
@@ -1118,7 +1159,39 @@ describe('DocumentFormPage', () => {
     expect(toast()).toBeUndefined();
   });
 
-  it('opened on a Job whose read answers a 404 with no body (any 404 counts), when the way back does not happen, shows "Couldn\'t load…" with Try again and no toast', async () => {
+  // Changed after the review of #634 (decision C2): the failed load says the Job is gone, and Try again goes back.
+  it('opened on a Job that was deleted (404), when the way back does not happen, says "This job no longer exists." with Try again and no toast; Try again goes back to the Job', async () => {
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+    readJob.mockReturnValue(throwError(notFound));
+    jobScreenGet.mockReturnValue(throwError(notFound));
+    const back = stallWayBack();
+
+    try {
+      await harness.navigateByUrl(FORM_URL);
+      await settle();
+      await settleAfterBack();
+
+      expect(back).toHaveBeenCalled();
+      expect(url()).toBe(FORM_URL);
+      expect(text(root())).toContain(JOB_NOT_FOUND);
+      expect(text(root())).not.toContain(LOAD_ERROR);
+      expect(button('Try again')).not.toBeNull();
+      expect(toast()).toBeUndefined();
+    } finally {
+      back.mockRestore();
+    }
+
+    await tap(button('Try again'), 'Try again');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).toContain(JOB_NOT_FOUND);
+    expect(root().querySelector('app-document-sheet')).toBeNull();
+  });
+
+  // After the review of #634 (decision C2): only the Job's `404 resource.not_found` means the Job was deleted.
+  it('opened on a Job whose read answers a 404 with no body shows "Couldn\'t load…" with Try again and stays, with no way back tried', async () => {
     await harness.navigateByUrl(JOB_URL);
     await settle();
     readJob.mockReturnValue(throwError(bareNotFound));
@@ -1129,11 +1202,31 @@ describe('DocumentFormPage', () => {
       await settle();
       await settleAfterBack();
 
-      expect(back).toHaveBeenCalled();
+      expect(back).not.toHaveBeenCalled();
       expect(url()).toBe(FORM_URL);
       expect(text(root())).toContain(LOAD_ERROR);
       expect(button('Try again')).not.toBeNull();
       expect(toast()).toBeUndefined();
+    } finally {
+      back.mockRestore();
+    }
+  });
+
+  it('opened when the profile read answers 404 resource.not_found shows "Couldn\'t load…" with Try again and stays: only the Job read means a deleted Job', async () => {
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+    readProfile.mockReturnValue(throwError(notFound));
+    const back = stallWayBack();
+
+    try {
+      await harness.navigateByUrl(FORM_URL);
+      await settle();
+      await settleAfterBack();
+
+      expect(back).not.toHaveBeenCalled();
+      expect(url()).toBe(FORM_URL);
+      expect(text(root())).toContain(LOAD_ERROR);
+      expect(button('Try again')).not.toBeNull();
     } finally {
       back.mockRestore();
     }

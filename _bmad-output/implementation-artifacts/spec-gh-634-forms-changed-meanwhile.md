@@ -17,13 +17,13 @@ context:
 
 **Problem:** When the Job or the document changes while the shared document form is open (another device, or the Customer answering), the forms open the wrong screen with no message, hang on Reload, or offer a Try again that can never work. Edit invoice also misses a Settings tax change.
 
-**Approach:** Client-only fix in `DocumentFormPage`, following the approved design note: one gate for "the Job got an Estimate" (decision A1), one Save-refusal branch for both new forms from a Job (B1), any `404` of the Job read on Reload or open goes back to the Job (C1), and two new `ModeSpec` fields, `leftStatusToast` and `countsTaxChange` (D1). Failing tests first, then the build.
+**Approach:** Client-only fix in `DocumentFormPage`, following the approved design note: one gate for "the Job got an Estimate" (decision A1), one Save-refusal branch for both new forms from a Job (B1), only the Job read's `404 resource.not_found` on Reload or open goes back to the Job (C2; renegotiated by the developer after the review, 17 Dec 2026, was C1: any `404`), and two new `ModeSpec` fields, `leftStatusToast` and `countsTaxChange` (D1). Failing tests first, then the build.
 
 ## Boundaries & Constraints
 
-**Always:** Toasts show with `{ icon: false }` and only once the form has left (`this.leaving` still true after `leave`). Texts come from `ERROR_MESSAGES`; no new texts. The new forms' 404 on Save is tested by its code (`resource.not_found`); a bare 404 stays a failed Save with Try again. Existing specs of the old behaviour are rewritten to the new behaviour, not deleted.
+**Always:** Toasts show with `{ icon: false }` and only once the form has left (`this.leaving` still true after `leave`). Texts come from `ERROR_MESSAGES`; the one new constant is "This job no longer exists.", the Job screen's own words. The new forms' 404 on Save, Reload and open is tested by its code (`resource.not_found`) on the Job's answer; a bare 404 stays a failed Save, a kept banner or a failed load, each with Try again, and a failed profile read is never a deleted Job. Existing specs of the old behaviour are rewritten to the new behaviour, not deleted.
 
-**Never:** Server, API client or `openapi.json` changes; changes to the forms from the Estimates or Invoices list (`fromList`, `invoiceFromList`); a toast when a form opens on a document already in another status (stale URL), or on a Delete refused with a plain `409`; a toast for the Invoice form on `job.locked`, `job.completed_locked` or `job.invoiced` (unchanged).
+**Never:** Server, API client or `openapi.json` changes; changes to the forms from the Estimates or Invoices list (`fromList`, `invoiceFromList`); a toast when a form opens on a document already in another status (stale URL), or on a Delete refused with a plain `409`; a toast for the Invoice form on `job.locked` or `job.completed_locked` (unchanged).
 
 ## I/O & Edge-Case Matrix
 
@@ -31,7 +31,8 @@ context:
 |----------|--------------|---------------------------|----------------|
 | New Estimate, Job got an Estimate | Save → `409 estimate.already_exists`; or Reload / open reads an Active Job with an Estimate | Back to the Job, toast "This job already has an estimate." | No read of the Job after the refusal; no toast if the way back does not happen |
 | New Estimate, Job deleted | Save → `404 resource.not_found` | Back to the Job, no banner, no toast | Bare 404 → "Couldn't save…" with Try again |
-| New Estimate or Invoice, Job deleted | Reload, or the form's load on open, answers `404` | Back to the Job, no toast (Job screen shows "This job no longer exists.") | Open: when the way back fails, "Couldn't load…" |
+| New Invoice, Job got an Invoice | Save → `job.invoiced` on `jobId` | Back to the Job, toast "This job already has an invoice.", as on open and Reload | No toast if the way back does not happen |
+| New Estimate or Invoice, Job deleted | Reload, or the Job read of the form's load on open, answers `404 resource.not_found` | Back to the Job, no toast (Job screen shows "This job no longer exists.") | Open: when the way back fails, "This job no longer exists." with Try again, which tries again. A bare 404 keeps the Reload banner and the items, or is "Couldn't load…"; a profile 404 is "Couldn't load…" |
 | Edit estimate | Save → `estimate.not_draft` or `estimate.invoiced`; Delete → the same; Reload reads non-Draft | Estimate screen, toast "This estimate can't be changed any more." | Delete `409` → screen, no toast |
 | Edit invoice | Save or Delete → `invoice.not_pending`; Reload reads non-Pending | Invoice screen, toast "This invoice can't be changed any more." | — |
 | Revise estimate | Save → `estimate.not_revisable` or `estimate.invoiced`; Reload reads non-Not approved | Estimate screen, toast "This estimate can't be revised any more." | — |
@@ -75,6 +76,12 @@ context:
 - Given the forms from the Estimates or Invoices list, when their specs run, then they pass unchanged.
 
 ## Spec Change Log
+
+- 17 Dec 2026, after `bmad-review` of the branch (developer's decisions on its findings). Not a loopback: the code was patched in place.
+  - Trigger: a bare `404` on Reload threw away the typed items (decision C1); a profile `404` on open counted as a deleted Job; the Invoice form gave no toast on a Save refused with `job.invoiced` but one on open and Reload; a deleted Job with a failed way back said "Couldn't load… Check your signal".
+  - Amended: the frozen Approach (C1 → C2), Always (the 404 rule, the one new text), Never (the Invoice `job.invoiced` toast) and two matrix rows.
+  - Known-bad state avoided: lost items on a stray `404`; a form that bounces on every open; Save and Reload disagreeing; a "check your signal" text for a deleted Job. Also found while writing its spec: Try again never retried the way back, because `jobGone` stays `true` across the re-read; its effect now also reads `awayFailed`.
+  - KEEP: decisions A1, B1 and D1, the four status toasts, the `leaving` check after `leave`, and every spec of the first pass.
 
 ## Review Triage Log
 
