@@ -435,7 +435,7 @@ The client asked for **no special accessibility features** (T 1:21:49). This flo
 
 - **Text size:** body text is 18 px (`{typography.body}`), and nothing is smaller than 16 px. The layout must still work at 200% browser zoom and with the phone's large-text setting, with no truncated buttons and no horizontal scrolling.
 - **Tap targets:** at least 48 × 48 px (`{spacing.tap-target}`), with 8 px between adjacent targets (MVP Scope v1.1 Non-functional requirements: buttons at least 48 px).
-- **Labels:** every field has a visible label above it; placeholder text is never the only label. Required fields are marked with an asterisk (*), and optional fields carry no "(optional)" label (M05 D4). Every icon has a text label beside it, or an accessible name if it stands alone in the header (Bell, once in-app notifications are confirmed: "Notifications, 2 unread").
+- **Labels:** every field has a visible label above it; placeholder text is never the only label. Required fields are marked with an asterisk (*), and optional fields carry no "(optional)" label (M05 D4). Every icon has a text label beside it, or an accessible name if it stands alone in the header (the bell: "Notifications", or "Notifications, new" while the red dot shows, with no number; Notifications mockups approved by the client, 15 Dec 2026; was: "Notifications, 2 unread").
 - **Passwords:** every password field has an eye icon on the right to show or hide the password (M05 D6).
 - **Pressed state:** every button visibly changes colour while tapped (`{colors.primary-pressed}` for primary buttons), so the Provider sees the tap registered (M05 00:18:44).
 - **Errors:** shown in words under the field, plus an icon and colour, never colour alone. The first error gets focus.
