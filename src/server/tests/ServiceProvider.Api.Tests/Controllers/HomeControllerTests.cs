@@ -164,7 +164,7 @@ public sealed class HomeControllerTests
     [Fact]
     public async Task Home_without_a_token_returns_401()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(new Uri(HomeUrl, UriKind.Relative));

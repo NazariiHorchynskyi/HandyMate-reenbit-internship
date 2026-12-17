@@ -56,7 +56,7 @@ public sealed class ApiExceptionHandlerTests
     [Fact]
     public async Task A_body_over_the_size_limit_of_reject_is_comment_too_long_on_comment()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
 
         var json = await HandleOverSizeAsync(factory, "api/public/estimates/{token}/reject", 16 * 1024 + 1);
 
@@ -68,7 +68,7 @@ public sealed class ApiExceptionHandlerTests
     [Fact]
     public async Task A_body_over_the_size_limit_of_the_Invoice_reject_is_invoice_comment_too_long_on_comment()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
 
         var json = await HandleOverSizeAsync(factory, "api/public/invoices/{token}/reject", 16 * 1024 + 1);
 
@@ -82,7 +82,7 @@ public sealed class ApiExceptionHandlerTests
     [InlineData("api/public/estimates/{token}")]
     public async Task A_body_over_the_size_limit_of_an_endpoint_without_a_field_error_stays_the_bare_validation_failed(string route)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
 
         var json = await HandleOverSizeAsync(factory, route, 16 * 1024 + 1);
 

@@ -26,7 +26,7 @@ public sealed class MeControllerTests
     [Fact]
     public async Task Without_a_token_returns_401_unauthorized()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(MeUrl);

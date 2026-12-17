@@ -679,3 +679,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-7-t2-notifications-screen-bell-dot-and-tab-dots.md`
   summary: Make a header back with `alwaysUrl` replace the current entry instead of adding one, so the phone's Back after it does not return to the screen just left. Today `ScreenHeader.backTo` calls `router.navigateByUrl(url)` with no `replaceUrl`. Decide whether every `alwaysUrl` back replaces (the Job screen's "‹ Jobs" and Estimates & Invoices' "‹ More" opened from Notifications) or only some, for example through `AppHistoryService.backTo`, which already replaces when the entry before is not the target; then check each screen that uses it.
   evidence: 6.7-T2 review (adversarial): after "‹ More" on Estimates & Invoices opened from Notifications, the phone's Back opens Estimates & Invoices again. The behaviour is older than 6.7-T2: `alwaysUrl` came with the Job screen's "‹ Jobs" (`job-page.ts`), so it is recorded rather than changed in this task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-gh-637-speed-up-server-tests.md`
+  summary: Add a check that every RateLimiting policy is raised on the shared ApiFactory hosts (the test-project/filter check is done: TestInfrastructureSyncTests).
+  evidence: Both lists are kept by hand (a comment and a string list); a new test project or policy would be skipped or fail by order without a signal.

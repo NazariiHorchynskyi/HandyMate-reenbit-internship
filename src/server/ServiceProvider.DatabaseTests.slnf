@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "ServiceProvider.slnx",
+    "projects": [
+      "tests/ServiceProvider.Infrastructure.Tests/ServiceProvider.Infrastructure.Tests.csproj",
+      "tests/ServiceProvider.Api.Tests/ServiceProvider.Api.Tests.csproj"
+    ]
+  }
+}

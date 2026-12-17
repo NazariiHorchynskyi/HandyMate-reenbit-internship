@@ -431,7 +431,7 @@ public sealed partial class JobsControllerTests
     [InlineData("GET", "/api/jobs/00000000-0000-0000-0000-000000000001")]
     public async Task No_token_returns_401(string method, string path)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(new HttpMethod(method), path)
         {
@@ -550,15 +550,11 @@ public sealed partial class JobsControllerTests
         return body;
     }
 
-    private static async Task<ApiFactory> DatabaseFactoryAsync(TimeProvider? clock = null) => new(
-        connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
-        configureServices: services =>
-        {
-            if (clock is not null)
-            {
-                services.AddSingleton(clock);
-            }
-        });
+    private static async Task<ApiFactory> DatabaseFactoryAsync(TimeProvider? clock = null) => clock is null
+        ? await ApiFactory.SharedWithDatabaseAsync()
+        : new(
+            connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
+            configureServices: services => services.AddSingleton(clock));
 
     /// <summary>Signs a new Provider up through the API in <see cref="TimeZoneId"/>; the Provider id is read from its access token.</summary>
     internal static async Task<SignedUpProvider> SignUpAsync(HttpClient client)

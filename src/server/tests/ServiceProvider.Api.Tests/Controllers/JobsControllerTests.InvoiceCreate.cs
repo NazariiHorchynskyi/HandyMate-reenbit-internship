@@ -330,7 +330,7 @@ public sealed partial class JobsControllerTests
     [Fact]
     public async Task An_Invoice_body_over_the_size_limit_returns_400_validation_failed_without_field_errors_and_saves_nothing()
     {
-        using var factory = await DatabaseFactoryAsync();
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         factory.UseKestrel(0);
         factory.StartServer();
         using var client = factory.CreateClient();

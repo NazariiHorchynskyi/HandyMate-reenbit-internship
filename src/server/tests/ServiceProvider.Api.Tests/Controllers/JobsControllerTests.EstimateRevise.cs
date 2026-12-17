@@ -301,7 +301,7 @@ public sealed partial class JobsControllerTests
     [Fact]
     public async Task Revise_requires_a_token()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var content = new StringContent("""{"items":[],"version":1}""", Encoding.UTF8, "application/json");
 
@@ -316,7 +316,7 @@ public sealed partial class JobsControllerTests
     public void Revise_has_the_request_size_limit_of_the_edit()
     {
         // The test server does not enforce the limit (Kestrel does), so the limit is checked as endpoint metadata.
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         var endpoint = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             .Single(candidate => candidate.RoutePattern.RawText == "api/estimates/{id:guid}/revise");

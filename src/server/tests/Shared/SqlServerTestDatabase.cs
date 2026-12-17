@@ -21,7 +21,10 @@ namespace ServiceProvider.Tests.Shared;
 /// </remarks>
 internal static class SqlServerTestDatabase
 {
-    /// <summary>The same image as the sqlserver service in docker-compose.yml.</summary>
+    /// <summary>
+    /// The same image as the sqlserver service in docker-compose.yml. The "dotnet" job of .github/workflows/ci-cd.yml pulls
+    /// this image at its start: change the tag there too.
+    /// </summary>
     public const string Image = "mcr.microsoft.com/mssql/server:2022-latest";
 
     public const string DockerRequiredMessage = "Database tests need Docker: start Docker Desktop.";

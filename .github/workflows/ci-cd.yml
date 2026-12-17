@@ -149,6 +149,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The database tests start this image (SqlServerTestDatabase.Image; keep the tag the same). Pulling it now, while the code
+      # builds, takes the 20-30 s pull out of the test step. If the pull is still running when a test asks, Docker joins it.
+      - name: Pull the SQL Server image in the background
+        run: setsid nohup docker pull mcr.microsoft.com/mssql/server:2022-latest > /tmp/docker-pull.log 2>&1 &
+
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: src/server/global.json
@@ -167,10 +172,20 @@ jobs:
       - name: Check openapi.json is up to date
         run: git diff --exit-code -- ServiceProvider.Api/openapi.json
 
-      # The database tests start SQL Server containers (Testcontainers) with the Docker on the runner,
-      # so this step also pulls the image (about 1.5 GB) and applies the real migrations.
-      - name: Test
-        run: dotnet test ServiceProvider.slnx --configuration Release --no-build
+      # The tests run in two steps, so a failing fast test ends the job in under a minute.
+      # A new test project must be added to one of the two solution filters, or CI does not run it.
+      - name: Test (no database)
+        run: dotnet test ServiceProvider.FastTests.slnf --configuration Release --no-build
+
+      # The database tests start SQL Server containers (Testcontainers) with the Docker on the runner and apply the real migrations;
+      # the image comes from the background pull at the start of the job.
+      - name: Test (database)
+        run: dotnet test ServiceProvider.DatabaseTests.slnf --configuration Release --no-build
+
+      # Shows whether the background pull worked; a failed pull is not an error (the tests pull the image themselves), but it costs time.
+      - name: Show the SQL Server image pull log
+        if: always()
+        run: tail -n 5 /tmp/docker-pull.log || true
 
       - name: Check vulnerable packages
         run: |

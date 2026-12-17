@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
@@ -58,10 +59,11 @@ public sealed partial class JobsControllerTests
     }
 
     // The test server does not enforce [RequestSizeLimit] (Kestrel does), so this test runs the API on Kestrel.
+    // It builds its own host: Kestrel must be chosen before the host starts, and a shared host is already running.
     [Fact]
     public async Task EditEstimate_with_a_body_over_the_size_limit_is_unreadable_and_changes_nothing()
     {
-        using var factory = await DatabaseFactoryAsync();
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         factory.UseKestrel(0);
         factory.StartServer();
         using var client = factory.CreateClient();
@@ -270,7 +272,7 @@ public sealed partial class JobsControllerTests
     [InlineData("DELETE")]
     public async Task No_token_returns_401_on_estimate_edit_and_delete(string method)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(
             new HttpMethod(method),

@@ -518,7 +518,7 @@ public sealed partial class JobsControllerTests
     [InlineData("DELETE", "/api/jobs/00000000-0000-0000-0000-000000000001/visits/00000000-0000-0000-0000-000000000002")]
     public async Task No_token_returns_401_on_the_Visit_actions(string method, string path)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(new HttpMethod(method), path)
         {
