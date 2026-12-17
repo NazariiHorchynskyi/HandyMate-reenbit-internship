@@ -1003,7 +1003,11 @@ So that I stop keeping customers in my phone book and memory.
 
 **Given** a saved Customer card
 **When** I view it
-**Then** each phone number is a tap-to-call link and each Address opens the phone's maps app (UX-DR46 `[ASSUMPTION]`)
+**Then** each phone number is a tap-to-call link; an Address and the Email are plain text, not links (BA decision, 17 Dec 2026; was: each Address opens the phone's maps app, UX-DR46 `[ASSUMPTION]`)
+**And** the header shows "‹ Customers" on the left and **Edit** on the right, with the Customer's name centred (DESIGN.md Navigation, Header)
+**And** the details go in this order, each block in its own white card on the grey background: Phone (every number), Addresses (each under its label: Home, Rental, Work, or the Customer's own text for Other, without the word "Other"), Email, On-site contact (the name in bold, the phone as a tap-to-call link), Notes (a lock and "Notes · only you see these") (BA decision, 17 Dec 2026)
+**And** a block with nothing in it is hidden; Email is always shown (BA decision, 17 Dec 2026)
+**And** when the card can't be read, it shows "Couldn't load. Check your signal and try again." with **Try again**, as the other screens (BA decision, 17 Dec 2026)
 **And** there is no history of Documents: Customer history on the card is Release 2, and the Jobs list shows it (MVP Scope v1.1 Customer card, Postponed Functionality); no call or message action block (FR11 Open: OQ-38; UX-7)
 
 **Given** I edit and save a card
@@ -1109,6 +1113,12 @@ Archive and Restore are built (MVP Scope v1.1 marks this feature DONE). **Delete
 **Then** I can view them under a dedicated tab and reactivate any of them with **Restore**, which brings them back to the list and search (FR15; M12 D6, slide 9; MVP Scope v1.1 Delete or archive a customer)
 **And** with no archived Customers, the tab shows "No archived customers yet." and "When you archive a customer, they show up here. You can restore them anytime.", with no search field and no counter, as the other empty lists (EXPERIENCE.md "Empty states and 'yet'"; BUG-030, BA decision, 17 Dec 2026; was: "No archived customers." under the search field)
 **And** when a search there finds no one, the counter shows "0 archived customers found", with the word archived, as the counter without a search ("1 archived customer") (BA decision, 16 Dec 2026)
+
+**Given** an archived Customer's card, opened from Archived
+**When** I view it
+**Then** the header shows "‹ Archived" and the bell instead of **Edit**, and the grey banner "This customer is archived." with **Restore** shows above the details (BA decision, 17 Dec 2026; as built from the Story 2.3 mockup)
+**And** **Restore** brings the Customer back to the list and search: the banner goes, **Edit** comes back and the toast "Linda Carter restored." shows (BA decision, 17 Dec 2026)
+**And** when Restore fails for no signal or a server error, the red banner "Couldn't save. Check your signal and try again." with **Try again** shows above the grey one (BA decision, 17 Dec 2026)
 
 ### Story 2.4: My Items: manage catalog items
 
