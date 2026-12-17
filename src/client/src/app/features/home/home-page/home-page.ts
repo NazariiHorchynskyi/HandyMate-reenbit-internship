@@ -37,8 +37,8 @@ type HomeState =
   | { readonly kind: 'failed' };
 
 /**
- * The Home screen (Story 3.8; `layouts/home/`; Design Note 3.8-T2 build): today's date as the header title with no
- * bell, the greeting, "Visits in the next 3 days" with as many whole cards as fit and "N of M", and See all jobs.
+ * The Home screen (Story 3.8; `layouts/home/`; Design Note 3.8-T2 build): today's date as the header title with the
+ * Notifications bell (Design Note 6.7-T2), the greeting, "Visits in the next 3 days" with as many whole cards as fit and "N of M", and See all jobs.
  *
  * - It waits for both `GET /api/me` (`CurrentUserService.loaded`: the Provider's time zone of `VISIT_NOW`) and
  *   `GET /api/home`; until both have answered it draws nothing. A failed read shows only "Couldn't load." and Try
@@ -138,9 +138,8 @@ export class HomePage {
   constructor() {
     void this.load();
 
-    // The date is the title in every state, and there is no bell on Home.
+    // The date is the title in every state; the bell is the header's own, with its dot (Design Note 6.7-T2).
     effect(() => this.header.set(formatWeekdayDate(this.now().date), null));
-    this.header.setBell(false);
     this.destroyRef.onDestroy(() => this.header.clear());
 
     // Measure the cards drawn in the card area after they are on screen.

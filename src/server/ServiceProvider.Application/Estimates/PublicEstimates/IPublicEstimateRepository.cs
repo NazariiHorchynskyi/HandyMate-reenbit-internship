@@ -1,6 +1,7 @@
 ﻿using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Domain.Notifications;
 using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Application.Estimates.PublicEstimates;
@@ -19,6 +20,12 @@ public interface IPublicEstimateRepository
     void AddEvent(EstimateEvent estimateEvent);
 
     /// <summary>
+    /// Adds the notification of an answer (Story 6.7, Design Note 6.7-T1, section 2); the next save writes it with the Estimate
+    /// and its event in one transaction, so a retried save writes exactly one row.
+    /// </summary>
+    void AddNotification(Notification notification);
+
+    /// <summary>
     /// The Provider and the Job of a found <paramref name="estimate"/>, tracked, with the Job's Invoice (Story 5.1, Design Note
     /// 5.1-T1), read through the isolation filter as the Estimate's Provider; null when the Job is gone.
     /// </summary>
@@ -34,8 +41,8 @@ public interface IPublicEstimateRepository
     Task<EstimateSaveResult> SaveChangesAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>An Estimate found by its token, tracked, and the time zone of its Provider (the day of an answer).</summary>
-public sealed record PublicEstimateTarget(Estimate Estimate, string TimeZoneId);
+/// <summary>An Estimate found by its token, tracked, with the time zone of its Provider (the day of an answer) and the live title of its Job (the notification's copy, Story 6.7).</summary>
+public sealed record PublicEstimateTarget(Estimate Estimate, string TimeZoneId, string JobTitle);
 
 /// <summary>What an approval needs to make the Invoice: the Estimate's Provider (the number) and Job (one Invoice per Job), tracked.</summary>
 public sealed record InvoiceSource(Provider Provider, Job Job);

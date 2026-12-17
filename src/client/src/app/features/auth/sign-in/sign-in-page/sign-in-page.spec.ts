@@ -415,6 +415,19 @@ describe('SignInPage', () => {
       expect(url()).toBe('/more?x=1');
     });
 
+    it('returns to the Job page from an email link after sign-in, not to Home or the first tab (6.6-T1)', async () => {
+      const jobUrl = '/jobs/0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d';
+      await harness.navigateByUrl(`/sign-in?returnUrl=${encodeURIComponent(jobUrl)}`);
+      await fill('frank@x.com', 'Abcdefg1');
+      await submit();
+
+      response.next(RESPONSE);
+      response.complete();
+      await stable();
+
+      expect(url()).toBe(jobUrl);
+    });
+
     it.each(['//evil.com', 'https://evil.com', '/\\evil.com', '/sign-in', '/sign-up', ''])(
       'lands on the first tab for the bad returnUrl %j',
       async (returnUrl) => {

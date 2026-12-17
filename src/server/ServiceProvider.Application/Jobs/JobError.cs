@@ -7,6 +7,7 @@
 /// <c>visits[i].date</c>, <c>visits[i].startTime</c>, <c>visits[i].endTime</c>, <c>visits[i].purpose</c>; for a Visit
 /// that is added, changed or deleted, <c>date</c>, <c>startTime</c>, <c>endTime</c>, <c>purpose</c>, <c>visits</c> or
 /// <c>visitId</c>; for a Job status change, <c>id</c>; for a Visit change refused because the Job is locked, <c>jobId</c>;
-/// for a Job edit, <c>description</c> or <c>address</c>, and <c>id</c> for a refused edit or delete.
+/// for a Job edit, <c>description</c> or <c>address</c>, and <c>id</c> for a refused edit or delete; for an added Expense,
+/// <c>name</c>, <c>amount</c> or <c>expenses</c>.
 /// </param>
 public sealed record JobError(string Code, string Field);

@@ -83,6 +83,7 @@ function jobWithInvoice(): JobResponse {
       number: 'I-0001',
       status: InvoiceStatus.Pending,
       createdOn: '2026-12-08',
+      subtotal: 275,
       total: 282.43,
       version: 3,
     },

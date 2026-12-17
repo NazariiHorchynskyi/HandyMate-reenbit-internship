@@ -87,6 +87,8 @@ function activeJob(overrides: Partial<JobResponse> = {}): JobResponse {
     canBeDeleted: true,
     hasDraftDocuments: false,
     hasExpenses: false,
+    expenses: [],
+    expensesTotal: 0,
     ...overrides,
   };
 }
@@ -466,6 +468,7 @@ describe('JobPage: Cancel job and Move to Active', () => {
       number: 'I-0001',
       status,
       createdOn: '2026-11-20',
+      subtotal: 275,
       total: 275,
       version,
     });

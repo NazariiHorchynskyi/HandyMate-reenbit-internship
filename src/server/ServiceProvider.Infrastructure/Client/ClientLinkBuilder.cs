@@ -4,11 +4,12 @@ using Microsoft.Extensions.Options;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
+using ServiceProvider.Application.Jobs;
 
 namespace ServiceProvider.Infrastructure.Client;
 
-/// <summary>Builds links to client pages from <c>Client:BaseUrl</c>: the email links and the Estimate and Invoice page links (Design Notes 4.6-T1, 5.3-T1).</summary>
-public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClientLinkBuilder, IEstimateLinkBuilder, IInvoiceLinkBuilder
+/// <summary>Builds links to client pages from <c>Client:BaseUrl</c>: the email links and the Estimate and Invoice page links (Design Notes 4.6-T1, 5.3-T1, 6.6-T1).</summary>
+public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClientLinkBuilder, IEstimateLinkBuilder, IInvoiceLinkBuilder, IJobLinkBuilder
 {
     /// <summary>
     /// The client page that confirms the email. One constant: if the client page task uses another route, this is the only line to change.
@@ -24,9 +25,24 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
     /// <summary>The Customer's page of an Invoice (Story 5.9 builds it): <c>/i/{token}</c>. One constant, like <see cref="VerifyEmailPath"/>.</summary>
     public const string InvoicePagePath = "/i";
 
+    /// <summary>The Provider's page of a Job: <c>/jobs/{jobId}</c>, the route of the client's Job page (Story 6.6). One constant, like <see cref="EstimatePagePath"/> and <see cref="InvoicePagePath"/>.</summary>
+    public const string JobPagePath = "/jobs";
+
     public Uri InvoicePageLink(string token) => PageLink(InvoicePagePath, token);
 
     public Uri EstimatePageLink(string token) => PageLink(EstimatePagePath, token);
+
+    // Only the id after the path: no token, no query. The Provider signs in first, then the client opens the Job.
+    public Uri JobPageLink(Guid jobId)
+    {
+        // An empty id would open a page of a Job that cannot exist; PageLink refuses an empty token the same way.
+        if (jobId == Guid.Empty)
+        {
+            throw new ArgumentException("The Job id is empty.", nameof(jobId));
+        }
+
+        return new Uri($"{BaseUrl}{JobPagePath}/{jobId}");
+    }
 
     public Uri EmailConfirmationLink(Guid userId, string token) => Build(VerifyEmailPath, userId, token);
 

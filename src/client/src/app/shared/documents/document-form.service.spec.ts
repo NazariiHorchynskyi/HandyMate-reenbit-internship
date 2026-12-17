@@ -96,6 +96,8 @@ const JOB: JobResponse = {
   canBeDeleted: true,
   hasDraftDocuments: false,
   hasExpenses: false,
+  expenses: [],
+  expensesTotal: 0,
 };
 
 const PROFILE = {

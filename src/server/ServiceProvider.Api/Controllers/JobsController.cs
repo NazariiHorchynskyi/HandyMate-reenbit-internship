@@ -34,7 +34,8 @@ public sealed class JobsController(
     DeleteJobCommandHandler deleteJobHandler,
     ListJobsQueryHandler listJobsHandler) : ControllerBase
 {
-    private const string GetJobRoute = "GetJob";
+    // Internal: ExpensesController answers an added Expense with the Job's address too.
+    internal const string GetJobRoute = "GetJob";
 
     // The remarks stay on one line on purpose: a line break in them reaches openapi.json as \r\n on Windows
     // and \n on Linux, so the committed file would never match the CI build.

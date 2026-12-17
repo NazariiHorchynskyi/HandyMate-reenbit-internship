@@ -14,6 +14,7 @@ import { SignInService } from './features/auth/sign-in/sign-in.service';
 import { TOKEN, publicEstimate } from './features/estimates/estimates.testing';
 import { INVOICE_TOKEN, publicInvoice } from './features/invoices/invoices.testing';
 import { PROVIDER_ROUTES, firstTabUrl } from './layout/provider-shell/provider-routes';
+import { answerHasNew } from './shared/notifications/notification-dot.testing';
 
 const API = 'http://api.test';
 const NOW = Date.parse('2026-11-04T12:00:00Z');
@@ -84,6 +85,8 @@ describe('routes', () => {
   });
 
   afterEach(() => {
+    // The shell's bell reads `has-new` on each navigation (6.7-T2); these specs don't look at it.
+    answerHasNew(backend);
     backend.verify();
     vi.useRealTimers();
     // The tests run without isolation, so a token left here would reach the next spec file in the same worker
@@ -170,6 +173,17 @@ describe('routes', () => {
     await harness.navigateByUrl('/onboarding');
 
     expect(TestBed.inject(Router).url).toBe('/sign-in?returnUrl=%2Fonboarding');
+    expect(heading(harness)).toBe('Sign in');
+  });
+
+  it('sends a signed-out Provider who opens a Job from an email link (/jobs/{id}) to P-01, remembering that Job (6.6-T1)', async () => {
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/jobs/0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d');
+
+    expect(TestBed.inject(Router).url).toBe(
+      '/sign-in?returnUrl=%2Fjobs%2F0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d',
+    );
     expect(heading(harness)).toBe('Sign in');
   });
 

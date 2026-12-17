@@ -33,7 +33,11 @@ public sealed partial class PublicInvoicesControllerTests
     {
         using var factory = await FactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
         using var client = factory.CreateClient();
-        var (_, token, invoiceId) = await MakeLinkAsync(client);
+        var (accessToken, token, invoiceId) = await MakeLinkAsync(client);
+
+        // An Expense of the Job is the Provider's own (Story 6.4): the Customer never sees it or the profit.
+        var jobId = (await SendAsync(client, accessToken, HttpMethod.Get, $"/api/invoices/{invoiceId}")).GetProperty("jobId").GetGuid();
+        await SendAsync(client, accessToken, HttpMethod.Post, $"/api/jobs/{jobId}/expenses", new { name = "Dumpster rental", amount = 60m });
         await ExecuteAsync(factory, $"UPDATE Invoices SET CustomerPhone = '5552345678', Address = '12 Main St' WHERE Id = {invoiceId}");
 
         // A bad access token sent along is ignored.
@@ -52,7 +56,7 @@ public sealed partial class PublicInvoicesControllerTests
         var items = view.GetProperty("items").EnumerateArray().Single();
         Assert.Equal(ItemNames, Names(items));
         var raw = view.ToString();
-        foreach (var forbidden in new[] { "status", "notes", "email", "expense", "profit", "\"id\"" })
+        foreach (var forbidden in new[] { "status", "notes", "email", "expense", "dumpster", "profit", "\"id\"" })
         {
             Assert.DoesNotContain(forbidden, raw, StringComparison.OrdinalIgnoreCase);
         }

@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Notifications;
 
 namespace ServiceProvider.Application.Invoices.PublicInvoices;
 
@@ -22,11 +23,17 @@ public interface IPublicInvoiceRepository
     void AddEvent(InvoiceEvent invoiceEvent);
 
     /// <summary>
+    /// Adds the notification of an answer (Story 6.7, Design Note 6.7-T1, section 2); the next save writes it with the Invoice
+    /// and its event in one transaction, so a retried save writes exactly one row.
+    /// </summary>
+    void AddNotification(Notification notification);
+
+    /// <summary>
     /// Saves everything tracked. On <see cref="InvoiceSaveResult.ChangedElsewhere"/> (the Invoice's or the Job's version changed after
     /// it was loaded, or either is gone) nothing is saved and every tracked entity is forgotten, so the next find reads the rows as they are now.
     /// </summary>
     Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>An Invoice found by its token, tracked, and the time zone of its Provider (the day of the payment).</summary>
-public sealed record PublicInvoiceTarget(Invoice Invoice, string TimeZoneId);
+/// <summary>An Invoice found by its token, tracked, with the time zone of its Provider (the day of the payment) and the live title of its Job (the notification's copy, Story 6.7).</summary>
+public sealed record PublicInvoiceTarget(Invoice Invoice, string TimeZoneId, string JobTitle);

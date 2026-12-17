@@ -3,7 +3,7 @@ import { jobDeleteText } from './job-delete-text';
 /*
  * The second sentence of "Delete this job?" (Design Note 3.6-T2, decision D1; `layouts/job-edit/delete_job_confirm`).
  * `hasDraftDocuments` is true while the Job has a Draft Estimate (Story 4.1), so the first two cases reach the app;
- * `hasExpenses` stays false until Epic 6, and the other two are pinned here.
+ * `hasExpenses` is true while the Job has an Expense (Story 6.1), so all four cases reach the app.
  */
 describe('jobDeleteText', () => {
   it.each([
