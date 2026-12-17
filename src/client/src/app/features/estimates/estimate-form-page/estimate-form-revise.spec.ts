@@ -253,18 +253,19 @@ describe('DocumentFormPage in revise mode', () => {
     return found!;
   }
 
-  it('opens with the saved lines, "Dana asked:" and the quoted comment on top, Cancel and an active Save, no Delete and no chip', async () => {
+  it('opens with "‹ Estimate" (BUG-030), the saved lines, "Dana asked:" and the quoted comment on top, Cancel and an active Save, no Delete and no chip', async () => {
     await openRevise();
 
     expect(getEstimate).toHaveBeenCalledWith('e-1');
     expect(url()).toBe(REVISE_URL);
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Estimate')).not.toBeNull();
+    expect(headerBack(root(), 'Job')).toBeNull();
     const whole = text(root());
     expect(whole).not.toContain('Dana Pryor asked:');
     expect(
       inOrder(whole, [
         'Dana asked:',
-        `“${COMMENT}”`,
+        `"${COMMENT}"`,
         ...ITEMS.map((item) => item.name as string),
         'Cancel',
         'Save',
@@ -313,6 +314,17 @@ describe('DocumentFormPage in revise mode', () => {
     await openRevise();
 
     await tap(button('Cancel'), 'Cancel');
+    await settleAfterBack();
+
+    expect(dialog('Discard changes?')).toBeNull();
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(revise).not.toHaveBeenCalled();
+  });
+
+  it('"‹ Estimate" with no changes closes at once to the Estimate screen, with no dialog (BUG-030)', async () => {
+    await openRevise();
+
+    await tap(headerBack(root(), 'Estimate'), '‹ Estimate');
     await settleAfterBack();
 
     expect(dialog('Discard changes?')).toBeNull();

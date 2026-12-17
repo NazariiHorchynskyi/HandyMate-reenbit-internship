@@ -215,8 +215,8 @@ interface ModeSpec {
   readonly requiredStatus: EstimateStatus | InvoiceStatus | null;
   /** Where the origin (the return target in the router state) defaults to: the Job of the URL, or the list. */
   readonly originDefault: 'job' | 'list';
-  /** What "‹ back" of the header says and opens: "‹ Job", or the origin. */
-  readonly back: 'job' | 'origin';
+  /** What "‹ back" of the header says and opens: "‹ Job", "‹ Estimate" or "‹ Invoice" (`saved`), or the origin. */
+  readonly back: 'job' | 'saved' | 'origin';
   /** Where Cancel, "‹ back" and Discard go: back to the Job, to the saved document's screen, or to the origin. */
   readonly closesTo: 'job' | 'saved' | 'origin';
   /** Where Save goes: back to the saved document's screen, back to the origin, or the new document in its place. */
@@ -251,7 +251,7 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     reads: 'saved',
     requiredStatus: EstimateStatus.Draft,
     originDefault: 'job',
-    back: 'job',
+    back: 'saved',
     closesTo: 'saved',
     savesTo: 'saved',
     canDelete: true,
@@ -264,7 +264,7 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     reads: 'saved',
     requiredStatus: EstimateStatus.NotApproved,
     originDefault: 'job',
-    back: 'job',
+    back: 'saved',
     closesTo: 'saved',
     savesTo: 'saved',
     canDelete: false,
@@ -316,7 +316,7 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     reads: 'saved',
     requiredStatus: InvoiceStatus.Pending,
     originDefault: 'job',
-    back: 'job',
+    back: 'saved',
     closesTo: 'saved',
     savesTo: 'saved',
     canDelete: true,
@@ -329,7 +329,7 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     reads: 'saved',
     requiredStatus: InvoiceStatus.Rejected,
     originDefault: 'job',
-    back: 'job',
+    back: 'saved',
     closesTo: 'saved',
     savesTo: 'saved',
     canDelete: false,
@@ -794,7 +794,13 @@ export class DocumentFormPage {
     this.header.setBack(
       this.spec.back === 'origin'
         ? { label: this.origin.label, url: this.origin.url, run: () => this.requestClose() }
-        : { label: 'Job', url: jobUrlOf(this.routeJobId), run: () => this.requestClose() },
+        : this.spec.back === 'saved'
+          ? {
+              label: DOCUMENT_LABELS[this.kind],
+              url: this.savedUrl(),
+              run: () => this.requestClose(),
+            }
+          : { label: 'Job', url: jobUrlOf(this.routeJobId), run: () => this.requestClose() },
     );
     this.destroyRef.onDestroy(() => this.header.clear());
     // The edit form's title is the saved number (layout `estimate_edit_form`); until it is read the route's shows.
@@ -985,8 +991,8 @@ export class DocumentFormPage {
   }
 
   /**
-   * "‹ Job" and Back: with the picker open, close it as its ✕ does (or ask "Discard changes?" in its Add new item
-   * form); else close the form, or ask "Discard changes?" first when there are Line items.
+   * "‹ back" of the header and Back: with the picker open, close it as its ✕ does (or ask "Discard changes?" in its
+   * Add new item form); else close the form, or ask "Discard changes?" first when there are Line items.
    */
   private requestClose(): void {
     // `choosingJob` is the truth, not the view child, as for the picker below.
@@ -1012,7 +1018,7 @@ export class DocumentFormPage {
     this.footer()?.requestClose();
   }
 
-  /** Cancel with no changes, "‹ Job" with none, Discard: back to the Job. */
+  /** Cancel or "‹ back" with no changes, and Discard: to where the mode closes to (`closesTo`). */
   protected close(): void {
     if (this.leaving) {
       return;

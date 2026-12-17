@@ -239,13 +239,14 @@ describe('DocumentFormPage in edit mode', () => {
     return found!;
   }
 
-  it('opens with "‹ Job", the number and date, the saved items, Delete above Cancel and Save, and Save inactive', async () => {
+  it('opens with "‹ Estimate" (BUG-030), the number and date, the saved items, Delete above Cancel and Save, and Save inactive', async () => {
     await openEdit();
 
     expect(getEstimate).toHaveBeenCalledWith('e-1');
     expect(readProfile).toHaveBeenCalled();
     expect(url()).toBe(EDIT_URL);
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Estimate')).not.toBeNull();
+    expect(headerBack(root(), 'Job')).toBeNull();
     expect(headerTitle(root())).toBe('Estimate E-0001');
     const whole = text(root());
     expect(whole).toContain('Estimate E-0001');
@@ -259,6 +260,20 @@ describe('DocumentFormPage in edit mode', () => {
     ).toBe(true);
     expect(inOrder(whole, ['Delete', 'Cancel', 'Save'])).toBe(true);
     expect(isInactive(save())).toBe(true);
+  });
+
+  it('"‹ Estimate" returns to the Estimate screen, with "Discard changes?" first when something has changed (BUG-030)', async () => {
+    await openEdit();
+    await changeQuantity();
+
+    await tap(headerBack(root(), 'Estimate'), '‹ Estimate');
+    const discard = dialog('Discard changes?');
+    expect(discard).not.toBeNull();
+    expect(url()).toBe(EDIT_URL);
+
+    await tap(inDialog(discard!, 'Discard'), 'Discard');
+    await settleAfterBack();
+    expect(url()).toBe(ESTIMATE_URL);
   });
 
   it('gives each saved item its own local row id, and Save sends the items without it', async () => {
