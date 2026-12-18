@@ -41,6 +41,7 @@ notes:
   - 'Updated 2026-12-15 per the Notifications mockups approved by the client (App_Notifications_Mockups_2026.12.15.pdf, last client comment 15 Dec 2026): Story 6.7, FR56 and UX-DR34 — a red dot on the bell with no number; only new notifications, read when the list opens, cleared when the Provider leaves it; cards can''t be tapped; See all estimates & invoices pinned above the menu opens Estimates & Invoices as from More; red dots on the Estimates and Invoices tabs if there is time.'
   - 'Updated 2026-12-13 per the Epic 6 user stories (stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md, mockups stories/Epic6_Mockups_2026.12.11/), based on the plan reviewed with the client on 10 Dec 2026 and the BA decisions of 9–11 Dec 2026: Epic 6 replaced word for word (Stories 6.1–6.7; the weekly and monthly overview kept out of the MVP as Story 6.8); the Profit comes from the Invoice only; a Canceled Job has no Profit; Add expense disappears at 20 Expenses; emails to the Provider (with the job link) and in-app notifications (with the bell) moved to Epic 6; FR56–FR59, FR68, UX-DR7, UX-DR27, Stories 1.6, 3.4, 3.6, 3.7, 4.10, 5.10, 8.3 and 8.8 updated. The monthly Profit on Home is not part of this update.'
   - 'Updated 2026-12-18 per Job screen_Profit block_2026.12.18.pdf accepted by the BA: Totals block (UX-DR22) — the Total amount 22 px bold (title, was amount-large), the word Total 18 px bold, subtotal and tax rows regular; "Approved MM/DD/YYYY" instead of "Approved on" (UX-DR41, Story 4.6) and the date after Approved, Paid or Paid in cash regular, green; Profit figure (UX-DR27, Story 6.4) — Profit or Loss and the amount 22 px bold, Loss the same size in red; "Only you see the profit." a caption under the card, not a row in it.'
+  - 'Updated 2026-12-18 per Job screen_Empty sections_2026.12.18.pdf accepted by the BA: on the Job screen the empty Estimate, Invoice, Expenses and Profit parts ("No estimate yet.", "No estimate." (a Job with an Invoice added with no Estimate), "No invoice yet.", "No expenses yet.", "The profit shows once this job has an invoice." and "Profit isn''t counted for a canceled job.") show their grey text in a white card like the other parts, vertically centred, with the Add link under the card (Stories 3.4, 5.2, 6.3, 6.4, 6.5; was: grey text with no card).'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -1571,7 +1572,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Estimate
 **When** the Estimate part renders
-**Then** it shows "No estimate yet." and **Add estimate** (Story 4.1) (FR26; BA decision, 24 Nov 2026)
+**Then** it shows "No estimate yet." in a white card like the other parts of the Job screen, grey text, vertically centred, and **Add estimate** under the card (Story 4.1) (FR26; BA decision, 24 Nov 2026; card: Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card)
 
 **Given** the Job has an Estimate
 **When** the Estimate part renders
@@ -1579,7 +1580,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Invoice
 **When** the Invoice part renders
-**Then** it shows "No invoice yet." and **Add invoice** (Story 5.2) (FR38; BA decision, 24 Nov 2026)
+**Then** it shows "No invoice yet." in a white card like the other parts of the Job screen, grey text, vertically centred, and **Add invoice** under the card (Story 5.2) (FR38; BA decision, 24 Nov 2026; card: Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card)
 
 **Given** the Job has an Invoice
 **When** the Invoice part renders
@@ -1587,7 +1588,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Expenses
 **When** the Expenses part renders
-**Then** it shows "No expenses yet." as grey text with no card, as "No estimate yet." and "No invoice yet.", and **Add expense** under it, a text link on the left as **Add visit** (Story 6.3) (FR57; BA decision, 10 Dec 2026; no card: BA decision, 15 Dec 2026; was: a card)
+**Then** it shows "No expenses yet." in a white card like the other parts of the Job screen, grey text, vertically centred, as "No estimate yet." and "No invoice yet.", and **Add expense** under the card, a text link on the left as **Add visit** (Story 6.3) (FR57; BA decision, 10 Dec 2026; card: Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card, BA decision, 15 Dec 2026)
 
 **Given** the Job has Expenses
 **When** the Expenses part renders
@@ -1599,13 +1600,13 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Invoice
 **When** the Profit part renders
-**Then** the Profit isn't calculated and the part shows only "The profit shows once this job has an invoice."; an Estimate is never used (Story 6.4) (FR58; client remark, 10 Dec 2026)
+**Then** the Profit isn't calculated and the part shows only "The profit shows once this job has an invoice." in a white card like the other parts of the Job screen, grey text, vertically centred; an Estimate is never used (Story 6.4) (FR58; client remark, 10 Dec 2026; card: Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card)
 
 **Given** the Job has an Invoice
 **When** the Profit part renders
 **Then** it shows "Invoice (before tax)" with the Invoice total before tax, in any Invoice status, "Expenses" with the Total of Expenses, and the Profit in green, the word and the amount 22 px bold; under the card, as a caption, a lock icon and "Only you see the profit.", as on the Customer card notes (BA decision, 25 Nov 2026; caption under the card: BA decision, 18 Dec 2026) (FR58, NFR11; MVP Scope v1.1 Job profit; M20 11:33; UX-DR27; BA decision, 24 Nov 2026)
 **And** when the Expenses are larger than the Invoice total before tax, the result is shown as "Loss −$20.00" in red, with the word and the minus sign (UX-DR27; DESIGN.md Colors "Avoid colour as the only signal")
-**And** when the Job is Canceled, the part shows only "Profit isn't counted for a canceled job."; after Move to Active the Profit is counted again from the Invoice (Story 6.5) (FR58; BA decision, 11 Dec 2026)
+**And** when the Job is Canceled, the part shows only "Profit isn't counted for a canceled job.", in the same card as the other empty parts (BA decision, 18 Dec 2026; was: grey text with no card); after Move to Active the Profit is counted again from the Invoice (Story 6.5) (FR58; BA decision, 11 Dec 2026)
 
 **Given** the Estimate, the Invoice and Expenses
 **When** I want to add them
@@ -2145,7 +2146,7 @@ As a Provider, I want to invoice directly in the Job, skipping the Estimate, so 
 - Given the Provider taps **Add invoice**, then the Invoice form opens on a full screen with "‹ Job" and the title "New invoice" (as Story 4.1; Story 5.7) with the Customer and the Job description taken from the Job; they can't be changed on the Invoice and there is no Customer picker (as Story 4.1); "Number and date after Save · Due on receipt" is shown until Save (D4 slide 1; D4 11:07, 12:32).
 - Given a new Invoice with no items, then the form looks as in Story 4.1: two empty grey rows ("Item", "$0.00 × 0"), totals $0.00, **Choose items** filled blue, and **Save** inactive.
 - Given the Provider saves the new Invoice, then the Invoice is **Pending**, gets the next number and the created date, and shows in the Job's Invoice part; the Invoice screen opens (Story 5.3) with "‹ Job", the Pending label and **Generate link**; the Customer gets nothing until the Provider shares the link (as Story 4.1) (D4 slide 1).
-- Given the Job has an Invoice added this way, then its Estimate part shows "No estimate.", **Add estimate** isn't shown and no Estimate can be added, as for Estimates in Story 4.5 (D4 slide 1; agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
+- Given the Job has an Invoice added this way, then its Estimate part shows "No estimate." in a white card with grey text, as the other empty parts of the Job screen (BA decision, 18 Dec 2026; was: grey text with no card), **Add estimate** isn't shown and no Estimate can be added, as for Estimates in Story 4.5 (D4 slide 1; agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
 - Given an Estimate that is Pending or Rejected, then no Invoice can be added directly to its Job: the Invoice part shows "No invoice yet." and **Add invoice** isn't shown; the Invoice is created when the Estimate is approved (Story 5.1) (agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
 - Given the Provider has opened the Invoice form from the Job and meanwhile the Job gets an Estimate or an Invoice (for example on another device), when they tap **Save** or **Reload**, then the Invoice isn't saved, the form closes and the Job shows the toast "This job already has an estimate." or "This job already has an invoice." with no icon, as the Estimate form in Story 4.5 (BA decision, 8 Dec 2026; BA decision, 16 Dec 2026).
 - Given the Provider has opened the Invoice form from the Job and meanwhile the Job is deleted (for example on another device), when they tap **Save** or **Reload**, then the Invoice isn't saved, the form closes and the Job screen shows "This job no longer exists.", as the Estimate form in Story 4.5 (BA decision, 16 Dec 2026).
@@ -2389,7 +2390,7 @@ As a Provider, I want to see a Job's expenses and their total without a long lis
 **Acceptance Criteria:**
 
 - Given the Job screen (Story 3.4), then it has the part "Expenses" after the Invoice part and before the Profit part.
-- Given a Job with no expenses, then the part shows "No expenses yet." as grey text with no card, as "No estimate yet." and "No invoice yet." (BA decision, 15 Dec 2026; was: a card), and **Add expense** under it: a text link on the left, as **Add visit**.
+- Given a Job with no expenses, then the part shows "No expenses yet." in a white card like the other parts of the Job screen, grey text, vertically centred, as "No estimate yet." and "No invoice yet." (Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card, BA decision, 15 Dec 2026), and **Add expense** under the card: a text link on the left, as **Add visit**.
 - Given a Job with expenses, then each expense is a row with its name on the left and the amount with › on the right; the rows are in the order they were added, the newest at the bottom; the last row is **Total**, the sum of all the expenses; **Add expense** is under the card.
 - Given a Job with more than 3 expenses, then only the 3 newest rows are shown, and under them the row "Show all N expenses ⌄", for example "Show all 8 expenses ⌄"; the Total still counts all of them.
 - Given "Show all N expenses", when the Provider taps it, then the whole list opens in place on the Job screen and the row reads "Show fewer ⌃"; a tap on it folds the list back to 3 rows.
@@ -2408,7 +2409,7 @@ As a Provider, I want each Job to show what it made after my expenses, so that I
   - "Expenses" with the total of all the Job's expenses, $0.00 when there are none;
   - the result: "Profit $120.00" in green, or, when the expenses are bigger than the invoice before tax, "Loss −$20.00" in red, always with the word and the minus sign; the word and the amount 22 px bold, the same size for Profit and Loss;
   - under the card, not in it, a caption: a lock icon and "Only you see the profit." (BA decision, 18 Dec 2026).
-- Given the Job has no invoice, whether it has nothing yet, only an estimate or only expenses, then the Profit part shows only the line "The profit shows once this job has an invoice." with no numbers. The estimate is never used for the Profit.
+- Given the Job has no invoice, whether it has nothing yet, only an estimate or only expenses, then the Profit part shows only the line "The profit shows once this job has an invoice." with no numbers, in a white card like the other parts of the Job screen, grey text, vertically centred (Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card). The estimate is never used for the Profit.
 - Given the Job has no expenses but has an invoice, then the Profit equals the invoice before tax.
 - Given the invoice or an expense is saved, added or deleted, then the Profit changes at once.
 - Given the invoice is Paid, then the Profit stays and still changes when expenses are added, edited or deleted later.
@@ -2422,7 +2423,7 @@ As a Provider, I want a canceled Job not to show a profit it will never make, an
 
 **Acceptance Criteria:**
 
-- Given a Canceled Job, then the Profit part shows only the line "Profit isn't counted for a canceled job.", with no numbers, no Profit and no Loss.
+- Given a Canceled Job, then the Profit part shows only the line "Profit isn't counted for a canceled job.", with no numbers, no Profit and no Loss, in the same white card with grey text as the other empty parts (BA decision, 18 Dec 2026; was: grey text with no card).
 - Given a Canceled Job, then its expenses stay on the Job and can be added, edited and deleted (Stories 6.1, 6.2); they don't count anywhere.
 - Given a Canceled Job is moved back to Active (Story 3.5), then its estimate and invoice become Pending, and the Profit is counted again from the invoice with all the expenses, as in Story 6.4; nothing is typed again.
 - Given the Job is back to Active and the Provider deletes its invoice to change the estimate ("To change this estimate, delete the invoice first.", Story 5.4 in the Epic 5 stories), then the Profit part shows "The profit shows once this job has an invoice."
