@@ -23,7 +23,9 @@ Client and layouts only: no server, API or database change. The accepted look is
 - **The empty parts, 10 layouts:** `estimate-form/job_no_estimate`, `estimate-edit/job_after_delete`, `invoice-edit/job_after_delete`, `add-expense/job_no_expenses`, `invoice-form/invoice_save_refused`, `invoice-form/job_invoice_no_estimate`, `invoice-form/job_no_invoice`, `invoice-part/job_no_invoice`, `invoice-form/job_no_invoice_estimate`, `invoice-form/job_no_invoice_estimate_rejected`.
 - **The Profit card:** no layout shows it; the BUG-032 PDF stands for it. The Epic 3 Job screen layouts (`job/*`, `job-status/*`, `job-edit/*`) were drawn before the Estimate, Invoice and Expenses parts, so they show none of these parts and stay as they are.
 
-The sources are changed by a small script that is not committed (the Total amount's size, the "Approved" words, the date's weight, the empty line in a card), and every PNG is rendered again at its present size.
+The sources are changed by a small script that is not committed (the Total amount's size, the "Approved" words, the date's weight, the empty line in a card, and on the Job screens the 12 px from a heading to its card and from a card to the Add link's text), and every PNG is rendered again with headless Edge at 360 px and 1x; the unchanged sources render pixel for pixel as the committed PNGs.
+
+**Done, 18 Dec 2026:** 117 sources changed and 116 PNGs rendered again (`estimate_new_empty` has two sources; `layouts/estimate-form/source/` is the one its PNG is rendered from; `invoice-part/job_no_invoice` predates the Invoice part and has no empty part). 93 PNGs change; in the other 23 the Totals block is under a sheet or a dialog, so they render the same. `estimate-edit/job_after_delete` had the Profit hint of an older draft ("Add an invoice and your expenses to see the profit of this job."): it now shows "The profit shows once this job has an invoice." in the card. The Job screen layouts outside these 116 (`job/*`, `job-status/*`, `visits/*`, and the parts with rows) keep 8 px under a heading.
 
 ## 2. Data flow
 No data changes. What the Provider sees:
