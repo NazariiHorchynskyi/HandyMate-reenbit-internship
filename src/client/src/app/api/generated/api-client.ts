@@ -6391,7 +6391,7 @@ export interface CustomerResponse {
     version: number;
     /** When the Customer was archived (UTC); null while it is active. */
     archivedAt: string | undefined;
-    /** Whether the client offers `DELETE`: the Customer has no Jobs and is not archived. False means they can only be archived. */
+    /** Whether the client offers `DELETE`: the Customer has no Jobs and is not archived. */
     canBeDeleted: boolean;
 
     [key: string]: any;

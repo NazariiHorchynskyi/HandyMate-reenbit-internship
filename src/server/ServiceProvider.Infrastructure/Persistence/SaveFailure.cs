@@ -26,12 +26,16 @@ internal static class SaveFailure
             : null;
     }
 
-    /// <summary>Whether the save broke the foreign key <paramref name="constraintName"/>, which the message names.</summary>
-    internal static bool IsForeignKeyViolation(DbUpdateException exception, string constraintName)
+    /// <summary>
+    /// Whether the save broke the foreign key <paramref name="constraintName"/>, which the message names. EF Core wraps the
+    /// <see cref="SqlException"/> of a save in a <see cref="DbUpdateException"/>; an <c>ExecuteDelete</c> throws it as it is.
+    /// </summary>
+    internal static bool IsForeignKeyViolation(Exception exception, string constraintName)
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        return exception.InnerException is SqlException { Number: ConstraintViolation } sqlException
+        var failure = exception is DbUpdateException ? exception.InnerException : exception;
+        return failure is SqlException { Number: ConstraintViolation } sqlException
             && sqlException.Message.Contains(constraintName, StringComparison.Ordinal);
     }
 

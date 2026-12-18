@@ -140,7 +140,8 @@ describe('toCustomerError', () => {
     for (const status of [0, 500, 502, 503]) {
       expect(toCustomerError(swagger(status))).toEqual({ kind: 'network' });
     }
-    expect(toCustomerError(swagger(404))).toEqual({ kind: 'notFound' });
+    // Not the API's answer (a proxy, a stopped app), so not a Customer who is gone.
+    expect(toCustomerError(swagger(404))).toEqual({ kind: 'network' });
     expect(toCustomerError(swagger(409))).toEqual({ kind: 'conflict' });
     expect(toCustomerError(swagger(429))).toEqual(RATE_LIMIT);
 

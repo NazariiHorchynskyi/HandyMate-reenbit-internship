@@ -454,6 +454,7 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
       await tap(neutralBanner()!.querySelector('button'));
 
       expect(text('.message')).toBe('This customer no longer exists.');
+      expect(document.activeElement).toBe(root().querySelector('.message'));
       expect(header().action()).toBeNull();
       expect(header().title()).toBeNull();
     });

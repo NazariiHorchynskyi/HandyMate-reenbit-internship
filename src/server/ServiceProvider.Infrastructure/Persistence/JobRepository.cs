@@ -6,6 +6,7 @@ using ServiceProvider.Application.Jobs;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
@@ -205,6 +206,12 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
         catch (DbUpdateException exception) when (SaveFailure.IsForeignKeyViolation(exception, ExpenseJobForeignKey))
         {
             // The Job was deleted after the load: the Expense INSERT runs before the Jobs UPDATE and hits the key, a lost save.
+            dbContext.ChangeTracker.Clear();
+            return false;
+        }
+        catch (DbUpdateException exception) when (SaveFailure.IsForeignKeyViolation(exception, JobConfiguration.CustomerForeignKeyName))
+        {
+            // A new Job whose Customer was deleted after the check (Story 2.3): a lost save too.
             dbContext.ChangeTracker.Clear();
             return false;
         }

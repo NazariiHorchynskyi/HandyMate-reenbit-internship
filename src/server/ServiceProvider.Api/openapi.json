@@ -7387,7 +7387,7 @@
           },
           "canBeDeleted": {
             "type": "boolean",
-            "description": "Whether the client offers `DELETE`: the Customer has no Jobs and is not archived. False means they can only be archived."
+            "description": "Whether the client offers `DELETE`: the Customer has no Jobs and is not archived."
           }
         },
         "description": "A Customer card (P-10), with the private notes. Only the Customer card endpoints return it."

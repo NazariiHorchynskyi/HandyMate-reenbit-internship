@@ -109,8 +109,9 @@ function sameValues(a: JobFormModel, b: JobFormModel): boolean {
  *   A good one calls `JobService.create` once (a double tap sends once), then emits `navigated` with `/jobs/{id}`;
  *   no toast.
  * - A failed Save keeps every value (`toJobError` tells the answers apart): a `400` with errors of the parts shows each
- *   text under its part, with the focus on the first (`job.customer_not_found` is the Customer's own error and goes
- *   when a Customer is chosen); no connection or a server error shows "Couldn't save…" with **Try again** (the same
+ *   text under its part, with the focus on the first; `job.customer_not_found` (the Customer was deleted meanwhile,
+ *   Design Note 2.3-T6) clears the Customer only and opens Choose customer, which reads the list again and says why in
+ *   its banner, and closed without a choice the form asks "Choose a customer."; no connection or a server error shows "Couldn't save…" with **Try again** (the same
  *   request); any other code (`visit.*`, `429`) shows the text of its code in the banner, with no Try again. A
  *   `409` or a `404`, which only Edit job gets, shows "Something went wrong…" in the banner, with no action.
  * - Cancel, ✕, Esc and Back (`requestClose()`) close an unchanged form at once and ask "Discard changes?" on a changed
@@ -181,6 +182,8 @@ export class JobForm {
 
   /** What shows in place of the sheet, if anything. */
   protected readonly child = signal<Child | null>(null);
+  /** Why Choose customer opened by itself: the chosen Customer is gone. It goes when that screen closes. */
+  protected readonly chooseNotice = signal<string | null>(null);
 
   protected readonly customer = signal<ChosenCustomer | null>(null);
   protected readonly visits = signal<readonly CreateVisitRequest[]>([]);
@@ -327,7 +330,7 @@ export class JobForm {
     }
     const changed = this.customer()?.id !== customer.id;
     this.customer.set(customer);
-    // "This customer is no longer available" is about the Customer that was there.
+    // What the server said is about the Customer that was there.
     this.serverCustomerErrors.set([]);
     // A new Customer replaces the Address with its first one, or clears it; the same Customer again keeps an Address
     // that is there and fills an empty one.
@@ -387,6 +390,7 @@ export class JobForm {
       return;
     }
     this.child.set(null);
+    this.chooseNotice.set(null);
     this.editedIndex.set(null);
     const target = focusOn ?? (was === 'chooseCustomer' ? 'customer' : 'visits');
     afterNextRender(
@@ -540,6 +544,11 @@ export class JobForm {
         this.showFailure({ message: error.message, variant: 'danger', action: null });
         return undefined;
       case 'customerGone':
+        // Choose customer takes the place of the form; the Customer there is gone, everything else stays.
+        this.customer.set(null);
+        this.chooseNotice.set(errorMessageFor(ApiProblemDetailsCode.Job_customer_not_found));
+        this.child.set('chooseCustomer');
+        return undefined;
       case 'conflict':
       case 'reload':
         if (this.job() === undefined) {

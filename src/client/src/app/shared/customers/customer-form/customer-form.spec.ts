@@ -323,6 +323,24 @@ describe('CustomerForm', () => {
       expect(savedEvents).toHaveLength(1);
     });
 
+    it('a 404 that is not the answer of the API keeps the form open with what was typed, and Try again', async () => {
+      createCustomer
+        .mockReturnValueOnce(throwError(() => new SwaggerException('x', 404, '', {}, null)))
+        .mockReturnValueOnce(of(bare({ version: 0 })));
+      await fillRequired();
+      await save();
+      const tryAgain = [...root().querySelectorAll<HTMLButtonElement>('app-banner button')].find(
+        (each) => each.textContent?.trim() === 'Try again',
+      );
+      expect(tryAgain?.disabled).toBe(false);
+      expect(input('name').value).toBe('Ana Ruiz');
+
+      tryAgain!.click();
+      await settle();
+
+      expect(savedEvents).toHaveLength(1);
+    });
+
     it('sends everything that was typed, cleaned, with phones as 10 digits', async () => {
       createCustomer.mockReturnValue(of(saved()));
       await type(input('name'), '  Mary   O’Brien ');

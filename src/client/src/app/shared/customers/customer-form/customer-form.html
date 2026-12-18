@@ -241,8 +241,11 @@
 
       @if (customer()) {
         <app-customer-actions
+          [canDelete]="deletable()"
           [disabled]="busy()"
           [archiving]="archiving()"
+          [deleting]="deleting()"
+          (deletePressed)="askDelete()"
           (archivePressed)="askArchive()"
         />
       }
@@ -258,11 +261,25 @@
         />
       }
 
+      @if (confirmingDelete()) {
+        <app-confirm-dialog
+          [heading]="deleteHeading()"
+          [text]="deleteText"
+          [actionLabel]="deleteLabel"
+          actionVariant="danger"
+          [busy]="deleting()"
+          (confirmed)="confirmDelete()"
+          (cancelled)="keepFromDelete()"
+        />
+      }
+
       <p class="visually-hidden" role="status">
         @if (saving()) {
           Saving the customer…
         } @else if (archiving()) {
           Archiving the customer…
+        } @else if (deleting()) {
+          Deleting the customer…
         }
       </p>
     </div>

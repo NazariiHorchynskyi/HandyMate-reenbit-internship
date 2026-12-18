@@ -40,9 +40,6 @@ public sealed record CustomerDetails(
     {
         ArgumentNullException.ThrowIfNull(customer);
 
-        // A stub: hasJobs is not read yet.
-        _ = hasJobs;
-
         return new CustomerDetails(
             customer.Id,
             customer.Name,
@@ -54,7 +51,7 @@ public sealed record CustomerDetails(
             customer.PrivateNotes,
             customer.Version,
             customer.ArchivedAt,
-            CanBeDeleted: false);
+            CanBeDeleted: !hasJobs && customer.ArchivedAt is null);
     }
 
     // ToString() shows the id and the version only: the rest is personal data, and an accidental log must not carry it.

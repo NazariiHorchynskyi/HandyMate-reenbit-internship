@@ -60,6 +60,9 @@ public interface IJobRepository
     /// Saves the added Job and its Visits, or the change made to (or the removal of) a Job found with <see cref="FindAsync"/>,
     /// in one transaction.
     /// </summary>
-    /// <returns>True when saved; false when another save changed a loaded Job after it was loaded.</returns>
+    /// <returns>
+    /// True when saved; false when another save changed a loaded Job after it was loaded, or when the Customer of an added Job
+    /// was deleted after <see cref="CustomerExistsAsync"/> (Story 2.3). Then nothing is saved and the Job is forgotten.
+    /// </returns>
     Task<bool> SaveChangesAsync(CancellationToken cancellationToken);
 }

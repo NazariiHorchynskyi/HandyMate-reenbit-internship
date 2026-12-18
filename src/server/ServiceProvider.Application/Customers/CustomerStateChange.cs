@@ -26,9 +26,12 @@ internal static class CustomerStateChange
             return CustomerChangeResult.NotFound();
         }
 
+        // Read before the save, so a failure here leaves the Customer unchanged.
+        var hasJobs = await repository.HasJobsAsync(customerId, cancellationToken);
+
         // The Version check of the database catches a save that got in after the load above.
         return !change(customer) || await repository.SaveChangesAsync(cancellationToken)
-            ? CustomerChangeResult.Saved(CustomerDetails.From(customer, hasJobs: false))
+            ? CustomerChangeResult.Saved(CustomerDetails.From(customer, hasJobs))
             : CustomerChangeResult.ChangedElsewhere();
     }
 }
