@@ -17,3 +17,5 @@ Bug reports for the MVP, one folder per epic and inside it one folder per story,
 | [epic-2](epic-2/) | Customers and My Items |
 | [epic-3](epic-3/) | Jobs |
 | [epic-4](epic-4/) | Estimates |
+| [epic-5](epic-5/) | Invoices |
+| [epic-6](epic-6/) | Expenses, Job Profit and notifications |
