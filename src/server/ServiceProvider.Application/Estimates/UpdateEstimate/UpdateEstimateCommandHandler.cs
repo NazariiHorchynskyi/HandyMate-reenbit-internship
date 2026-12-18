@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Estimates.UpdateEstimate;
@@ -9,12 +10,14 @@ namespace ServiceProvider.Application.Estimates.UpdateEstimate;
 /// <c>id</c>), a Job with an Invoice (<c>estimate.invoiced</c> on <c>id</c>, Design Note 5.1-T1), no Line items, too many, every Line item field, then a Taxable Line item with a tax rate of 0
 /// (<c>estimate.tax_rate_required</c>). The tax and the money come from the Provider's current Settings.
 /// </summary>
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class UpdateEstimateCommandHandler(
     IEstimateRepository repository,
     IProviderRepository providerRepository,
     IEstimateReader reader,
     ICurrentProvider currentProvider,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
 {
     public async Task<UpdateEstimateResult> HandleAsync(UpdateEstimateCommand command, CancellationToken cancellationToken)
     {

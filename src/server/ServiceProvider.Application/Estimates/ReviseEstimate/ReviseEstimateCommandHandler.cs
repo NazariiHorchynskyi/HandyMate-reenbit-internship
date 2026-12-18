@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Estimates.ReviseEstimate;
@@ -11,12 +12,14 @@ namespace ServiceProvider.Application.Estimates.ReviseEstimate;
 /// The tax and the money come from the Provider's current Settings. The clock is read once, and that moment also decides the
 /// link in the read back.
 /// </summary>
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class ReviseEstimateCommandHandler(
     IEstimateRepository repository,
     IProviderRepository providerRepository,
     IEstimateReader reader,
     ICurrentProvider currentProvider,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
 {
     public async Task<ReviseEstimateResult> HandleAsync(ReviseEstimateCommand command, CancellationToken cancellationToken)
     {

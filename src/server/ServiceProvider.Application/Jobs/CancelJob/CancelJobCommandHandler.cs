@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Jobs.CancelJob;
@@ -8,11 +9,13 @@ namespace ServiceProvider.Application.Jobs.CancelJob;
 /// zone. The order is: Job not found, an older version, then the Job rule (a Completed or Canceled Job is refused); one save,
 /// which raises the Job's version; the Job is then read back. Nothing is sent to the Customer.
 /// </summary>
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class CancelJobCommandHandler(
     IJobRepository repository,
     IProviderRepository providerRepository,
     ICurrentProvider currentProvider,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
 {
     public async Task<JobChangeResult> HandleAsync(CancelJobCommand command, CancellationToken cancellationToken)
     {

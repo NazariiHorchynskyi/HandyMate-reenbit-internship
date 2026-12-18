@@ -2,6 +2,7 @@
 
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.DeleteJob;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Tests.Jobs.DeleteJob;
@@ -10,20 +11,21 @@ namespace ServiceProvider.Application.Tests.Jobs.DeleteJob;
 /// Deleting a Job (Story 3.6, Design Note 3.6-T1): not found, then the Job rules (the status lock, then the delete guard),
 /// then one removal and one save. No version (decision D2).
 /// </summary>
-public sealed class DeleteJobCommandHandlerTests
+public sealed partial class DeleteJobCommandHandlerTests
 {
     private static readonly DateTimeOffset UtcNow = new(2026, 11, 24, 18, 0, 0, TimeSpan.Zero);
     private static readonly VisitInput Nov26Visit = new(new DateOnly(2026, 11, 26), new TimeOnly(9, 0), new TimeOnly(11, 30), "Replace the valve");
     private static readonly VisitInput Nov27Visit = new(new DateOnly(2026, 11, 27), new TimeOnly(14, 30), new TimeOnly(16, 0), "Fit the new tap");
 
     private readonly IJobRepository _repository = Substitute.For<IJobRepository>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly DeleteJobCommandHandler _handler;
     private Job _job = null!;
 
     public DeleteJobCommandHandlerTests()
     {
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
-        _handler = new DeleteJobCommandHandler(_repository);
+        _handler = new DeleteJobCommandHandler(_repository, _realtime);
     }
 
     [Fact]

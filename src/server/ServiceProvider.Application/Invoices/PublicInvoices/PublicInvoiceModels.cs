@@ -5,7 +5,7 @@ using ServiceProvider.Domain.Invoices;
 namespace ServiceProvider.Application.Invoices.PublicInvoices;
 
 /// <summary>What the checks and the version poll need of an Invoice found by its token.</summary>
-public sealed record PublicInvoiceState(InvoiceStatus Status, DateTimeOffset? LinkExpiresAt, int Version);
+public sealed record PublicInvoiceState(InvoiceStatus Status, DateTimeOffset? LinkExpiresAt, int Version, Guid Id);
 
 /// <summary>An Invoice found by its token: its state for the checks and the Customer's view.</summary>
 public sealed record PublicInvoiceRecord(InvoiceStatus Status, DateTimeOffset? LinkExpiresAt, PublicInvoiceView View);

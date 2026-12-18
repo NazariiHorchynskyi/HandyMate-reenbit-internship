@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 
@@ -12,7 +13,7 @@ namespace ServiceProvider.Application.Tests.Jobs.CancelJob;
 /// Canceling a Job (Story 3.5, Design Note 3.5-T1a). The handler and the Job status methods are stubs, so these tests fail
 /// until 3.5-T1b.
 /// </summary>
-public sealed class CancelJobCommandHandlerTests
+public sealed partial class CancelJobCommandHandlerTests
 {
     // 05:00 UTC on Nov 25 is still Nov 24 in Chicago and already Nov 25 in New York.
     private static readonly DateTimeOffset UtcNow = new(2026, 11, 25, 5, 0, 0, TimeSpan.Zero);
@@ -22,6 +23,7 @@ public sealed class CancelJobCommandHandlerTests
     private readonly IJobRepository _repository = Substitute.For<IJobRepository>();
     private readonly IProviderRepository _providerRepository = Substitute.For<IProviderRepository>();
     private readonly ICurrentProvider _currentProvider = Substitute.For<ICurrentProvider>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly CancelJobCommandHandler _handler;
     private Provider _provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago");
     private Job _job = null!;
@@ -32,7 +34,7 @@ public sealed class CancelJobCommandHandlerTests
         _providerRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<Guid>() == _provider.Id ? _provider : null);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
-        _handler = new CancelJobCommandHandler(_repository, _providerRepository, _currentProvider, new FixedTimeProvider(UtcNow));
+        _handler = new CancelJobCommandHandler(_repository, _providerRepository, _currentProvider, new FixedTimeProvider(UtcNow), _realtime);
     }
 
     [Fact]

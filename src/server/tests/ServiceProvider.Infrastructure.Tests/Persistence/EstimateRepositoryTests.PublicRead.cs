@@ -31,7 +31,7 @@ public sealed partial class EstimateRepositoryTests
         Assert.Equal((null, null, null), (record.View.ApprovedOn, record.View.NotApprovedOn, record.View.CustomerComment));
 
         var state = (await PublicStateAsync(token))!;
-        Assert.Equal(new PublicEstimateState(EstimateStatus.Draft, record.LinkExpiresAt, 0), state);
+        Assert.Equal(new PublicEstimateState(EstimateStatus.Draft, record.LinkExpiresAt, 0, estimate.Id), state);
     }
 
     [Fact]

@@ -1,8 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
+using NSubstitute;
+
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Notifications;
@@ -273,7 +276,8 @@ public sealed partial class EstimateRepositoryTests
     // The Customer's approval through the handler, as the Api runs it, on one context with nobody signed in.
     private static Task<AnswerEstimateResult> AnswerThroughHandlerAsync(AppDbContext dbContext, IPublicEstimateRepository repository, string token, int version)
     {
-        var handler = new AnswerEstimateCommandHandler(repository, new PublicEstimateReader(dbContext, new FakeFileStorage()), TimeProvider.System);
+        var handler = new AnswerEstimateCommandHandler(
+            repository, new PublicEstimateReader(dbContext, new FakeFileStorage()), TimeProvider.System, Substitute.For<IRealtimePublisher>());
         return handler.HandleAsync(new AnswerEstimateCommand(token, EstimateAnswer.Approve, version), CancellationToken.None);
     }
 

@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.ReviseEstimate;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -16,7 +17,7 @@ namespace ServiceProvider.Application.Tests.Estimates.ReviseEstimate;
 /// stale version, not Not approved, no items, too many items, every item field, then the tax rate; the clock is read once.
 /// Each repository read gives a fresh Estimate, as a real one does after a failed save forgot what it tracked.
 /// </summary>
-public sealed class ReviseEstimateCommandHandlerTests
+public sealed partial class ReviseEstimateCommandHandlerTests
 {
     private const string Chicago = "America/Chicago";
     private static readonly DateTimeOffset UtcNow = new(2026, 12, 4, 5, 0, 0, TimeSpan.Zero);
@@ -28,6 +29,7 @@ public sealed class ReviseEstimateCommandHandlerTests
     private readonly IEstimateReader _reader = Substitute.For<IEstimateReader>();
     private readonly ICurrentProvider _currentProvider = Substitute.For<ICurrentProvider>();
     private readonly CountingTimeProvider _clock = new(UtcNow);
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly ReviseEstimateCommandHandler _handler;
     private readonly Guid _providerId = Guid.NewGuid();
     private Estimate _estimate = null!;
@@ -44,7 +46,7 @@ public sealed class ReviseEstimateCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => Details(call.Arg<Guid>()));
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(call => Details(call.Arg<Guid>()));
-        _handler = new ReviseEstimateCommandHandler(_repository, _providerRepository, _reader, _currentProvider, _clock);
+        _handler = new ReviseEstimateCommandHandler(_repository, _providerRepository, _reader, _currentProvider, _clock, _realtime);
     }
 
     [Fact]

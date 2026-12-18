@@ -1,5 +1,6 @@
 ﻿using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Application.Invoices.UpdateInvoice;
@@ -11,12 +12,14 @@ namespace ServiceProvider.Application.Invoices.UpdateInvoice;
 /// Line item with a tax rate of 0 (<c>estimate.tax_rate_required</c>). The tax and the money come from the Provider's current
 /// Settings. A lost save is not repeated: the client reads again.
 /// </summary>
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class UpdateInvoiceCommandHandler(
     IInvoiceRepository repository,
     IProviderRepository providerRepository,
     IInvoiceReader reader,
     ICurrentProvider currentProvider,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
 {
     /// <summary>The Invoice named in the route.</summary>
     private const string IdField = "id";

@@ -5,6 +5,7 @@ using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.PublicInvoices;
 using ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
 using ServiceProvider.Application.Jobs;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -33,11 +34,12 @@ public sealed partial class PayInvoiceCommandHandlerTests
     private readonly IPublicInvoiceRepository _repository = Substitute.For<IPublicInvoiceRepository>();
     private readonly IJobRepository _jobs = Substitute.For<IJobRepository>();
     private readonly IPublicInvoiceReader _reader = Substitute.For<IPublicInvoiceReader>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly PayInvoiceCommandHandler _handler;
 
     public PayInvoiceCommandHandlerTests()
     {
-        _handler = new PayInvoiceCommandHandler(_repository, _jobs, _reader, new FixedClock(Now));
+        _handler = new PayInvoiceCommandHandler(_repository, _jobs, _reader, new FixedClock(Now), _realtime);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.Saved);
         _reader.FindAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceRecord(InvoiceStatus.Paid, null, View()));
     }

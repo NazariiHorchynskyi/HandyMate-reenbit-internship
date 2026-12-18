@@ -27,6 +27,18 @@ public sealed class PublicEstimateQueryHandler(IPublicEstimateReader reader, Tim
                 return state is null ? null : new Found<PublicEstimateVersion>(state.Status, state.LinkExpiresAt, new PublicEstimateVersion(state.Version));
             });
 
+    /// <summary>
+    /// The Estimate a Customer hub connection may watch (Story 6.7, live updates T1, section 2): the same checks as the version, so the
+    /// hub and <c>/version</c> never disagree. Null for anything the version would not answer with 200.
+    /// </summary>
+    public async Task<Guid?> FindWatchTargetAsync(PublicEstimateQuery query, CancellationToken cancellationToken)
+    {
+        // Stub (Story 6.7 part 1): the implementation reads the state through the version's checks.
+        ArgumentNullException.ThrowIfNull(query);
+        _ = reader;
+        return await Task.FromResult<Guid?>(null);
+    }
+
     // The one flow of both routes: the clock once, the shape of the token (no database call), the lookup, then the checks.
     private async Task<PublicEstimateResult<T>> ReadAsync<T>(PublicEstimateQuery query, Func<string, Task<Found<T>?>> find)
         where T : class

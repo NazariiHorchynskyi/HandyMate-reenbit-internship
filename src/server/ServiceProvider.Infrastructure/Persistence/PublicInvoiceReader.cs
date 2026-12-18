@@ -90,6 +90,6 @@ internal sealed class PublicInvoiceReader(AppDbContext dbContext, IFileStorage f
             .IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
             .AsNoTracking()
             .Where(invoice => invoice.LinkToken == token)
-            .Select(invoice => new PublicInvoiceState(invoice.Status, invoice.LinkExpiresAt, invoice.Version))
+            .Select(invoice => new PublicInvoiceState(invoice.Status, invoice.LinkExpiresAt, invoice.Version, invoice.Id))
             .SingleOrDefaultAsync(cancellationToken);
 }

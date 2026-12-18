@@ -1,5 +1,6 @@
 ﻿using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers.GetProvider;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 
@@ -11,12 +12,14 @@ namespace ServiceProvider.Application.Invoices.PayInvoiceInCash;
 /// on <c>id</c>), a stale version. Then one save of <see cref="Invoice.PayInCash"/> and <see cref="Job.Complete"/> with the same day,
 /// with no event and no email. A lost save is changed elsewhere with no repeat (a Customer's Pay that won, or an edit).
 /// </summary>
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class PayInvoiceInCashCommandHandler(
     IInvoiceRepository repository,
     IJobRepository jobRepository,
     IProviderReader providerReader,
     IInvoiceReader reader,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
 {
     /// <summary>The Invoice named in the route.</summary>
     private const string IdField = "id";

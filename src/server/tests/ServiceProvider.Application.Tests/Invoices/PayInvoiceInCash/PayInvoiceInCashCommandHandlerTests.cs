@@ -5,6 +5,7 @@ using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.PayInvoiceInCash;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers.GetProvider;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -19,7 +20,7 @@ namespace ServiceProvider.Application.Tests.Invoices.PayInvoiceInCash;
 /// on <c>id</c>, a stale version), one save with the Invoice Paid in Cash and the Job completed on the same day, no event, and a lost
 /// save is changed elsewhere with no repeat.
 /// </summary>
-public sealed class PayInvoiceInCashCommandHandlerTests
+public sealed partial class PayInvoiceInCashCommandHandlerTests
 {
     private const string LosAngeles = "America/Los_Angeles";
 
@@ -30,12 +31,13 @@ public sealed class PayInvoiceInCashCommandHandlerTests
     private readonly IJobRepository _jobs = Substitute.For<IJobRepository>();
     private readonly IProviderReader _providers = Substitute.For<IProviderReader>();
     private readonly IInvoiceReader _reader = Substitute.For<IInvoiceReader>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly PayInvoiceInCashCommandHandler _handler;
     private readonly InvoiceDetails _readBack = Details();
 
     public PayInvoiceInCashCommandHandlerTests()
     {
-        _handler = new PayInvoiceInCashCommandHandler(_repository, _jobs, _providers, _reader, new FixedTimeProvider(Now));
+        _handler = new PayInvoiceInCashCommandHandler(_repository, _jobs, _providers, _reader, new FixedTimeProvider(Now), _realtime);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.Saved);
         _providers.FindTimeZoneAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(LosAngeles);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_readBack);

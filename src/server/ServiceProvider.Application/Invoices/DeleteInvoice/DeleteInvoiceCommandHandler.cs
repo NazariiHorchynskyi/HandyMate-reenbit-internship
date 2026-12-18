@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Invoices;
+﻿using ServiceProvider.Application.Realtime;
+using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Application.Invoices.DeleteInvoice;
 
@@ -10,7 +11,8 @@ namespace ServiceProvider.Application.Invoices.DeleteInvoice;
 /// touched, so a number is never used again. The Job is not loaded: it reads its Invoice live, so it then has none, and the
 /// Estimate's lock (<c>estimate.invoiced</c>) lets go by itself.
 /// </summary>
-public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository)
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
+public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository, IRealtimePublisher realtime)
 {
     /// <summary>The Invoice named in the route.</summary>
     private const string IdField = "id";

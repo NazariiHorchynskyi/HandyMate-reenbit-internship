@@ -24,7 +24,7 @@ public sealed class PublicInvoiceQueryHandlerTests
     private void Stored(InvoiceStatus status, DateTimeOffset? expiresAt)
     {
         _reader.FindAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceRecord(status, expiresAt, View()));
-        _reader.FindStateAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceState(status, expiresAt, 3));
+        _reader.FindStateAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceState(status, expiresAt, 3, Guid.Empty));
     }
 
     [Theory]

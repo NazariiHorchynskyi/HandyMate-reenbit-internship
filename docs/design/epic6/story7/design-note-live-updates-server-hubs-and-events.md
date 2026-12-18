@@ -22,7 +22,7 @@ Today the screens learn about a change only by polling: the Provider's bell asks
 **Customer hub (`/hubs/customer`)**
 1. The page connects anonymously; no token in the URL. Negotiate falls under the same public rate limit as the document routes (60 per minute per IP).
 2. More than 20 open connections from one IP: the new one is closed at once. A connection that does not call `Watch` within 10 s is closed.
-3. The page calls `Watch(kind, token)` once. The token goes through the same checks as the version endpoint. Valid: the connection joins `doc:{kind}:{documentId}` and gets `{ "watching": true }`. Anything else, or a second call: `{ "watching": false }` with no reason, then the connection is closed. The page goes on with its version poll.
+3. The page calls `Watch(kind, token)` once. The token goes through the same checks as the version endpoint. Valid: the connection joins `doc:{kind}:{documentId}` and gets `{ "watching": true }`. Anything else, or a second call: `{ "watching": false }` with no reason, then the connection is closed. The page goes on with its version poll. After `{ "watching": true }` the page reads `version` once: a change saved while `Watch` read the document, before the connection joined the group, sent its event to nobody.
 4. The Provider (Update, Revise, Delete, Paid in cash, Cancel job, Move to Active, Delete job) or the Customer (an answer) saves a change that raises a document's version or deletes it. After `Saved`, the handler publishes `VersionChanged { version }` for each document it changed: the saved version, or `null` after a delete. Generate link keeps the version and sends nothing.
 5. The page compares the version with its own and reloads through REST if it differs.
 
