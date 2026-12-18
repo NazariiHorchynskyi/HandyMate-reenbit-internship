@@ -3,7 +3,7 @@ name: HandyMate
 description: A sturdy, plain, high-contrast work tool for solo service providers, mostly used on a phone outdoors by people around 60. The Provider's own brand leads on everything a Customer sees.
 status: draft
 created: '2026-10-27'
-updated: '2026-12-17'
+updated: '2026-12-18'
 sources:
   - _bmad-output/planning-artifacts/stories/Epic4_Estimates_User_Stories_2026.11.30.md # Epic 4 user stories, approved 1 Dec 2026; cited as "E4S 4.n"
   - _bmad-output/planning-artifacts/stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md # Epic 6 user stories, 11 Dec 2026 (Expenses, Job Profit, notifications); cited as "Epic 6 stories, 11 Dec 2026"; mockups in stories/Epic6_Mockups_2026.12.11/
@@ -278,11 +278,14 @@ components:
   totals-block:
     backgroundColor: '{colors.surface-subtle}'
     rounded: '{rounded.md}'
-    rowTypography: '{typography.amount}'
-    totalTypography: '{typography.amount-large}'
+    rowTypography: '{typography.body}' # Subtotal and tax rows, words and amounts regular
+    totalLabelTypography: '{typography.body-strong}' # "Total", bold 700, 18 px
+    totalTypography: '{typography.title}' # the Total amount, 22 px bold, as the Profit (BA decision, 18 Dec 2026)
+    answerRowTypography: '{typography.body}' # "Approved", "Paid" or "Paid in cash" and the date, both regular, in {colors.success}
   profit-figure:
-    rowTypography: '{typography.amount}'
-    resultTypography: '{typography.amount-large}'
+    rowTypography: '{typography.body}' # Invoice (before tax) and Expenses, words and amounts regular
+    resultTypography: '{typography.title}' # the word Profit or Loss and the amount, 22 px bold (BA decision, 18 Dec 2026)
+    captionTypography: '{typography.meta}' # "Only you see the profit." under the card, grey, with the lock
     profitColor: '{colors.success}'
     lossColor: '{colors.danger}'
     expectedColor: '{colors.ink-primary}' # Expected profit removed (MVP Scope v1.1 Job profit)
@@ -375,13 +378,13 @@ The palette has one action colour, four status colours and neutrals. Every text 
 | Role | Token | Use |
 |---|---|---|
 | Headline | `{typography.headline}` | Screen title on Home only (and on Profit & payments, out of the MVP) |
-| Title | `{typography.title}` | Screen titles elsewhere; business name on Documents |
+| Title | `{typography.title}` | Screen titles elsewhere; business name on Documents; the Total amount on Documents; the Profit or Loss line on the Job screen (BA decision, 18 Dec 2026) |
 | Body | `{typography.body}` | Everything people read: list rows, form values, Customer pages, toasts |
 | Body strong | `{typography.body-strong}` | Customer names in rows, key facts |
 | Label | `{typography.label}` | Field labels above inputs, chips, section headings, segmented controls |
 | Meta | `{typography.meta}` | Dates, secondary lines, tab labels, the support footer |
 | Button | `{typography.button}` | All buttons |
-| Amount large | `{typography.amount-large}` | The Total on Documents; the Job's Profit ("This week you made $920.20" is out of the MVP) |
+| Amount large | `{typography.amount-large}` | Not used in the MVP: the Total on Documents and the Job's Profit use `{typography.title}` (BA decision, 18 Dec 2026; was: amount-large). "This week you made $920.20" is out of the MVP |
 | Amount | `{typography.amount}` | Amounts in rows and totals (the Payments log is out of the MVP) |
 
 **Rules:**
@@ -533,7 +536,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 - **Helper text:** grey 12.5 px text in `{colors.ink-secondary}` directly under the field card (MI19 mockups).
 - **Delete item button (Edit item form):** full width, 52 px, white with a 2 px `{colors.danger}` border and `{colors.danger}` text, above the sticky Save bar (MI19 mockups).
 - **Generate link / Copy link control** (Estimate and Invoice): the Provider generates the Customer link and copies it to share outside the app (MVP Scope v1.1 Send an estimate, Send an invoice). Its look and the link-copied message aren't in the sources `[OPEN — OQ-62]`.
-- **Paid in cash** (Invoice): a full-width secondary (outlined) button under Total on every Pending Invoice, also after **Generate link**; it opens the pop-up "Paid in cash?" with **Yes, paid** (primary) and **Cancel**. A Paid Invoice shows a "Paid in cash MM/DD/YYYY" or "Paid MM/DD/YYYY" row under Total, in green (MVP Scope v1.1 Invoice status; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026).
+- **Paid in cash** (Invoice): a full-width secondary (outlined) button under Total on every Pending Invoice, also after **Generate link**; it opens the pop-up "Paid in cash?" with **Yes, paid** (primary) and **Cancel**. A Paid Invoice shows a "Paid in cash MM/DD/YYYY" or "Paid MM/DD/YYYY" row under Total, in green; the words and the date regular, not bold (MVP Scope v1.1 Invoice status; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026; regular date: BA decision, 18 Dec 2026).
 - **Send confirmation sheet:** **out of the MVP**: Documents aren't emailed (MVP Scope v1.1 Send an estimate, Send an invoice). Was: a bottom sheet with:
   - the title "Send Estimate E-0001?" or "Send Invoice I-0001?";
   - the recipient's email in `{typography.body-strong}`;
@@ -555,14 +558,14 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 
   MVP Scope v1.1 lists the header as the provider name, phone number and address, and the Customer info as name, address and phone. Whether the Provider's logo and email stay in the header and whether the Customer's email is dropped are open `[OPEN — OQ-57]`.
 - **Line items on Customer pages:** each Line item shows its S / M mark and whether it's taxable (MVP Scope v1.1 Estimate card, Invoice card). The look isn't in the sources `[OPEN — OQ-62]`.
-- **Totals block:** a subtle grey panel. Subtotal and tax rows (with the tax name and %) in `{typography.amount}`, and the **Total** in `{typography.amount-large}`, right-aligned.
+- **Totals block:** a subtle grey panel. Subtotal and tax rows (with the tax name and %) in `{typography.body}`, words and amounts regular, the amounts right-aligned. Then a divider, the word **Total** in `{typography.body-strong}` at weight 700 (18 px) and the Total amount in `{typography.title}` (22 px bold), right-aligned, as the Profit amount on the Job screen. Under Total, "Approved" (Estimate) or "Paid" / "Paid in cash" (Invoice) with the date on the right, both in `{typography.body}`, regular, in {colors.success} (Job screen_Profit block_2026.12.18.pdf; BA decision, 18 Dec 2026; was: rows in amount, the Total in amount-large, "Approved on" and the date in bold). One shared block: the Estimate and Invoice screens, the forms and the Customer's pages.
 - **Customer action buttons** (C-01, C-02): **Approve** and **Pay $150.00** are primary buttons, full width, with the amount in the label. **Reject** is a secondary (outlined) button, next to Approve on C-01 and next to **Pay** on C-02 (client meeting #4, 4 Dec 2026). After the first tap, the confirming button ("Yes, approve", "Send to Frank") replaces it in the same spot. **Pay $150.00** opens the Payment page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice).
 - **Payment page** (C-03, simulated): a simple page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice). Its look and texts aren't in the sources `[OPEN — OQ-62]`.
 - **"Pay directly" box:** **out of the MVP**: every Invoice link has **Pay {total}**, which opens the Payment page (MVP Scope v1.1 Invoice (Customer's flow)). Was: on C-02, when online payment isn't offered, a subtle panel with "Pay Frank's Heating & Air directly", the phone number as a large tappable link in `{typography.amount}`, and a "Call" secondary button.
 - **Message-only Customer page** (C-04): the Document header with business details only (no prices), then one sentence in `{typography.title}` and one in body. No buttons except a tappable phone number. The support footer still shows.
 - **Support footer** (every Customer page, FR-65; there are no Customer emails in the MVP) `[OPEN — OQ-54]`: one line in `{typography.meta}`, ink-secondary, above a top border: "Problem with this document? Contact support@{product domain}." It is the only place the product appears `[ASSUMPTION — UX-2]`.
 - **Quoted comment** (the Customer's rejection comment, pinned in the Estimate editor and Document view): an amber-tinted block with a 4 px amber left edge. "Linda asked:" in `{typography.label}`, then her words in body, shown as plain text.
-- **Profit figure:** rows in `{typography.amount}`, then the result in `{typography.amount-large}`. The rows are "Invoice (before tax)" with the Invoice total without the sales tax, and "Expenses" with the Total of Expenses (MVP Scope v1.1 Job profit; Epic 6 stories, 11 Dec 2026). Under the result, a lock icon and "Only you see the profit." in `{typography.meta}`, the same lock pattern as "Notes · only you see these" on the Customer card (BA decision, 25 Nov 2026). ("Invoiced, after refunds" and "Payment fees" are Release 2.) The Profit comes from the Invoice only, in any Invoice status; an Estimate is never used (client remark, 10 Dec 2026).
+- **Profit figure:** a white card with rows in `{typography.body}`, words and amounts regular, a divider under each row, then the result: the word "Profit" and the amount both in `{typography.title}` (22 px bold), green; a Loss is the same size, only red. The rows are "Invoice (before tax)" with the Invoice total without the sales tax, and "Expenses" with the Total of Expenses (MVP Scope v1.1 Job profit; Epic 6 stories, 11 Dec 2026). The card ends with the result row, with no divider under it. Under the card, not in it, a caption: a lock icon and "Only you see the profit." in `{typography.meta}`, grey, the same lock pattern as "Notes · only you see these" on the Customer card (BA decision, 25 Nov 2026; caption under the card: Job screen_Profit block_2026.12.18.pdf, BA decision, 18 Dec 2026; was: the last row of the card). ("Invoiced, after refunds" and "Payment fees" are Release 2.) The Profit comes from the Invoice only, in any Invoice status; an Estimate is never used (client remark, 10 Dec 2026).
 
   | Case | What the Profit part shows |
   |---|---|

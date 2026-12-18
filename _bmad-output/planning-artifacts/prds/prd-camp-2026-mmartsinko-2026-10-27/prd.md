@@ -2,7 +2,7 @@
 title: 'PRD: HandyMate'
 status: draft
 created: '2026-10-27'
-updated: '2026-12-17'
+updated: '2026-12-18'
 version: 15
 inputDocuments:
   - 'docs/tnovik-module-4/PRD.md' # module-4 team PRD from the same 26 Oct 2026 workshop; cited as "TN Q-n"
@@ -656,7 +656,7 @@ Once the Job has an Invoice in any status (Pending, Rejected or Paid), the Job s
 
 They're recalculated on every change, also after the Invoice is Paid. Profit is visible only to the Provider. There's no profit forecast (MVP Scope v1.1 Job profit). Realises UJ-5 and UJ-6.
 - **From the Invoice only.** An Estimate is never used, because it may never become an Invoice (client remark, 10 Dec 2026; was: from the Estimate while there's no Invoice, BA decision, 4 Dec 2026). With no Invoice, the Profit part shows only "The profit shows once this job has an invoice." (Epic 6 stories, 11 Dec 2026).
-- With an Invoice, the Profit part shows "Invoice (before tax)", "Expenses" and the Profit in large green, with a lock icon and "Only you see the profit." below (BA decision, 25 Nov 2026). When the Expenses are larger than the Invoice total before tax, the result is a Loss in red, with the word and the minus sign, for example "Loss −$20.00" (BA decision, 24 Nov 2026). With no Expenses, the Profit is the whole Invoice before tax.
+- With an Invoice, the Profit part shows "Invoice (before tax)", "Expenses" and the Profit in green, with a lock icon and "Only you see the profit." as a caption under the card (BA decision, 25 Nov 2026; caption under the card: BA decision, 18 Dec 2026). When the Expenses are larger than the Invoice total before tax, the result is a Loss in red, with the word and the minus sign, for example "Loss −$20.00" (BA decision, 24 Nov 2026). With no Expenses, the Profit is the whole Invoice before tax.
 - **A Canceled Job has no Profit**: the part shows only "Profit isn't counted for a canceled job."; its Expenses stay and can be changed. When the Job is moved back to Active, the Profit is counted again from the Invoice; if the Invoice is deleted to change the Estimate, the hint shows until a new Invoice is created (Epic 6 stories, 11 Dec 2026). Was: calculated from the canceled Invoice (BA decision, 25 Nov 2026).
 - It's always labelled "Profit" or "Loss", with no "Expected" label (MVP Scope v1.1 Job profit).
 
