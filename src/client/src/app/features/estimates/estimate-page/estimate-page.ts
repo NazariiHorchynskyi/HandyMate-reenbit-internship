@@ -64,7 +64,7 @@ const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
  * its own) and "Estimate E-0001" centred, no bell. Under the header: the status chip; while the Job has an Invoice and
  * the Estimate is Pending or Rejected, a lock and the grey line "To change this estimate, delete the invoice first."
  * (Story 5.4, Design Note 5.4-T1, mockup frame 15), with no Edit and no Revise; then the Customer's quoted comment on
- * a Rejected Estimate, the shared Estimate sheet (with "Approved on" under Total on an Approved one), then the footer
+ * a Rejected Estimate, the shared Estimate sheet (with "Approved" under Total on an Approved one), then the footer
  * in the sticky action bar above the tab bar.
  *
  * A Draft Estimate (shown as "Pending") has **Edit** on the right of the header (Design Note 4.4-T2): it opens

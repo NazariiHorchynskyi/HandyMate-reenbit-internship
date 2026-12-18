@@ -1,3 +1,4 @@
+@use 'empty-part' as *;
 @use 'fields' as *;
 @use 'functions' as *;
 
@@ -16,6 +17,9 @@
   color: var(--color-ink-secondary);
 }
 
+// "No expenses yet." in its white card, as the other empty parts (_empty-part.scss).
+@include empty-part;
+
 // The white card: the list, "Show all N expenses" and the Total.
 .card {
   box-sizing: border-box;
@@ -23,14 +27,6 @@
   border: 1px solid var(--color-border-default);
   border-radius: var(--rounded-lg);
   background-color: var(--color-surface-base);
-}
-
-// Grey text with no card, as "No invoice yet." in invoice-part.scss.
-.empty {
-  @include typography('body');
-
-  margin: 0;
-  color: var(--color-ink-secondary);
 }
 
 .list {

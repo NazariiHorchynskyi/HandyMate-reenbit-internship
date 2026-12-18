@@ -1,8 +1,9 @@
 @use 'document-row' as *;
+@use 'empty-part' as *;
 @use 'fields' as *;
 
 // Layouts: layouts/invoice-part/job_with_invoice_360, layouts/invoice-form/job_no_invoice_360. The row is in
-// _document-row.scss, and the empty part looks as in estimate-part.scss.
+// _document-row.scss, the empty card in _empty-part.scss.
 
 :host {
   display: block;
@@ -16,18 +17,13 @@
   color: var(--color-ink-secondary);
 }
 
-.empty {
-  @include typography('body');
-
-  margin: 0;
-  color: var(--color-ink-secondary);
-}
-
+// Left-aligned under the empty card, as Add visit (DESIGN.md "Empty part (Job screen)").
 .add {
   @include text-action;
 
-  margin-block-start: var(--spacing-1);
+  margin-block-start: var(--spacing-2);
   margin-inline-start: calc(var(--spacing-1) * -1);
 }
 
 @include document-row;
+@include empty-part;

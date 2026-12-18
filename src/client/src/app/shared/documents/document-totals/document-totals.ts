@@ -16,10 +16,11 @@ export interface DocumentTaxLine {
  * 3, and 4.3-T2 build, decision 2): Subtotal, the tax line ("Sales tax (8.25%)", or "Tax (8.25%)" with no name) only
  * when there is tax, then Total larger and bold; the amounts on the right. Nothing in it can be tapped. At large text
  * the tax line wraps as Subtotal does: when the name and the amount don't fit side by side, the amount moves under the
- * name, so no word breaks. The sheet passes the formatted amounts. An Approved Estimate adds "Approved on MM/DD/YYYY"
- * under Total, in the success colour with the date bold (Design Note 4.6-T2 build, A1; layout `estimate_approved`); a
- * Paid Invoice the same row as "Paid MM/DD/YYYY", or "Paid in cash MM/DD/YYYY" (Design Note 5.10-T2, decision 3;
- * layouts `provider_paid`, `provider_paid_in_cash`).
+ * name, so no word breaks. The sheet passes the formatted amounts. An Approved Estimate adds "Approved MM/DD/YYYY"
+ * under Total, the words and the date regular, in the success colour (Design Note 4.6-T2 build, A1; layout
+ * `estimate_approved`); a Paid Invoice the same row as "Paid MM/DD/YYYY", or "Paid in cash MM/DD/YYYY" (Design Note
+ * 5.10-T2, decision 3; layouts `provider_paid`, `provider_paid_in_cash`). The Total amount is the title style, 22 px, as
+ * the Profit amount on the Job screen (BUG-032; DESIGN.md "Totals block").
  */
 @Component({
   selector: 'app-document-totals',
@@ -41,7 +42,7 @@ export interface DocumentTaxLine {
       </div>
       @if (approvedOn(); as date) {
         <div class="total-line approved">
-          <dt>Approved on</dt>
+          <dt>Approved</dt>
           <dd>{{ date }}</dd>
         </div>
       }

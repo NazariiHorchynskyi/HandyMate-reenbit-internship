@@ -1,7 +1,9 @@
+@use 'empty-part' as *;
 @use 'fields' as *;
 @use 'functions' as *;
 
-// Mockups of Stories 6.4 and 6.5, 11 Dec 2026. The heading, the card and the grey hint look as in expenses-part.scss. The
+// Mockups of Stories 6.4 and 6.5, 11 Dec 2026, and Job screen_Profit block_2026.12.18.pdf (BUG-032). The heading and the
+// card look as in expenses-part.scss; the two hints are the empty card of the other parts (_empty-part.scss, BUG-033). The
 // rows and the result follow the mockups (frames 4 and 6 of Story 6.4), not the larger `amount` and `amount-large` of
 // DESIGN.md "Profit figure" (BA decision, 16 Dec 2026).
 
@@ -17,14 +19,9 @@
   color: var(--color-ink-secondary);
 }
 
-// Grey text with no card, as "No expenses yet.": `body`, not the `meta` of DESIGN.md (Design Note 6.3/6.4/6.5-T1, decision
-// 7, waiting for the BA's confirmation).
-.hint {
-  @include typography('body');
-
-  margin: 0;
-  color: var(--color-ink-secondary);
-}
+// "The profit shows once this job has an invoice." and "Profit isn't counted for a canceled job." in the white card of an
+// empty part (DESIGN.md "Empty part (Job screen)").
+@include empty-part;
 
 .card {
   border: 1px solid var(--color-border-default);
@@ -37,7 +34,8 @@
 }
 
 // The word on the left, the amount on the right, as the expense rows; at large text the amount goes under the word, still
-// on the right.
+// on the right. A divider between the rows, as in the Expenses card, so none under the last one (Profit or Loss) doubles
+// the card's border (Design Note BUG-032 and BUG-033, decision 4).
 .row {
   @include typography('body');
 
@@ -46,8 +44,11 @@
   column-gap: var(--spacing-3);
   align-items: baseline;
   padding: var(--spacing-3) var(--spacing-4);
-  border-block-end: 1px solid var(--color-border-default);
   color: var(--color-ink-primary);
+
+  & + & {
+    border-block-start: 1px solid var(--color-border-default);
+  }
 
   dt {
     min-width: 0;
@@ -80,14 +81,15 @@
   }
 }
 
+// "Only you see the profit." under the card, not in it: the lock and the text in grey `meta`, as "Notes · only you see
+// these" on the Customer card (DESIGN.md "Profit figure").
 .private {
   @include typography('meta');
 
   display: flex;
   gap: var(--spacing-1);
   align-items: center;
-  margin: 0;
-  padding: var(--spacing-3) var(--spacing-4);
+  margin: var(--spacing-2) 0 0;
   color: var(--color-ink-secondary);
 }
 

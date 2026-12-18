@@ -4,9 +4,9 @@
   &ngsp;
   @if (view(); as v) {
     @if (v.kind === 'canceled') {
-      <p class="hint">Profit isn't counted for a canceled job.</p>
+      <p class="empty">Profit isn't counted for a canceled job.</p>
     } @else if (v.kind === 'noInvoice') {
-      <p class="hint">The profit shows once this job has an invoice.</p>
+      <p class="empty">The profit shows once this job has an invoice.</p>
     } @else {
       <div class="card">
         <dl class="figures">
@@ -28,9 +28,10 @@
             <dd>{{ money(v.result.amount) }}</dd>
           </div>
         </dl>
-        &ngsp;
-        <p class="private"><app-icon class="lock" name="lock" />Only you see the profit.</p>
       </div>
+      &ngsp;
+      <!-- A caption under the card, not a row in it (Job screen_Profit block_2026.12.18.pdf). -->
+      <p class="private"><app-icon class="lock" name="lock" />Only you see the profit.</p>
     }
   }
 </section>
