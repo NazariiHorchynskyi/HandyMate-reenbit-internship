@@ -420,6 +420,9 @@ jobs:
           csp_allows "$headers" connect-src https://files.example.com
           csp_allows "$headers" img-src https://files.example.com
           if echo "$headers" | grep -q 'BLOB_ORIGIN'; then echo "::error::BLOB_ORIGIN was not replaced in the CSP"; exit 1; fi
+          # The live updates WebSocket (live updates T2): 15-api-ws-origin.envsh derives API_WS_ORIGIN from API_URL.
+          csp_allows "$headers" connect-src wss://api.example.com
+          if echo "$headers" | grep -q 'API_WS_ORIGIN'; then echo "::error::API_WS_ORIGIN was not replaced in the CSP"; exit 1; fi
           # A service worker gets its CSP from the headers of its own script, so the script must carry the storage host too.
           worker_headers=$(curl --silent --head "$base/ngsw-worker.js")
           csp_allows "$worker_headers" connect-src https://files.example.com

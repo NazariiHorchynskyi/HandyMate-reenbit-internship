@@ -46,10 +46,12 @@ LABEL org.opencontainers.image.source="https://github.com/Reenbit/camp-2026-mmar
 # the container refuses to start without them. HSTS_MAX_AGE is short: browsers cache a wrong value.
 ENV HSTS_MAX_AGE=300
 
-# At start the image fills in the template (${API_URL}, ${BLOB_ORIGIN}, ${HSTS_MAX_AGE}); the check script runs before it.
+# At start the image fills in the template (${API_URL}, ${API_WS_ORIGIN}, ${BLOB_ORIGIN}, ${HSTS_MAX_AGE}); the check script runs before it.
 # The image has no filter for which variables it replaces: a variable that is not set stays a literal ${...}, so the check script requires each one.
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --chmod=755 nginx/10-check-api-url.sh /docker-entrypoint.d/10-check-api-url.sh
+# Sets API_WS_ORIGIN (API_URL with wss://) for the CSP connect-src; sourced by the entrypoint, so it must be executable.
+COPY --chmod=755 nginx/15-api-ws-origin.envsh /docker-entrypoint.d/15-api-ws-origin.envsh
 COPY --from=build /app/dist/client/browser /usr/share/nginx/html
 
 EXPOSE 8080

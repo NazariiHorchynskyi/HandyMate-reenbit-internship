@@ -20,7 +20,7 @@ Product constraints that affect technical decisions:
 | Area | Key technologies |
 | --- | --- |
 | Server (`src/server`) | .NET 10 (SDK 10.0.403), ASP.NET Core Web API, ASP.NET Core Identity + JWT bearer, EF Core 10 |
-| Client (`src/client`) | Angular 22, TypeScript 6, RxJS 7, SCSS, Cally (calendar web component); installable (web app manifest, Angular service worker for the app's own files) |
+| Client (`src/client`) | Angular 22, TypeScript 6, RxJS 7, SCSS, Cally (calendar web component), SignalR client (`@microsoft/signalr`, live updates, lazy-loaded); installable (web app manifest, Angular service worker for the app's own files) |
 | API contract | OpenAPI 3.0 generated from the API; NSwag 14 generates the typed Angular client |
 | Database | SQL Server 2022 locally, Azure SQL Database on staging |
 | File storage | Azure Blob Storage (private containers: `logos`, `photos`, `documents`); Azurite locally |
