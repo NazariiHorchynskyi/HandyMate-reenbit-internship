@@ -28,6 +28,14 @@ internal static class RealtimeExtensions
                     && settings.MaximumReceiveMessageSize > 0,
                 $"{CustomerHubOptions.SectionName}: MaxConnectionsPerIp, WatchTimeout and MaximumReceiveMessageSize must be greater than zero, and WatchTimeout at most {CustomerHubOptions.MaxWatchTimeout}.")
             .ValidateOnStart();
+        services.AddOptions<ProviderHubOptions>()
+            .Bind(configuration.GetSection(ProviderHubOptions.SectionName))
+            .Validate(
+                settings => settings.SessionCheckInterval > TimeSpan.Zero
+                    && settings.SessionCheckInterval <= ProviderHubOptions.MaxSessionCheckInterval
+                    && settings.MaxFailedSessionChecks > 0,
+                $"{ProviderHubOptions.SectionName}: SessionCheckInterval must be greater than zero and at most {ProviderHubOptions.MaxSessionCheckInterval}, and MaxFailedSessionChecks greater than zero.")
+            .ValidateOnStart();
         services.AddSingleton<CustomerConnectionCounter>();
         services.AddScoped<IRealtimePublisher, HubRealtimePublisher>();
 
