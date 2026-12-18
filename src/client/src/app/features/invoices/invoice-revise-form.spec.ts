@@ -637,6 +637,51 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     expect(toast()).toMatchObject(CANT_REVISE);
   });
 
+  it('a 409 and Reload when the Invoice is no longer Rejected shows no toast while the way back does not happen, and the form stays', async () => {
+    revise.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openRevise();
+    await tap(save(), 'Save');
+    readInvoice.mockReturnValue(of(pending()));
+    const backTo = vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(InvoicesHost))
+          .injector.get(AppHistoryService),
+        'backTo',
+      )
+      .mockResolvedValue(false);
+
+    try {
+      await tap(button('Reload'), 'Reload');
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(REVISE_URL);
+      expect(toast()).toBeNull();
+      expect(button('Reload')).not.toBeNull();
+    } finally {
+      backTo.mockRestore();
+    }
+  });
+
+  // #634: a change of status raises the version, so the server refuses the Save with a 409 before the status check.
+  it('a 409 when the Invoice is no longer Rejected goes straight to the Invoice screen with the toast, with no banner', async () => {
+    revise.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openRevise();
+    readInvoice.mockReturnValue(of(pending()));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(INVOICE_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(toast()).toMatchObject(CANT_REVISE);
+  });
+
   it('a 404 (deleted elsewhere) leaves for where the Invoice was opened from, with no banner', async () => {
     revise.mockReturnValueOnce(
       throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),

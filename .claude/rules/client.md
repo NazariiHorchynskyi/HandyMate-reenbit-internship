@@ -278,7 +278,7 @@ src/client/
             ├── invoices/             # invoice-statuses.ts (INVOICE_STATUSES, invoiceStatusLook: Pending, Rejected, Paid, Canceled with their word and chip family, and "Status unavailable" for any other value; no API), payment-methods.ts (paidLabelOf: "Paid" for Online, "Paid in cash" for Cash, "Paid" for any other or missing method; 5.10-T2),
             │                         #   invoice-rules.ts (canAddInvoice(status, hasEstimate, hasInvoice, estimateStatus?): an Active Job with no Invoice and no Estimate or an Approved one
             │                         #   (5.7/5.8-T2); the Job screen's invoice-part takes canAdd from it; the new Invoice form uses it with no Estimate status as its only gate)
-            ├── jobs/                 # Job code shared by every screen that shows a Job: job-url.ts (jobUrlOf), job-statuses.ts (JOB_STATUSES, jobStatusLook:
+            ├── jobs/                 # Job code shared by every screen that shows a Job: job-url.ts (jobUrlOf), job-messages.ts (JOB_NOT_FOUND_MESSAGE, "This job no longer exists.": the Job screen's text, also the document form's failed load when its way back to a deleted Job does not happen), job-statuses.ts (JOB_STATUSES, jobStatusLook:
             │                         #   the three statuses with their word and chip family, in one place, and "Status unavailable" for any other value); job-list.service.ts (JobListService.list:
             │                         #   GET /api/jobs, the one read of the Jobs list shared by Add estimate and Add invoice on the Estimates & Invoices tabs and Choose job); jobs.testing.ts (jobListItem, jobListVisit for specs)
             ├── items/                # Catalog item code shared by My Items and the Item picker: item-search.ts,

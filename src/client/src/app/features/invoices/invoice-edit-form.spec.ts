@@ -774,6 +774,46 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       expect(toast()).toMatchObject(CANT_CHANGE);
     });
 
+    it('a 409 and Reload of an Invoice that is not Pending any more shows no toast while the way back does not happen, and the form stays', async () => {
+      update.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openEdit();
+      await changeQuantity();
+      await tap(save(), 'Save');
+      readInvoice.mockReturnValue(of(invoice({ status: InvoiceStatus.Paid })));
+      const backTo = stallWayBack();
+
+      try {
+        await tap(button('Reload'), 'Reload');
+        await settleAfterBack();
+
+        expect(backTo).toHaveBeenCalled();
+        expect(url()).toBe(EDIT_URL);
+        expect(toast()).toBeNull();
+        expect(button('Reload')).not.toBeNull();
+      } finally {
+        backTo.mockRestore();
+      }
+    });
+
+    // #634: paying, rejecting, Paid in cash or a cancel raise the version, so the Save gets a 409 before the status check.
+    it('a 409 when the Invoice is no longer Pending goes straight to the Invoice screen with the toast "This invoice can\'t be changed any more.", with no banner', async () => {
+      update.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openEdit();
+      await changeQuantity();
+      readInvoice.mockReturnValue(of(invoice({ status: InvoiceStatus.Paid })));
+
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(url()).toBe(INVOICE_URL);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+      expect(toast()).toMatchObject(CANT_CHANGE);
+    });
+
     it('a 404 (deleted elsewhere) leaves for where the Invoice was opened from, with no banner', async () => {
       update.mockReturnValueOnce(
         throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
