@@ -12,6 +12,12 @@ import { AuthService, WEB_LOCKS } from '../../auth/auth.service';
 import { StickyActionBar } from '../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { NotificationDotService } from '../../shared/notifications/notification-dot.service';
 import { answerHasNew } from '../../shared/notifications/notification-dot.testing';
+import { RealtimeService } from '../../shared/realtime/realtime.service';
+import {
+  FakeRealtime,
+  notificationCreated,
+  provideFakeRealtime,
+} from '../../shared/realtime/realtime.testing';
 import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { ProviderShell } from './provider-shell';
@@ -610,6 +616,95 @@ describe('ProviderShell', () => {
 
       expect(query('app-banner')).toBeNull();
     });
+  });
+});
+
+describe('ProviderShell live updates (Design Note live updates T2)', () => {
+  let harness: RouterTestingHarness;
+  let backend: HttpTestingController;
+  let fake: FakeRealtime;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    fake = new FakeRealtime();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: API },
+        { provide: WEB_LOCKS, useValue: null },
+        provideFakeRealtime(fake),
+      ],
+    });
+    backend = TestBed.inject(HttpTestingController);
+    signIn();
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => {
+    answerHasNew(backend);
+    backend.verify();
+    localStorage.clear();
+    delete (document as { visibilityState?: unknown }).visibilityState;
+  });
+
+  async function openMore(): Promise<void> {
+    await harness.navigateByUrl('/more');
+    await settle();
+    backend.expectOne(ME_URL).flush(asBlob({ email: 'a@example.com', emailVerified: true }));
+    answerHasNew(backend);
+    await settle();
+    harness.detectChanges();
+  }
+
+  function bell(): HTMLButtonElement | null {
+    return (
+      harness.routeNativeElement?.querySelector<HTMLButtonElement>(
+        'app-screen-header button.bell',
+      ) ?? null
+    );
+  }
+
+  it('connects to the Provider hub once when the shell starts, with the access token', async () => {
+    await openMore();
+
+    expect(fake.connections).toHaveLength(1);
+    expect(fake.connection.url).toBe(`${API}/hubs/provider?ngsw-bypass=true`);
+    expect(fake.connection.tokens).toEqual(['access-a']);
+    expect(harness.routeDebugElement!.injector.get(RealtimeService).connected()).toBe(true);
+  });
+
+  it('turns the bell dot on for an event, with no has-new read', async () => {
+    await openMore();
+    expect(bell()!.getAttribute('aria-label')).toBe('Notifications');
+
+    fake.connection.emit(notificationCreated());
+    await settle();
+    harness.detectChanges();
+
+    expect(bell()!.getAttribute('aria-label')).toBe('Notifications, new');
+    backend.expectNone(HAS_NEW_URL);
+  });
+
+  it('stops the connection on Sign out, and the next shell connects again', async () => {
+    await openMore();
+    const first = fake.connection;
+
+    const signOut = TestBed.inject(AuthService).signOut();
+    await settle();
+    backend.expectOne(SIGN_OUT_URL).flush(null, { status: 204, statusText: 'No Content' });
+    await signOut;
+    await settle();
+
+    expect(first.stopCalls).toBe(1);
+    expect(first.state).toBe('Disconnected');
+
+    signIn('b');
+    await openMore();
+    expect(fake.connections).toHaveLength(2);
+    expect(fake.connection.tokens).toEqual(['access-b']);
   });
 });
 

@@ -7,6 +7,8 @@ import {
   NotificationsClient,
   SwaggerException,
 } from '../../api/generated/api-client';
+import { RealtimeService } from '../realtime/realtime.service';
+import { RealtimeStub, notificationCreated, realtimeStub } from '../realtime/realtime.testing';
 import { NOTIFICATION_DOT_REFRESH_MS, NotificationDotService } from './notification-dot.service';
 
 /*
@@ -236,6 +238,110 @@ describe('NotificationDotService', () => {
       await navigate('/b');
 
       expect(service.hasNew()).toBe(true);
+    });
+  });
+
+  describe('live updates (Design Note live updates T2)', () => {
+    let realtime: RealtimeStub;
+
+    /** The service with the shell's `RealtimeService` as a stand-in, `connected` or not. */
+    function createWithRealtime(connected: boolean): void {
+      TestBed.resetTestingModule();
+      realtime = realtimeStub(connected);
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([
+            { path: 'a', component: Screen },
+            { path: 'b', component: Screen },
+          ]),
+          NotificationDotService,
+          { provide: NotificationsClient, useValue: { getHasNewNotifications: read } },
+          { provide: RealtimeService, useValue: realtime },
+        ],
+      });
+      service = TestBed.inject(NotificationDotService);
+    }
+
+    it('turns the dot on for an event, with no has-new read', async () => {
+      createWithRealtime(true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      realtime.notifications$.next(notificationCreated());
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(service.hasNew()).toBe(true);
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it('an event wins over a read in flight, and clear() still wins over both', async () => {
+      createWithRealtime(true);
+      const inFlight = new Subject<HasNewNotificationsResponse>();
+      read.mockReturnValue(inFlight);
+      await navigate('/a');
+
+      realtime.notifications$.next(notificationCreated());
+      expect(service.hasNew()).toBe(true);
+      expect(inFlight.observed, 'its answer cannot turn the dot off again').toBe(false);
+
+      service.clear();
+      inFlight.next({ hasNew: true });
+      expect(service.hasNew()).toBe(false);
+
+      realtime.notifications$.next(notificationCreated({ notificationId: 'n-2' }));
+      expect(service.hasNew(), 'a new answer after clear()').toBe(true);
+    });
+
+    it('runs no 60-second timer while connected, and still reads on each navigation', async () => {
+      createWithRealtime(true);
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(read).not.toHaveBeenCalled();
+
+      await navigate('/a');
+      await navigate('/b');
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads every 60 seconds while visible and not connected', async () => {
+      createWithRealtime(false);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(read).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops the timer when the connection opens, and starts it again when it drops', async () => {
+      createWithRealtime(false);
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      realtime.connected.set(true);
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+      expect(read).not.toHaveBeenCalled();
+
+      realtime.connected.set(false);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(read).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads once each time the hub connects, the first time too', async () => {
+      createWithRealtime(true);
+      read.mockReturnValue(answer(true));
+
+      realtime.catchUp$.next();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(service.hasNew()).toBe(true);
+    });
+
+    it('reads once when the app turns visible again, connected or not', async () => {
+      createWithRealtime(true);
+
+      setVisibility('hidden');
+      setVisibility('visible');
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(read).toHaveBeenCalledTimes(1);
     });
   });
 

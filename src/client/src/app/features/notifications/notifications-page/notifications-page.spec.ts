@@ -19,6 +19,12 @@ import { ScreenHeaderService } from '../../../layout/provider-shell/screen-heade
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { NotificationDotService } from '../../../shared/notifications/notification-dot.service';
 import { notificationsStateOf } from '../../../shared/notifications/notifications-origin';
+import { RealtimeService } from '../../../shared/realtime/realtime.service';
+import {
+  RealtimeStub,
+  notificationCreated,
+  realtimeStub,
+} from '../../../shared/realtime/realtime.testing';
 import { accessibleName, text } from '../../../shared/testing/dom.testing';
 import { VISIT_NOW } from '../../../shared/time/visit-now';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -28,6 +34,7 @@ import {
   NOTIFICATIONS_ZONE,
   cardText,
   layoutNotifications,
+  notification,
 } from '../notifications.testing';
 import { NotificationsService } from '../notifications.service';
 import { NotificationsPage } from './notifications-page';
@@ -84,9 +91,12 @@ describe('NotificationsPage', () => {
   let clear: ReturnType<typeof vi.fn<() => void>>;
   /** What `VISIT_NOW` answers; a test moves it to cross midnight. */
   let now: { date: string; time: string };
+  /** The shell's live updates (Design Note live updates T2), as a stand-in the specs drive. */
+  let realtime: RealtimeStub;
 
   beforeEach(async () => {
     vi.useFakeTimers();
+    realtime = realtimeStub(true);
     now = { date: NOTIFICATIONS_TODAY, time: '09:00' };
     read = vi.fn(() => answer(layoutNotifications()));
     clear = vi.fn();
@@ -125,6 +135,7 @@ describe('NotificationsPage', () => {
         { provide: NotificationsService, useValue: { read } },
         // The shell provides the real one, which has its own tests.
         { provide: NotificationDotService, useValue: { hasNew: signal(false), clear } },
+        { provide: RealtimeService, useValue: realtime },
         {
           provide: CurrentUserService,
           useValue: { timeZoneId: signal<string | null>(NOTIFICATIONS_ZONE) },
@@ -610,6 +621,190 @@ describe('NotificationsPage', () => {
       expect(read).toHaveBeenCalledTimes(2);
       expect(text(page())).not.toContain(ERROR_TITLE);
       expect(page().querySelector('[aria-busy="true"]')).not.toBeNull();
+    });
+  });
+
+  describe('live updates (Design Note live updates T2, decision E2)', () => {
+    /** Two cards on the screen, as the matrix's "loaded with 2 cards". */
+    const TWO = () => layoutNotifications().slice(2);
+    const NEW_CARD = notification({ id: 'n-9', documentNumber: 'I-0009', customerName: 'Ann Lee' });
+
+    function status(): string {
+      return text(page().querySelector<HTMLElement>('[role="status"]')!);
+    }
+
+    async function event(id = 'e-1'): Promise<void> {
+      realtime.notifications$.next(notificationCreated({ notificationId: id }));
+      await wait();
+    }
+
+    beforeEach(() => {
+      read.mockReturnValue(answer(TWO()));
+    });
+
+    it('an event sends one more POST and puts the new cards on top, with no skeleton', async () => {
+      await openFrom('home');
+      expect(cards()).toHaveLength(2);
+      const pending = new Subject<NotificationsResponse>();
+      read.mockReturnValue(pending);
+
+      await event();
+      await wait(SKELETON_DELAY_MS);
+
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(page().querySelector('[aria-busy="true"]'), 'no skeleton').toBeNull();
+      expect(cards()).toHaveLength(2);
+
+      pending.next({ notifications: [NEW_CARD] });
+      pending.complete();
+      await wait();
+
+      expect(cards()).toHaveLength(3);
+      expect(cardText(cards()[0])).toContain('I-0009');
+      expect(clear).toHaveBeenCalledTimes(2);
+      expect(status()).toBe('3 new notifications');
+    });
+
+    it('skips a card it already shows', async () => {
+      await openFrom('home');
+      read.mockReturnValue(answer([NEW_CARD, ...TWO()]));
+
+      await event();
+
+      expect(cards().map((card) => cardText(card))).toHaveLength(3);
+      expect(cardText(cards()[0])).toContain('I-0009');
+    });
+
+    it('ignores a failed POST of an event: the cards stay, no error, the dot not cleared', async () => {
+      await openFrom('home');
+      read.mockReturnValue(offline());
+
+      await event();
+
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(cards()).toHaveLength(2);
+      expect(tryAgain()).toBeNull();
+      expect(clear).toHaveBeenCalledTimes(1);
+      expect(status()).toBe('2 new notifications');
+    });
+
+    it('sends exactly one follow-up POST for events during a call', async () => {
+      await openFrom('home');
+      const pending = new Subject<NotificationsResponse>();
+      read.mockReturnValue(pending);
+      await event('e-1');
+      read.mockReturnValue(answer([NEW_CARD]));
+
+      await event('e-2');
+      await event('e-3');
+      expect(read).toHaveBeenCalledTimes(2);
+
+      pending.next({ notifications: [] });
+      pending.complete();
+      await wait();
+
+      expect(read).toHaveBeenCalledTimes(3);
+      expect(cards()).toHaveLength(3);
+    });
+
+    it('an event while the page loads sends its POST after the first answer', async () => {
+      const pending = new Subject<NotificationsResponse>();
+      read.mockReturnValue(pending);
+      await openFrom('home');
+
+      await event();
+      expect(read).toHaveBeenCalledTimes(1);
+      read.mockReturnValue(answer([NEW_CARD]));
+
+      pending.next({ notifications: TWO() });
+      pending.complete();
+      await wait();
+
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(cards()).toHaveLength(3);
+    });
+
+    it('an event after a failed read sends nothing: Try again is the way', async () => {
+      read.mockReturnValue(offline());
+      await openFrom('home');
+
+      await event();
+
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(tryAgain()).not.toBeNull();
+    });
+
+    it('a reconnect while loaded sends one more POST', async () => {
+      await openFrom('home');
+      read.mockReturnValue(answer([NEW_CARD]));
+
+      realtime.catchUp$.next();
+      await wait();
+
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(cards()).toHaveLength(3);
+    });
+
+    it('an event while the app is hidden sends its POST only when the app is visible again', async () => {
+      await openFrom('home');
+      read.mockReturnValue(answer([NEW_CARD]));
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      try {
+        await event('e-1');
+        await event('e-2');
+        expect(read, 'nobody looks: nothing is marked read').toHaveBeenCalledTimes(1);
+
+        visibility.mockReturnValue('visible');
+        document.dispatchEvent(new Event('visibilitychange'));
+        await wait();
+        expect(read).toHaveBeenCalledTimes(2);
+        expect(cards()).toHaveLength(3);
+
+        document.dispatchEvent(new Event('visibilitychange'));
+        await wait();
+        expect(read, 'once').toHaveBeenCalledTimes(2);
+      } finally {
+        visibility.mockRestore();
+      }
+    });
+
+    it('keeps the focus on See all while a quiet call is on its way', async () => {
+      await openFrom('home');
+      read.mockReturnValue(new Subject<NotificationsResponse>());
+      seeAll()!.focus();
+
+      await event();
+
+      expect(seeAll()!.getAttribute('tabindex')).toBe('0');
+      expect(seeAll()!.getAttribute('role')).toBe('link');
+      expect(document.activeElement).toBe(seeAll());
+    });
+
+    it("makes See all inactive while the event's POST is on its way", async () => {
+      await openFrom('home');
+      const pending = new Subject<NotificationsResponse>();
+      read.mockReturnValue(pending);
+
+      await event();
+
+      expect(seeAll()!.getAttribute('aria-disabled')).toBe('true');
+      expect(seeAll()!.getAttribute('href')).toBeNull();
+
+      pending.next({ notifications: [] });
+      pending.complete();
+      await wait();
+
+      expect(seeAll()!.getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('sends nothing for an event after the page was left', async () => {
+      await openFrom('home');
+      await harness.navigateByUrl('/jobs');
+      await wait();
+
+      await event();
+
+      expect(read).toHaveBeenCalledTimes(1);
     });
   });
 
