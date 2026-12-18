@@ -91,8 +91,7 @@ export async function createSignalRConnection(
     start: () => connection.start(),
     stop: () => connection.stop(),
     on: (event, handler) => connection.on(event, handler),
-    // Stub (live updates T4 tests first): the hub method is not called yet.
-    invoke: () => Promise.reject(new Error('Not built yet: live updates T4.')),
+    invoke: (method, ...args) => connection.invoke(method, ...args),
     onclose: (callback) => connection.onclose(callback),
     onreconnecting: (callback) => connection.onreconnecting(callback),
     onreconnected: (callback) => connection.onreconnected(callback),

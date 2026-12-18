@@ -8,17 +8,22 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { isGone, isNotFound } from '../../../api/api-errors';
+import { API_BASE_URL } from '../../../api/generated/api-client';
+import { REALTIME_CONNECTION } from '../../realtime/realtime-connection';
 import { CustomerDocumentKind } from '../../realtime/realtime-contract';
+import { CustomerLiveConnection, customerHubUrlOf } from './customer-live-connection';
 
 /** How often a Customer's page asks whether its document changed while it shows (Design Note 4.7-T2, decision 3). */
 export const VERSION_CHECK_INTERVAL_MS = 60_000;
 
 /**
- * The 60-second check stops after this long with no activity on the page (no tap, key, wheel or return to the tab),
- * so a tab left open does not ask all day; the next activity checks at once and starts it again.
+ * The check's timer (and the Customer hub's connection) stops after this long with no activity on the page (no tap, key,
+ * wheel or return to the tab), so a tab left open does not ask all day; the next activity checks at once and starts it
+ * again.
  */
 export const IDLE_STOP_MS = 60 * 60_000;
 
@@ -50,10 +55,7 @@ export interface CustomerVersionSource {
   readonly found: (version: number) => void;
   /** A check answered `404` or `410` while a document showed: the page shows its card. */
   readonly ended: (error: unknown) => void;
-  /**
-   * Stub (live updates T4 tests first): the document for the Customer hub; without it the watch only polls. Nothing
-   * connects yet.
-   */
+  /** The document for the Customer hub (live updates T4); without it, or with live updates off, the watch only polls. */
   readonly live?: CustomerLiveSource;
 }
 
@@ -66,12 +68,22 @@ export interface CustomerVersionSource {
  * with no tap, key, wheel or return to the tab; `wake()` (the page's activity) or the next return checks at once and
  * starts it again. Each check reports the version to `found`, a `404` or `410` to `ended`, and any other failure to no
  * one (the next check tries again). It keeps no version: the page does.
+ *
+ * **Live (Design Note live updates T4).** With a `live` source and live updates on, it also keeps a connection to T1's
+ * Customer hub (`CustomerLiveConnection`) while a document shows, the tab is visible (or hidden for less than 30 s) and
+ * the page is not idle; the library loads only then. Each `Watch` answer runs one check (true: a change may have come
+ * before the hub joined; false: the page polls on, with no new connection). `VersionChanged` with `null`, or with a
+ * version above the one shown and above the last one acted on, runs one check while the tab is visible; anything else
+ * does nothing. While the hub watches, the timer runs every 10 minutes instead of 60 seconds, for a link that expires by
+ * time. After a failed start or a closed connection, the return to the tab or a tap after idle connects again.
  */
 @Injectable()
 export class CustomerVersionWatch {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly factory = inject(REALTIME_CONNECTION);
+  private readonly apiBaseUrl = inject(API_BASE_URL, { optional: true }) ?? '';
 
   /** What the watch asks about, once `start` has run. */
   private readonly source = signal<CustomerVersionSource | null>(null);
@@ -82,8 +94,8 @@ export class CustomerVersionWatch {
   /** The tab is in view. */
   private readonly visible = signal(this.isVisible());
 
-  /** Timer checks since the last activity on the page; at `IDLE_STOP_MS` the timer stops. */
-  private readonly quietChecks = signal(0);
+  /** Timer time since the last activity on the page; at `IDLE_STOP_MS` the timer stops. */
+  private readonly quietMs = signal(0);
 
   /** No activity for `IDLE_STOP_MS`: the timer has stopped until the next one. */
   private readonly idle = signal(false);
@@ -100,49 +112,107 @@ export class CustomerVersionWatch {
     );
   });
 
-  /** Starts watching for `source`: the tab's visibility listener and the timer, both ended when the page goes. */
+  /** The Customer hub's connection, when the source is live and live updates are on. */
+  private live: CustomerLiveConnection | null = null;
+
+  /** The hub watches the document now: the timer slows to `LIVE_CHECK_INTERVAL_MS`. */
+  private readonly liveConnected = signal(false);
+
+  /** The tab is in view, or was hidden less than `LIVE_HIDDEN_STOP_MS` ago: the connection may stay. */
+  private readonly liveVisible = signal(this.isVisible());
+  private hiddenTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** The highest version an event has run a check for: a repeat runs none. */
+  private lastEventVersion = -1;
+
+  /** The connection is wanted: a document shows, the tab is (nearly) in view and the page is not idle. */
+  private readonly liveWanted = computed(() => {
+    const source = this.source();
+    return source !== null && source.shown() !== null && this.liveVisible() && !this.idle();
+  });
+
+  /** Starts watching for `source`: the tab's visibility listener, the timer and the connection, all ended when the page goes. */
   start(source: CustomerVersionSource): void {
     if (this.source()) {
       return;
     }
     this.source.set(source);
 
+    if (source.live && this.factory) {
+      this.live = new CustomerLiveConnection(
+        this.factory,
+        customerHubUrlOf(this.apiBaseUrl),
+        source.live.kind,
+        source.live.token,
+        {
+          connected: (connected) => this.liveConnected.set(connected),
+          // Either answer: one check (a change before the hub joined, or the page polls on).
+          watched: () => void this.check(),
+          changed: (version) => this.onVersionChanged(version),
+        },
+      );
+    }
+
     const onVisibilityChange = () => {
       const visible = this.isVisible();
       this.visible.set(visible);
       if (visible) {
-        this.quietChecks.set(0);
+        this.cancelHiddenStop();
+        this.liveVisible.set(true);
+        this.quietMs.set(0);
         this.idle.set(false);
         void this.check();
+        this.live?.nudge();
+      } else if (this.live) {
+        this.cancelHiddenStop();
+        this.hiddenTimer = setTimeout(() => {
+          this.hiddenTimer = null;
+          this.liveVisible.set(false);
+        }, LIVE_HIDDEN_STOP_MS);
       }
     };
     this.document.addEventListener('visibilitychange', onVisibilityChange);
-    this.destroyRef.onDestroy(() =>
-      this.document.removeEventListener('visibilitychange', onVisibilityChange),
-    );
+    this.destroyRef.onDestroy(() => {
+      this.document.removeEventListener('visibilitychange', onVisibilityChange);
+      this.cancelHiddenStop();
+      this.live?.destroy();
+    });
 
-    // The timer runs only while `polling`; it stops when that ends and on destroy.
+    // The timer runs only while `polling`, slower while the hub watches; it stops when that ends and on destroy.
     effect(
       (onCleanup) => {
         if (!this.polling()) {
           return;
         }
-        const timer = setInterval(() => this.tick(), VERSION_CHECK_INTERVAL_MS);
+        const interval = this.liveConnected() ? LIVE_CHECK_INTERVAL_MS : VERSION_CHECK_INTERVAL_MS;
+        const timer = setInterval(() => this.tick(interval), interval);
         onCleanup(() => clearInterval(timer));
       },
       { injector: this.injector },
     );
+
+    // The connection follows the same rules: it starts and stops with them (the network, outside Angular).
+    if (this.live) {
+      effect(
+        () => {
+          const wanted = this.liveWanted();
+          untracked(() => this.live?.want(wanted));
+        },
+        { injector: this.injector },
+      );
+    }
   }
 
   /**
-   * A tap, a key or the wheel on the page: the idle count starts again, and a watch that had gone idle checks at once
-   * and starts its timer again.
+   * A tap, a key or the wheel on the page: the idle count starts again, and a watch that had gone idle checks at once,
+   * starts its timer and connects again.
    */
   wake(): void {
-    this.quietChecks.set(0);
+    this.quietMs.set(0);
     if (this.idle()) {
       this.idle.set(false);
       void this.check();
+      this.live?.nudge();
     }
   }
 
@@ -174,12 +244,37 @@ export class CustomerVersionWatch {
     }
   }
 
-  /** One beat of the 60-second timer: a check, then idle once `IDLE_STOP_MS` has passed with no activity. */
-  private tick(): void {
+  /**
+   * `VersionChanged` from the hub: `null` (deleted) or a version above the one shown and above the last one acted on runs
+   * one check; anything else, and any event while the tab is hidden (its return checks), does nothing.
+   */
+  private onVersionChanged(version: number | null): void {
+    const shown = this.source()?.shown() ?? null;
+    if (this.destroyRef.destroyed || shown === null || !this.isVisible()) {
+      return;
+    }
+    if (version !== null) {
+      if (version <= shown || version <= this.lastEventVersion) {
+        return;
+      }
+      this.lastEventVersion = version;
+    }
     void this.check();
-    this.quietChecks.update((count) => count + 1);
-    if (this.quietChecks() * VERSION_CHECK_INTERVAL_MS >= IDLE_STOP_MS) {
+  }
+
+  /** One beat of the timer: a check, then idle once `IDLE_STOP_MS` of timer time has passed with no activity. */
+  private tick(interval: number): void {
+    void this.check();
+    this.quietMs.update((quiet) => quiet + interval);
+    if (this.quietMs() >= IDLE_STOP_MS) {
       this.idle.set(true);
+    }
+  }
+
+  private cancelHiddenStop(): void {
+    if (this.hiddenTimer !== null) {
+      clearTimeout(this.hiddenTimer);
+      this.hiddenTimer = null;
     }
   }
 

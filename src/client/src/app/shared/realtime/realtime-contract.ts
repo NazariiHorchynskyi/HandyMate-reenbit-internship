@@ -70,18 +70,28 @@ export interface VersionChangedEvent {
   readonly version: number | null;
 }
 
-/**
- * Stub (live updates T4 tests first): whether the answer of `Watch` is `{ "watching": true }`; anything else is false.
- */
+/** Whether the answer of `Watch` is `{ "watching": true }`; anything else, `{ "watching": false }` too, is false. */
 export function parseWatchResult(value: unknown): boolean {
-  void value;
-  return false;
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as Record<string, unknown>)['watching'] === true
+  );
 }
 
 /**
- * Stub (live updates T4 tests first): the event in `value`, or null for anything that is not the contract.
+ * The event in `value`: a version (a whole number, 0 or more) or null after a delete; null for anything that is not the
+ * contract, which the page then ignores.
  */
 export function parseVersionChanged(value: unknown): VersionChangedEvent | null {
-  void value;
-  return null;
+  if (typeof value !== 'object' || value === null || !('version' in value)) {
+    return null;
+  }
+  const { version } = value as Record<string, unknown>;
+  if (version === null) {
+    return { version: null };
+  }
+  return typeof version === 'number' && Number.isSafeInteger(version) && version >= 0
+    ? { version }
+    : null;
 }

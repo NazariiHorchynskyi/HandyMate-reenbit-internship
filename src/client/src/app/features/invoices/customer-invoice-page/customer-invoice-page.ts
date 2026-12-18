@@ -85,7 +85,8 @@ const FAILED: RejectSendResult = { kind: 'failed' };
  * It provides the `CustomerVersionWatch`, so the version check runs only while this page shows: every 60 seconds and on
  * a return to the tab (a higher version → the banner; `404`/`410` → the card), stopped while the banner is up and after
  * 60 idle minutes. Shown again after the Payment page, it checks once at once. The tab title names the Invoice and the
- * business.
+ * business. The watch also watches the Invoice on the Customer hub (Design Note live updates T4), so a change by the
+ * Provider runs the same check within seconds; the Payment page has no watch and no connection.
  */
 @Component({
   selector: 'app-customer-invoice-page',
@@ -215,6 +216,7 @@ export class CustomerInvoicePage {
         this.rejectingState.set(false);
         this.store.end(error);
       },
+      live: { kind: 'invoice', token: () => this.store.token() },
     });
 
     // Shown again after the Payment page: the version is checked once at once, and the focus, lost with the Payment
