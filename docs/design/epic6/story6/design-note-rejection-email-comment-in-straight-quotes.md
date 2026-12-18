@@ -11,12 +11,12 @@ When a Customer rejects an Estimate or an Invoice, the app shows the comment in 
 The server stores and returns the comment without quotes; each place adds them when it shows the comment.
 
 **The email (server).**
-- Code: two lines in `CustomerActionEmail.cs`: line 63 (plain text) and line 95 (HTML). Both emails are built there. The issue names `EstimateAnswerEmail.cs` and `InvoiceAnswerEmail.cs`, but Story 6.6 replaced them with this one class.
+- Code: one line in each of `BuildPlainText` and `BuildHtml` in `CustomerActionEmail.cs`, where the comment row is built. Both emails are built there. The issue names `EstimateAnswerEmail.cs` and `InvoiceAnswerEmail.cs`, but Story 6.6 replaced them with this one class.
 - Tests: six checks expect curly quotes, all in the plain-text part: three in `CustomerActionEmailTests`, one each in `PublicInvoicesControllerTests.Email`, `EstimateAnswerEmailOutboxTests` and `InvoiceAnswerEmailOutboxTests`. No test checks the quotes in the HTML part, so one is added.
 - Layout: `layouts/provider-emails/emails_to_the_provider.png` draws curly quotes in screens 3 and 4.
 
 **The Notifications card (client).**
-- Code: the template of `notification-card.ts`, line 20.
+- Code: the comment line in the template of `notification-card.ts`.
 - Tests: seven checks in `notification-card.spec.ts` and two in `notifications-page.spec.ts` expect curly quotes. The two tests that a card has "no quote line" look for `“` and `”`, so after the fix they would pass whatever the card shows; they check instead that the card has no comment element.
 - Layouts: `notifications_list`, `notifications_many` and `notifications_large_text`: the PNGs in `layouts/notifications/` and their HTML sources in `docs/design/epic6/story7/notifications/project/`.
 
