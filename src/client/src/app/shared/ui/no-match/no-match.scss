@@ -24,12 +24,3 @@
   color: var(--color-ink-secondary);
   overflow-wrap: anywhere;
 }
-
-// The screen's action (a button as wide as its words), under the line; nothing, with no space, when there is none.
-.action {
-  margin-block-start: var(--spacing-4);
-
-  &:empty {
-    display: none;
-  }
-}

@@ -335,7 +335,7 @@ describe('ProviderShell', () => {
       [360, ['main', 'app-main-nav']],
       [1024, ['app-main-nav', 'main']],
     ])(
-      'on /customers at %i px, New customer is the last thing in <main>',
+      'on /customers at %i px, Add customer is the last thing in <main>',
       async (width, expected) => {
         stubWindowWidth(width);
         await harness.navigateByUrl('/customers');
@@ -347,7 +347,7 @@ describe('ProviderShell', () => {
         const screen = query('main')!.lastElementChild!;
         expect(screen.localName).toBe('app-customers-page');
         expect(screen.lastElementChild?.localName).toBe('app-sticky-action-bar');
-        expect(screen.lastElementChild?.textContent?.trim()).toBe('New customer');
+        expect(screen.lastElementChild?.textContent?.trim()).toBe('Add customer');
       },
     );
 
@@ -383,7 +383,7 @@ describe('ProviderShell', () => {
       expect(query('app-screen-header [aria-label^="Back"]')).toBeNull();
     });
 
-    it('on /customers holds the only heading, Customers, with the third tab active and New customer in the page', async () => {
+    it('on /customers holds the only heading, Customers, with the third tab active and Add customer in the page', async () => {
       await harness.navigateByUrl('/customers');
       await answerMe({ email: 'a@example.com', emailVerified: true });
       backend.expectOne(`${API}/api/customers`).flush(asBlob({ items: [], archivedCount: 0 }));
@@ -398,7 +398,7 @@ describe('ProviderShell', () => {
       const links = [...(harness.routeNativeElement?.querySelectorAll('app-main-nav a') ?? [])];
       expect(links[2].textContent?.trim()).toBe('Customers');
       expect(links[2].getAttribute('aria-current')).toBe('page');
-      expect(query('app-customers-page button')?.textContent?.trim()).toBe('New customer');
+      expect(query('app-customers-page button')?.textContent?.trim()).toBe('Add customer');
     });
 
     it('on /more/account says Account, with ‹ More, and keeps the More tab active', async () => {

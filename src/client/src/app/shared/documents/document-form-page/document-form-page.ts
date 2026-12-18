@@ -1107,7 +1107,7 @@ export class DocumentFormPage {
 
   /**
    * "‹ back" of the header and Back: with the picker open, close it as its ✕ does (or ask "Discard changes?" in its
-   * Add new item form); else close the form, or ask "Discard changes?" first when there are Line items.
+   * New item form); else close the form, or ask "Discard changes?" first when there are Line items.
    */
   private requestClose(): void {
     // `choosingJob` is the truth, not the view child, as for the picker below.

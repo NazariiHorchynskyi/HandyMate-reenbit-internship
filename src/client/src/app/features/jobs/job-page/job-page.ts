@@ -296,7 +296,7 @@ export class JobPage {
   /** The Edit job sheet shows over the screen. */
   protected readonly editOpen = linkedSignal({ source: this.id, computation: () => false });
   /**
-   * The expense sheet shows over the screen (Design Note 6.1-T2, 6.2-T2): `'add'` for Add expense, the Expense being
+   * The expense sheet shows over the screen (Design Note 6.1-T2, 6.2-T2): `'add'` for New expense, the Expense being
    * edited for Edit expense, `null` when it is closed.
    */
   protected readonly expenseOpen = linkedSignal<string, ExpenseResponse | 'add' | null>({
@@ -308,16 +308,16 @@ export class JobPage {
     source: this.id,
     computation: () => false,
   });
-  /** The index in the Job's `visits` of the Visit open in the sheet; `null` for Add visit. */
+  /** The index in the Job's `visits` of the Visit open in the sheet; `null` for New visit. */
   private readonly editedIndex = signal<number | null>(null);
-  /** The Visit open in the sheet; `null` for Add visit. */
+  /** The Visit open in the sheet; `null` for New visit. */
   protected readonly editedVisit = computed<VisitView | null>(() => {
     const index = this.editedIndex();
     const visit = index === null ? undefined : this.job.value()?.visits[index];
     return visit === undefined ? null : visitViewOf(visit);
   });
   /**
-   * The id of the Visit open in Edit visit, `null` for Add visit: the overlap warning leaves it out of the day's Visits
+   * The id of the Visit open in Edit visit, `null` for New visit: the overlap warning leaves it out of the day's Visits
    * the server returns, so a Visit never overlaps itself (Design Note 3.3-T4).
    */
   protected readonly editedVisitId = computed<string | null>(() => {
@@ -343,7 +343,7 @@ export class JobPage {
   private attempt: Attempt | null = null;
 
   /**
-   * The one history entry for the sheet that is open over the Job, the Visit sheet, Edit job or Add expense (the helper
+   * The one history entry for the sheet that is open over the Job, the Visit sheet, Edit job or New expense (the helper
    * is shared with My Items). The menu and the dialogs have none.
    */
   private readonly history = new OverlayHistory({
@@ -682,7 +682,7 @@ export class JobPage {
   }
 
   /**
-   * **Add expense** (Design Note 6.1-T2): the Add expense sheet opens over the Job, with its history entry. Nothing while
+   * **Add expense** (Design Note 6.1-T2): the New expense sheet opens over the Job, with its history entry. Nothing while
    * the Job is read again or an action is on its way (`busy`), as **Add visit**.
    */
   protected addExpense(): void {
@@ -707,7 +707,7 @@ export class JobPage {
 
   /**
    * Closes the expense sheet and gives its history entry back. The focus goes back to the row that opened Edit expense,
-   * or to **Add expense** (which opened Add expense, and stays after a Delete or a new read, when the row may be gone:
+   * or to **Add expense** (which opened New expense, and stays after a Delete or a new read, when the row may be gone:
    * `toAdd`), or "Show all" when the Job has 20 expenses; not when the page is left (`focus` false).
    */
   protected closeExpense(focus = true, toAdd = false): void {
