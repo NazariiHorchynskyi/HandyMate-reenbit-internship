@@ -19,6 +19,12 @@ import {
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { RealtimeService } from '../../../shared/realtime/realtime.service';
+import {
+  RealtimeStub,
+  notificationCreated,
+  realtimeStub,
+} from '../../../shared/realtime/realtime.testing';
 import { VISIT_NOW } from '../../../shared/time/visit-now';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { SEARCH_URL_DELAY_MS } from '../../../shared/url-search/url-search';
@@ -123,9 +129,12 @@ describe('EstimatesAndInvoicesPage', () => {
   let seenAnswer: Observable<void>;
   /** The router state the page opens with, for a screen opened by a tap (`{ from: 'notifications' }`); none by default. */
   let openingState: Record<string, string> | undefined;
+  /** The shell's live updates (Design Note live updates T2), as a stand-in the specs drive. */
+  let realtime: RealtimeStub;
 
   beforeEach(() => {
     openingState = undefined;
+    realtime = realtimeStub(true);
     newsAnswer = of({ estimates: false, invoices: false });
     seenAnswer = of(undefined);
     jobAnswers = [jobsAnswer([...TAKEN_JOBS, OPEN_JOB])];
@@ -199,6 +208,7 @@ describe('EstimatesAndInvoicesPage', () => {
         { provide: InvoicesListService, useValue: { list: invoices } },
         { provide: JobListService, useValue: { list: jobs } },
         { provide: TabNewsService, useValue: { news, markSeen: seen } },
+        { provide: RealtimeService, useValue: realtime },
         { provide: VISIT_NOW, useValue: () => ({ date: TODAY, time: '10:00' }) },
       ],
     });
@@ -2030,6 +2040,171 @@ describe('EstimatesAndInvoicesPage', () => {
 
       expect(TestBed.inject(Location).path()).toBe(`${LIST_URL}?q=faucet`);
       expect(TestBed.inject(ScreenHeaderService).back()?.url).toBe('/more');
+    });
+
+    describe('live updates (Design Note live updates T2, decision D2)', () => {
+      async function event(tab: 'estimates' | 'invoices', id = `n-${tab}`): Promise<void> {
+        realtime.notifications$.next(notificationCreated({ notificationId: id, tab }));
+        await wait(0);
+      }
+
+      it('an event for the other tab gives it its dot, with no read and no seen call', async () => {
+        await open();
+        expect(dots()).toEqual([]);
+
+        await event('invoices');
+
+        expect(dots()).toEqual(['Invoices']);
+        expect(tabNamed('Invoices, new')).toBeTruthy();
+        expect(invoices).not.toHaveBeenCalled();
+        expect(seen.mock.calls).toEqual([['estimates']]);
+        expect(news).toHaveBeenCalledTimes(1);
+      });
+
+      it('an event for the open tab gives it its dot, keeps the rows on the screen and sends no seen call', async () => {
+        await open(`${LIST_URL}?tab=invoices`);
+        const shown = cards().length;
+        expect(shown).toBeGreaterThan(0);
+
+        await event('invoices');
+
+        expect(dots()).toEqual(['Invoices']);
+        expect(selectedTab()).toBe('Invoices');
+        expect(cards()).toHaveLength(shown);
+        expect(invoices).toHaveBeenCalledTimes(1);
+        expect(seen.mock.calls).toEqual([['invoices']]);
+      });
+
+      it("drops the kept rows of the event's tab: a switch back within 60 s reads again, sends seen, and the dot goes", async () => {
+        await open(`${LIST_URL}?tab=invoices`);
+        await event('invoices');
+
+        tab('Estimates')!.click();
+        await wait(0);
+        tab('Invoices')!.click();
+        await wait(0);
+
+        expect(invoices).toHaveBeenCalledTimes(2);
+        expect(seen.mock.calls).toEqual([['invoices'], ['estimates'], ['invoices']]);
+        expect(dots()).toEqual([]);
+      });
+
+      it("an event while the tab's list is read keeps its dot: no seen call, no kept rows, the rows still show", async () => {
+        const pending = new Subject<InvoiceListResponse>();
+        invoiceAnswers = [pending, of({ items: [...INVOICE_ROWS] })];
+        await open(`${LIST_URL}?tab=invoices`);
+
+        await event('invoices');
+        pending.next({ items: [...INVOICE_ROWS] });
+        pending.complete();
+        await wait(0);
+
+        expect(cards().length).toBeGreaterThan(0);
+        expect(seen).not.toHaveBeenCalled();
+        expect(dots()).toEqual(['Invoices']);
+
+        tab('Estimates')!.click();
+        await wait(0);
+        tab('Invoices')!.click();
+        await wait(0);
+        expect(invoices, 'nothing was kept, so it reads again').toHaveBeenCalledTimes(2);
+        expect(seen.mock.calls).toEqual([['estimates'], ['invoices']]);
+        expect(dots()).toEqual([]);
+      });
+
+      it('an event while the first news read is on its way keeps its dot when news answers without it', async () => {
+        const pending = new Subject<TabNewsResponse>();
+        newsAnswer = pending;
+        await open();
+
+        await event('invoices');
+        pending.next({ estimates: false, invoices: false });
+        pending.complete();
+        await wait(0);
+
+        expect(dots()).toEqual(['Invoices']);
+      });
+
+      it('keeps the kept rows of the other tab', async () => {
+        await open();
+        tab('Invoices')!.click();
+        await wait(0);
+        await event('invoices');
+
+        tab('Estimates')!.click();
+        await wait(0);
+
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(dots()).toEqual(['Invoices']);
+      });
+
+      it('reads GET …/news once more after a reconnect, and shows the dot of a tab with news, also one shown before', async () => {
+        await open();
+        tab('Invoices')!.click();
+        await wait(0);
+        newsAnswer = of({ estimates: true, invoices: false });
+
+        realtime.catchUp$.next();
+        await wait(0);
+
+        expect(news).toHaveBeenCalledTimes(2);
+        expect(dots()).toEqual(['Estimates']);
+        expect(seen.mock.calls).toEqual([['estimates'], ['invoices']]);
+
+        tab('Estimates')!.click();
+        await wait(0);
+        expect(list, 'its kept rows were dropped, so it reads again').toHaveBeenCalledTimes(2);
+        expect(seen.mock.calls.at(-1)).toEqual(['estimates']);
+        expect(dots()).toEqual([]);
+      });
+
+      it('news that comes while its list is read is read again after it: rows just shown get no dot', async () => {
+        const pending = new Subject<InvoiceListResponse>();
+        invoiceAnswers = [pending];
+        await open(`${LIST_URL}?tab=invoices`);
+        newsAnswer = of({ estimates: false, invoices: true });
+        realtime.catchUp$.next();
+        await wait(0);
+        expect(news).toHaveBeenCalledTimes(2);
+
+        // The list holds that answer, and marking it seen takes it out of the news.
+        newsAnswer = of({ estimates: false, invoices: false });
+        pending.next({ items: [...INVOICE_ROWS] });
+        pending.complete();
+        await wait(0);
+
+        expect(news).toHaveBeenCalledTimes(3);
+        expect(seen.mock.calls).toEqual([['invoices']]);
+        expect(dots()).toEqual([]);
+      });
+
+      it('news read again after the list still gives the dot of an answer the list missed', async () => {
+        const pending = new Subject<InvoiceListResponse>();
+        invoiceAnswers = [pending];
+        await open(`${LIST_URL}?tab=invoices`);
+        newsAnswer = of({ estimates: false, invoices: true });
+        realtime.catchUp$.next();
+        await wait(0);
+
+        pending.next({ items: [...INVOICE_ROWS] });
+        pending.complete();
+        await wait(0);
+
+        expect(news).toHaveBeenCalledTimes(3);
+        expect(dots()).toEqual(['Invoices']);
+      });
+
+      it('shows nothing when the news read after a reconnect fails', async () => {
+        newsAnswer = of({ estimates: false, invoices: true });
+        await open();
+        newsAnswer = offline();
+
+        realtime.catchUp$.next();
+        await wait(0);
+
+        expect(dots()).toEqual(['Invoices']);
+        expect(page().querySelector('app-banner')).toBeNull();
+      });
     });
 
     /** What "See all estimates & invoices" does: replaces the Notifications entry with this screen and `{ from: 'notifications' }`. */
