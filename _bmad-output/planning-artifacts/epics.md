@@ -1119,7 +1119,7 @@ Archive and Restore are built (MVP Scope v1.1 marks this feature DONE). **Delete
 
 **Given** an archived Customer's card, opened from Archived
 **When** I view it
-**Then** the header shows "‹ Archived" and the bell instead of **Edit**, and the grey banner "This customer is archived." with **Restore** shows above the details (BA decision, 17 Dec 2026; as built from the Story 2.3 mockup)
+**Then** the header shows "‹ Archived" and nothing on the right, with no **Edit** and no bell (the bell is only on the tab screens, Story 6.7; BA decision, 18 Dec 2026; was: the bell instead of **Edit**), and the grey banner "This customer is archived." with **Restore** shows above the details (BA decision, 17 Dec 2026; as built from the Story 2.3 mockup)
 **And** **Restore** brings the Customer back to the list and search: the banner goes, **Edit** comes back and the toast "Linda Carter restored." shows (BA decision, 17 Dec 2026)
 **And** when Restore fails for no signal or a server error, the red banner "Couldn't save. Check your signal and try again." with **Try again** shows above the grey one (BA decision, 17 Dec 2026)
 
@@ -1597,7 +1597,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job is Active, Completed or Canceled
 **When** the Expenses part renders
-**Then** **Add expense** is shown, and the Profit is recalculated after each change (FR57, FR58; MVP Scope v1.1 Job profit; BA decision, 24 Nov 2026)
+**Then** **Add expense** is shown, and the Profit is recalculated after each change, except for a Canceled Job, which has no Profit (Story 6.5; BA decision, 18 Dec 2026) (FR57, FR58; MVP Scope v1.1 Job profit; BA decision, 24 Nov 2026)
 
 **Given** the Job has no Invoice
 **When** the Profit part renders
