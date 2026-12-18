@@ -11,7 +11,7 @@
     },
     "ChooseCustomer-Scrolled-Phone.dc.html": {
       "h": 800,
-      "title": "Choose customer · scrolled to the middle, New customer still in view (360 px)",
+      "title": "Choose customer · scrolled to the middle, Add customer still in view (360 px)",
       "w": 360,
       "x": 440,
       "y": 0
@@ -32,7 +32,7 @@
     },
     "ChooseCustomer-NoFindings-Phone.dc.html": {
       "h": 800,
-      "title": "Choose customer · no one called \"Lin\", Add 'Lin' as a new customer (360 px)",
+      "title": "Choose customer · no one called \"Lin\", no button under the line (360 px)",
       "w": 360,
       "x": 440,
       "y": 980
@@ -60,7 +60,7 @@
     },
     "ChooseCustomer-NewPrefilled-Phone.dc.html": {
       "h": 800,
-      "title": "New customer sheet over Choose customer · Name from the search \"Lin\" (360 px)",
+      "title": "New customer sheet over Choose customer · always empty, also after the search \"Lin\" (360 px)",
       "w": 360,
       "x": 880,
       "y": 1960
@@ -112,7 +112,7 @@
       "w": 460,
       "size": "s",
       "fill": "blue",
-      "text": "Decisions (Design Note 3.2-T2a)\n• A whole screen over the New Job sheet, as the card says: \"‹ New Job\" on the first header row, the title \"Choose customer\" under it; no bell, no tab bar. \"‹ New Job\" goes back with the New Job values kept.\n• Search customers, placeholder \"Name or phone\", the counter (role=\"status\") and the active Customers A–Z; no Archived (N).\n• Row: name 18 px bold, email 16 px gray, phone 16 px gray on a third line, › on the right; no phone → two lines; long text wraps, nothing is cut. Pressed: #E8F0FC fill, 2 px #1F5FBF border.\n• New customer: the sticky action bar, filled blue, 56 px, no \"+\", as on the Customers tab.\n• No findings: \"No one called 'Lin'.\" and the secondary button \"Add 'Lin' as a new customer\", no \"+\" (BA decision, 25 Nov 2026); empty: no Search field, \"No customers yet.\" / \"Add your first customer.\" (the card's texts); all archived: no Search field, \"All your customers are archived.\", as on the Customers tab (BA decision, 25 Nov 2026).\n• Loading: skeleton rows under Search; error: the danger banner with Try again.\n• New customer: the existing Customer form as the shared 90% sheet over the screen, always empty; only \"Add 'Lin' as a new customer\" fills in the Name. Save → no toast (BA decision, 25 Nov 2026: the chosen Customer shows it was saved) and back to New Job with the Customer chosen and its first Address. ✕ / Cancel → back to Choose customer with the search kept.\n• Duplicate phone: the banner's link is \"Choose {name}\" (chooses the existing Customer, back to New Job); Save anyway stays.\n• Heights: 360×800; the duplicate state is 860 so the banner and both buttons show."
+      "text": "Decisions (Design Note 3.2-T2a)\n• A whole screen over the New Job sheet, as the card says: \"‹ New Job\" on the first header row, the title \"Choose customer\" under it; no bell, no tab bar. \"‹ New Job\" goes back with the New Job values kept.\n• Search customers, placeholder \"Name or phone\", the counter (role=\"status\") and the active Customers A–Z; no Archived (N).\n• Row: name 18 px bold, email 16 px gray, phone 16 px gray on a third line, › on the right; no phone → two lines; long text wraps, nothing is cut. Pressed: #E8F0FC fill, 2 px #1F5FBF border.\n• Add customer: the sticky action bar, filled blue, 56 px, no \"+\", as on the Customers tab.\n• No findings: \"No one called 'Lin'.\", no button (BUG-029); empty: no Search field, \"No customers yet.\" / \"Add your first customer.\" (the card's texts); all archived: no Search field, \"All your customers are archived.\", as on the Customers tab (BA decision, 25 Nov 2026).\n• Loading: skeleton rows under Search; error: the danger banner with Try again.\n• New customer: the existing Customer form as the shared 90% sheet over the screen, always empty; only \"Add 'Lin' as a new customer\" fills in the Name. Save → no toast (BA decision, 25 Nov 2026: the chosen Customer shows it was saved) and back to New Job with the Customer chosen and its first Address. ✕ / Cancel → back to Choose customer with the search kept.\n• Duplicate phone: the banner's link is \"Choose {name}\" (chooses the existing Customer, back to New Job); Save anyway stays.\n• Heights: 360×800; the duplicate state is 860 so the banner and both buttons show."
     }
   },
   "order": [

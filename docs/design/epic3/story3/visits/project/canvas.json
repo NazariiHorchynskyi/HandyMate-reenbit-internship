@@ -25,49 +25,49 @@
     },
     "Visits-Add-Phone.dc.html": {
       "h": 800,
-      "title": "Add visit · replaces the New Job content; Date today, the rest empty (360 px)",
+      "title": "New visit · replaces the New Job content; Date today, the rest empty (360 px)",
       "w": 360,
       "x": 0,
       "y": 1280
     },
     "Visits-Add-DatePicker-Phone.dc.html": {
       "h": 800,
-      "title": "Add visit · the phone's date picker (generic), past days inactive (360 px)",
+      "title": "New visit · the phone's date picker (generic), past days inactive (360 px)",
       "w": 360,
       "x": 440,
       "y": 1280
     },
     "Visits-Add-TimePicker-Phone.dc.html": {
       "h": 800,
-      "title": "Add visit · the phone's time picker (generic, 12-hour phone) (360 px)",
+      "title": "New visit · the phone's time picker (generic, 12-hour phone) (360 px)",
       "w": 360,
       "x": 880,
       "y": 1280
     },
     "Visits-Add-NextDay-Phone.dc.html": {
       "h": 800,
-      "title": "Add visit · an earlier end is the next day: End time \"1:00 AM\" (360 px)",
+      "title": "New visit · an earlier end is the next day: End time \"1:00 AM\" (360 px)",
       "w": 360,
       "x": 0,
       "y": 2260
     },
     "Visits-Add-Errors-Phone.dc.html": {
       "h": 800,
-      "title": "Add visit · Save on an empty sheet (360 px)",
+      "title": "New visit · Save on an empty sheet (360 px)",
       "w": 360,
       "x": 440,
       "y": 2260
     },
     "Visits-Add-ErrorsFilled-Phone.dc.html": {
       "h": 800,
-      "title": "Add visit · end equal to the start, Purpose over 100 characters (360 px)",
+      "title": "New visit · end equal to the start, Purpose over 100 characters (360 px)",
       "w": 360,
       "x": 880,
       "y": 2260
     },
     "Visits-Add-Overlap-Phone.dc.html": {
       "h": 800,
-      "title": "Add visit · overlap warning under the time fields, Save still active (360 px)",
+      "title": "New visit · overlap warning under the time fields, Save still active (360 px)",
       "w": 360,
       "x": 0,
       "y": 3240
@@ -95,7 +95,7 @@
     },
     "Visits-Discard-Phone.dc.html": {
       "h": 800,
-      "title": "Discard changes? · Cancel on a changed Add visit (360 px)",
+      "title": "Discard changes? · Cancel on a changed New visit (360 px)",
       "w": 360,
       "x": 440,
       "y": 4220
