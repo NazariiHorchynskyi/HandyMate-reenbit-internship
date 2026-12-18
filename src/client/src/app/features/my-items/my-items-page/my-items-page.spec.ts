@@ -161,7 +161,7 @@ describe('MyItemsPage', () => {
   }
 
   function addButton(): HTMLButtonElement | undefined {
-    return button('Add new item');
+    return button('Add item');
   }
 
   /** Types into the search field and renders once, with no timer advanced. */
@@ -368,7 +368,7 @@ describe('MyItemsPage', () => {
       expect(rows()).toHaveLength(ITEMS.length);
     });
 
-    it('with no items shows "No items yet", "Add your first item." and Add new item in the sticky action bar', async () => {
+    it('with no items shows "No items yet", "Add your first item." and Add item in the sticky action bar', async () => {
       create(of([]));
       await settle();
 
@@ -408,7 +408,7 @@ describe('MyItemsPage', () => {
       expect(counter()).toBe('0 items found');
     });
 
-    it('with no match says no items found for the search, with no rows and Add new item; clearing shows every item without a new load', async () => {
+    it('with no match says no items found for the search, with no rows and Add item; clearing shows every item without a new load', async () => {
       create(of(ITEMS));
       await settle();
 
@@ -551,14 +551,14 @@ describe('MyItemsPage', () => {
       await settle();
     }
 
-    it('Add new item opens the empty Add form, and a row opens the Edit form with its values', async () => {
+    it('Add item opens the empty Add form, and a row opens the Edit form with its values', async () => {
       create(of(ITEMS));
       await settle();
 
       addButton()!.click();
       await settle();
 
-      expect(inForm('[role="dialog"] h2').textContent?.trim()).toBe('Add new item');
+      expect(inForm('[role="dialog"] h2').textContent?.trim()).toBe('New item');
       expect(inForm<HTMLInputElement>('input#item-name').value).toBe('');
       expect(inForm<HTMLInputElement>('input#item-price').value).toBe('');
 
@@ -846,11 +846,11 @@ describe('MyItemsPage', () => {
     }
 
     async function openAddForm(): Promise<HTMLElement> {
-      pageButton('Add new item').click();
+      pageButton('Add item').click();
       await backSettle();
       const opened = itemForm();
       if (opened === null || opened.querySelector('input#item-name') === null) {
-        throw new Error('Add new item opened no item form');
+        throw new Error('Add item opened no item form');
       }
       return opened;
     }

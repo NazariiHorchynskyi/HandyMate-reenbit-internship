@@ -60,14 +60,14 @@
     },
     "MyItems-Form-Add-Phone.dc.html": {
       "h": 800,
-      "title": "My Items · Add new item, empty form (360 px)",
+      "title": "My Items · New item, empty form (360 px)",
       "w": 360,
       "x": 0,
       "y": 2260
     },
     "MyItems-Form-Errors-Phone.dc.html": {
       "h": 880,
-      "title": "My Items · Add new item, errors on Save (360 px)",
+      "title": "My Items · New item, errors on Save (360 px)",
       "w": 360,
       "x": 440,
       "y": 2260
@@ -165,7 +165,7 @@
       "w": 460,
       "size": "s",
       "fill": "blue",
-      "text": "Decisions\n• Row: S / M badge on the left (34 px circle, blue letter, same colour for both: the letter carries the meaning). Name in 18 px bold, price below, tax chip at the right end of the price line.\n• The ⋮ button has its own 48 px column on the right, so it never overlaps the price.\n• Long name: wraps in full, never cut. A cut name hides the difference between similar items (names go up to 100 characters).\n• Add new item: sticky action bar above the tab bar, also in search and empty states.\n• Menu: bottom sheet at content height over a 45% scrim."
+      "text": "Decisions\n• Row: S / M badge on the left (34 px circle, blue letter, same colour for both: the letter carries the meaning). Name in 18 px bold, price below, tax chip at the right end of the price line.\n• The ⋮ button has its own 48 px column on the right, so it never overlaps the price.\n• Long name: wraps in full, never cut. A cut name hides the difference between similar items (names go up to 100 characters).\n• Add item: sticky action bar above the tab bar, also in search and empty states.\n• Menu: bottom sheet at content height over a 45% scrim."
     },
     "myitems-form-title": {
       "kind": "title1",

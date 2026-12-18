@@ -12,15 +12,17 @@
     >
   }
 
-  <app-search-field
-    label="Search archived customers"
-    fieldId="archived-search"
-    placeholder="Name or phone"
-    [value]="text()"
-    (typed)="onSearch($event)"
-  />
+  @if (state() !== 'empty') {
+    <app-search-field
+      label="Search archived customers"
+      fieldId="archived-search"
+      placeholder="Name or phone"
+      [value]="text()"
+      (typed)="onSearch($event)"
+    />
+  }
 
-  @if (state() === 'content' || state() === 'empty') {
+  @if (state() === 'content') {
     <div class="bar">
       <span class="counter" role="status">{{ counter() }}</span>
     </div>

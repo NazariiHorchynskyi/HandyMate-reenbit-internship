@@ -207,13 +207,13 @@ describe('ExpenseSheet in edit mode', () => {
       expect(named(sheet(), 'Close')).not.toBeNull();
     });
 
-    it('Add expense has no Delete', async () => {
+    it('New expense has no Delete', async () => {
       fixture = TestBed.createComponent(ExpenseSheet);
       fixture.componentRef.setInput('jobId', JOB_ID);
       fixture.detectChanges();
       await settle();
 
-      expect(accessibleName(sheet())).toBe('Add expense');
+      expect(accessibleName(sheet())).toBe('New expense');
       expect(named(sheet(), 'Delete')).toBeNull();
     });
   });

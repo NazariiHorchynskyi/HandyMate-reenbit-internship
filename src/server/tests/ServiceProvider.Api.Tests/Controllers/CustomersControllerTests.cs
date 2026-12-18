@@ -638,7 +638,7 @@ public sealed class CustomersControllerTests
     [InlineData("POST", "/api/customers/00000000-0000-0000-0000-000000000001/restore")]
     public async Task No_token_returns_401(string method, string path)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(new HttpMethod(method), path)
         {
@@ -753,7 +753,7 @@ public sealed class CustomersControllerTests
     private static string[] Strings(JsonElement array) => [.. array.EnumerateArray().Select(item => item.GetString()!)];
 
     private static async Task<ApiFactory> DatabaseFactoryAsync() =>
-        new(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
+        await ApiFactory.SharedWithDatabaseAsync();
 
     /// <summary>Signs a new Provider up through the API; the Provider id is read from its access token.</summary>
     private static async Task<SignedUpProvider> SignUpAsync(HttpClient client)

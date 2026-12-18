@@ -22,8 +22,18 @@ import {
   NavigationSkipped,
   Router,
 } from '@angular/router';
-import { Observable, catchError, filter, finalize, firstValueFrom, forkJoin, of, take } from 'rxjs';
-import { isNotFound } from '../../../api/api-errors';
+import {
+  Observable,
+  catchError,
+  filter,
+  finalize,
+  firstValueFrom,
+  forkJoin,
+  of,
+  take,
+  throwError,
+} from 'rxjs';
+import { isNotFound, problemOf } from '../../../api/api-errors';
 import {
   ERROR_MESSAGES,
   SAVE_NETWORK_ERROR_MESSAGE,
@@ -51,6 +61,7 @@ import { openingStateOf } from '../../history/opening-state';
 import { OverlayHistory } from '../../history/overlay-history';
 import { ReturnTarget, returnStateOf, originOf } from '../../history/return-target';
 import { routeParam } from '../../history/route-param';
+import { JOB_NOT_FOUND_MESSAGE } from '../../jobs/job-messages';
 import { jobUrlOf } from '../../jobs/job-url';
 import { CatalogItemService } from '../../items/catalog-item.service';
 import { ItemPicker } from '../../items/item-picker/item-picker';
@@ -173,13 +184,11 @@ const DELETE_DIALOGS: Readonly<
 };
 
 /**
- * Where the form goes when the Job it was opened on takes no new document: back to the Job (an Invoice form says why in
- * `toast` when the Job got an Estimate or an Invoice), or its Estimate.
+ * Where the form goes instead of showing: back to the Job when the Job it was opened on takes no new document or was
+ * deleted (`toast` says why when an Active Job got an Estimate or an Invoice meanwhile, #634, decision A1), or the
+ * saved document's screen when it is not in the status the form needs.
  */
-type AwayTarget =
-  | { readonly kind: 'job'; readonly toast?: string }
-  | { readonly kind: 'estimate'; readonly id: string }
-  | { readonly kind: 'saved' };
+type AwayTarget = { readonly kind: 'job'; readonly toast?: string } | { readonly kind: 'saved' };
 
 /**
  * What the form is, derived once from the route (`formModeOf`): a new Estimate from a Job (`new`), the edit and revise
@@ -215,8 +224,8 @@ interface ModeSpec {
   readonly requiredStatus: EstimateStatus | InvoiceStatus | null;
   /** Where the origin (the return target in the router state) defaults to: the Job of the URL, or the list. */
   readonly originDefault: 'job' | 'list';
-  /** What "‹ back" of the header says and opens: "‹ Job", or the origin. */
-  readonly back: 'job' | 'origin';
+  /** What "‹ back" of the header says and opens: "‹ Job", "‹ Estimate" or "‹ Invoice" (`saved`), or the origin. */
+  readonly back: 'job' | 'saved' | 'origin';
   /** Where Cancel, "‹ back" and Discard go: back to the Job, to the saved document's screen, or to the origin. */
   readonly closesTo: 'job' | 'saved' | 'origin';
   /** Where Save goes: back to the saved document's screen, back to the origin, or the new document in its place. */
@@ -229,6 +238,17 @@ interface ModeSpec {
   readonly choosesJob: boolean;
   /** Save is active with no changes. */
   readonly savesUnchanged: boolean;
+  /**
+   * The toast once the form has left for the saved document's screen because the document left the status the form
+   * needs meanwhile (a refused Save or Delete, or Reload; #634, decision D1); `null` for the forms of a new document.
+   */
+  readonly leftStatusToast: string | null;
+  /**
+   * A Taxable row meeting a tax rate or name in Settings that is not the saved one counts as a change (BUG-021; #634,
+   * decision D1): the edit forms, as the server copies the tax again on each edit. The revise forms save with no
+   * changes anyway.
+   */
+  readonly countsTaxChange: boolean;
 }
 
 /** Every mode of the form (Design Note 5.7/5.8-T2, decision 3). */
@@ -245,32 +265,38 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     pinsComment: false,
     choosesJob: false,
     savesUnchanged: false,
+    leftStatusToast: null,
+    countsTaxChange: false,
   },
   edit: {
     kind: 'estimate',
     reads: 'saved',
     requiredStatus: EstimateStatus.Draft,
     originDefault: 'job',
-    back: 'job',
+    back: 'saved',
     closesTo: 'saved',
     savesTo: 'saved',
     canDelete: true,
     pinsComment: false,
     choosesJob: false,
     savesUnchanged: false,
+    leftStatusToast: ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_not_draft],
+    countsTaxChange: true,
   },
   revise: {
     kind: 'estimate',
     reads: 'saved',
     requiredStatus: EstimateStatus.NotApproved,
     originDefault: 'job',
-    back: 'job',
+    back: 'saved',
     closesTo: 'saved',
     savesTo: 'saved',
     canDelete: false,
     pinsComment: true,
     choosesJob: false,
     savesUnchanged: true,
+    leftStatusToast: ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_not_revisable],
+    countsTaxChange: false,
   },
   fromList: {
     kind: 'estimate',
@@ -284,6 +310,8 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     pinsComment: false,
     choosesJob: true,
     savesUnchanged: false,
+    leftStatusToast: null,
+    countsTaxChange: false,
   },
   newInvoice: {
     kind: 'invoice',
@@ -297,6 +325,8 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     pinsComment: false,
     choosesJob: false,
     savesUnchanged: false,
+    leftStatusToast: null,
+    countsTaxChange: false,
   },
   invoiceFromList: {
     kind: 'invoice',
@@ -310,32 +340,38 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     pinsComment: false,
     choosesJob: true,
     savesUnchanged: false,
+    leftStatusToast: null,
+    countsTaxChange: false,
   },
   editInvoice: {
     kind: 'invoice',
     reads: 'saved',
     requiredStatus: InvoiceStatus.Pending,
     originDefault: 'job',
-    back: 'job',
+    back: 'saved',
     closesTo: 'saved',
     savesTo: 'saved',
     canDelete: true,
     pinsComment: false,
     choosesJob: false,
     savesUnchanged: false,
+    leftStatusToast: ERROR_MESSAGES[ApiProblemDetailsCode.Invoice_not_pending],
+    countsTaxChange: true,
   },
   reviseInvoice: {
     kind: 'invoice',
     reads: 'saved',
     requiredStatus: InvoiceStatus.Rejected,
     originDefault: 'job',
-    back: 'job',
+    back: 'saved',
     closesTo: 'saved',
     savesTo: 'saved',
     canDelete: false,
     pinsComment: true,
     choosesJob: false,
     savesUnchanged: true,
+    leftStatusToast: ERROR_MESSAGES[ApiProblemDetailsCode.Invoice_not_revisable],
+    countsTaxChange: false,
   },
 };
 
@@ -377,17 +413,26 @@ function unhandledMode(mode: never): never {
  * Estimate in place of the form (`replaceUrl`), so the history ends as Job → Estimate.
  *
  * Save sends `POST /api/jobs/{jobId}/estimates` once (`sending` stops a double tap); the answer opens the read-only
- * Estimate. Failures (Design Note 4.1-T2 build, decision 4):
+ * Estimate. Failures (Design Note 4.1-T2 build, decision 4; #634, decision B1: the new Estimate and Invoice forms leave
+ * the same way, and only their toasts differ):
  * - `400` with `job.locked`, `job.completed_locked` or `job.invoiced` (Design Note 4.5-T1) on `jobId`: no banner,
  *   back to the Job, which reads itself; on `job.invoiced` the toast "This job already has an invoice." shows too;
- * - `409 estimate.already_exists`: no banner, the Job is read again and its Estimate opened; when that read fails or
- *   shows none, the save banner;
+ * - `409 estimate.already_exists` (the Job got an Estimate meanwhile): no banner, back to the Job with no second read,
+ *   and the toast "This job already has an estimate."; `404 resource.not_found` (by its code: the Job was deleted):
+ *   back to the Job with no banner and no toast, where the Job says it no longer exists;
  * - `409 resource.changed_elsewhere` (the Provider's version: the profile, the tax or another new Estimate changed
- *   elsewhere): the amber banner with **Reload**, which reads the Job and the profile again: the Job's Estimate opens
- *   when it has one, else the sheet shows both as read, the banner closes and the items stay, so Save can be tapped
- *   again; a failed read keeps it;
- * - anything else (no signal, a `500`, another `400`, such as an `estimate.item_*` code until 4.2): "Couldn't save.
- *   Check your signal and try again. Nothing you typed is lost." with **Try again**, which sends the same items.
+ *   elsewhere): the amber banner with **Reload**, which reads the Job and the profile again: a Job that takes no new
+ *   Estimate now goes back to itself as on open, a Job read that answers `404 resource.not_found` (by its code, as
+ *   Save) goes back to the Job with no toast, else the sheet shows both as read, the banner closes and the items stay,
+ *   so Save can be tapped again; any other failed read, a bare `404` with no body included, keeps it;
+ * - anything else (no signal, a `500`, a bare `404` with no body, another `400`, such as an `estimate.item_*` code):
+ *   "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**, which sends the
+ *   same items.
+ *
+ * Every toast of the form shows with no icon. The toasts of the forms from a Job and of the edit and revise forms show
+ * only once the form has left: when the navigation away does not happen, there is no toast and the form works again.
+ * The forms from the Estimates and Invoices lists show "That job can't take … any more." over the form, which stays
+ * open with Choose job.
  *
  * Tax (Design Note 4.3-T2 build): the sheet works the totals out live with the profile's tax name and rate. Save with a
  * Taxable item and the rate 0 sends nothing and opens "Set up tax rate" (`ConfirmDialog` with `closable`; the focus on
@@ -399,21 +444,31 @@ function unhandledMode(mode: never): never {
  *
  * Edit mode (Design Note 4.4-T2): the route `:id/edit` has an `id`. The sheet is filled from `GET /api/estimates/{id}`
  * and the profile (read together), with the saved number and Created date and the saved items (new local row ids).
- * "Changed" means the rows differ from the saved ones, or (edit only) a Taxable row meets a tax rate or name in
- * Settings that is not the saved one (BUG-021, `taxChanged`: Save is active, so the new rate can be saved). Save sends
- * `PUT` once with the `version` as read. Save,
+ * "Changed" means the rows differ from the saved ones, or (the edit forms, `countsTaxChange`) a Taxable row meets a tax
+ * rate or name in Settings that is not the saved one (BUG-021, `taxChanged`: Save is active, so the new rate can be
+ * saved). Save sends `PUT` once with the `version` as read. Save,
  * Cancel, Discard and `estimate.not_draft` leave with `AppHistoryService.backTo(estimateUrl)`, so the history stays
  * Job → Estimate; the Reload of the conflict banner reads both again and drops what was typed. **Delete** (above the
  * footer) asks "Delete this estimate?" in the shared danger dialog, sends `DELETE ?version=N` and, on `204` or
  * `404`, goes to the origin (the return target in the router state, else the Job): two entries back when the
- * recorded history shows it there, else in place of the form. An Estimate that is not a Draft opens its screen in
- * place of the form.
+ * recorded history shows it there, else in place of the form. An Estimate that left the Draft status while the form
+ * was open (Save or Delete refused with `estimate.not_draft` or `estimate.invoiced`, or Reload reads another status)
+ * goes back to its screen with the mode's toast (`leftStatusToast`, #634) "This estimate can't be changed any more.";
+ * a Delete refused with a plain `409` reads the Estimate again first, as Save does below. Every answer of the Customer, Paid in cash and a cancel
+ * change the version, so the server refuses such a Save with `409 resource.changed_elsewhere` before it checks the
+ * status: the edit and revise forms read the document again first, and leave with the toast when it left the status,
+ * go to the origin as after a Delete when that read answers `404`, else show the conflict banner (also when that read
+ * fails another way, or the way back does not happen). An Estimate that is not
+ * a Draft when the form opens (a stale or direct URL) opens its screen in place of the form, with no toast.
  *
  * Revise mode (Design Note 4.11-T2): the route `:id/revise` is this edit form on a Rejected (Not approved) Estimate,
  * with the Customer's comment pinned above the sheet (`DocumentComment`), no Delete, and Save always active once the
  * form is read and has a Line item, even with no changes (`dirty` still decides "Discard changes?"). Save sends
  * `POST /api/estimates/{id}/revise` with the version as read and leaves like the edit's Save. `estimate.not_revisable`
- * closes the form like `estimate.not_draft`, and so does `estimate.invoiced` (the Job has an Invoice, Design Note 5.1-T1) for the edit, its Delete and the revise; an Estimate that is not Not approved opens its screen in place of the form.
+ * closes the form like `estimate.not_draft`, and so does `estimate.invoiced` (the Job has an Invoice, Design Note
+ * 5.1-T1) for the edit, its Delete and the revise; the revise's toast is "This estimate can't be revised any more.",
+ * on Save and on a Reload that reads another status. An Estimate that is not Not approved when the form opens opens
+ * its screen in place of the form, with no toast.
  *
  * From the Estimates list (Design Note 4.14-T1; route `/more/estimates-and-invoices/new-estimate` with
  * `data.fromList`): no Job in the URL, so only the profile is read. "‹ Estimates" (the return target, else the list),
@@ -433,11 +488,13 @@ function unhandledMode(mode: never): never {
  * `layouts/invoice-form/`): the new form from a Job, with the sheet's Invoice words ("Invoice", "Number and date after
  * Save · Due on receipt", "An invoice can have up to 20 items."). `canAddInvoice` is its only gate: a Job it refuses
  * goes back to itself before the sheet shows. Save sends `POST /api/jobs/{jobId}/invoices` once and opens the Invoice
- * in place of the form. `job.locked`, `job.completed_locked` and a `404` go back to the Job with no banner;
- * `invoice.estimate_exists` and `invoice.already_exists` do too, with the toast "This job already has an estimate." or
- * "This job already has an invoice." and no icon. The tax pop-up says "This invoice has…", Go to Settings opens Tax &
- * Time zone with "‹ Invoice", and the draft is kept under its own key, so an Estimate draft never reaches an Invoice
- * form. Every other failure works as for a new Estimate.
+ * in place of the form. `job.locked`, `job.completed_locked` and a `404 resource.not_found` go back to the Job with no
+ * banner and no toast; `invoice.estimate_exists` and `invoice.already_exists` do too, with the toast "This job already
+ * has an estimate." or "This job already has an invoice." and no icon, the same toasts as when the form opens or
+ * reloads on such a Job (#634). The server never answers it with `job.invoiced`. A Reload or a load that answers `404 resource.not_found` goes back to
+ * the Job, as for an Estimate. The tax pop-up says "This invoice has…", Go to Settings
+ * opens Tax & Time zone with "‹ Invoice", and the draft is kept under its own key, so an Estimate draft never reaches
+ * an Invoice form. Every other failure works as for a new Estimate.
  *
  * Invoice from the list (Design Note 5.6-T1; route `/more/estimates-and-invoices/new-invoice` with `data.fromList` and
  * `data.kind` 'invoice'; mode `invoiceFromList`): the Invoice twin of the form from the Estimates list, with the
@@ -445,33 +502,42 @@ function unhandledMode(mode: never): never {
  * job (which lists the Jobs that take an Invoice), and Save sends `POST /api/jobs/{chosenJobId}/invoices` and goes
  * back to the list. A Job taken meanwhile (`409 invoice.already_exists`, `400` `invoice.estimate_exists`, `job.locked`,
  * `job.completed_locked` or `job.invoiced` on `jobId`, `404 resource.not_found`) clears the Job and opens Choose job
- * again with "That job can't take an invoice any more. Choose another job."; `openExisting` never runs for it. The
- * draft kept over the trip to Tax & Time zone is an Invoice draft. Every place that tests "no Job in the URL" uses
- * `spec.choosesJob`.
+ * again with "That job can't take an invoice any more. Choose another job.". The draft kept over the trip to Tax & Time
+ * zone is an Invoice draft. Every place that tests "no Job in the URL" uses `spec.choosesJob`.
  *
  * Edit invoice mode (Design Note 5.7/5.8-T2; route `/jobs/:jobId/invoices/:id/edit` with `data.kind` 'invoice';
  * layouts `layouts/invoice-edit/`): the edit form of a Pending Invoice, as the Estimate's edit form with the Invoice's
  * words. It reads `GET /api/invoices/{id}`, its title is "Invoice I-0001", Save sends `PUT /api/invoices/{id}` with the
  * version as read and goes back to the Invoice screen, which reads again. **Delete** asks "Delete this invoice?" with
  * **Keep invoice** first and sends `DELETE ?version=N`, then goes to the origin (the Job, or the return target the
- * Invoice screen passed on). An Invoice that is not Pending opens its screen in place of the form; `invoice.not_pending`
- * on Save or Delete, and a `409` on Delete, go back to the Invoice screen with no banner.
+ * Invoice screen passed on). An Invoice that is not Pending opens its screen in place of the form, with no toast;
+ * `invoice.not_pending` on Save or Delete, and a Reload that reads another status, go back to the Invoice screen with
+ * no banner and the toast "This invoice can't be changed any more."; a `409` on Delete goes back with no toast. A tax
+ * rate or name changed in Settings counts as a change, as in the Estimate's edit form (#634 case 5): Save is active
+ * and Cancel asks "Discard changes?".
  *
  * Revise invoice mode (Design Note 5.11-T2; route `/jobs/:jobId/invoices/:id/revise` with `data.kind` 'invoice' and
  * `REVISE_DATA_KEY`; layouts `layouts/invoice-revise/`): the Invoice twin of the Estimate's revise form, on a Rejected
  * Invoice. The Customer's comment is pinned above the sheet (`DocumentComment`), no Delete, no chip, and Save is active
  * once the form is read and has a Line item, even with no changes. Save sends `POST /api/invoices/{id}/revise` with
- * the version as read and goes back to the Invoice screen, which reads again. `invoice.not_revisable` on `id` closes
- * the form to the Invoice screen with no banner; an Invoice that is not Rejected opens its screen in place of the form.
+ * the version as read and goes back to the Invoice screen, which reads again. `invoice.not_revisable` on `id`, and a
+ * Reload that reads another status, close the form to the Invoice screen with no banner and the toast "This invoice
+ * can't be revised any more."; an Invoice that is not Rejected when the form opens opens its screen in place of the
+ * form, with no toast.
  *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
- * which reads both again; Save stays inactive.
+ * which reads both again; Save stays inactive. A Job read of the new forms from a Job that answers
+ * `404 resource.not_found` (the Job was deleted, for example on return from Tax & Time zone; #634, decision C2) goes
+ * back to the Job with no toast instead; when that way back does not happen, the failed load says "This job no longer
+ * exists." and Try again reads again and tries the way back again. A bare `404` with no body, or any failed profile
+ * read, is a failed load.
  *
- * A Job that takes no new Estimate (a stale or direct URL) is sent away as soon as it is read, before the sheet
- * shows, the way Save leaves for the same cases (mentor's review of PR #369). `canAddEstimate` is the only gate: a Job
- * it refuses goes to its Estimate in place of the form when it is Active and has one, and back to the Job with no
- * banner otherwise (Canceled, Completed, or from Epic 5 one with an Invoice). When that navigation does not happen,
- * "Couldn't load…" shows, and Try again reads both again.
+ * A Job that takes no new document (a stale or direct URL) is sent away as soon as it is read, before the sheet
+ * shows, the way Save leaves for the same cases (mentor's review of PR #369). `canAddEstimate` (or `canAddInvoice`) is
+ * the only gate: a Job it refuses goes back to the Job with no banner; an Active one that has an Estimate or an
+ * Invoice says why with the toast "This job already has an estimate." or "This job already has an invoice." (#634,
+ * decision A1), a Canceled or Completed one does not. When that navigation does not happen, "Couldn't load…" shows
+ * with no toast, and Try again reads both again.
  */
 @Component({
   selector: 'app-document-form-page',
@@ -511,6 +577,13 @@ export class DocumentFormPage {
   private readonly catalogItems = inject(CatalogItemService);
 
   protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
+  /**
+   * The failed load's words: "This job no longer exists." when the Job was deleted and the way back to it did not
+   * happen (#634; Try again tries it again), else "Couldn't load…".
+   */
+  protected readonly screenErrorText = computed(() =>
+    this.jobGone() && this.awayFailed() ? JOB_NOT_FOUND_MESSAGE : DOCUMENT_LOAD_ERROR_MESSAGE,
+  );
   protected readonly saveErrorText = SAVE_NETWORK_ERROR_MESSAGE;
   protected readonly conflictText =
     ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere];
@@ -521,8 +594,8 @@ export class DocumentFormPage {
    * the URL, the Job field and Choose job, "‹ Estimates", and back to the list after Save. `edit` (`:id/edit`) and
    * `revise` (`:id/revise`, 4.11-T2) have an Estimate in the URL. `newInvoice` (`data.kind` 'invoice', Design Note
    * 5.2-T2, decision 2) differs from `new` only in the words, the open rule (`canAddInvoice`), the create call, the
-   * refusals, where Save goes, the tax pop-up's text and the draft key. `invoiceFromList` (Design Note 5.6-T1) is
-   * `fromList` for an Invoice.
+   * toasts of its refusals, where Save goes, the tax pop-up's text and the draft key. `invoiceFromList` (Design Note
+   * 5.6-T1) is `fromList` for an Invoice.
    */
   protected readonly mode: FormMode = formModeOf(this.route.snapshot);
   /** What the mode is: what it reads, where it goes, what it shows. */
@@ -629,12 +702,18 @@ export class DocumentFormPage {
   /** The page is leaving by a navigation of its own: nothing else starts. */
   private leaving = false;
 
-  /** The navigation away from a Job that takes no new Estimate did not happen. */
+  /**
+   * The navigation away on open did not happen: from a Job that takes no new document, from a Job that was deleted
+   * (`404`), or from a saved document that is gone or in another status. The failed load shows.
+   */
   private readonly awayFailed = signal(false);
 
   private readonly providerId = computed(() => this.currentUser.user()?.providerId);
 
-  /** The Job (new) or the Estimate (edit), and the Company profile, read together when the Provider id is known. */
+  /**
+   * What the form reads with the Company profile, together, when the Provider id is known: the Job (a new Estimate or
+   * Invoice from a Job), the saved Estimate or Invoice (an edit or revise form), or nothing more (from a list).
+   */
   protected readonly data = rxResource({
     params: () => {
       const providerId = this.providerId();
@@ -649,7 +728,14 @@ export class DocumentFormPage {
         : this.spec.reads === 'profile'
           ? forkJoin({ profile: this.documents.profile(params.providerId) })
           : forkJoin({
-              job: this.documents.job(params.jobId),
+              // Marked, so `jobGone` knows the Job read failed, not the profile read (#634).
+              job: this.documents
+                .job(params.jobId)
+                .pipe(
+                  catchError((cause: unknown) =>
+                    throwError(() => new JobReadFailure('The Job read failed.', { cause })),
+                  ),
+                ),
               profile: this.documents.profile(params.providerId),
             }),
   });
@@ -658,8 +744,9 @@ export class DocumentFormPage {
   private readonly requiredStatus = this.spec.requiredStatus;
 
   /**
-   * Where the form goes instead of showing: when the Job as read takes no new Estimate, or the Estimate as read is not
-   * a Draft (its screen, in place of the form).
+   * Where the form goes instead of showing: back to the Job when the Job as read takes no new Estimate or Invoice (the
+   * mode's gate), or the saved document's screen, in place of the form, when the Estimate or Invoice as read is not in
+   * the status the form needs.
    */
   private readonly awayTarget = computed<AwayTarget | null>(() => {
     if (!this.data.hasValue()) {
@@ -674,19 +761,36 @@ export class DocumentFormPage {
 
   /**
    * `/api/me` answered with no Provider id (or failed): nothing can be read, so it is a failed load. A Job that takes
-   * no new Estimate keeps the skeleton while the form leaves, or the failed load when it could not.
+   * no new document, a deleted Job or a deleted saved document keeps the skeleton while the form leaves, or the failed
+   * load when it could not.
    */
   protected readonly state = computed<ScreenLoadState>(() => {
     if ((this.currentUser.loaded() && !this.providerId()) || this.awayFailed()) {
       return 'error';
     }
-    return this.awayTarget() || this.gone() ? 'loading' : screenStateOf(this.data);
+    return this.awayTarget() || this.gone() || this.jobGone()
+      ? 'loading'
+      : screenStateOf(this.data);
   });
 
   /** Edit mode: the read answered `404`, the Estimate was deleted elsewhere, so the form leaves (as after a Delete). */
   private readonly gone = computed(
     () => this.editsSaved() && this.data.status() === 'error' && isNotFound(this.data.error()),
   );
+
+  /**
+   * A new document from a Job: the Job read when the form opens answered `404 resource.not_found` (by its code, #634,
+   * decision C2), the Job was deleted meanwhile (for example on return from Tax & Time zone), so the form goes back to
+   * the Job with no toast, which says itself that it no longer exists. A failed profile read, or a bare `404` with no
+   * body, stays a failed load with Try again.
+   */
+  private readonly jobGone = computed(() => {
+    if (this.spec.reads !== 'job' || this.data.status() !== 'error') {
+      return false;
+    }
+    const error = this.data.error();
+    return error instanceof JobReadFailure && isResourceNotFound(error.cause);
+  });
 
   /** What the sheet shows, from the Job and the profile. */
   protected readonly view = computed(() => {
@@ -743,14 +847,16 @@ export class DocumentFormPage {
   });
 
   /**
-   * New: the form has Line items (or, from the Estimates list, a chosen Job). Edit: the rows differ from the saved
-   * ones, or the tax rate or name in Settings differs from the saved one (the server copies them again at each edit).
+   * New: the form has Line items (or, from the Estimates or the Invoices list, a chosen Job). Edit and revise: the rows
+   * differ from the saved ones; in the edit forms of an Estimate and an Invoice (`countsTaxChange`, #634 case 5) also
+   * when the tax rate or name in Settings differs from the saved one (the server copies them again at each edit).
    */
   protected readonly dirty = computed(() =>
     this.editsSaved()
       ? !sameItems(this.items(), this.savedItems()) ||
-        // Revise is always saveable and starts from its own rows, so only the edit counts a Settings change.
-        (this.mode === 'edit' && taxChanged(this.items(), this.saved(), this.view()?.taxSettings))
+        // Revise is always saveable and starts from its own rows, so only the edit forms count a Settings change.
+        (this.spec.countsTaxChange &&
+          taxChanged(this.items(), this.saved(), this.view()?.taxSettings))
       : this.items().length > 0 || this.chosenJob() !== null,
   );
   protected readonly busy = computed(() => this.saving() || this.reloading() || this.deleting());
@@ -794,7 +900,13 @@ export class DocumentFormPage {
     this.header.setBack(
       this.spec.back === 'origin'
         ? { label: this.origin.label, url: this.origin.url, run: () => this.requestClose() }
-        : { label: 'Job', url: jobUrlOf(this.routeJobId), run: () => this.requestClose() },
+        : this.spec.back === 'saved'
+          ? {
+              label: DOCUMENT_LABELS[this.kind],
+              url: this.savedUrl(),
+              run: () => this.requestClose(),
+            }
+          : { label: 'Job', url: jobUrlOf(this.routeJobId), run: () => this.requestClose() },
     );
     this.destroyRef.onDestroy(() => this.header.clear());
     // The edit form's title is the saved number (layout `estimate_edit_form`); until it is read the route's shows.
@@ -809,16 +921,25 @@ export class DocumentFormPage {
     } else {
       this.restoreDraft();
     }
-    // A Job that takes no new Estimate: the form leaves as soon as the Job is read (a navigation, out of the signals).
+    // A Job that takes no new document: the form leaves as soon as the Job is read (a navigation, out of the signals).
     effect(() => {
       const target = this.awayTarget();
       if (target) {
         void this.goAway(target);
       }
     });
+    // `awayFailed` is read too: `gone` stays `true` across the re-read of Try again, so only the reset of `awayFailed`
+    // makes the way back run again (#634).
     effect(() => {
-      if (this.gone()) {
+      if (this.gone() && !this.awayFailed()) {
         void this.goGone();
+      }
+    });
+    // The Job was deleted: back to the Job, which says it no longer exists. `awayFailed` is read too: `jobGone` stays
+    // `true` across the re-read of Try again, so only the reset of `awayFailed` makes the way back run again.
+    effect(() => {
+      if (this.jobGone() && !this.awayFailed()) {
+        void this.goAway({ kind: 'job' });
       }
     });
   }
@@ -985,8 +1106,8 @@ export class DocumentFormPage {
   }
 
   /**
-   * "‹ Job" and Back: with the picker open, close it as its ✕ does (or ask "Discard changes?" in its Add new item
-   * form); else close the form, or ask "Discard changes?" first when there are Line items.
+   * "‹ back" of the header and Back: with the picker open, close it as its ✕ does (or ask "Discard changes?" in its
+   * New item form); else close the form, or ask "Discard changes?" first when there are Line items.
    */
   private requestClose(): void {
     // `choosingJob` is the truth, not the view child, as for the picker below.
@@ -1012,7 +1133,7 @@ export class DocumentFormPage {
     this.footer()?.requestClose();
   }
 
-  /** Cancel with no changes, "‹ Job" with none, Discard: back to the Job. */
+  /** Cancel or "‹ back" with no changes, and Discard: to where the mode closes to (`closesTo`). */
   protected close(): void {
     if (this.leaving) {
       return;
@@ -1231,9 +1352,11 @@ export class DocumentFormPage {
 
   /**
    * **Reload** of the conflict banner: the Job and the profile are read again, as when the form opens (the conflict may
-   * come from either). A Job that takes no new Estimate now is left as on open (its Estimate, or back to a Canceled or
-   * Completed Job, with no banner, as Save does), even when the profile could not be read; else the sheet shows both
-   * and the banner closes. A failed read of either keeps the banner.
+   * come from either). A Job that takes no new document now is left as on open (back to the Job with no banner, as Save
+   * does; an Active Job that got an Estimate or an Invoice says why in a toast), even when the profile could not be
+   * read; a Job read that answers `404 resource.not_found` (the Job was deleted, #634 decision C2) goes back to the Job
+   * with no toast; else the sheet shows both and the banner closes. Any other failed read, a bare `404` with no body
+   * included, keeps the banner and the items.
    */
   protected async reload(): Promise<void> {
     const providerId = this.providerId();
@@ -1275,8 +1398,16 @@ export class DocumentFormPage {
       }
       this.data.set({ job: fresh.job, profile: fresh.profile });
       this.failure.set(null);
-    } catch {
-      // The read failed: the banner stays, and Reload can be tapped again.
+    } catch (failure: unknown) {
+      // The Job was deleted (`404 resource.not_found` by its code; a bare `404` with no body keeps the banner and the
+      // items): Reload could never work, so back to the Job, which says it no longer exists. The `reads === 'job'`
+      // guard limits this to the Job read of the forms from a Job (their failed profile read is `null` above); the
+      // profile-only read of the forms from a list goes through this catch too and keeps the banner. When that
+      // navigation does not happen, the banner stays.
+      if (this.spec.reads === 'job' && isResourceNotFound(failure) && !this.destroyRef.destroyed) {
+        await this.leaveFor({ kind: 'job' });
+      }
+      // Any other failed read: the banner stays, and Reload can be tapped again.
     } finally {
       if (!this.destroyRef.destroyed) {
         this.reloading.set(false);
@@ -1304,8 +1435,9 @@ export class DocumentFormPage {
 
   /**
    * **Reload** in edit mode: the saved document and the profile are read again and the sheet shows the saved values
-   * (what was typed is dropped). One no longer in the status the form needs leaves for its screen, as for
-   * `estimate.not_draft` or `invoice.not_pending`; a failed read of either keeps the banner.
+   * (what was typed is dropped). One no longer in the status the form needs leaves for its screen with the mode's toast
+   * (`leftStatusToast`, #634), as for `estimate.not_draft` or `invoice.not_pending`; a deleted one (`404`) leaves as
+   * after a Delete, with no toast; a failed read of either keeps the banner.
    */
   private async reloadSaved(providerId: string): Promise<void> {
     let fresh: { saved: SavedDocument; profile: ProviderProfileResponse | null };
@@ -1327,8 +1459,7 @@ export class DocumentFormPage {
       return;
     }
     if (fresh.saved.status !== this.requiredStatus) {
-      this.leaving = true;
-      await this.leave(() => this.backToSaved());
+      await this.leaveLeftStatus();
       return;
     }
     if (!fresh.profile) {
@@ -1362,48 +1493,95 @@ export class DocumentFormPage {
       this.failure.set('refused');
       return;
     }
+    if (problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere && this.editsSaved()) {
+      // The app stays unstable until the banner or the way back, as `leave` keeps it: nothing settles in between.
+      const done = this.pendingTasks.add();
+      try {
+        const meanwhile = await this.savedMeanwhile();
+        if (this.destroyRef.destroyed) {
+          return;
+        }
+        if (meanwhile !== 'unchanged') {
+          // The document left the status the form needs (the server checks the version first, and each such change
+          // raises it): its screen with the mode's toast, as for `estimate.not_draft`. It was deleted: where it was
+          // opened from, as a `404` on Save does. When the way back does not happen, the conflict banner shows, so
+          // Reload can be tapped.
+          this.failure.set(null);
+          await (meanwhile === 'leftStatus' ? this.leaveLeftStatus() : this.leaveGone());
+          if (!this.leaving && !this.destroyRef.destroyed) {
+            this.failure.set('conflict');
+          }
+        } else {
+          this.failure.set('conflict');
+        }
+      } finally {
+        done();
+      }
+      return;
+    }
     this.failure.set(
       problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ? 'conflict' : 'save',
     );
   }
 
   /**
+   * After a Save or a Delete refused with a plain `409` in the edit and revise forms, the saved document is read again
+   * (#634): `leftStatus` when it is no longer in the status the form needs, `gone` when the read answers
+   * `404 resource.not_found` (deleted meanwhile), else `unchanged`. Any other failed read, a bare `404` with no body
+   * included, is `unchanged`: the conflict banner's Reload reads it again.
+   */
+  private async savedMeanwhile(): Promise<'leftStatus' | 'gone' | 'unchanged'> {
+    try {
+      const fresh = await firstValueFrom(this.readSaved());
+      return fresh.status !== this.requiredStatus ? 'leftStatus' : 'unchanged';
+    } catch (failure: unknown) {
+      return isResourceNotFound(failure) ? 'gone' : 'unchanged';
+    }
+  }
+
+  /**
    * The refusals of a Save that each mode answers in its own way (the form leaves, or Choose job opens again): the
-   * answer to run, or `null` for a failure every mode shows the same.
+   * answer to run, or `null` for a failure every mode shows the same. The new forms from a Job share one answer
+   * (#634, decision B1): a locked, taken or deleted Job sends them back to the Job, and only the toast differs by
+   * document. The edit and revise forms leave for the saved document's screen with the mode's toast when it left the
+   * status they need.
    */
   private modeRefusalOf(
     failure: unknown,
     problem: Partial<ApiProblemDetails> | undefined,
   ): (() => Promise<void>) | null {
     switch (this.mode) {
-      case 'newInvoice':
+      case 'new':
+      case 'newInvoice': {
+        // The Job takes no new document now (Design Notes 4.5-T1 and 5.2-T2; #634): Canceled, Completed, deleted (`404`
+        // by its code; a bare `404` with no body is a failed Save with Try again, as from the lists), or it got an
+        // Estimate or an Invoice meanwhile. The form closes with no banner and the Job reads itself; a Job taken
+        // meanwhile says why in a toast, once the form has left.
+        const toastText = jobTakenToastOf(this.kind, problem);
         if (
           !isLocked(problem) &&
           problem?.code !== ApiProblemDetailsCode.Resource_not_found &&
-          !invoiceTakenOf(problem)
+          !toastText
         ) {
           return null;
         }
         return async () => {
-          // The Job takes no Invoice now (Design Note 5.2-T2, data flow 6): Canceled, Completed, deleted (404 by its
-          // code; a bare 404 with no body is a failed Save with Try again, as from the Estimates list), or it got an
-          // Estimate or an Invoice meanwhile. The form closes with no banner and the Job reads itself; the last two
-          // say why in a toast, once the form has left.
-          const toastText = invoiceTakenOf(problem);
           this.failure.set(null);
           this.leaving = true;
           await this.leave(() => this.backToJob());
+          // Only once the form has left (`leave` resets `leaving` when it stays): the toast lives in the shell, which
+          // outlives this page, so it shows on the Job, never over a form that is still open.
           if (this.leaving && toastText) {
             this.toast.show(toastText, { icon: false });
           }
         };
+      }
       case 'edit':
       case 'revise':
         if (isNotDraft(problem) || isNotRevisable(problem) || isInvoiced(problem)) {
           return async () => {
             this.failure.set(null);
-            this.leaving = true;
-            await this.leave(() => this.backToSaved());
+            await this.leaveLeftStatus();
           };
         }
         if (isNotFound(failure)) {
@@ -1416,11 +1594,10 @@ export class DocumentFormPage {
         return null;
       case 'editInvoice':
         if (isInvoiceNotPending(problem)) {
-          // Not Pending any more: the Invoice screen reads it again, with no banner.
+          // Not Pending any more: the Invoice screen reads it again, with no banner and the mode's toast.
           return async () => {
             this.failure.set(null);
-            this.leaving = true;
-            await this.leave(() => this.backToSaved());
+            await this.leaveLeftStatus();
           };
         }
         if (isNotFound(failure)) {
@@ -1433,11 +1610,10 @@ export class DocumentFormPage {
         return null;
       case 'reviseInvoice':
         if (isInvoiceNotRevisable(problem)) {
-          // Not Rejected any more: the Invoice screen reads it again, with no banner.
+          // Not Rejected any more: the Invoice screen reads it again, with no banner and the mode's toast.
           return async () => {
             this.failure.set(null);
-            this.leaving = true;
-            await this.leave(() => this.backToSaved());
+            await this.leaveLeftStatus();
           };
         }
         if (isNotFound(failure)) {
@@ -1471,23 +1647,6 @@ export class DocumentFormPage {
           this.showChooseJob();
           return Promise.resolve();
         };
-      case 'new':
-        if (isLocked(problem)) {
-          return async () => {
-            this.failure.set(null);
-            this.leaving = true;
-            await this.leave(() => this.backToJob());
-            // Only once the form has left (`leave` resets `leaving` when it stays): the toast lives in the shell,
-            // which outlives this page, so it shows on the Job, never over a form that is still open.
-            if (this.leaving && hasJobIdCode(problem, ApiFieldErrorCode.Job_invoiced)) {
-              this.toast.show(ERROR_MESSAGES[ApiProblemDetailsCode.Job_invoiced], { icon: false });
-            }
-          };
-        }
-        if (problem?.code === ApiProblemDetailsCode.Estimate_already_exists) {
-          return () => this.openExisting();
-        }
-        return null;
       default:
         return unhandledMode(this.mode);
     }
@@ -1513,8 +1672,9 @@ export class DocumentFormPage {
 
   /**
    * **Delete** of the dialog, and Try again of the delete banner: `DELETE ?version=N` once. `204` and `404` (already
-   * gone) go to the origin, with no toast; `409` and `estimate.not_draft` go back to the Estimate screen, which reads
-   * again; anything else shows "Couldn't delete…" with Try again.
+   * gone) go to the origin, with no toast; `estimate.not_draft`, `estimate.invoiced` and `invoice.not_pending` go back
+   * to the document's screen, which reads again, with the mode's toast (#634); a plain `409` goes back the same way
+   * with no toast; anything else shows "Couldn't delete…" with Try again.
    */
   protected async confirmDelete(): Promise<void> {
     const saved = this.saved();
@@ -1553,19 +1713,48 @@ export class DocumentFormPage {
     }
   }
 
+  /**
+   * A refused Delete. The document left the status the form needs (`estimate.not_draft`, `estimate.invoiced`,
+   * `invoice.not_pending`): its screen reads it again and the mode's toast says why. A plain `409` (the server checks
+   * the version first) reads the document again: another status, the same with the toast; deleted
+   * (`404 resource.not_found`), where the form was opened from, as after a Delete; else only changed elsewhere, its
+   * screen reads it again, with no toast. When the way back does not happen, the dialog closes and
+   * the form works again. Anything else: "Couldn't delete…" with Try again.
+   */
   private async onDeleteFailed(failure: unknown): Promise<void> {
     const problem = failure as
       (Partial<ApiProblemDetails> & { status?: unknown; code?: unknown }) | undefined;
+    const leftStatus = isNotDraft(problem) || isInvoiced(problem) || isInvoiceNotPending(problem);
     if (
-      isNotDraft(problem) ||
-      isInvoiced(problem) ||
-      isInvoiceNotPending(problem) ||
+      leftStatus ||
       problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ||
       problem?.status === 409
     ) {
-      // The document is not what the form showed: its screen reads it again.
-      this.leaving = true;
-      await this.leave(() => this.backToSaved());
+      // The app stays unstable until the way back, as `leave` keeps it: nothing settles in between.
+      const done = this.pendingTasks.add();
+      try {
+        // A plain `409`: the server checks the version before the status, and every answer of the Customer raises it,
+        // so the document is read again to tell a status change or a delete from an edit elsewhere (#634).
+        const meanwhile = leftStatus ? 'leftStatus' : await this.savedMeanwhile();
+        if (this.destroyRef.destroyed) {
+          return;
+        }
+        if (meanwhile === 'leftStatus') {
+          await this.leaveLeftStatus();
+        } else if (meanwhile === 'gone') {
+          await this.leaveGone();
+        } else {
+          // Only changed elsewhere: its screen reads it again, with no toast.
+          this.leaving = true;
+          await this.leave(() => this.backToSaved());
+        }
+        if (!this.leaving && !this.destroyRef.destroyed) {
+          this.deleteOpen.set(false);
+          this.history.leave();
+        }
+      } finally {
+        done();
+      }
       return;
     }
     this.deleteOpen.set(false);
@@ -1573,29 +1762,9 @@ export class DocumentFormPage {
     this.failure.set('delete');
   }
 
-  /** `estimate.already_exists`: the Job is read again and its Estimate opened; else the save banner. */
-  private async openExisting(): Promise<void> {
-    try {
-      const job = await firstValueFrom(this.documents.job(this.routeJobId));
-      if (this.destroyRef.destroyed) {
-        return;
-      }
-      if (job.estimate) {
-        this.failure.set(null);
-        await this.openEstimate(job.estimate.id);
-        return;
-      }
-    } catch {
-      // Shown as a failed save below.
-    }
-    if (!this.destroyRef.destroyed) {
-      this.failure.set('save');
-    }
-  }
-
   /**
-   * The Job as read takes no new Estimate: back to the Job, or its Estimate in place of the form. When the navigation
-   * does not happen, the failed load shows.
+   * The Job as read takes no new document, or was deleted: back to the Job; or the saved document is not in the status
+   * the form needs: its screen. When the navigation does not happen, the failed load shows.
    */
   private async goAway(target: AwayTarget): Promise<void> {
     if (this.leaving) {
@@ -1608,13 +1777,11 @@ export class DocumentFormPage {
   }
 
   /**
-   * Back to the Job, or its Estimate in place of the form; `leaving` is reset when the navigation does not happen. A
-   * target's toast shows once the form has left, never over a form that is still open.
+   * Back to the Job, or the saved document's screen; `leaving` is reset when the navigation does not happen. A target's
+   * toast shows once the form has left, never over a form that is still open.
    */
   private async leaveFor(target: AwayTarget): Promise<void> {
-    if (target.kind === 'estimate') {
-      await this.openEstimate(target.id);
-    } else if (target.kind === 'saved') {
+    if (target.kind === 'saved') {
       await this.openSaved();
     } else {
       this.leaving = true;
@@ -1644,7 +1811,7 @@ export class DocumentFormPage {
     });
   }
 
-  /** Opens the Estimate `id` in place of the form, after the Back entry is given back. */
+  /** Opens the new Estimate `id` in place of the form after Save, after the Back entry is given back. */
   private async openEstimate(id: string): Promise<void> {
     this.leaving = true;
     await this.leave(() =>
@@ -1716,11 +1883,30 @@ export class DocumentFormPage {
   /**
    * The saved document is not in the status the form needs: back to its screen's own entry, which keeps its return
    * target (such as "‹ Invoices") and leaves no second entry of it, or its screen in place of the form when the form was
-   * opened directly; as Reload and `invoice.not_pending` do.
+   * opened directly; as Reload and `invoice.not_pending` do. With no toast: here it opens on a stale or direct URL.
    */
   private async openSaved(): Promise<void> {
     this.leaving = true;
     await this.leave(() => this.backToSaved());
+  }
+
+  /**
+   * The saved document left the status the form needs while the form was open (a refused Save or Delete, or Reload;
+   * #634 case 4): back to its screen as `openSaved` does, then the mode's toast.
+   */
+  private async leaveLeftStatus(): Promise<void> {
+    await this.openSaved();
+    this.showLeftStatusToast();
+  }
+
+  /**
+   * The mode's `leftStatusToast`, with no icon, only once the form has left (`leave` resets `leaving` when it stays):
+   * the toast lives in the shell, so it shows on the document's screen, never over a form that is still open.
+   */
+  private showLeftStatusToast(): void {
+    if (this.leaving && this.spec.leftStatusToast) {
+      this.toast.show(this.spec.leftStatusToast, { icon: false });
+    }
   }
 
   /** The read of the saved document of the URL: the Estimate, or the Invoice (Edit invoice). */
@@ -1739,10 +1925,11 @@ export class DocumentFormPage {
 }
 
 /**
- * `canAddEstimate` is the only gate of the Estimate form (Design Note 4.5-T1): a Job it allows takes the form. Otherwise
- * an Active Job with an Estimate opens that Estimate, and every other Job goes back to itself. The Invoice form's gate
- * is `canAddInvoice` (Design Note 5.2-T2): a Job it refuses always goes back to itself, an Active one with the toast
- * "This job already has an estimate." or "This job already has an invoice.".
+ * `canAddEstimate` is the only gate of the Estimate form (Design Note 4.5-T1), `canAddInvoice` the Invoice form's
+ * (Design Note 5.2-T2): a Job it allows takes the form. A Job it refuses always goes back to itself (#634, decision A1:
+ * one rule for opening, Reload and a stale screen, for both documents); an Active one that got a document says why
+ * with the toast "This job already has an estimate." or "This job already has an invoice.", a Canceled or Completed one
+ * does not.
  */
 function awayTargetOf(job: JobResponse, kind: DocumentKind): AwayTarget | null {
   if (kind === 'invoice') {
@@ -1763,14 +1950,17 @@ function awayTargetOf(job: JobResponse, kind: DocumentKind): AwayTarget | null {
   if (canAddEstimate(job.status, !!job.estimate, !!job.invoice)) {
     return null;
   }
-  if (job.status === JobStatus.Active && job.estimate) {
-    return { kind: 'estimate', id: job.estimate.id };
-  }
-  // An Active Job with an Invoice and no Estimate says why, as the Estimate form's Save refusal (`job.invoiced`) and
-  // the Invoice form's open do; a Canceled or Completed one does not.
-  return job.status === JobStatus.Active && job.invoice
-    ? { kind: 'job', toast: ERROR_MESSAGES[ApiProblemDetailsCode.Job_invoiced] }
-    : { kind: 'job' };
+  // An Active Job with an Estimate or an Invoice says why, as the Save refusals (`estimate.already_exists`,
+  // `job.invoiced`) and the Invoice form's open do; a Canceled or Completed one does not.
+  const toast =
+    job.status !== JobStatus.Active
+      ? undefined
+      : job.estimate
+        ? ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_already_exists]
+        : job.invoice
+          ? ERROR_MESSAGES[ApiProblemDetailsCode.Job_invoiced]
+          : undefined;
+  return { kind: 'job', toast };
 }
 
 /**
@@ -1807,6 +1997,39 @@ function invoiceTakenOf(problem: Partial<ApiProblemDetails> | undefined): string
     return ERROR_MESSAGES[ApiProblemDetailsCode.Invoice_already_exists];
   }
   return null;
+}
+
+/**
+ * The toast of a new document from a Job refused because the Job got a document meanwhile (#634, decision B1), the
+ * same toast as when the form opens or reloads on such a Job: for an Estimate "This job already has an estimate." on
+ * `409 estimate.already_exists` and "This job already has an invoice." on `job.invoiced` on `jobId`; for an Invoice
+ * `invoiceTakenOf` (the server never answers a new Invoice with `job.invoiced`); `null` for any other failure.
+ */
+function jobTakenToastOf(
+  kind: DocumentKind,
+  problem: Partial<ApiProblemDetails> | undefined,
+): string | null {
+  if (kind === 'invoice') {
+    return invoiceTakenOf(problem);
+  }
+  if (problem?.code === ApiProblemDetailsCode.Estimate_already_exists) {
+    return ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_already_exists];
+  }
+  if (hasJobIdCode(problem, ApiFieldErrorCode.Job_invoiced)) {
+    return ERROR_MESSAGES[ApiProblemDetailsCode.Job_invoiced];
+  }
+  return null;
+}
+
+/** The Job read of a new form from a Job failed when the form opened; `cause` is what the read threw (#634). */
+class JobReadFailure extends Error {}
+
+/**
+ * The Job or the saved document was deleted: `404 resource.not_found` by its code (#634, decision C2). A bare `404`
+ * with no body (routing or a proxy, not the record) is not, as for Save.
+ */
+function isResourceNotFound(error: unknown): boolean {
+  return problemOf(error)?.['code'] === ApiProblemDetailsCode.Resource_not_found;
 }
 
 /** A `400 validation.failed` with one of `LOCKED_CODES` on `jobId`. */

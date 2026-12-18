@@ -67,7 +67,7 @@ export const ITEM_EDIT_HINT =
   'Changes in My Items are not transferred to estimates and invoices already created.';
 
 /**
- * The Add new item and Edit item form (Design Notes 2.4-T5b and 2.4-T5c; layouts of 2.4-T5a): one form in the shared
+ * The New item and Edit item form (Design Notes 2.4-T5b and 2.4-T5c; layouts of 2.4-T5a): one form in the shared
  * bottom sheet with Cancel / Save. Without `item` it is Add; with `item` it is Edit, filled with the item's values.
  *
  * - Fields in order: Item name, Unit price, Type (Service / Material), Tax status (Taxable / Not taxable). Enter in
@@ -136,7 +136,7 @@ export class ItemForm {
   /** **Save to My Items** is checked (only shown with `saveChoice`). Not in the model, so it is never a change. */
   protected readonly saveToMyItems = signal(true);
 
-  protected readonly heading = computed(() => (this.item() ? 'Edit item' : 'Add new item'));
+  protected readonly heading = computed(() => (this.item() ? 'Edit item' : 'New item'));
   protected readonly editHint = ITEM_EDIT_HINT;
 
   protected readonly typeOptions = [

@@ -19,6 +19,7 @@ import {
   SwaggerException,
 } from '../../api/generated/api-client';
 import { CurrentUserService } from '../../auth/current-user.service';
+import { AppHistoryService } from '../../layout/provider-shell/app-history.service';
 import { DocumentFormService } from '../../shared/documents/document-form.service';
 import { DocumentSheet } from '../../shared/documents/document-sheet/document-sheet';
 import { DocumentLineItem } from '../../shared/documents/document-views';
@@ -43,6 +44,7 @@ import { CatalogItem } from '../../shared/items/catalog-item';
 import { CatalogItemService } from '../../shared/items/catalog-item.service';
 import { ItemPicker } from '../../shared/items/item-picker/item-picker';
 import { VISIT_NOW, VisitNow } from '../../shared/time/visit-now';
+import { Toast, ToastService } from '../../shared/ui/toast/toast.service';
 import { JobService } from '../jobs/job.service';
 import { JOBS_ROUTES } from '../jobs/jobs.routes';
 import { InvoiceService } from './invoice.service';
@@ -69,6 +71,8 @@ const SAVE_ERROR = "Couldn't save. Check your signal and try again. Nothing you 
 const DELETE_ERROR = "Couldn't delete. Check your signal and try again.";
 const CHANGED_ELSEWHERE = 'This was changed on another device. Reload to see the latest.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
+/** The toast of an Invoice that left the Pending status while the form was open (#634, case 4). */
+const CANT_CHANGE = { message: "This invoice can't be changed any more.", icon: false };
 
 /** The Pending I-0001 of the layouts: created 12/08/2026, `ITEMS`, $282.43, version 3. */
 function invoice(more: Partial<InvoiceResponse> = {}): InvoiceResponse {
@@ -310,14 +314,33 @@ describe('DocumentFormPage: the Edit invoice form', () => {
     return new RegExp(`${label}\\s*\\${amount}`);
   }
 
+  /** The toast of the host, which stands in for the shell and outlives the form. */
+  function toast(): Toast | null {
+    const host = harness.fixture.debugElement.query(By.directive(InvoicesHost));
+    return host.injector.get(ToastService).toast();
+  }
+
+  /** Makes the way back to the Invoice screen not happen, as a navigation that is cancelled. */
+  function stallWayBack() {
+    return vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(InvoicesHost))
+          .injector.get(AppHistoryService),
+        'backTo',
+      )
+      .mockResolvedValue(false);
+  }
+
   describe('opening', () => {
-    it('reads the Invoice and opens full screen with "‹ Job", the title "Invoice I-0001", the number and created date, and the saved items', async () => {
+    it('reads the Invoice and opens full screen with "‹ Invoice" (BUG-030), the title "Invoice I-0001", the number and created date, and the saved items', async () => {
       await openEdit();
 
       expect(readInvoice).toHaveBeenCalledWith('i-1');
       expect(readProfile).toHaveBeenCalled();
       expect(routeData()['fullScreen']).toBe(true);
-      expect(headerBack(root(), 'Job')).not.toBeNull();
+      expect(headerBack(root(), 'Invoice')).not.toBeNull();
+      expect(headerBack(root(), 'Job')).toBeNull();
       expect(headerTitle(root())).toBe('Invoice I-0001');
       const whole = text(root());
       expect(whole).toContain('Created 12/08/2026 · Due on receipt');
@@ -381,6 +404,8 @@ describe('DocumentFormPage: the Edit invoice form', () => {
         expect(url()).toBe(INVOICE_URL);
         expect(button('Save')).toBeNull();
         expect(headerAction('Edit')).toBeNull();
+        // A stale URL is no change made meanwhile (#634): no toast.
+        expect(toast()).toBeNull();
       },
     );
 
@@ -555,6 +580,60 @@ describe('DocumentFormPage: the Edit invoice form', () => {
     });
   });
 
+  // #634 (case 5, BUG-021 for the Invoice): the server copies the current tax on each edit, so a new rate is a change.
+  describe('a tax rate changed in Settings since the Invoice was saved', () => {
+    it('makes Save active with no row changed, shows the new rate, and Save sends the items', async () => {
+      readProfile.mockReturnValue(of(companyProfile({ taxRate: 10 })));
+      await openEdit();
+
+      expect(text(root())).toContain('Sales tax (10%)');
+      expect(isInactive(save())).toBe(false);
+
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(update).toHaveBeenCalledOnce();
+      const [id, version, items] = update.mock.calls[0];
+      expect(id).toBe('i-1');
+      expect(version).toBe(3);
+      expect(items).toHaveLength(ITEMS.length);
+      expect(url()).toBe(INVOICE_URL);
+    });
+
+    it('counts as a change: Cancel asks "Discard changes?" and Discard sends nothing', async () => {
+      readProfile.mockReturnValue(of(companyProfile({ taxRate: 10 })));
+      await openEdit();
+
+      await tap(button('Cancel'), 'Cancel');
+      const discard = dialog('Discard changes?');
+      expect(discard).not.toBeNull();
+      await tap(button('Discard', discard!), 'Discard');
+      await settleAfterBack();
+
+      expect(url()).toBe(INVOICE_URL);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('counts a changed tax name the same way', async () => {
+      readProfile.mockReturnValue(of(companyProfile({ taxName: 'State tax' })));
+      await openEdit();
+
+      expect(isInactive(save())).toBe(false);
+    });
+
+    it('a rate of 0 is no change: Save stays inactive and Cancel closes at once', async () => {
+      readProfile.mockReturnValue(of(companyProfile({ taxName: undefined, taxRate: 0 })));
+      await openEdit();
+
+      expect(isInactive(save())).toBe(true);
+      await tap(button('Cancel'), 'Cancel');
+      await settleAfterBack();
+
+      expect(dialog('Discard changes?')).toBeNull();
+      expect(url()).toBe(INVOICE_URL);
+    });
+  });
+
   describe('Save', () => {
     it('sends one PUT with the items and the version as read, then the Invoice screen reads again: the new values, the same number and created date', async () => {
       await openEdit();
@@ -677,6 +756,64 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       expect(url()).toBe(EDIT_URL);
     });
 
+    // #634 (case 4): Reload of an Invoice that left Pending says why the form closed.
+    it('a 409 and Reload of an Invoice that is not Pending any more goes back to the Invoice screen with the toast "This invoice can\'t be changed any more."', async () => {
+      update.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openEdit();
+      await changeQuantity();
+      await tap(save(), 'Save');
+      readInvoice.mockReturnValue(of(invoice({ status: InvoiceStatus.Paid })));
+
+      await tap(button('Reload'), 'Reload');
+      await settleAfterBack();
+
+      expect(url()).toBe(INVOICE_URL);
+      expect(headerAction('Edit')).toBeNull();
+      expect(toast()).toMatchObject(CANT_CHANGE);
+    });
+
+    it('a 409 and Reload of an Invoice that is not Pending any more shows no toast while the way back does not happen, and the form stays', async () => {
+      update.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openEdit();
+      await changeQuantity();
+      await tap(save(), 'Save');
+      readInvoice.mockReturnValue(of(invoice({ status: InvoiceStatus.Paid })));
+      const backTo = stallWayBack();
+
+      try {
+        await tap(button('Reload'), 'Reload');
+        await settleAfterBack();
+
+        expect(backTo).toHaveBeenCalled();
+        expect(url()).toBe(EDIT_URL);
+        expect(toast()).toBeNull();
+        expect(button('Reload')).not.toBeNull();
+      } finally {
+        backTo.mockRestore();
+      }
+    });
+
+    // #634: paying, rejecting, Paid in cash or a cancel raise the version, so the Save gets a 409 before the status check.
+    it('a 409 when the Invoice is no longer Pending goes straight to the Invoice screen with the toast "This invoice can\'t be changed any more.", with no banner', async () => {
+      update.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openEdit();
+      await changeQuantity();
+      readInvoice.mockReturnValue(of(invoice({ status: InvoiceStatus.Paid })));
+
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(url()).toBe(INVOICE_URL);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+      expect(toast()).toMatchObject(CANT_CHANGE);
+    });
+
     it('a 404 (deleted elsewhere) leaves for where the Invoice was opened from, with no banner', async () => {
       update.mockReturnValueOnce(
         throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
@@ -690,6 +827,7 @@ describe('DocumentFormPage: the Edit invoice form', () => {
 
       expect(url()).toBe(JOB_URL);
       expect(text(root())).not.toContain("Couldn't save");
+      expect(toast()).toBeNull();
     });
 
     it('opened from the Invoices list, Save returns to the Invoice screen, which keeps "‹ Invoices"', async () => {
@@ -703,7 +841,8 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       expect(headerBack(root(), 'Invoices')).not.toBeNull();
     });
 
-    it('invoice.not_pending closes the form, and the Invoice reads again, now without Edit and with no banner', async () => {
+    // Changed in #634 (case 4): the toast says why the form closed.
+    it('invoice.not_pending closes the form, and the Invoice reads again, now without Edit and with no banner, with the toast "This invoice can\'t be changed any more."', async () => {
       update.mockReturnValueOnce(throwError(() => notPending()));
       await openEdit();
       await changeQuantity();
@@ -716,18 +855,38 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       expect(headerAction('Edit')).toBeNull();
       expect(text(root())).not.toContain("Couldn't save");
       expect(update).toHaveBeenCalledOnce();
+      expect(toast()).toMatchObject(CANT_CHANGE);
+    });
+
+    it('invoice.not_pending shows no toast while the way back does not happen, and the form works again', async () => {
+      update.mockReturnValueOnce(throwError(() => notPending()));
+      await openEdit();
+      await changeQuantity();
+      const backTo = stallWayBack();
+
+      try {
+        await tap(save(), 'Save');
+        await settleAfterBack();
+
+        expect(backTo).toHaveBeenCalled();
+        expect(url()).toBe(EDIT_URL);
+        expect(toast()).toBeNull();
+        expect(isInactive(save())).toBe(false);
+      } finally {
+        backTo.mockRestore();
+      }
     });
   });
 
   describe('closing', () => {
-    it('with no changes, Cancel, "‹ Job" and Back close at once, to the Invoice screen, with no dialog', async () => {
-      for (const close of ['Cancel', '‹ Job', 'Back'] as const) {
+    it('with no changes, Cancel, "‹ Invoice" and Back close at once, to the Invoice screen, with no dialog', async () => {
+      for (const close of ['Cancel', '‹ Invoice', 'Back'] as const) {
         await openEdit();
 
         if (close === 'Cancel') {
           await tap(button('Cancel'), 'Cancel');
-        } else if (close === '‹ Job') {
-          await tap(headerBack(root(), 'Job'), '‹ Job');
+        } else if (close === '‹ Invoice') {
+          await tap(headerBack(root(), 'Invoice'), '‹ Invoice');
         } else {
           location.back();
         }
@@ -770,11 +929,11 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
-    it('with changes, "‹ Job" and Back ask "Discard changes?" and stay on the form', async () => {
+    it('with changes, "‹ Invoice" and Back ask "Discard changes?" and stay on the form', async () => {
       await openEdit();
       await changeQuantity();
 
-      await tap(headerBack(root(), 'Job'), '‹ Job');
+      await tap(headerBack(root(), 'Invoice'), '‹ Invoice');
       expect(dialog('Discard changes?')).not.toBeNull();
       await tap(button('Keep editing', dialog('Discard changes?')!), 'Keep editing');
 
@@ -867,12 +1026,13 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       expect(url()).toBe(JOB_URL);
     });
 
+    // Changed in #634 (case 4): a Delete refused for the status says why; a plain 409 (changed elsewhere) does not.
     it.each([
-      ['a 409', () => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)],
-      ['invoice.not_pending', notPending],
+      ['a 409', () => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere), null],
+      ['invoice.not_pending', notPending, CANT_CHANGE],
     ])(
-      '%s returns to the Invoice screen, which reads again, with no banner',
-      async (_, refusal) => {
+      '%s returns to the Invoice screen, which reads again, with no banner and the toast %o',
+      async (_, refusal, expectedToast) => {
         remove.mockReturnValueOnce(throwError(refusal));
         const confirm = await openDelete();
         const reads = readInvoice.mock.calls.length;
@@ -883,7 +1043,27 @@ describe('DocumentFormPage: the Edit invoice form', () => {
         expect(url()).toBe(INVOICE_URL);
         expect(readInvoice.mock.calls.length).toBeGreaterThan(reads);
         expect(text(root())).not.toContain(DELETE_ERROR);
+        expect(toast()).toEqual(expectedToast ? expect.objectContaining(expectedToast) : null);
       },
     );
+
+    it('invoice.not_pending whose way back does not happen closes the dialog with no toast, and the form works again', async () => {
+      remove.mockReturnValueOnce(throwError(() => notPending()));
+      const confirm = await openDelete();
+      const backTo = stallWayBack();
+
+      try {
+        await tap(button('Delete', confirm), 'Delete');
+        await settleAfterBack();
+
+        expect(backTo).toHaveBeenCalled();
+        expect(url()).toBe(EDIT_URL);
+        expect(toast()).toBeNull();
+        expect(dialog('Delete this invoice?')).toBeNull();
+        expect(button('Delete')).not.toBeNull();
+      } finally {
+        backTo.mockRestore();
+      }
+    });
   });
 });

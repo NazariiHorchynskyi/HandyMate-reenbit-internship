@@ -10,7 +10,7 @@ public sealed class HealthEndpointsTests
     [Fact]
     public async Task Live_returns_200_with_empty_body_even_when_database_is_down()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/health/live", CancellationToken.None);
@@ -22,7 +22,7 @@ public sealed class HealthEndpointsTests
     [Fact]
     public async Task Ready_when_database_is_down_returns_503_with_empty_body()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/health/ready", CancellationToken.None);

@@ -18,7 +18,9 @@ import {
   SwaggerException,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
+import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { APP_HISTORY } from '../../../shared/history/app-history';
+import { Toast, ToastService } from '../../../shared/ui/toast/toast.service';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { JobService } from '../../jobs/job.service';
@@ -57,6 +59,8 @@ const EDIT_URL = `${ESTIMATE_URL}/edit`;
 const SAVE_ERROR = "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
 const DELETE_ERROR = "Couldn't delete. Check your signal and try again.";
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
+/** The toast of an Estimate that left the Draft status while the form was open (#634, case 4). */
+const CANT_CHANGE = { message: "This estimate can't be changed any more.", icon: false };
 
 function offline(): unknown {
   return new SwaggerException('x', 0, '', {}, null);
@@ -239,13 +243,32 @@ describe('DocumentFormPage in edit mode', () => {
     return found!;
   }
 
-  it('opens with "‹ Job", the number and date, the saved items, Delete above Cancel and Save, and Save inactive', async () => {
+  /** The toast of the host, which stands in for the shell and outlives the form. */
+  function toast(): Toast | null {
+    const host = harness.fixture.debugElement.query(By.directive(EstimatesHost));
+    return host.injector.get(ToastService).toast();
+  }
+
+  /** Makes the way back to the Estimate screen not happen, as a navigation that is cancelled. */
+  function stallWayBack() {
+    return vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(EstimatesHost))
+          .injector.get(AppHistoryService),
+        'backTo',
+      )
+      .mockResolvedValue(false);
+  }
+
+  it('opens with "‹ Estimate" (BUG-030), the number and date, the saved items, Delete above Cancel and Save, and Save inactive', async () => {
     await openEdit();
 
     expect(getEstimate).toHaveBeenCalledWith('e-1');
     expect(readProfile).toHaveBeenCalled();
     expect(url()).toBe(EDIT_URL);
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Estimate')).not.toBeNull();
+    expect(headerBack(root(), 'Job')).toBeNull();
     expect(headerTitle(root())).toBe('Estimate E-0001');
     const whole = text(root());
     expect(whole).toContain('Estimate E-0001');
@@ -259,6 +282,20 @@ describe('DocumentFormPage in edit mode', () => {
     ).toBe(true);
     expect(inOrder(whole, ['Delete', 'Cancel', 'Save'])).toBe(true);
     expect(isInactive(save())).toBe(true);
+  });
+
+  it('"‹ Estimate" returns to the Estimate screen, with "Discard changes?" first when something has changed (BUG-030)', async () => {
+    await openEdit();
+    await changeQuantity();
+
+    await tap(headerBack(root(), 'Estimate'), '‹ Estimate');
+    const discard = dialog('Discard changes?');
+    expect(discard).not.toBeNull();
+    expect(url()).toBe(EDIT_URL);
+
+    await tap(inDialog(discard!, 'Discard'), 'Discard');
+    await settleAfterBack();
+    expect(url()).toBe(ESTIMATE_URL);
   });
 
   it('gives each saved item its own local row id, and Save sends the items without it', async () => {
@@ -460,6 +497,99 @@ describe('DocumentFormPage in edit mode', () => {
     expect(url()).toBe(EDIT_URL);
   });
 
+  // #634: the Customer's answer raises the version, so the server refuses the Save with a 409 before the status check.
+  it('a 409 when the Estimate is no longer a Draft (the Customer answered) goes straight to the Estimate screen with the toast "This estimate can\'t be changed any more.", with no banner', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(text(root())).not.toContain('changed on another device');
+    expect(toast()).toMatchObject(CANT_CHANGE);
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it('a 409 when the Estimate is no longer a Draft shows the conflict banner and no toast while the way back does not happen', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
+    const backTo = stallWayBack();
+
+    try {
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(EDIT_URL);
+      expect(toast()).toBeNull();
+      expect(button('Reload')).not.toBeNull();
+    } finally {
+      backTo.mockRestore();
+    }
+  });
+
+  it('a 409 whose re-read of the Estimate fails shows the conflict banner with Reload and no toast, and stays', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(throwError(offline));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(EDIT_URL);
+    expect(text(root())).toContain('This was changed on another device. Reload to see the latest.');
+    expect(button('Reload')).not.toBeNull();
+    expect(toast()).toBeNull();
+  });
+
+  // Review of #665: only `404 resource.not_found` is a deleted Estimate; a 404 with no body (a proxy) keeps the typed changes.
+  it('a 409 whose re-read answers a 404 with no body shows the conflict banner and keeps the typed changes', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(throwError(() => new SwaggerException('x', 404, '', {}, null)));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(EDIT_URL);
+    expect(text(root())).toContain('This was changed on another device. Reload to see the latest.');
+    expect(isInactive(save())).toBe(false);
+    expect(toast()).toBeNull();
+  });
+
+  it('a 409 whose re-read answers 404 (the Estimate was deleted meanwhile) leaves for where it was opened from, with no banner and no toast', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(
+      throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+    );
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain('changed on another device');
+    expect(toast()).toBeNull();
+  });
+
   it('Reload keeps the banner and the typed changes when the profile cannot be read', async () => {
     update.mockReturnValueOnce(
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -476,7 +606,8 @@ describe('DocumentFormPage in edit mode', () => {
     expect(url()).toBe(EDIT_URL);
   });
 
-  it('Reload of an Estimate that is not a Draft any more leaves for the Estimate screen', async () => {
+  // Changed in #634 (case 4): the toast says why the form closed.
+  it('Reload of an Estimate that is not a Draft any more leaves for the Estimate screen with the toast "This estimate can\'t be changed any more."', async () => {
     update.mockReturnValueOnce(
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
     );
@@ -489,9 +620,33 @@ describe('DocumentFormPage in edit mode', () => {
     await settleAfterBack();
 
     expect(url()).toBe(ESTIMATE_URL);
+    expect(toast()).toMatchObject(CANT_CHANGE);
   });
 
-  it('estimate.not_draft on Save closes the form and shows the Estimate screen', async () => {
+  it('Reload of an Estimate that is not a Draft any more shows no toast while the way back does not happen', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    await tap(save(), 'Save');
+    getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
+    const backTo = stallWayBack();
+
+    try {
+      await tap(button('Reload'), 'Reload');
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(EDIT_URL);
+      expect(toast()).toBeNull();
+    } finally {
+      backTo.mockRestore();
+    }
+  });
+
+  // Changed in #634 (case 4): the three Save specs also expect the toast, with no icon.
+  it('estimate.not_draft on Save closes the form and shows the Estimate screen, with the toast "This estimate can\'t be changed any more."', async () => {
     update.mockReturnValueOnce(throwError(() => notDraft()));
     await openEdit();
     await changeQuantity();
@@ -502,6 +657,7 @@ describe('DocumentFormPage in edit mode', () => {
 
     expect(url()).toBe(ESTIMATE_URL);
     expect(button('Edit')).toBeNull();
+    expect(toast()).toMatchObject(CANT_CHANGE);
   });
 
   it('estimate.not_draft on Save shows no save-failure banner and sends nothing again', async () => {
@@ -515,9 +671,10 @@ describe('DocumentFormPage in edit mode', () => {
 
     expect(text(root())).not.toContain("Couldn't save");
     expect(update).toHaveBeenCalledOnce();
+    expect(toast()).toMatchObject(CANT_CHANGE);
   });
 
-  it('estimate.invoiced on Save closes the form to the Estimate screen with no banner and sends nothing again', async () => {
+  it("estimate.invoiced on Save closes the form to the Estimate screen with no banner, sends nothing again, and shows the edit's own toast", async () => {
     update.mockReturnValueOnce(throwError(() => invoiced()));
     await openEdit();
     await changeQuantity();
@@ -528,7 +685,33 @@ describe('DocumentFormPage in edit mode', () => {
     expect(url()).toBe(ESTIMATE_URL);
     expect(text(root())).not.toContain("Couldn't save");
     expect(update).toHaveBeenCalledOnce();
+    expect(toast()).toMatchObject(CANT_CHANGE);
   });
+
+  it.each([
+    ['estimate.not_draft', notDraft],
+    ['estimate.invoiced', invoiced],
+  ])(
+    '%s on Save shows no toast while the way back does not happen, and the form works again',
+    async (_code, refusal) => {
+      update.mockReturnValueOnce(throwError(refusal));
+      await openEdit();
+      await changeQuantity();
+      const backTo = stallWayBack();
+
+      try {
+        await tap(save(), 'Save');
+        await settleAfterBack();
+
+        expect(backTo).toHaveBeenCalled();
+        expect(url()).toBe(EDIT_URL);
+        expect(toast()).toBeNull();
+        expect(isInactive(save())).toBe(false);
+      } finally {
+        backTo.mockRestore();
+      }
+    },
+  );
 
   it('a 404 on Save (the Estimate was deleted elsewhere) leaves for where the Estimate was opened from, with no banner', async () => {
     update.mockReturnValueOnce(
@@ -542,6 +725,7 @@ describe('DocumentFormPage in edit mode', () => {
 
     expect(url()).toBe(JOB_URL);
     expect(text(root())).not.toContain("Couldn't save");
+    expect(toast()).toBeNull();
   });
 
   it('a 404 when the edit form reads the Estimate leaves for where it was opened from, with no load error and no Try again that cannot work', async () => {
@@ -561,6 +745,38 @@ describe('DocumentFormPage in edit mode', () => {
 
     expect(url()).toBe(JOB_URL);
     expect(button('Try again')).toBeNull();
+  });
+
+  // #634: Try again of the failed load retries the way back (it used to do nothing, as the deleted state never changed).
+  it('a 404 when the edit form reads the Estimate, when the way back does not happen, shows "Couldn\'t load…"; Try again goes back to where it was opened from', async () => {
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+    await harness.navigateByUrl(ESTIMATE_URL);
+    await settle();
+    getEstimate.mockReturnValue(
+      throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+    );
+    const backTo = stallWayBack();
+
+    try {
+      await TestBed.inject(Router).navigateByUrl(EDIT_URL, {
+        state: { returnTarget: { label: 'Job', url: JOB_URL } },
+      });
+      await settle();
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain("Couldn't load");
+      expect(button('Try again')).not.toBeNull();
+    } finally {
+      backTo.mockRestore();
+    }
+
+    await tap(button('Try again'), 'Try again');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
   });
 
   it('a 404 on Reload (the Estimate was deleted elsewhere) leaves for where it was opened from', async () => {
@@ -589,6 +805,8 @@ describe('DocumentFormPage in edit mode', () => {
 
     expect(url()).toBe(ESTIMATE_URL);
     expect(button('Save')).toBeNull();
+    // A stale URL is no change made meanwhile (#634): no toast.
+    expect(toast()).toBeNull();
   });
 
   describe('Delete', () => {
@@ -756,7 +974,8 @@ describe('DocumentFormPage in edit mode', () => {
       expect(url()).toBe(JOB_URL);
     });
 
-    it('estimate.not_draft returns to the Estimate screen, which reads again', async () => {
+    // Changed in #634 (case 4): a Delete refused for the status also says why.
+    it('estimate.not_draft returns to the Estimate screen, which reads again, with the toast "This estimate can\'t be changed any more."', async () => {
       remove.mockReturnValueOnce(throwError(() => notDraft()));
       const confirm = await openDelete();
       getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
@@ -767,9 +986,10 @@ describe('DocumentFormPage in edit mode', () => {
       expect(url()).toBe(ESTIMATE_URL);
       expect(button('Edit')).toBeNull();
       expect(text(root())).not.toContain(DELETE_ERROR);
+      expect(toast()).toMatchObject(CANT_CHANGE);
     });
 
-    it('estimate.invoiced returns to the Estimate screen, which reads again', async () => {
+    it('estimate.invoiced returns to the Estimate screen, which reads again, with the same toast', async () => {
       remove.mockReturnValueOnce(throwError(() => invoiced()));
       const confirm = await openDelete();
       const reads = getEstimate.mock.calls.length;
@@ -780,9 +1000,10 @@ describe('DocumentFormPage in edit mode', () => {
       expect(url()).toBe(ESTIMATE_URL);
       expect(getEstimate.mock.calls.length).toBeGreaterThan(reads);
       expect(text(root())).not.toContain(DELETE_ERROR);
+      expect(toast()).toMatchObject(CANT_CHANGE);
     });
 
-    it('a 409 returns to the Estimate screen, which reads again', async () => {
+    it('a 409 returns to the Estimate screen, which reads again, with no toast', async () => {
       remove.mockReturnValueOnce(
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
       );
@@ -792,6 +1013,79 @@ describe('DocumentFormPage in edit mode', () => {
       await settleAfterBack();
 
       expect(url()).toBe(ESTIMATE_URL);
+      expect(toast()).toBeNull();
+    });
+
+    // #634: the Customer's answer raises the version, so the server refuses the Delete with a 409 before the status check.
+    it('a 409 when the Estimate is no longer a Draft (the Customer answered) returns to the Estimate screen with the toast', async () => {
+      remove.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      const confirm = await openDelete();
+      getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
+
+      await tap(inDialog(confirm, 'Delete'), 'Delete');
+      await settleAfterBack();
+
+      expect(url()).toBe(ESTIMATE_URL);
+      expect(text(root())).not.toContain(DELETE_ERROR);
+      expect(toast()).toMatchObject(CANT_CHANGE);
+    });
+
+    it('a 409 whose re-read answers 404 resource.not_found (deleted meanwhile) goes where the Estimate was opened from, with no toast', async () => {
+      remove.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      const confirm = await openDelete();
+      getEstimate.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+
+      await tap(inDialog(confirm, 'Delete'), 'Delete');
+      await settleAfterBack();
+
+      expect(url()).toBe(JOB_URL);
+      expect(toast()).toBeNull();
+    });
+
+    it('a 409 whose way back does not happen closes the dialog with no toast, and the form works again', async () => {
+      remove.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      const confirm = await openDelete();
+      const backTo = stallWayBack();
+
+      try {
+        await tap(inDialog(confirm, 'Delete'), 'Delete');
+        await settleAfterBack();
+
+        expect(backTo).toHaveBeenCalled();
+        expect(url()).toBe(EDIT_URL);
+        expect(toast()).toBeNull();
+        expect(dialog('Delete this estimate?')).toBeNull();
+        expect(button('Delete')).not.toBeNull();
+      } finally {
+        backTo.mockRestore();
+      }
+    });
+
+    it('estimate.not_draft shows no toast while the way back does not happen; the dialog closes and the form works again', async () => {
+      remove.mockReturnValueOnce(throwError(() => notDraft()));
+      const confirm = await openDelete();
+      const backTo = stallWayBack();
+
+      try {
+        await tap(inDialog(confirm, 'Delete'), 'Delete');
+        await settleAfterBack();
+
+        expect(backTo).toHaveBeenCalled();
+        expect(url()).toBe(EDIT_URL);
+        expect(toast()).toBeNull();
+        expect(dialog('Delete this estimate?')).toBeNull();
+        expect(button('Delete')).not.toBeNull();
+      } finally {
+        backTo.mockRestore();
+      }
     });
   });
   it('Save is inactive when every row is removed, as on the new form', async () => {

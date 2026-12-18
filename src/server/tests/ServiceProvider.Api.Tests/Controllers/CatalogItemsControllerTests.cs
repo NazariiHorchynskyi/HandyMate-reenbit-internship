@@ -287,7 +287,7 @@ public sealed class CatalogItemsControllerTests
     [InlineData("DELETE", "/api/catalog-items/00000000-0000-0000-0000-000000000001")]
     public async Task No_token_returns_401(string method, string path)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(new HttpMethod(method), path)
         {
@@ -391,7 +391,7 @@ public sealed class CatalogItemsControllerTests
     private static Guid[] Ids(JsonElement list) => [.. list.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid())];
 
     private static async Task<ApiFactory> DatabaseFactoryAsync() =>
-        new(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
+        await ApiFactory.SharedWithDatabaseAsync();
 
     /// <summary>Signs a new Provider up through the API; the Provider id is read from its access token.</summary>
     private static async Task<SignedUpProvider> SignUpAsync(HttpClient client)

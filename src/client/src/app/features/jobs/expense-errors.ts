@@ -4,7 +4,7 @@ import { ApiFieldErrorCode, ApiProblemDetailsCode } from '../../api/generated/ap
 /** The red banner of a failed Delete (Design Note 6.2-T2, decision 7). */
 export const EXPENSE_DELETE_ERROR_MESSAGE = "Couldn't save. Check your signal and try again.";
 
-/** The fields of the Add expense sheet, in screen order, by the names the server gives them in a `400`. */
+/** The fields of the New expense sheet, in screen order, by the names the server gives them in a `400`. */
 export const EXPENSE_FIELDS = ['name', 'amount'] as const;
 
 export type ExpenseField = (typeof EXPENSE_FIELDS)[number];
@@ -32,7 +32,7 @@ export type ExpenseError =
   | { readonly kind: 'banner'; readonly message: string };
 
 /**
- * Maps anything `addExpense` fails with to what the Add expense sheet shows, in the order of `toVisitError`. The
+ * Maps anything `addExpense` fails with to what the New expense sheet shows, in the order of `toVisitError`. The
  * generated client throws the problem body itself when there is one, else a `SwaggerException`; both have `status`, and
  * only the body has `code`, so this reads the two and never `instanceof`.
  * - status 0 or 5xx (no connection, a proxy error, whatever the code) or `server.unexpected`: `network`;

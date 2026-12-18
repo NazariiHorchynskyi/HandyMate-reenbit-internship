@@ -213,7 +213,7 @@ public sealed class AuthenticationTests
     [InlineData("POST", "/api/auth/reset-password")]
     public async Task Anonymous_endpoints_answer_without_a_token(string method, string url)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(new HttpMethod(method), url);
         if (method == "POST")
@@ -236,7 +236,7 @@ public sealed class AuthenticationTests
     [Fact]
     public void Only_the_expected_endpoints_are_anonymous()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
 
         var anonymous = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()

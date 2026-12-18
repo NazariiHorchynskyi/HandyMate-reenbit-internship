@@ -133,7 +133,7 @@ class PickerCaller {
 describe('ItemPicker', () => {
   let fixture: ComponentFixture<PickerCaller>;
 
-  /** The catalog service the Add new item form saves through (2.5-T2c); ticking never calls it. */
+  /** The catalog service the New item form saves through (2.5-T2c); ticking never calls it. */
   let createItem: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -305,11 +305,11 @@ describe('ItemPicker', () => {
     return button('Add new item').getAttribute('aria-disabled') === 'true';
   }
 
-  /** The Add new item form, or null. */
+  /** The New item form, or null. */
   function addNewForm(): HTMLElement | null {
     return (
       [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
-        (candidate) => labelledBy(candidate) === 'Add new item',
+        (candidate) => labelledBy(candidate) === 'New item',
       ) ?? null
     );
   }
@@ -745,7 +745,7 @@ describe('ItemPicker', () => {
 
       await tapButton('Add new item');
 
-      // The Add new item form replaces the dialog (checked in item-picker-add-item.spec.ts); the picker stays.
+      // The New item form replaces the dialog (checked in item-picker-add-item.spec.ts); the picker stays.
       expect(results()).toStrictEqual([]);
       expect(pickerShown()).toBe(true);
       expect(createItem).not.toHaveBeenCalled();
@@ -774,13 +774,13 @@ describe('ItemPicker', () => {
         await open(ITEMS);
         await tapButton('Add new item');
         const form = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
-          (candidate) => labelledBy(candidate) === 'Add new item',
+          (candidate) => labelledBy(candidate) === 'New item',
         );
         const cancel = [...(form?.querySelectorAll('button') ?? [])].find(
           (candidate) => nameOf(candidate) === 'Cancel',
         );
         if (!cancel) {
-          throw new Error('No Add new item form with Cancel is shown');
+          throw new Error('No New item form with Cancel is shown');
         }
         cancel.click();
         await settle();
@@ -799,10 +799,10 @@ describe('ItemPicker', () => {
       await open(ITEMS);
       await tapButton('Add new item');
       const form = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
-        (candidate) => labelledBy(candidate) === 'Add new item',
+        (candidate) => labelledBy(candidate) === 'New item',
       );
       if (!form) {
-        throw new Error('No Add new item form is shown');
+        throw new Error('No New item form is shown');
       }
       const control = (label: string): HTMLInputElement => {
         const found = [...form.querySelectorAll('label')].find((candidate) =>

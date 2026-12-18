@@ -9,7 +9,7 @@ import { DocumentComment } from './document-comment';
 
 describe('DocumentComment', () => {
   it.each(['Dana Pryor', '  Dana   Pryor ', 'Dana'])(
-    'starts with the first name of "%s" and shows the comment in quotes as plain text',
+    'starts with the first name of "%s" and shows the comment in straight quotes (BUG-030) as plain text',
     async (customerName) => {
       const fixture = TestBed.createComponent(DocumentComment);
       fixture.componentRef.setInput('customerName', customerName);
@@ -21,7 +21,7 @@ describe('DocumentComment', () => {
       const shown = text(root);
       expect(shown.startsWith('Dana asked:'), shown).toBe(true);
       expect(shown).not.toContain('Pryor');
-      expect(shown).toContain('“Can you do <b>$250</b>?”');
+      expect(shown).toContain('"Can you do <b>$250</b>?"');
       expect(root.querySelector('b')).toBeNull();
     },
   );
