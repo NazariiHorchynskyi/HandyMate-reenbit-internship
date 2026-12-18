@@ -5,14 +5,14 @@ import {
   JobResponse,
   JobStatus,
 } from '../../../api/generated/api-client';
-import { drawnAsCard, text } from '../jobs.testing';
+import { drawnAsCard, hasDivider, plainLine, text } from '../jobs.testing';
 import { ProfitPart } from './profit-part';
 
 /*
  * The Profit part of the Job screen (Design Note 6.3/6.4/6.5-T1, decisions 4, 7 and 8; mockups of Stories 6.4 and 6.5,
- * 11 Dec 2026): one of the two grey hints with no numbers, or the rows, the result and "Only you see the profit.".
- * BUG-032 and BUG-033 (Job screen_Profit block and Job screen_Empty sections, 18 Dec 2026): the hint is a white card,
- * and "Only you see the profit." is a caption under the card of figures, not a row in it.
+ * 11 Dec 2026; BUG-032 and BUG-033, Job screen_Profit block and Job screen_Empty sections, 18 Dec 2026): one of the
+ * two hints with no numbers, in the white card of an empty part, or the card of the rows and the result, with "Only you
+ * see the profit." as a caption under it, not a row in it.
  */
 
 type ProfitJob = Pick<JobResponse, 'status' | 'invoice' | 'expensesTotal'>;
@@ -42,13 +42,9 @@ describe('ProfitPart', () => {
       expensesTotal: 0,
       ...job,
     });
-    // In the document, so the component styles apply (drawnAsCard).
-    document.body.appendChild(fixture.nativeElement as HTMLElement);
     fixture.detectChanges();
     await fixture.whenStable();
   }
-
-  afterEach(() => (fixture?.nativeElement as HTMLElement | undefined)?.remove());
 
   function root(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
@@ -85,7 +81,7 @@ describe('ProfitPart', () => {
     await show(job);
 
     expect(text(root())).toBe(`Profit ${NO_INVOICE}`);
-    expect(root().querySelector('dl, app-icon')).toBeNull();
+    expect(root().querySelector('.card, dl, app-icon')).toBeNull();
     expect(drawnAsCard(lineOf(NO_INVOICE)), 'a card').toBe(true);
   });
 
@@ -97,7 +93,7 @@ describe('ProfitPart', () => {
     });
 
     expect(text(root())).toBe(`Profit ${CANCELED}`);
-    expect(root().querySelector('dl, app-icon')).toBeNull();
+    expect(root().querySelector('.card, dl, app-icon')).toBeNull();
     expect(drawnAsCard(lineOf(CANCELED)), 'a card').toBe(true);
   });
 
@@ -149,7 +145,27 @@ describe('ProfitPart', () => {
     const caption = lineOf('Only you see the profit.');
     expect(card.contains(caption), 'not in the card').toBe(false);
     expect(card.nextElementSibling, 'right after the card').toBe(caption);
+    expect(plainLine(caption), 'no padding and no border').toBe(true);
+    expect(getComputedStyle(caption).marginTop, 'a gap under the card').not.toMatch(/^(0(px)?)?$/);
   });
+
+  // BUG-032: a divider between the rows and none under the last one, so it never doubles the card's border.
+  it.each([
+    ['Profit', 75],
+    ['Loss', 200],
+  ])(
+    'draws a divider between the rows and none under the %s row',
+    async (result, expensesTotal) => {
+      await show({ invoice: INVOICE, expensesTotal });
+
+      expect(hasDivider(rowOf('Invoice (before tax)'), 'top'), 'over the first row').toBe(false);
+      expect(hasDivider(rowOf('Expenses'), 'top'), 'between the rows').toBe(true);
+      expect(hasDivider(rowOf(result), 'top'), `over ${result}`).toBe(true);
+      for (const words of ['Invoice (before tax)', 'Expenses', result]) {
+        expect(hasDivider(rowOf(words), 'bottom'), `under ${words}`).toBe(false);
+      }
+    },
+  );
 
   it('hides the lock from a screen reader', async () => {
     await show({ invoice: INVOICE });

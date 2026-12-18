@@ -56,7 +56,7 @@
   }
 
   // "Approved", "Paid" or "Paid in cash" and the date under Total, both regular, in the success colour (BUG-032).
-  &.approved {
+  &.status-line {
     color: var(--color-success);
   }
 }

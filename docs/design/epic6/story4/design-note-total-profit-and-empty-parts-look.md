@@ -59,7 +59,7 @@ No data changes. What the Provider sees:
 
 ### How tall the empty card is
 
-#### Option B1: as tall as its text, 12 px above and below (about 51 px at normal text)
+#### Option B1: as tall as its text, 12 px above and below (about 53 px at normal text: 27 px of text, 24 px of padding, 2 px of border)
 - **Pros:**
   - As in the PDF, where the empty card is clearly lower than the Visit and Invoice rows.
   - The text is centred by the equal padding, at any text size.
@@ -155,7 +155,7 @@ No data changes. What the Provider sees:
 - Vitest – 5.
 
 ## 7. Questions for the BA/QA intern
-- **Acceptance criteria:** is the empty card as tall as its text (about 51 px at normal text), lower than the 64 px Estimate and Invoice rows, as in the PDF? Assumed: yes.
+- **Acceptance criteria:** is the empty card as tall as its text (about 53 px at normal text), lower than the 64 px Estimate and Invoice rows, as in the PDF? Assumed: yes.
 - **Acceptance criteria:** **Add estimate** and **Add invoice** move from 4 px to 8 px under the card, as **Add visit** and **Add expense**. Assumed: yes, `DESIGN.md` says "as Add visit".
 
 ## 8. Estimate

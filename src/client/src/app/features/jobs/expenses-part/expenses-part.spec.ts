@@ -77,18 +77,13 @@ describe('ExpensesPart', () => {
   // BUG-033: the empty line is a white card, and Add expense is under the card, not in it.
   it('with no expenses draws "No expenses yet." as a card, with Add expense after the card', async () => {
     await create([], 0);
-    document.body.appendChild(root());
 
-    try {
-      const empty = [...root().querySelectorAll('p')].find(
-        (line) => text(line) === 'No expenses yet.',
-      );
-      expect(empty, '"No expenses yet."').toBeDefined();
-      expect(drawnAsCard(empty!), 'a card').toBe(true);
-      expect(empty!.contains(addButton())).toBe(false);
-    } finally {
-      root().remove();
-    }
+    const empty = [...root().querySelectorAll('p')].find(
+      (line) => text(line) === 'No expenses yet.',
+    );
+    expect(empty, '"No expenses yet."').toBeDefined();
+    expect(drawnAsCard(empty!), 'a card').toBe(true);
+    expect(empty!.contains(addButton())).toBe(false);
   });
 
   it('with expenses shows a row per expense in the order given, the amounts as "$1,240.00", then the Total row, then Add expense', async () => {

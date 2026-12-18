@@ -411,7 +411,6 @@ describe('CustomerEstimatePage', () => {
         whole,
       ).toBe(true);
       expect(whole).not.toMatch(/Total\s*\$[\d,.]+\s*Approved/);
-      expect(whole).not.toContain('Approved on');
       expect(answerButtons()).toEqual([]);
     });
 

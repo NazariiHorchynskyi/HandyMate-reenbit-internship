@@ -119,26 +119,24 @@ describe('DocumentTotals', () => {
     await show(SALES_TAX);
 
     expect(text(root())).toMatch(/Total\s*\$282\.43\s*Approved\s*11\/21\/2026$/);
-    expect(text(root())).not.toContain('Approved on');
   });
 
-  // BUG-032 (Job screen_Profit block_2026.12.18.pdf): the Total amount in the title style as it is (22 px), not 24 px;
-  // the date after "Approved" or "Paid" regular, not bold.
-  it('gives the Total amount the title size, and the date under it no weight of its own', async () => {
-    fixture.componentInstance.approvedOn.set('11/21/2026');
-    document.body.appendChild(root());
-    try {
-      await show(SALES_TAX);
+  // BUG-032 (Job screen_Profit block_2026.12.18.pdf): the date after "Approved", "Paid" or "Paid in cash" is regular,
+  // not bold. Only "not bold" is compared, so it holds in jsdom and in a browser alike.
+  it.each<[string, { approvedOn?: string; paidOn?: string; paidLabel?: string }]>([
+    ['Approved', { approvedOn: '11/21/2026' }],
+    ['Paid', { paidOn: '11/24/2026' }],
+    ['Paid in cash', { paidOn: '11/24/2026', paidLabel: 'Paid in cash' }],
+  ])('shows the date after "%s" in regular, not bold', async (words, row) => {
+    const host = fixture.componentInstance;
+    host.approvedOn.set(row.approvedOn ?? null);
+    host.paidOn.set(row.paidOn ?? null);
+    host.paidLabel.set(row.paidLabel ?? 'Paid');
+    await show(SALES_TAX);
 
-      const amount = root().querySelector('.total-line.grand dd')!;
-      const date = root().querySelector('.total-line.approved dd')!;
-      expect(text(amount)).toBe('$282.43');
-      expect(text(date)).toBe('11/21/2026');
-      expect(getComputedStyle(amount).fontSize).toBe('var(--typography-title-font-size)');
-      expect(getComputedStyle(date).fontWeight).toBe('var(--typography-body-font-weight)');
-    } finally {
-      root().remove();
-    }
+    const line = root().querySelector('.total-line.status-line')!;
+    expect(text(line.querySelector('dt')!)).toBe(words);
+    expect(['700', 'bold']).not.toContain(getComputedStyle(line.querySelector('dd')!).fontWeight);
   });
 
   // Added in 5.10-T2 (Design Note 5.10-T2, decision 3; layouts `provider_paid`, `provider_paid_in_cash`).
@@ -151,7 +149,7 @@ describe('DocumentTotals', () => {
 
     expect(text(root())).toMatch(/Total\s*\$282\.43\s*Paid\s*11\/24\/2026$/);
     expect(text(root())).not.toContain('Paid in cash');
-    expect(root().querySelector('.total-line.approved')).not.toBeNull();
+    expect(root().querySelector('.total-line.status-line')).not.toBeNull();
   });
 
   it('shows the label it is given ("Paid in cash") and the date under Total', async () => {

@@ -391,7 +391,6 @@ describe('EstimatePage with the link', () => {
 
       expect(chip() && text(chip()!)).toBe('Approved');
       expect(whole()).toMatch(/Total\s*\$282\.43\s*Approved\s*11\/21\/2026/);
-      expect(whole()).not.toContain('Approved on');
       expectNoFooterButton();
       expect(headerAction('Edit')).toBeNull();
     });

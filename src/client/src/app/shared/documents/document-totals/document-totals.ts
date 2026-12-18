@@ -41,13 +41,13 @@ export interface DocumentTaxLine {
         <dd>{{ total() }}</dd>
       </div>
       @if (approvedOn(); as date) {
-        <div class="total-line approved">
+        <div class="total-line status-line">
           <dt>Approved</dt>
           <dd>{{ date }}</dd>
         </div>
       }
       @if (paidOn(); as date) {
-        <div class="total-line approved">
+        <div class="total-line status-line">
           <dt>{{ paidLabel() }}</dt>
           <dd>{{ date }}</dd>
         </div>

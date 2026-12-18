@@ -1,0 +1,15 @@
+// The white card of the Job screen: the border, the radius and the background of the Estimate and Invoice rows, the
+// Expenses and Profit cards and the empty line of a part, in one place, so the empty cards never drift from the filled
+// ones again (Design Note BUG-032 and BUG-033, review fixes). Written as longhands, not the `border` and
+// `border-radius` shorthands: the specs' DOM (jsdom) drops a shorthand that holds a `var()`, so `drawnAsCard` in
+// jobs.testing.ts could not see the card. The browser draws both the same.
+@mixin card-surface {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--color-border-default);
+  border-top-left-radius: var(--rounded-lg);
+  border-top-right-radius: var(--rounded-lg);
+  border-bottom-right-radius: var(--rounded-lg);
+  border-bottom-left-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
