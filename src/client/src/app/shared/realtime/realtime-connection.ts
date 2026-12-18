@@ -53,7 +53,8 @@ export const REALTIME_CONNECTION = new InjectionToken<RealtimeConnectionFactory 
  * A SignalR connection (Design Note live updates T2, section 2, step 1): the library in its own lazy chunk (the only file
  * that imports it; ESLint rejects a static import), WebSockets first and Long Polling as the fallback, no cookies, JSON,
  * the automatic reconnect delays. Its requests go through SignalR's own HTTP client, wrapped to report a `401`.
- * No log: a WebSocket URL carries the token, which must never reach the console.
+ * No SignalR log: a WebSocket URL carries the token, and SignalR must not print it. The browser itself still prints
+ * the full URL when a WebSocket fails (Design Note live updates T2, section 5, risk 4).
  */
 export async function createSignalRConnection(
   url: string,
