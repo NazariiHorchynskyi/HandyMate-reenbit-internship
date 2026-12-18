@@ -23,7 +23,7 @@ context:
 
 **Always:** Toasts show with `{ icon: false }` and only once the form has left (`this.leaving` still true after `leave`). Texts come from `ERROR_MESSAGES`; the one new constant is "This job no longer exists.", the Job screen's own words. The new forms' 404 on Save, Reload and open is tested by its code (`resource.not_found`) on the Job's answer; a bare 404 stays a failed Save, a kept banner or a failed load, each with Try again, and a failed profile read is never a deleted Job. Existing specs of the old behaviour are rewritten to the new behaviour, not deleted.
 
-**Never:** Server, API client or `openapi.json` changes; changes to the forms from the Estimates or Invoices list (`fromList`, `invoiceFromList`); a toast when a form opens on a document already in another status (stale URL), or on a Delete refused with a plain `409`; a toast for the Invoice form on `job.locked` or `job.completed_locked` (unchanged).
+**Never:** Server, API client or `openapi.json` changes; changes to the forms from the Estimates or Invoices list (`fromList`, `invoiceFromList`); a toast when a form opens on a document already in another status (stale URL), or on a Delete refused with a plain `409`; a toast for the Invoice form on `job.locked`, `job.completed_locked` or `job.invoiced` (unchanged; the server never answers a new Invoice with `job.invoiced`).
 
 ## I/O & Edge-Case Matrix
 
@@ -31,9 +31,8 @@ context:
 |----------|--------------|---------------------------|----------------|
 | New Estimate, Job got an Estimate | Save → `409 estimate.already_exists`; or Reload / open reads an Active Job with an Estimate | Back to the Job, toast "This job already has an estimate." | No read of the Job after the refusal; no toast if the way back does not happen |
 | New Estimate, Job deleted | Save → `404 resource.not_found` | Back to the Job, no banner, no toast | Bare 404 → "Couldn't save…" with Try again |
-| New Invoice, Job got an Invoice | Save → `job.invoiced` on `jobId` | Back to the Job, toast "This job already has an invoice.", as on open and Reload | No toast if the way back does not happen |
 | New Estimate or Invoice, Job deleted | Reload, or the Job read of the form's load on open, answers `404 resource.not_found` | Back to the Job, no toast (Job screen shows "This job no longer exists.") | Open: when the way back fails, "This job no longer exists." with Try again, which tries again. A bare 404 keeps the Reload banner and the items, or is "Couldn't load…"; a profile 404 is "Couldn't load…" |
-| Edit estimate | Save → `estimate.not_draft` or `estimate.invoiced`; Delete → the same; Reload reads non-Draft | Estimate screen, toast "This estimate can't be changed any more." | Delete `409` → screen, no toast |
+| Edit estimate | Save → `estimate.not_draft` or `estimate.invoiced`; Delete → the same; Reload reads non-Draft; Save or Delete → plain `409` and the re-read shows another status | Estimate screen, toast "This estimate can't be changed any more." | Delete or Save `409` and the re-read: still a Draft → screen with no toast (Delete) or the banner (Save); `404 resource.not_found` → the origin; a bare 404 → as still a Draft |
 | Edit invoice | Save or Delete → `invoice.not_pending`; Reload reads non-Pending | Invoice screen, toast "This invoice can't be changed any more." | — |
 | Revise estimate | Save → `estimate.not_revisable` or `estimate.invoiced`; Reload reads non-Not approved | Estimate screen, toast "This estimate can't be revised any more." | — |
 | Revise invoice | Save → `invoice.not_revisable`; Reload reads non-Rejected | Invoice screen, toast "This invoice can't be revised any more." | — |
@@ -85,6 +84,9 @@ context:
 - 17 Dec 2026, after the developer's manual checks. Not a loopback.
   - Trigger: Save in the edit and revise forms after the Customer answered showed the conflict banner, not the toast (the server checks the version first, and the answer raised it); the Job screen still showed "Back to jobs" under "This job no longer exists." (issue #644); Try again after a deleted saved document whose way back failed did nothing (the same pattern as `jobGone`).
   - Amended in code: a Save refused with `409 resource.changed_elsewhere` in the edit and revise forms reads the document again and leaves with the mode's toast when it left the status, else the banner; the `gone` effect also reads `awayFailed`; the Job screen's link is removed. Matrix rows unchanged: they already say Save leaves with the toast.
+- 18 Dec 2026, after the code review of #665 (developer's decisions on its comments). Not a loopback.
+  - Trigger: the re-read after a `409` took any `404` as a deleted document (a bare proxy `404` dropped the typed changes); Delete after a Customer's answer gets a plain `409`, so its toast almost never showed; the Invoice form's toast on `job.invoiced` can't happen (the server never sends it); "This job no longer exists." was defined twice.
+  - Amended: the re-read tests `resource.not_found` by its code; a Delete refused with a plain `409` reads the document again as Save does; the Invoice form's `job.invoiced` toast and its spec are removed (frozen Never rule and matrix restored); the text lives once in `shared/jobs/job-messages.ts`.
 - 17 Dec 2026, after a light `bmad-review` of the fixes. Not a loopback: after a Save `409`, a re-read that answers `404` leaves for the origin as a direct `404` does (it showed the banner); specs pin that and the banner on any other failed re-read.
 
 ## Review Triage Log

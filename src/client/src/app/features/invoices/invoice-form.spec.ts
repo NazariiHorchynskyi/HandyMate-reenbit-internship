@@ -769,21 +769,6 @@ describe('DocumentFormPage: the new Invoice form', () => {
       },
     );
 
-    // After the review of #634: the same toast as when the form opens or reloads on a Job that has an Invoice.
-    it('on job.invoiced goes back to the Job and shows the toast "This job already has an invoice." with no icon', async () => {
-      createInvoice.mockReturnValue(
-        throwError(() => refusedOnJobId(ApiFieldErrorCode.Job_invoiced)),
-      );
-      await openForm();
-      await giveItems();
-
-      await tap(save(), 'Save');
-
-      expect(url()).toBe(JOB_URL);
-      expect(text(root())).not.toContain("Couldn't save");
-      expect(toast()).toMatchObject({ message: 'This job already has an invoice.', icon: false });
-    });
-
     it('on 404 resource.not_found (the Job was deleted) goes back to the Job with no banner', async () => {
       createInvoice.mockReturnValue(
         throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
@@ -1020,6 +1005,30 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(text(root())).toContain(JOB_NOT_FOUND);
       expect(toast()).toBeNull();
       expect(createInvoice).toHaveBeenCalledOnce();
+    });
+
+    // #634 (decision C2): a 404 with no body is not the Job's answer, so the typed items stay.
+    it('Reload of the conflict banner whose Job read answers a 404 with no body keeps the banner and the items, with no way back tried', async () => {
+      createInvoice.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openForm();
+      await giveItems();
+      await tap(save(), 'Save');
+      readJob.mockReturnValue(throwError(() => new SwaggerException('x', 404, '', {}, null)));
+      const back = stallWayBack();
+
+      try {
+        await tap(button('Reload'), 'Reload');
+
+        expect(back).not.toHaveBeenCalled();
+        expect(url()).toBe(FORM_URL);
+        expect(text(root())).toContain(CHANGED_ELSEWHERE);
+        expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+        expect(toast()).toBeNull();
+      } finally {
+        back.mockRestore();
+      }
     });
 
     it('Reload of the conflict banner on a Job that was deleted (404) keeps the banner and shows no toast while the way back does not happen', async () => {

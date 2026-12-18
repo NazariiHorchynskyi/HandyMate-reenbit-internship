@@ -554,6 +554,24 @@ describe('DocumentFormPage in edit mode', () => {
     expect(toast()).toBeNull();
   });
 
+  // Review of #665: only `404 resource.not_found` is a deleted Estimate; a 404 with no body (a proxy) keeps the typed changes.
+  it('a 409 whose re-read answers a 404 with no body shows the conflict banner and keeps the typed changes', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(throwError(() => new SwaggerException('x', 404, '', {}, null)));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(EDIT_URL);
+    expect(text(root())).toContain('This was changed on another device. Reload to see the latest.');
+    expect(isInactive(save())).toBe(false);
+    expect(toast()).toBeNull();
+  });
+
   it('a 409 whose re-read answers 404 (the Estimate was deleted meanwhile) leaves for where it was opened from, with no banner and no toast', async () => {
     update.mockReturnValueOnce(
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -995,6 +1013,38 @@ describe('DocumentFormPage in edit mode', () => {
       await settleAfterBack();
 
       expect(url()).toBe(ESTIMATE_URL);
+      expect(toast()).toBeNull();
+    });
+
+    // #634: the Customer's answer raises the version, so the server refuses the Delete with a 409 before the status check.
+    it('a 409 when the Estimate is no longer a Draft (the Customer answered) returns to the Estimate screen with the toast', async () => {
+      remove.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      const confirm = await openDelete();
+      getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
+
+      await tap(inDialog(confirm, 'Delete'), 'Delete');
+      await settleAfterBack();
+
+      expect(url()).toBe(ESTIMATE_URL);
+      expect(text(root())).not.toContain(DELETE_ERROR);
+      expect(toast()).toMatchObject(CANT_CHANGE);
+    });
+
+    it('a 409 whose re-read answers 404 resource.not_found (deleted meanwhile) goes where the Estimate was opened from, with no toast', async () => {
+      remove.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      const confirm = await openDelete();
+      getEstimate.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+
+      await tap(inDialog(confirm, 'Delete'), 'Delete');
+      await settleAfterBack();
+
+      expect(url()).toBe(JOB_URL);
       expect(toast()).toBeNull();
     });
 

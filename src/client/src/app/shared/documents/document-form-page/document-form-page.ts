@@ -61,6 +61,7 @@ import { openingStateOf } from '../../history/opening-state';
 import { OverlayHistory } from '../../history/overlay-history';
 import { ReturnTarget, returnStateOf, originOf } from '../../history/return-target';
 import { routeParam } from '../../history/route-param';
+import { JOB_NOT_FOUND_MESSAGE } from '../../jobs/job-messages';
 import { jobUrlOf } from '../../jobs/job-url';
 import { CatalogItemService } from '../../items/catalog-item.service';
 import { ItemPicker } from '../../items/item-picker/item-picker';
@@ -97,7 +98,6 @@ import {
   DocumentKind,
   ESTIMATE_DELETE_ERROR_MESSAGE,
   DocumentLineItem,
-  JOB_DELETED_MESSAGE,
   JOB_TAKEN_MESSAGE,
   estimateUrlOf,
   invoiceUrlOf,
@@ -454,7 +454,7 @@ function unhandledMode(mode: never): never {
  * recorded history shows it there, else in place of the form. An Estimate that left the Draft status while the form
  * was open (Save or Delete refused with `estimate.not_draft` or `estimate.invoiced`, or Reload reads another status)
  * goes back to its screen with the mode's toast (`leftStatusToast`, #634) "This estimate can't be changed any more.";
- * a Delete refused with a plain `409` goes back with no toast. Every answer of the Customer, Paid in cash and a cancel
+ * a Delete refused with a plain `409` reads the Estimate again first, as Save does below. Every answer of the Customer, Paid in cash and a cancel
  * change the version, so the server refuses such a Save with `409 resource.changed_elsewhere` before it checks the
  * status: the edit and revise forms read the document again first, and leave with the toast when it left the status,
  * go to the origin as after a Delete when that read answers `404`, else show the conflict banner (also when that read
@@ -489,9 +489,9 @@ function unhandledMode(mode: never): never {
  * Save · Due on receipt", "An invoice can have up to 20 items."). `canAddInvoice` is its only gate: a Job it refuses
  * goes back to itself before the sheet shows. Save sends `POST /api/jobs/{jobId}/invoices` once and opens the Invoice
  * in place of the form. `job.locked`, `job.completed_locked` and a `404 resource.not_found` go back to the Job with no
- * banner and no toast; `invoice.estimate_exists`, `invoice.already_exists` and `job.invoiced` do too, with the toast
- * "This job already has an estimate." or "This job already has an invoice." and no icon, the same toasts as when the
- * form opens or reloads on such a Job (#634). A Reload or a load that answers `404 resource.not_found` goes back to
+ * banner and no toast; `invoice.estimate_exists` and `invoice.already_exists` do too, with the toast "This job already
+ * has an estimate." or "This job already has an invoice." and no icon, the same toasts as when the form opens or
+ * reloads on such a Job (#634). The server never answers it with `job.invoiced`. A Reload or a load that answers `404 resource.not_found` goes back to
  * the Job, as for an Estimate. The tax pop-up says "This invoice has…", Go to Settings
  * opens Tax & Time zone with "‹ Invoice", and the draft is kept under its own key, so an Estimate draft never reaches
  * an Invoice form. Every other failure works as for a new Estimate.
@@ -582,7 +582,7 @@ export class DocumentFormPage {
    * happen (#634; Try again tries it again), else "Couldn't load…".
    */
   protected readonly screenErrorText = computed(() =>
-    this.jobGone() && this.awayFailed() ? JOB_DELETED_MESSAGE : DOCUMENT_LOAD_ERROR_MESSAGE,
+    this.jobGone() && this.awayFailed() ? JOB_NOT_FOUND_MESSAGE : DOCUMENT_LOAD_ERROR_MESSAGE,
   );
   protected readonly saveErrorText = SAVE_NETWORK_ERROR_MESSAGE;
   protected readonly conflictText =
@@ -789,7 +789,7 @@ export class DocumentFormPage {
       return false;
     }
     const error = this.data.error();
-    return error instanceof JobReadFailure && isJobDeleted(error.cause);
+    return error instanceof JobReadFailure && isResourceNotFound(error.cause);
   });
 
   /** What the sheet shows, from the Job and the profile. */
@@ -1404,7 +1404,7 @@ export class DocumentFormPage {
       // guard limits this to the Job read of the forms from a Job (their failed profile read is `null` above); the
       // profile-only read of the forms from a list goes through this catch too and keeps the banner. When that
       // navigation does not happen, the banner stays.
-      if (this.spec.reads === 'job' && isJobDeleted(failure) && !this.destroyRef.destroyed) {
+      if (this.spec.reads === 'job' && isResourceNotFound(failure) && !this.destroyRef.destroyed) {
         await this.leaveFor({ kind: 'job' });
       }
       // Any other failed read: the banner stays, and Reload can be tapped again.
@@ -1525,17 +1525,17 @@ export class DocumentFormPage {
   }
 
   /**
-   * After a Save refused with `409 resource.changed_elsewhere` in the edit and revise forms, the saved document is read
-   * again (#634): `leftStatus` when it is no longer in the status the form needs, `gone` when the read answers `404`
-   * (deleted meanwhile), else `unchanged`. Any other failed read is `unchanged`: the conflict banner's Reload reads it
-   * again.
+   * After a Save or a Delete refused with a plain `409` in the edit and revise forms, the saved document is read again
+   * (#634): `leftStatus` when it is no longer in the status the form needs, `gone` when the read answers
+   * `404 resource.not_found` (deleted meanwhile), else `unchanged`. Any other failed read, a bare `404` with no body
+   * included, is `unchanged`: the conflict banner's Reload reads it again.
    */
   private async savedMeanwhile(): Promise<'leftStatus' | 'gone' | 'unchanged'> {
     try {
       const fresh = await firstValueFrom(this.readSaved());
       return fresh.status !== this.requiredStatus ? 'leftStatus' : 'unchanged';
     } catch (failure: unknown) {
-      return isNotFound(failure) ? 'gone' : 'unchanged';
+      return isResourceNotFound(failure) ? 'gone' : 'unchanged';
     }
   }
 
@@ -1715,8 +1715,10 @@ export class DocumentFormPage {
 
   /**
    * A refused Delete. The document left the status the form needs (`estimate.not_draft`, `estimate.invoiced`,
-   * `invoice.not_pending`): its screen reads it again and the mode's toast says why. It was only changed elsewhere (a
-   * plain `409`): its screen reads it again, with no toast. When the way back does not happen, the dialog closes and
+   * `invoice.not_pending`): its screen reads it again and the mode's toast says why. A plain `409` (the server checks
+   * the version first) reads the document again: another status, the same with the toast; deleted
+   * (`404 resource.not_found`), where the form was opened from, as after a Delete; else only changed elsewhere, its
+   * screen reads it again, with no toast. When the way back does not happen, the dialog closes and
    * the form works again. Anything else: "Couldn't delete…" with Try again.
    */
   private async onDeleteFailed(failure: unknown): Promise<void> {
@@ -1728,16 +1730,30 @@ export class DocumentFormPage {
       problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ||
       problem?.status === 409
     ) {
-      // The document is not what the form showed: its screen reads it again.
-      if (leftStatus) {
-        await this.leaveLeftStatus();
-      } else {
-        this.leaving = true;
-        await this.leave(() => this.backToSaved());
-      }
-      if (!this.leaving && !this.destroyRef.destroyed) {
-        this.deleteOpen.set(false);
-        this.history.leave();
+      // The app stays unstable until the way back, as `leave` keeps it: nothing settles in between.
+      const done = this.pendingTasks.add();
+      try {
+        // A plain `409`: the server checks the version before the status, and every answer of the Customer raises it,
+        // so the document is read again to tell a status change or a delete from an edit elsewhere (#634).
+        const meanwhile = leftStatus ? 'leftStatus' : await this.savedMeanwhile();
+        if (this.destroyRef.destroyed) {
+          return;
+        }
+        if (meanwhile === 'leftStatus') {
+          await this.leaveLeftStatus();
+        } else if (meanwhile === 'gone') {
+          await this.leaveGone();
+        } else {
+          // Only changed elsewhere: its screen reads it again, with no toast.
+          this.leaving = true;
+          await this.leave(() => this.backToSaved());
+        }
+        if (!this.leaving && !this.destroyRef.destroyed) {
+          this.deleteOpen.set(false);
+          this.history.leave();
+        }
+      } finally {
+        done();
       }
       return;
     }
@@ -1986,21 +2002,18 @@ function invoiceTakenOf(problem: Partial<ApiProblemDetails> | undefined): string
 /**
  * The toast of a new document from a Job refused because the Job got a document meanwhile (#634, decision B1), the
  * same toast as when the form opens or reloads on such a Job: for an Estimate "This job already has an estimate." on
- * `409 estimate.already_exists`, for an Invoice `invoiceTakenOf`; for both "This job already has an invoice." on
- * `job.invoiced` on `jobId`; `null` for any other failure.
+ * `409 estimate.already_exists` and "This job already has an invoice." on `job.invoiced` on `jobId`; for an Invoice
+ * `invoiceTakenOf` (the server never answers a new Invoice with `job.invoiced`); `null` for any other failure.
  */
 function jobTakenToastOf(
   kind: DocumentKind,
   problem: Partial<ApiProblemDetails> | undefined,
 ): string | null {
-  const taken =
-    kind === 'invoice'
-      ? invoiceTakenOf(problem)
-      : problem?.code === ApiProblemDetailsCode.Estimate_already_exists
-        ? ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_already_exists]
-        : null;
-  if (taken) {
-    return taken;
+  if (kind === 'invoice') {
+    return invoiceTakenOf(problem);
+  }
+  if (problem?.code === ApiProblemDetailsCode.Estimate_already_exists) {
+    return ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_already_exists];
   }
   if (hasJobIdCode(problem, ApiFieldErrorCode.Job_invoiced)) {
     return ERROR_MESSAGES[ApiProblemDetailsCode.Job_invoiced];
@@ -2012,10 +2025,10 @@ function jobTakenToastOf(
 class JobReadFailure extends Error {}
 
 /**
- * The Job was deleted: `404 resource.not_found` by its code (#634, decision C2). A bare `404` with no body (routing or
- * a proxy, not the Job) is not, as for Save.
+ * The Job or the saved document was deleted: `404 resource.not_found` by its code (#634, decision C2). A bare `404`
+ * with no body (routing or a proxy, not the record) is not, as for Save.
  */
-function isJobDeleted(error: unknown): boolean {
+function isResourceNotFound(error: unknown): boolean {
   return problemOf(error)?.['code'] === ApiProblemDetailsCode.Resource_not_found;
 }
 

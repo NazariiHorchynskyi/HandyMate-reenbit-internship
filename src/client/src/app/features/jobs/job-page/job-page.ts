@@ -40,6 +40,7 @@ import { APP_HISTORY } from '../../../shared/history/app-history';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { ReturnTarget, returnStateOf } from '../../../shared/history/return-target';
+import { JOB_NOT_FOUND_MESSAGE } from '../../../shared/jobs/job-messages';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -69,9 +70,6 @@ import { requestOf, visitViewOf } from '../visit-rules';
 import { VisitSheet, VisitSheetError } from '../visit-sheet/visit-sheet';
 import { VisitView } from '../visit-view';
 import { MAX_VISITS, VisitsPart, compareVisits } from '../visits-part/visits-part';
-
-/** A Job that is gone, or never was this Provider's (the API does not tell the two apart). */
-export const JOB_NOT_FOUND_MESSAGE = 'This job no longer exists.';
 
 /** The actions of the Job menu that the page sends itself: the two status changes and Delete job. */
 type JobAction = 'cancel' | 'moveToActive' | 'delete';
