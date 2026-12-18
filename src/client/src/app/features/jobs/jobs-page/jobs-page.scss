@@ -38,10 +38,10 @@ app-search-field {
   overflow-wrap: anywhere;
 }
 
-// Visits done: a warning-tint card as wide as the Job rows, with their corners, and 12 px around the text
-// (DESIGN.md Job group headings; BUG-034).
+// Visits done: a warning-tint card as wide as the Job rows, with their corners; 12 px above and below the text, and 16 px
+// at the sides, so it lines up with the text of the rows (DESIGN.md Job group headings; BUG-034).
 .visits-done {
-  padding: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
   border-radius: var(--rounded-lg);
   background-color: var(--color-warning-tint);
 }

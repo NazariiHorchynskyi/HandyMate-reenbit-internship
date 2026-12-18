@@ -5,9 +5,12 @@
 <title>Jobs list, Active tab, 360 px</title>
 <!--
   Source of layouts/jobs-list/jobs_active_360.png (BUG-034). The old PNG had no source; this page draws it again with the
-  app's tokens and the same Jobs, with the Visits done band as DESIGN.md (Job group headings) gives it: as wide as the
-  Job cards, their 16 px corners, the warning tint, 12 px around "Visits done" in bold.
-  Export: Chrome headless, 360 px wide at 1x, the full height of the page, for example
+  same Jobs and the values of the app's tokens copied in (colours, sizes, corners), as tight as the old PNG (no gap between
+  the lines of a row, the app has 4 px). The Visits done band is as DESIGN.md (Job group headings) gives it: as wide as
+  the Job cards, their 16 px corners, the warning tint, 12 px above and below "Visits done" and 16 px at the sides, so
+  it lines up with the text of the rows.
+  Export: Chrome headless at 360 px wide, 1x, at the page's own height. Measure it first (open the page at 360 px and
+  read document.documentElement.scrollHeight in the console; 3094 when this was written), then for example
   chrome --headless=new --hide-scrollbars --window-size=360,3094 --screenshot=jobs_active_360.png jobs_active_360.html
 -->
 <style>
@@ -29,7 +32,7 @@ main{padding:16px 16px 16px}
 
 /* A band: its heading, then the rows (jobs-page.scss). */
 h2{margin:16px 0 8px;font-size:16px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
-.visits-done{padding:12px;border-radius:16px;background:#FFF4D6}
+.visits-done{padding:12px 16px;border-radius:16px;background:#FFF4D6}
 ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
 
 /* The Job row (job-row.scss), drawn as tight as the old PNG. */

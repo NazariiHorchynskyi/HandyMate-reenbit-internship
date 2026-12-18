@@ -157,7 +157,8 @@ describe('groupJobs, Active', () => {
   });
 
   it('puts a Job moved back to Active with every Visit past under Visits done, and in no other tab (Story 3.5)', () => {
-    // After Move to Active the server sends the Job as Active, with no cancel date and no next Visit.
+    // The list item as the server sends it after Move to Active: Active, no cancel date, no next Visit, and the Estimate
+    // and Invoice it had. The server side (canceledOn cleared, nextVisit null) is the 3.5 and 3.7 server tests' part.
     const moved = job('moved back', {
       lastVisit: visit('2026-11-24'),
       hasEstimate: true,
