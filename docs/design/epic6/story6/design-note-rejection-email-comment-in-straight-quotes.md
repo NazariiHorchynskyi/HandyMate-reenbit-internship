@@ -26,6 +26,11 @@ The server stores and returns the comment without quotes; each place adds them w
 
 They are fixed by upgrades within the same major versions: the Angular framework 22.2.4 → 22.3.3, `@angular/build` and `@angular/cli` 22.2.5 → 22.3.1 (with Vite 8.3.8), `angular-eslint` 22.6.0 → 22.8.0 and `typescript-eslint` 8.71.0 → 8.75.0 (both still pinned), and `css-what` 8.0.0 → 8.1.0 in the lockfile. Each is the newest version that has the fix and is at least a week old.
 
+After the bmad-review:
+- **`typescript-eslint`:** its package is pinned, but `angular-eslint` asks for its parts with `^8.0.0`, so npm also installed 8.76.0 of them. An `overrides` entry in `package.json` now pins every `@typescript-eslint/*` part to 8.75.0, so lint runs one version.
+- **`npm dedupe`:** the `@angular-devkit/*` packages are all 22.3.1 now, the same release as the CLI, and the install has 397 packages instead of 434.
+- **Two `rolldown` versions stay:** `@angular/build` 22.3.1 pins 1.3.1, and Vite 8.3.8 asks for `~1.2.18`, which excludes 1.3. Forcing one version would break one of them; they go back to one when Angular and Vite agree again.
+
 **Not changed:** the approval and payment emails and cards (they have no comment), the API, `openapi.json` and the database.
 
 ## 2. Data flow
