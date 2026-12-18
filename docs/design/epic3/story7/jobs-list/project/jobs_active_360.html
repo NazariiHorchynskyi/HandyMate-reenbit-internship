@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jobs list, Active tab, 360 px</title>
+<!--
+  Source of layouts/jobs-list/jobs_active_360.png (BUG-034). The old PNG had no source; this page draws it again with the
+  same Jobs and the values of the app's tokens copied in (colours, sizes, corners), as tight as the old PNG (no gap between
+  the lines of a row, the app has 4 px). The Visits done band is as DESIGN.md (Job group headings) gives it: as wide as
+  the Job cards, their 16 px corners, the warning tint, 12 px above and below "Visits done" and 16 px at the sides, so
+  it lines up with the text of the rows.
+  Export: Chrome headless at 360 px wide, 1x, at the page's own height. Measure it first (open the page at 360 px and
+  read document.documentElement.scrollHeight in the console; 3094 when this was written), then for example
+  chrome --headless=new --hide-scrollbars --window-size=360,3094 --screenshot=jobs_active_360.png jobs_active_360.html
+-->
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+.screen{width:360px;display:flex;flex-direction:column;background:#F4F5F7;color:#14171C;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
+svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+header{display:flex;align-items:center;gap:4px;min-height:64px;padding:8px 4px 8px 16px;background:#FFFFFF;border-bottom:1px solid #C3C9D2}
+header h1{margin:0;flex:1 1 auto;font-size:22px;font-weight:700;line-height:1.3}
+header .bell{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:#FFFFFF;border-bottom:1px solid #C3C9D2}
+.tab{height:51px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:500;line-height:1.2;color:#4A5361}
+.tab.selected{color:#1F5FBF;font-weight:600;box-shadow:inset 0 -3px 0 #1F5FBF}
+
+main{padding:16px 16px 16px}
+.search{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border:1px solid #6B7480;border-radius:10px;background:#FFFFFF;font-size:18px;color:#4A5361}
+
+/* A band: its heading, then the rows (jobs-page.scss). */
+h2{margin:16px 0 8px;font-size:16px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.visits-done{padding:12px 16px;border-radius:16px;background:#FFF4D6}
+ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
+
+/* The Job row (job-row.scss), drawn as tight as the old PNG. */
+.row{display:flex;gap:12px;align-items:center;min-height:64px;padding:12px 16px;border:1px solid #6B7480;border-radius:16px;background:#FFFFFF}
+.text{display:flex;flex:1;flex-direction:column;gap:0;min-width:0;overflow-wrap:anywhere}
+.description{font-size:18px;font-weight:600;line-height:1.4}
+.customer,.address,.when,.purpose{font-size:16px;line-height:1.4}
+.address,.purpose{color:#4A5361}
+.when{display:flex;gap:8px;align-items:center;margin-block:2px;font-weight:700}
+.when svg{width:16px;height:16px;color:#4A5361}
+.purpose{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chevron{width:24px;height:24px;color:#4A5361}
+
+nav{height:64px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#FFFFFF;border-top:1px solid #C3C9D2}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#4A5361;text-decoration:none;font-size:16px;line-height:1.2}
+nav a[aria-current]{color:#1F5FBF;font-weight:600}
+nav .pill{width:56px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:9999px}
+nav .add{width:84px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:9999px;background:#1F5FBF;color:#FFFFFF;font-weight:600}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+</svg>
+<div class="screen">
+  <header>
+    <h1>Jobs</h1>
+    <span class="bell"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+  </header>
+  <div class="tabs" role="tablist">
+    <span class="tab selected" role="tab" aria-selected="true">Active</span>
+    <span class="tab" role="tab">Completed</span>
+    <span class="tab" role="tab">Canceled</span>
+  </div>
+  <main>
+    <div class="search"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</div>
+
+    <h2>Today</h2>
+    <ul>
+      <li class="row"><span class="text"><span class="description">Replace the leaking kitchen faucet, both shutoff valves and the drain trap, then test water pressure</span><span class="customer">Maple Street Dental</span><span class="address">2250 Willowbrook Heights Boulevard, Building C, Unit 14, Springfield, IL 62704</span><span class="when"><svg><use href="#calendar"/></svg>11/30/2026</span><span class="purpose">Remove the old faucet and both shutoff valves</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+      <li class="row"><span class="text"><span class="description">Service the rooftop air conditioner</span><span class="customer">Oakridge Apartments</span><span class="address">418 Oakridge Drive, Austin, TX 78704</span><span class="when"><svg><use href="#calendar"/></svg>11/30/2026</span><span class="purpose">Replace the capacitor, clean the coils</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+    </ul>
+
+    <h2>Tomorrow</h2>
+    <ul>
+      <li class="row"><span class="text"><span class="description">Clean and repair the gutters on the whole house</span><span class="customer">Riverside Bakery</span><span class="address">73 River Road, Austin, TX 78702</span><span class="when"><svg><use href="#calendar"/></svg>12/01/2026</span><span class="purpose">Clean out the gutters and the downspouts</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+      <li class="row"><span class="text"><span class="description">Mow the lawn and trim the hedges</span><span class="customer">Pinewood Homeowners Association</span><span class="when"><svg><use href="#calendar"/></svg>12/01/2026</span><span class="purpose">Front and back lawn</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+    </ul>
+
+    <h2>Later this week</h2>
+    <ul>
+      <li class="row"><span class="text"><span class="description">Install gutter guards on the garage roof</span><span class="customer">Cedar Point Fitness</span><span class="address">1180 Cedar Point Lane, Round Rock, TX 78664</span><span class="when"><svg><use href="#calendar"/></svg>12/03/2026</span><span class="purpose">Measure the roof edge and cut the guards</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+      <li class="row"><span class="text"><span class="description">Fix the leaking pipe under the bathroom sink</span><span class="customer">Harbor View Cafe</span><span class="address">9 Harbor View Street, Austin, TX 78701</span><span class="when"><svg><use href="#calendar"/></svg>12/05/2026</span><span class="purpose">Replace the supply line</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+    </ul>
+
+    <h2>Next week</h2>
+    <ul>
+      <li class="row"><span class="text"><span class="description">Paint the front fence</span><span class="customer">Brightside Daycare</span><span class="address">660 Sunny Lane, Cedar Park, TX 78613</span><span class="when"><svg><use href="#calendar"/></svg>12/08/2026</span><span class="purpose">Sand and prime the boards</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+      <li class="row"><span class="text"><span class="description">Annual furnace inspection and filter change</span><span class="customer">Sunrise Senior Living</span><span class="address">4500 Sunrise Boulevard, Austin, TX 78745</span><span class="when"><svg><use href="#calendar"/></svg>12/10/2026</span><span class="purpose">Inspect the burners and replace both filters</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+    </ul>
+
+    <h2>Upcoming</h2>
+    <ul>
+      <li class="row"><span class="text"><span class="description">Winter pruning of the oak trees along the driveway</span><span class="customer">Hillcrest Veterinary Clinic</span><span class="address">25 Hillcrest Avenue, Austin, TX 78731</span><span class="when"><svg><use href="#calendar"/></svg>12/16/2026</span><span class="purpose">Prune and haul away the branches</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+      <li class="row"><span class="text"><span class="description">Replace the water heater in the utility room</span><span class="customer">Northgate Storage</span><span class="address">3100 Northgate Road, Pflugerville, TX 78660</span><span class="when"><svg><use href="#calendar"/></svg>01/12/2027</span><span class="purpose">Drain the old tank and disconnect the gas line</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+    </ul>
+
+    <h2 class="visits-done">Visits done</h2>
+    <ul>
+      <li class="row"><span class="text"><span class="description">Replace the broken gutter section and re-seal the downspout</span><span class="customer">Lakeview Dental Office</span><span class="address">812 Lakeview Drive, Austin, TX 78746</span><span class="when"><svg><use href="#calendar"/></svg>11/27/2026</span><span class="purpose">Fit the new section and seal the joints</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+      <li class="row"><span class="text"><span class="description">Unclog the main drain line</span><span class="customer">Greenfield Church</span><span class="address">200 Greenfield Road, Austin, TX 78758</span><span class="when"><svg><use href="#calendar"/></svg>11/24/2026</span><span class="purpose">Snake the drain and run the camera</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+      <li class="row"><span class="text"><span class="description">Install two outdoor light fixtures by the entrance</span><span class="customer">Maple Street Dental</span><span class="address">14 Maple Street, Austin, TX 78704</span><span class="when"><svg><use href="#calendar"/></svg>11/19/2026</span><span class="purpose">Mount the fixtures and wire the switch</span></span><svg class="chevron"><use href="#chevron"/></svg></li>
+    </ul>
+  </main>
+  <nav aria-label="Main">
+    <a href="#" aria-current="page"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span><span>Jobs</span></a>
+    <a href="#"><span class="add">Add job</span></a>
+    <a href="#"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Customers</span></a>
+    <a href="#"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span><span>More</span></a>
+  </nav>
+</div>
+</body>
+</html>

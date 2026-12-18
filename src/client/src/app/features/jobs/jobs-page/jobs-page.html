@@ -39,7 +39,7 @@
       @for (group of groups(); track group.key) {
         <section class="group">
           @if (group.title) {
-            <h2 class="group-title" [class.not-paid]="group.key === 'not-paid'">
+            <h2 class="group-title" [class.visits-done]="group.key === 'visits-done'">
               {{ group.title }}
             </h2>
           }

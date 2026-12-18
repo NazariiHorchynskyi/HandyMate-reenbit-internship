@@ -29,7 +29,7 @@ const EMPTY_TEXTS: Readonly<Record<JobTab, { title: string; text: string }>> = {
 /**
  * The Jobs tab (Design Note 3.7-T2): the tabs **Active**, **Completed** and **Canceled**, the search, and the Jobs of
  * the open tab as rows. Active is grouped by the next Visit (Today, Tomorrow, Later this week, Next week, Upcoming) with
- * **Not paid** at the end; Completed and Canceled are sorted by payment or cancel date, newest first (`groupJobs`).
+ * **Visits done** at the end; Completed and Canceled are sorted by payment or cancel date, newest first (`groupJobs`).
  * A row opens the Job screen at `/jobs/{id}`. The title "Jobs" is in the shell's screen header.
  *
  * The list is loaded on every visit (`JobService.list`, with the server's `today`) and grouped and searched in the

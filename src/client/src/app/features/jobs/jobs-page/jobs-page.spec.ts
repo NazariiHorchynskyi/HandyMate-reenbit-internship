@@ -154,6 +154,16 @@ describe('JobsPage', () => {
     ]);
   }
 
+  /** Every rule of the page's styles for a group heading or the Visits done band, also inside a media query. */
+  function groupTitleRules(): { selector: string; body: string }[] {
+    const css = Array.from(document.querySelectorAll('style'))
+      .map((style) => style.textContent ?? '')
+      .join('\n');
+    return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map(([, selector, body]) => ({ selector: selector.trim(), body }))
+      .filter(({ selector }) => /\.(group-title|visits-done)\b/.test(selector));
+  }
+
   /** The one line of a search with no match: the shared component's heading, and no hint. */
   function noMatch(): { title?: string; hint?: string } {
     const line = root().querySelector('app-no-match');
@@ -182,16 +192,44 @@ describe('JobsPage', () => {
       expect(root().querySelector('h1')).toBeNull();
     });
 
-    it('groups the Jobs by the next Visit from the server date, and the Jobs with all Visits past under Not paid', () => {
+    it('groups the Jobs by the next Visit from the server date, and the Jobs with all Visits past under Visits done', () => {
       expect(bands()).toEqual([
         ['Today', ['Fix the faucet']],
         ['Tomorrow', ['Clean the gutters']],
         ['Later this week', ['Install gutter guards']],
         ['Next week', ['Paint the fence']],
         ['Upcoming', ['Prune the oaks']],
-        ['Not paid', ['Unclog the drain']],
+        ['Visits done', ['Unclog the drain']],
       ]);
-      expect(root().querySelector('h2.not-paid')?.textContent?.trim()).toBe('Not paid');
+    });
+
+    it('heads the band of Jobs with all Visits past "Visits done", in bold, as a rounded card inside the side padding', () => {
+      const band = root().querySelector('h2.visits-done');
+
+      expect(band?.textContent?.trim()).toBe('Visits done');
+      expect(band?.classList).toContain('group-title');
+      // jsdom draws nothing and resolves no `var(…)`, so the rules are read from the component's own styles.
+      const rules = groupTitleRules();
+      const bandRules = rules
+        .filter(({ selector }) => selector.includes('visits-done'))
+        .map(({ body }) => body);
+      const titleRule = rules.find(({ selector }) =>
+        /^\.group-title\[[^\]]*\]$/.test(selector),
+      )?.body;
+      expect(titleRule).toBeDefined();
+      expect(bandRules).not.toHaveLength(0);
+      // Bold: the label role of every group heading, weight 600 in _tokens.scss.
+      expect(titleRule).toMatch(/font-weight:\s*var\(--typography-label-font-weight\)/);
+      expect(bandRules.join(' ')).toMatch(/border-radius:\s*var\(--rounded-lg\)/);
+      // 12 px above and below, 16 px at the sides: the text lines up with the text of the rows.
+      expect(bandRules.join(' ')).toMatch(/padding:\s*var\(--spacing-3\) var\(--spacing-4\);/);
+      expect(bandRules.join(' ')).toMatch(/background-color:\s*var\(--color-warning-tint\)/);
+      // Not pulled out to the edges of the column, at any width.
+      for (const { body } of rules) {
+        expect(body).not.toMatch(
+          /margin[\w-]*:(?:[^;]*[\s(])?-(?:\d|var|calc)|margin[\w-]*:[^;]*\*\s*-1/,
+        );
+      }
     });
 
     it('shows a row with the description, Customer, address, date and purpose, linking to the Job', () => {

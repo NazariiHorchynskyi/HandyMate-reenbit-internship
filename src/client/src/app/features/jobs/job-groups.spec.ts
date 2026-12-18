@@ -141,7 +141,7 @@ describe('groupJobs, Active', () => {
     ]);
   });
 
-  it('puts Jobs with no next Visit under Not paid by the last Visit, newest first', () => {
+  it('puts Jobs with no next Visit under Visits done by the last Visit, newest first', () => {
     const items = [
       job('older', { lastVisit: visit('2026-11-19') }),
       job('earlier that day', { lastVisit: visit('2026-11-27', '08:00:00') }),
@@ -152,8 +152,26 @@ describe('groupJobs, Active', () => {
 
     expect(names(groupJobs(items, 'active', MONDAY))).toEqual([
       ['Today', ['today']],
-      ['Not paid', ['newest', 'earlier that day', 'older', 'no visit at all']],
+      ['Visits done', ['newest', 'earlier that day', 'older', 'no visit at all']],
     ]);
+  });
+
+  it('puts a Job moved back to Active with every Visit past under Visits done, and in no other tab (Story 3.5)', () => {
+    // The list item as the server sends it after Move to Active: Active, no cancel date, no next Visit, and the Estimate
+    // and Invoice it had. The server side (canceledOn cleared, nextVisit null) is the 3.5 and 3.7 server tests' part.
+    const moved = job('moved back', {
+      lastVisit: visit('2026-11-24'),
+      hasEstimate: true,
+      hasInvoice: true,
+    });
+    const items = [moved, on('2026-12-01', undefined, 'tomorrow')];
+
+    expect(names(groupJobs(items, 'active', MONDAY))).toEqual([
+      ['Tomorrow', ['tomorrow']],
+      ['Visits done', ['moved back']],
+    ]);
+    expect(groupJobs(items, 'completed', MONDAY)).toEqual([]);
+    expect(groupJobs(items, 'canceled', MONDAY)).toEqual([]);
   });
 
   it('shows only Active Jobs, whatever their Visits', () => {
