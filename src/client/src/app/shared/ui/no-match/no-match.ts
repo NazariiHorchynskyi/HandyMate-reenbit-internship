@@ -9,16 +9,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  * - `hint` is an optional grey line under it, only for a line that says why some items are not in the list (Choose
  *   job); none by default.
  * - `headingLevel` is 2 in a page and 3 in a sheet, which has its own h2 title.
- * - Content projected into the component is the screen's action under the line, such as **Add 'Lin' as a new
- *   customer**; there is no space for it when there is none.
+ * - It has no button: the screen's own create button, such as **Add customer**, is always at the bottom (BUG-029).
  *
  * A screen with a different look sets `--no-match-title-font-size`, `--no-match-title-font-weight` and
  * `--no-match-title-line-height` on the host. Choose customer does.
  *
  * ```html
- * <app-no-match [text]="'No one called ' + search()">
- *   <button type="button" (click)="add()">Add 'Lin' as a new customer</button>
- * </app-no-match>
+ * <app-no-match [text]="`No one called '${search()}'.`" />
  * ```
  */
 @Component({
@@ -32,7 +29,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     @if (hint()) {
       <p class="hint">{{ hint() }}</p>
     }
-    <div class="action"><ng-content /></div>
   `,
   styleUrl: './no-match.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

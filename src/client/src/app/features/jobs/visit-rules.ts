@@ -72,7 +72,7 @@ export function requestOf(visit: VisitView): CreateVisitRequest {
   };
 }
 
-/** The fields of the sheet for a Visit, or for Add visit (`null`) on `today` with the rest empty. */
+/** The fields of the sheet for a Visit, or for New visit (`null`) on `today` with the rest empty. */
 export function visitModelOf(visit: VisitView | null, today: string): VisitModel {
   return visit === null
     ? { date: today, start: '', end: '', purpose: '' }

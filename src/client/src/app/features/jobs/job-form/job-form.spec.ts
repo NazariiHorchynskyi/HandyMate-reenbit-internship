@@ -90,7 +90,7 @@ const CARA: ChosenCustomer = {
   addresses: [{ text: '3 Pine Rd, Round Rock, TX' }],
 };
 
-/** The Customer that New customer makes inside the stand-in for Choose customer. */
+/** The Customer that Add customer makes inside the stand-in for Choose customer. */
 const DAN: ChosenCustomer = {
   id: 'c-dan',
   name: 'Dan Ross',
@@ -138,7 +138,7 @@ let visitQueue: CreateVisitRequest[] = [];
       @for (customer of customers; track customer.id) {
         <button type="button" (click)="choose(customer)">{{ customer.name }}</button>
       }
-      <button type="button" (click)="addNew()">New customer</button>
+      <button type="button" (click)="addNew()">Add customer</button>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -158,12 +158,12 @@ class ChooseCustomerStub {
   }
 }
 
-/** Stands in for the Visit sheet of Story 3.3 (Add visit): one tap returns the next Visit of `visitQueue`. */
+/** Stands in for the Visit sheet of Story 3.3 (New visit): one tap returns the next Visit of `visitQueue`. */
 @Component({
   selector: 'app-visit-sheet',
   template: `
     <div role="dialog" aria-labelledby="add-visit-title" tabindex="-1">
-      <h2 id="add-visit-title">Add visit</h2>
+      <h2 id="add-visit-title">New visit</h2>
       <button type="button" aria-label="Close" (click)="closed.emit()">✕</button>
       <button type="button" (click)="choose()">Choose this visit</button>
       <button type="button" (click)="chooseTwice()">Choose this visit twice</button>
@@ -172,7 +172,7 @@ class ChooseCustomerStub {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class VisitSheetStub {
-  /** The real sheet's inputs; the stand-in always acts as Add visit. */
+  /** The real sheet's inputs; the stand-in always acts as New visit. */
   readonly visit = input<unknown>(null);
   readonly canDelete = input(false);
   readonly locked = input(false);
@@ -537,7 +537,7 @@ describe('JobForm', () => {
   async function addVisit(visit: CreateVisitRequest): Promise<void> {
     visitQueue.push(visit);
     await tap(newJob(), 'Add visit');
-    await tap(dialog('Add visit'), 'Choose this visit');
+    await tap(dialog('New visit'), 'Choose this visit');
   }
 
   /** A form that can be saved: Ann Lee (so the Address is filled), a description and one Visit. */
@@ -933,14 +933,14 @@ describe('JobForm', () => {
       expect(text(newJob())).toContain(formatDate(late.date ?? ''));
     });
 
-    it('adds one Visit when the Add visit sheet emits twice before it goes away', async () => {
+    it('adds one Visit when the New visit sheet emits twice before it goes away', async () => {
       await open();
       visitQueue.push(visitOf(1));
       await tap(newJob(), 'Add visit');
 
-      await tap(dialog('Add visit'), 'Choose this visit twice');
+      await tap(dialog('New visit'), 'Choose this visit twice');
 
-      expect(findDialog('Add visit')).toBeNull();
+      expect(findDialog('New visit')).toBeNull();
       const shown = text(newJob());
       expect(shown.split(shownTime(visitOf(1)))).toHaveLength(2);
       expect(document.activeElement).toBe(buttonIn(newJob(), 'Add visit'));
@@ -959,7 +959,7 @@ describe('JobForm', () => {
       expect(hasButton(newJob(), 'Add visit')).toBe(false);
     });
 
-    it('hides the form while the Add visit sheet is open, and brings it back with every value kept', async () => {
+    it('hides the form while the New visit sheet is open, and brings it back with every value kept', async () => {
       await open();
       await chooseCustomer(ANN);
       await type('Address', '55 Typed St, Austin, TX');
@@ -968,12 +968,12 @@ describe('JobForm', () => {
 
       await tap(newJob(), 'Add visit');
 
-      expect(findDialog('Add visit')).not.toBeNull();
+      expect(findDialog('New visit')).not.toBeNull();
       expect(findDialog(SHEET)).toBeNull();
 
-      await tap(dialog('Add visit'), 'Choose this visit');
+      await tap(dialog('New visit'), 'Choose this visit');
 
-      expect(findDialog('Add visit')).toBeNull();
+      expect(findDialog('New visit')).toBeNull();
       expect(text(customerRow())).toContain(ANN.name);
       expect(field('Address').value).toBe('55 Typed St, Austin, TX');
       expect(field('Job description').value).toBe('Fix the leak');
@@ -1566,16 +1566,16 @@ describe('JobForm', () => {
       expect(url()).toBe('/jobs');
     });
 
-    it('closes the Add visit sheet on Back, with every value kept, and the next Back closes the form', async () => {
+    it('closes the New visit sheet on Back, with every value kept, and the next Back closes the form', async () => {
       await open();
       await type('Job description', 'Fix the leak');
       await tap(newJob(), 'Add visit');
-      expect(findDialog('Add visit')).not.toBeNull();
+      expect(findDialog('New visit')).not.toBeNull();
 
       location().back();
       await backSettle();
 
-      expect(findDialog('Add visit')).toBeNull();
+      expect(findDialog('New visit')).toBeNull();
       expect(field('Job description').value).toBe('Fix the leak');
       expect(onSheetEntry()).toBe(true);
     });
@@ -1607,9 +1607,9 @@ describe('JobForm', () => {
       expect(document.activeElement).toBe(customerRow());
 
       await tap(newJob(), 'Add visit');
-      await tap(dialog('Add visit'), 'Close');
+      await tap(dialog('New visit'), 'Close');
 
-      expect(findDialog('Add visit')).toBeNull();
+      expect(findDialog('New visit')).toBeNull();
       expect(findDialog(SHEET)).not.toBeNull();
       expect(buttonIn(newJob(), 'Add visit')).toBe(document.activeElement);
     });
@@ -1644,11 +1644,11 @@ describe('JobForm', () => {
       expect(text(newJob())).toContain(shownTime(visitOf(1)));
     });
 
-    it('goes back to Jobs on Discard, sends nothing and leaves a Customer made with New customer', async () => {
+    it('goes back to Jobs on Discard, sends nothing and leaves a Customer made with Add customer', async () => {
       await open();
       customerRow().click();
       await settle();
-      await tap(dialog('Choose customer'), 'New customer');
+      await tap(dialog('Choose customer'), 'Add customer');
       expect(text(customerRow())).toContain(DAN.name);
       await tap(newJob(), 'Close');
 

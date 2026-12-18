@@ -91,7 +91,7 @@ describe('CustomersPage', () => {
 
   function newButton(): HTMLButtonElement {
     return [...root().querySelectorAll('button')].find(
-      (b) => b.textContent?.trim() === 'New customer',
+      (b) => b.textContent?.trim() === 'Add customer',
     )!;
   }
 
@@ -202,17 +202,16 @@ describe('CustomersPage', () => {
     expect(rowNames()).toEqual([]);
     expect(counter()).toBe('0 customers found');
     expect(query('app-no-match h2')?.textContent?.trim()).toBe("No one called 'Greg'.");
-    expect(query('app-no-match button')?.textContent?.trim()).toBe("Add 'Greg' as a new customer");
+    expect(query('app-no-match button')).toBeNull();
   });
 
-  it('with no match, Add opens the form with the text as Name, and Cancel closes it without asking', async () => {
+  it('with no match, Add customer opens the form with an empty Name, and Cancel closes it without asking', async () => {
     create(of({ items: ITEMS, archivedCount: 0 }));
     await settle();
     await search(' Greg ');
 
-    button("Add 'Greg' as a new customer")!.click();
-    await settle();
-    expect(query<HTMLInputElement>('#customer-name')!.value).toBe('Greg');
+    await open();
+    expect(query<HTMLInputElement>('#customer-name')!.value).toBe('');
 
     [...root().querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Cancel')!.click();
     await settle();
@@ -245,7 +244,7 @@ describe('CustomersPage', () => {
     expect(listCustomers).toHaveBeenCalledTimes(1);
   });
 
-  it('with no customers shows the empty state and New customer', async () => {
+  it('with no customers shows the empty state and Add customer', async () => {
     create(of({ items: [], archivedCount: 0 }));
     await settle();
 
@@ -290,7 +289,7 @@ describe('CustomersPage', () => {
       expect(button('Refresh')).toBeUndefined();
     });
 
-    it('with every customer archived says so, with no second line, "0 customers", the link and New customer', async () => {
+    it('with every customer archived says so, with no second line, "0 customers", the link and Add customer', async () => {
       create(of({ items: [], archivedCount: 2 }));
       await settle();
 
@@ -350,7 +349,7 @@ describe('CustomersPage', () => {
     expect(rowNames()).toHaveLength(3);
   });
 
-  it('has New customer in the sticky action bar; it opens the form in a sheet titled "New customer", with the focus on Name, and with nothing typed closes on Esc, ✕ and the scrim, the focus returning to New customer', async () => {
+  it('has Add customer in the sticky action bar; it opens the form in a sheet titled "New customer", with the focus on Name, and with nothing typed closes on Esc, ✕ and the scrim, the focus returning to Add customer', async () => {
     create(of({ items: ITEMS, archivedCount: 0 }));
     expect(query('app-sticky-action-bar')?.contains(newButton())).toBe(true);
     expect(query('app-sheet')).toBeNull();
@@ -378,7 +377,7 @@ describe('CustomersPage', () => {
     expect(document.activeElement).toBe(newButton());
   });
 
-  it('with something typed, the scrim does nothing and Esc asks; Discard closes, returns the focus to New customer, and reopening is empty', async () => {
+  it('with something typed, the scrim does nothing and Esc asks; Discard closes, returns the focus to Add customer, and reopening is empty', async () => {
     create(of({ items: [], archivedCount: 0 }));
     await open();
     await type('customer-name', 'Ana');

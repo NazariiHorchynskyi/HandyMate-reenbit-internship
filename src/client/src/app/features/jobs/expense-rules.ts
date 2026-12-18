@@ -2,7 +2,7 @@ import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 
 /*
- * The Expense field rules of the Add expense sheet (Design Note 6.1-T2, decision 7), mirroring the server's
+ * The Expense field rules of the New expense sheet (Design Note 6.1-T2, decision 7), mirroring the server's
  * `ExpenseRules` and `OneLineTextValidator`: one error at a time, in the server's order.
  */
 
