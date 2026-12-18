@@ -2,6 +2,7 @@
 @use 'fields' as *;
 @use 'functions' as *;
 @use 'tab-page' as *;
+@use 'counter-row';
 
 // Layouts: layouts/my-items/my_items_*_360.png (Design Notes 2.4-T4a and 2.4-T4c). The row is the shared
 // `app-item-row`; this file has the page, the ⋮ column and the skeleton. The search field is the shared

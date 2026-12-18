@@ -1,0 +1,19 @@
+// The counter row under a search field: the counter (or Refresh) on the left, a link on the right. Shared by the list
+// pages (through `list-page`), My Items and the item picker. A screen `@use`s it, so its rules go into that screen's
+// styles.
+@use 'fields' as *;
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--spacing-tap-target);
+  margin-block: var(--spacing-2);
+}
+
+.counter,
+.meta {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}

@@ -20,7 +20,10 @@ import { PROVIDER_ROUTES } from '../../layout/provider-shell/provider-routes';
 import { DocumentDraftService } from '../../shared/documents/document-draft.service';
 import { DocumentFormService } from '../../shared/documents/document-form.service';
 import { DocumentSheet } from '../../shared/documents/document-sheet/document-sheet';
-import { DocumentLineItem } from '../../shared/documents/document-views';
+import {
+  DOCUMENT_LOAD_ERROR_MESSAGE,
+  DocumentLineItem,
+} from '../../shared/documents/document-views';
 import {
   CATALOG_ITEMS,
   ITEMS,
@@ -656,6 +659,39 @@ describe('DocumentFormPage from the Invoices list', () => {
       expect(accessibleName(jobField()!)).toMatch(/Duct cleaning, upstairs unit$/);
       expect(text(forCard()!)).toContain('Dana Pryor');
       expect(itemNames()).toEqual(ITEMS.map((item) => item.name));
+    });
+
+    // #634: a 404 of the profile read is never a deleted Job here (there is no Job of the URL to go back to).
+    it('Reload of the conflict banner whose profile read answers a 404 keeps the banner, the Job and the items', async () => {
+      createInvoice.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openForm();
+      await choose('Duct cleaning, upstairs unit');
+      await giveItems();
+      await tap(save(), 'Save');
+      readProfile.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+
+      await tap(button('Reload'), 'Reload');
+
+      expect(url()).toBe(FORM_URL);
+      expect(button('Reload'), 'the conflict banner').not.toBeNull();
+      expect(accessibleName(jobField()!)).toMatch(/Duct cleaning, upstairs unit$/);
+      expect(itemNames()).toEqual(ITEMS.map((item) => item.name));
+    });
+
+    it('opened when the profile read answers a 404 shows "Couldn\'t load…" with Try again and stays on the form', async () => {
+      readProfile.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+
+      await openForm();
+
+      expect(url()).toBe(FORM_URL);
+      expect(text(root())).toContain(DOCUMENT_LOAD_ERROR_MESSAGE);
+      expect(button('Try again')).not.toBeNull();
     });
 
     it('with no signal shows "Couldn\'t save…" as from the Job, and keeps the Job and the items', async () => {

@@ -108,7 +108,7 @@ public sealed partial class NotificationsControllerTests
     [Fact]
     public async Task Both_tab_endpoints_without_a_token_are_401()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var news = await client.GetAsync(new Uri(NewsUrl, UriKind.Relative));

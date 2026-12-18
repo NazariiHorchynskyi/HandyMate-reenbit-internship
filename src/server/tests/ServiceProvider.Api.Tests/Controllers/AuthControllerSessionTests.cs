@@ -26,7 +26,7 @@ public sealed class AuthControllerSessionTests
     [InlineData("provider@example.com", "")]
     public async Task Sign_in_with_missing_input_returns_invalid_credentials_without_a_database(string? email, string? password)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(SignInUrl, new { email, password });
@@ -77,7 +77,7 @@ public sealed class AuthControllerSessionTests
     [InlineData("")]
     public async Task Refresh_with_missing_token_returns_refresh_token_invalid_without_a_database(string? refreshToken)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(RefreshUrl, new { refreshToken });
@@ -203,7 +203,7 @@ public sealed class AuthControllerSessionTests
     [InlineData("")]
     public async Task Sign_out_with_missing_token_returns_204_without_a_database(string? refreshToken)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(SignOutUrl, new { refreshToken });

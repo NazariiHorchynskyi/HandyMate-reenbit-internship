@@ -129,7 +129,7 @@ public sealed class VisitsControllerTests
     [Fact]
     public async Task No_token_returns_401()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(new Uri($"{VisitsUrl}?date=2026-11-27", UriKind.Relative));
@@ -188,15 +188,11 @@ public sealed class VisitsControllerTests
         return json.RootElement.Clone();
     }
 
-    private static async Task<ApiFactory> DatabaseFactoryAsync(TimeProvider? clock = null) => new(
-        connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
-        configureServices: services =>
-        {
-            if (clock is not null)
-            {
-                services.AddSingleton(clock);
-            }
-        });
+    private static async Task<ApiFactory> DatabaseFactoryAsync(TimeProvider? clock = null) => clock is null
+        ? await ApiFactory.SharedWithDatabaseAsync()
+        : new(
+            connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
+            configureServices: services => services.AddSingleton(clock));
 
     /// <summary>Signs a new Provider up through the API in <see cref="TimeZoneId"/>; the Provider id is read from its access token.</summary>
     private static async Task<SignedUpProvider> SignUpAsync(HttpClient client)

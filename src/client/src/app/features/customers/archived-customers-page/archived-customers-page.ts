@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,6 +7,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -91,8 +93,11 @@ export class ArchivedCustomersPage {
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly failureMessage = viewChild<Banner>('failureMessage');
   private readonly searchField = viewChild(SearchField);
+  private readonly screenState = viewChild.required(ScreenState, { read: ElementRef<HTMLElement> });
   private readonly restoreButtons = viewChildren<ElementRef<HTMLButtonElement>>('restoreButton');
 
   protected readonly emptyTitle = NO_ARCHIVED_TITLE;
@@ -120,11 +125,16 @@ export class ArchivedCustomersPage {
     searchCustomers(this.customers.value()?.items ?? [], this.text()),
   );
 
-  /** "3 archived customers"; while searching "2 customers found"; the empty list has no search to count. */
+  /** "3 archived customers"; while searching "2 archived customers found"; the empty list has no search to count. */
   protected readonly counter = computed(() =>
     this.state() === 'empty'
       ? counterText(0, false, ARCHIVED_CUSTOMER_NOUN)
-      : counterText(this.rows().length, this.search() !== '', ARCHIVED_CUSTOMER_NOUN),
+      : counterText(
+          this.rows().length,
+          this.search() !== '',
+          ARCHIVED_CUSTOMER_NOUN,
+          ARCHIVED_CUSTOMER_NOUN,
+        ),
   );
 
   protected readonly noMatch = computed(() => noArchivedMatchMessage(this.search()));
@@ -134,6 +144,24 @@ export class ArchivedCustomersPage {
 
   /** The danger banner of the last failed restore, with Try again. */
   protected readonly failure = signal<RestoreFailure | null>(null);
+
+  constructor() {
+    // The empty state takes the place of the search field and the rows (BUG-030). When one of them had the focus (typing
+    // while the list loads, or Restore of a Customer changed elsewhere), the empty state takes it, not `<body>`. The
+    // effect runs before the view is drawn again, so the control that had the focus is still there to be found.
+    effect(() => {
+      if (this.state() === 'empty' && this.host.contains(this.document.activeElement)) {
+        afterNextRender(
+          () => {
+            if (this.document.activeElement === this.document.body) {
+              this.screenState().nativeElement.focus();
+            }
+          },
+          { injector: this.injector },
+        );
+      }
+    });
+  }
 
   protected onSearch(value: string): void {
     this.text.set(value);
@@ -183,7 +211,8 @@ export class ArchivedCustomersPage {
       (list) => list && { ...list, items: list.items.filter((item) => item.id !== row.id) },
     );
     this.toast.show(restoredMessage(name));
-    // The button that had the focus is gone: the next row's Restore takes it, else the one before, else the search.
+    // The button that had the focus is gone: the next row's Restore takes it, else the one before, else the search
+    // field (the search finds no one else), else the empty state (no search field there, BUG-030).
     afterNextRender(
       () => {
         const buttons = this.restoreButtons();
@@ -191,7 +220,12 @@ export class ArchivedCustomersPage {
         if (next) {
           next.nativeElement.focus();
         } else {
-          this.searchField()?.focus();
+          const searchField = this.searchField();
+          if (searchField) {
+            searchField.focus();
+          } else {
+            this.screenState().nativeElement.focus();
+          }
         }
       },
       { injector: this.injector },

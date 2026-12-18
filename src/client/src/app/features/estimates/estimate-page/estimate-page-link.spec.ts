@@ -403,7 +403,7 @@ describe('EstimatePage with the link', () => {
       expect(chip() && text(chip()!)).toBe('Rejected');
       expect(chip()!.classList).toContain('chip-warning');
       expect(whole()).not.toContain('Not approved');
-      const order = ['Rejected', 'Dana asked:', '“Can you do $250?”', 'Green Lawn Care', 'Total'];
+      const order = ['Rejected', 'Dana asked:', '"Can you do $250?"', 'Green Lawn Care', 'Total'];
       expect(
         inOrder(whole(), order),
         `in this order: ${order.join(' | ')}\nshown: ${whole()}`,

@@ -69,6 +69,12 @@ export const ARCHIVED_CUSTOMER_NOUN: CounterNoun = {
   many: 'archived customers',
 };
 
+/** The Jobs list and Choose job: "8 jobs", "1 job found". */
+export const JOB_NOUN: CounterNoun = { one: 'job', many: 'jobs' };
+
+/** My Items and Choose items: "12 items", "1 item found". */
+export const ITEM_NOUN: CounterNoun = { one: 'item', many: 'items' };
+
 /**
  * The counter above the list: "9 customers" without a search, "2 customers found" while searching. `noun` names the
  * Customers without a search; `foundNoun` names them while searching ("customers found" by default, on the Archived

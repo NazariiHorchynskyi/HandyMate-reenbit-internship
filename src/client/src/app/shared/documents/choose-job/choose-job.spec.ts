@@ -210,6 +210,7 @@ describe('ChooseJob', () => {
 
     expect(text(dialog()!)).toContain('No jobs without an estimate or an invoice.');
     expect(cards()).toEqual([]);
+    expect(dialog()!.querySelector('.counter')).toBeNull();
   });
 
   it('for an Invoice a tap on a card answers with the Job as the form keeps it (5.6)', async () => {
@@ -285,6 +286,19 @@ describe('ChooseJob', () => {
     );
     expect(dialog()!.querySelector('.empty-title'), 'no empty-state title').toBeNull();
     expect(field(), 'the search stays').not.toBeNull();
+  });
+
+  it('counts the Jobs: "3 jobs", then "1 job found", then "0 jobs found" for a search with no match', async () => {
+    await open();
+    const counter = () => dialog()!.querySelector('.counter')?.textContent?.trim();
+    expect(counter()).toBe('3 jobs');
+    expect(dialog()!.querySelector('.counter')?.getAttribute('role')).toBe('status');
+
+    await type('dana duct');
+    expect(counter()).toBe('1 job found');
+
+    await type('faucet');
+    expect(counter()).toBe('0 jobs found');
   });
 
   it('shows the cards again when a search with no match is cleared', async () => {
@@ -366,6 +380,7 @@ describe('ChooseJob', () => {
     expect(shown).toContain('Create a new job first.');
     expect(field()).toBeNull();
     expect(cards()).toEqual([]);
+    expect(dialog()!.querySelector('.counter')).toBeNull();
   });
 
   describe('loading and error', () => {

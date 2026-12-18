@@ -329,7 +329,8 @@ describe('ItemPicker', () => {
       await open(ITEMS);
 
       expect(button('Close')).toBeTruthy();
-      expect(searchField().placeholder).toBe('Search');
+      expect(searchField().placeholder).toBe('Item name');
+      expect(searchField().labels?.[0].classList).not.toContain('visually-hidden');
       const addNew = button('Add new item');
       expect(isBefore(searchField(), addNew)).toBe(true);
       expect(isBefore(addNew, rows()[0])).toBe(true);
@@ -603,7 +604,7 @@ describe('ItemPicker', () => {
 
     it('says the limit in a status region that is there before it, and says it again on each refused tick', async () => {
       await open(ITEMS, 2);
-      const regions = () => [...dialog().querySelectorAll('[role="status"]')];
+      const regions = () => [...dialog().querySelectorAll('.limit-region[role="status"]')];
       expect(regions().length).toBe(1);
       const region = regions()[0];
       expect(text(region)).toBe('');
@@ -655,7 +656,7 @@ describe('ItemPicker', () => {
       await open(ITEMS, 2);
       await tapRow('Paint touch-up');
       await tapRow('AC repair');
-      const region = dialog().querySelector('[role="status"]');
+      const region = dialog().querySelector('.limit-region[role="status"]');
       expect(text(region!)).toBe('');
 
       await tapButton('Add new item');
@@ -699,13 +700,32 @@ describe('ItemPicker', () => {
   });
 
   describe('search and empty texts', () => {
-    it('shows "No items found." and no rows when the search matches nothing, with Add new item and Save inactive', async () => {
+    it('counts the items: "5 items", then "1 item found", then "0 items found"', async () => {
+      await open(ITEMS);
+      const counter = () => dialog().querySelector('.counter');
+      expect(counter()?.textContent?.trim()).toBe('5 items');
+      expect(counter()?.getAttribute('role')).toBe('status');
+
+      await search('AC');
+      expect(counter()?.textContent?.trim()).toBe('1 item found');
+
+      await search(NO_MATCH);
+      expect(counter()?.textContent?.trim()).toBe('0 items found');
+    });
+
+    it('has no counter for an empty list', async () => {
+      await open([]);
+
+      expect(dialog().querySelector('.counter')).toBeNull();
+    });
+
+    it('shows "No items found for the search" and no rows when the search matches nothing, with Add new item and Save inactive', async () => {
       await open(ITEMS);
 
       await search(NO_MATCH);
 
       expect(dialog().querySelector('app-no-match h3')?.textContent?.trim()).toBe(
-        'No items found.',
+        "No items found for '" + NO_MATCH + "'.",
       );
       expect(text(dialog())).not.toContain('No items yet');
       expect(rows()).toEqual([]);

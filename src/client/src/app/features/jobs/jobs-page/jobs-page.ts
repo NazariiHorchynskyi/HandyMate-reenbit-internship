@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
+import { JOB_NOUN, counterText } from '../../../shared/customers/customer-search';
 import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import {
   ScreenContent,
@@ -84,6 +85,16 @@ export class JobsPage {
    */
   protected readonly state = computed<ScreenLoadState>(() =>
     screenStateOf(this.jobs, () => this.groups().length === 0 && !this.search()),
+  );
+
+  /** "8 jobs" in the open tab; while searching "2 jobs found". */
+  protected readonly counter = computed(() =>
+    counterText(
+      this.groups().reduce((total, group) => total + group.jobs.length, 0),
+      this.search() !== '',
+      JOB_NOUN,
+      JOB_NOUN,
+    ),
   );
 
   /** The tab's own words for the empty state. */
