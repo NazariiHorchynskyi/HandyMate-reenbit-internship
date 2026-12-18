@@ -1,6 +1,6 @@
 <form [formRoot]="form">
   <app-sheet
-    [heading]="editing() ? 'Edit expense' : 'Add expense'"
+    [heading]="editing() ? 'Edit expense' : 'New expense'"
     [dirty]="dirty() || busy()"
     (closeRequested)="footer.requestClose($event)"
   >

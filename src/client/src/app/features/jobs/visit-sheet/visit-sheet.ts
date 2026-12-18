@@ -70,7 +70,7 @@ export type VisitSheetError =
       readonly action?: 'retry-save' | 'retry' | 'reload';
     };
 
-/** Add visit (no Visit), Edit visit, or the view-only sheet of a Visit that is over or `locked`. */
+/** New visit (no Visit), Edit visit, or the view-only sheet of a Visit that is over or `locked`. */
 type VisitSheetMode = 'add' | 'edit' | 'view';
 
 /** The fields in screen order: the first one with an error takes the focus. */
@@ -85,11 +85,11 @@ interface PastAttempt {
 
 /**
  * The Visit sheet (Story 3.3, Design Notes 3.3-T2b and 3.3-T2c; layouts `layouts/visits/`): one sheet on the shared
- * bottom sheet for Add visit (`visit` is `null`), Edit visit, and view only (a Visit that is over, as
+ * bottom sheet for New visit (`visit` is `null`), Edit visit, and view only (a Visit that is over, as
  * `JobRules.IsVisitLocked`, or any Visit while `locked`). Nothing is sent: the parent keeps the Visits, and on the Job
  * screen sends each change (`saving`, `error`, `retried`, `reloaded`; Design Note 3.3-T3).
  *
- * - **Add visit and Edit visit:** Date (our Date field, BUG-014: MM/DD/YYYY and our calendar dialog; today by default,
+ * - **New visit and Edit visit:** Date (our Date field, BUG-014: MM/DD/YYYY and our calendar dialog; today by default,
  *   no day before today, or before the Visit's own date when that is earlier), Start time and End time (our time
  *   fields: "6:13 PM" and our time dialog with wheels; an empty End time opens one hour after the Start time; an end
  *   earlier than the start is the next day, with no mark), and Purpose (one line that wraps: Enter does nothing, a
@@ -106,7 +106,7 @@ interface PastAttempt {
  * - **View only:** the title "Visit", the values as text, the line "This visit is over. It can't be changed." for a
  *   Visit that is over, and **Close**. ✕, Close, Esc and Back close it at once. With `unsaved` (the New job form) a
  *   Visit that is over opens as Edit visit instead, and only `locked` makes it view only.
- * - **Overlap warning** (Design Note 3.3-T4; layout `add_visit_overlap`): Add visit and Edit visit load the Provider's
+ * - **Overlap warning** (Design Note 3.3-T4; layout `add_visit_overlap`): New visit and Edit visit load the Provider's
  *   Visits around the Date (`JobService.visitsOn`: the day before, the Date and the next day) once per Date value, and
  *   compare them, without the one whose id is `visitId`, and `otherVisits` with the window typed. The earliest overlap
  *   is named in an amber status banner under End time ("You have another visit 10:00 AM–12:00 PM that day."). It is not
@@ -132,7 +132,7 @@ interface PastAttempt {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VisitSheet {
-  /** The Visit to edit or view; `null` for Add visit. */
+  /** The Visit to edit or view; `null` for New visit. */
   readonly visit = input<VisitView | null>(null);
   /** Delete visit shows (not on the only Visit of a Job). */
   readonly canDelete = input(false);
@@ -140,7 +140,7 @@ export class VisitSheet {
   readonly locked = input(false);
   /**
    * The Visit is not saved yet (the New job form, developer decision of 27 Nov): a Visit that is over still opens as
-   * Edit visit, so it can be fixed, and its Save is refused under Date ("Choose today or a later date.") as Add visit's
+   * Edit visit, so it can be fixed, and its Save is refused under Date ("Choose today or a later date.") as New visit's
    * is. Only `locked` makes it view only. Off (a saved Job), a Visit that is over is view only.
    */
   readonly unsaved = input(false);
@@ -179,7 +179,7 @@ export class VisitSheet {
   private readonly overMessage = viewChild<Banner>('overMessage');
   private readonly failureMessage = viewChild<Banner>('failureMessage');
 
-  /** The day the sheet opened on: Add visit starts on it, even after midnight passes. */
+  /** The day the sheet opened on: New visit starts on it, even after midnight passes. */
   private readonly openedOn = this.now().date;
 
   /**
@@ -200,7 +200,7 @@ export class VisitSheet {
   protected readonly heading = computed(() => {
     switch (this.mode()) {
       case 'add':
-        return 'Add visit';
+        return 'New visit';
       case 'edit':
         return 'Edit visit';
       case 'view':
@@ -251,7 +251,7 @@ export class VisitSheet {
   });
 
   /**
-   * The Date whose Visits the overlap warning needs: only in Add visit and Edit visit, and only for a non-empty Date.
+   * The Date whose Visits the overlap warning needs: only in New visit and Edit visit, and only for a non-empty Date.
    * A string, so a change of the times or the Purpose gives the same value and loads nothing.
    */
   private readonly overlapDate = computed(() => {

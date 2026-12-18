@@ -322,12 +322,12 @@ describe('JobPage: Expenses', () => {
       expect(addExpenseButton()).not.toBeNull();
     });
 
-    it('Add expense opens the Add expense sheet over the Job', async () => {
+    it('Add expense opens the New expense sheet over the Job', async () => {
       await open();
 
       await tap(root(), 'Add expense');
 
-      expect(accessibleName(openSheet())).toBe('Add expense');
+      expect(accessibleName(openSheet())).toBe('New expense');
       expect(text(root())).toContain('Spring cleanup, mulch beds and weekly mowing');
     });
 

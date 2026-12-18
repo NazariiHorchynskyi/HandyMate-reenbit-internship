@@ -121,7 +121,7 @@ describe('VisitSheet', () => {
 
   afterEach(() => (fixture?.nativeElement as HTMLElement | undefined)?.remove());
 
-  /** Opens the sheet for `visit` (`null`: Add visit). */
+  /** Opens the sheet for `visit` (`null`: New visit). */
   async function open(
     visit: VisitView | null = null,
     { canDelete = false, locked = false, unsaved = false } = {},
@@ -298,11 +298,11 @@ describe('VisitSheet', () => {
     expect(editableFields()).toEqual([]);
   }
 
-  describe('Add visit', () => {
-    it('is titled "Add visit", with ✕ named "Close", Cancel and Save, and no Delete visit', async () => {
+  describe('New visit', () => {
+    it('is titled "New visit", with ✕ named "Close", Cancel and Save, and no Delete visit', async () => {
       await open(null, { canDelete: true });
 
-      const dialog = findDialog('Add visit');
+      const dialog = findDialog('New visit');
       expect(dialog).not.toBeNull();
       expect(findButton(dialog!, 'Close')).not.toBeNull();
       expect(findButton(dialog!, 'Cancel')).not.toBeNull();
@@ -333,7 +333,7 @@ describe('VisitSheet', () => {
       expect(description(field('Purpose'))).toContain(PURPOSE_REQUIRED);
       expect(description(field('Date'))).not.toContain(DATE_REQUIRED);
       expect(document.activeElement).toBe(field('Start time'));
-      expect(findDialog('Add visit')).not.toBeNull();
+      expect(findDialog('New visit')).not.toBeNull();
       expect(host().saved).toEqual([]);
       expect(host().closed).toBe(0);
     });
@@ -857,7 +857,7 @@ describe('VisitSheet', () => {
       expect(text(sheet())).toContain(PAST_LOCKED);
     });
 
-    it('refuses the date it opened on in Add visit once midnight has passed, under Date', async () => {
+    it('refuses the date it opened on in New visit once midnight has passed, under Date', async () => {
       now = { date: TODAY, time: '23:59' };
       await open();
       expect(fieldValue(field('Date'))).toBe(TODAY);
@@ -885,7 +885,7 @@ describe('VisitSheet', () => {
       await tap(dialog!, 'Keep editing');
 
       expect(discardDialog(root())).toBeNull();
-      expect(findDialog('Add visit')).not.toBeNull();
+      expect(findDialog('New visit')).not.toBeNull();
       expect(field('Purpose').value).toBe('Mow the lawn');
       expect(host().closed).toBe(0);
     });
@@ -1210,7 +1210,7 @@ describe('VisitSheet', () => {
 
       expect(findDialog('Select date')).toBeNull();
       expect(discardDialog(root())).toBeNull();
-      expect(findDialog('Add visit')).not.toBeNull();
+      expect(findDialog('New visit')).not.toBeNull();
       expect(fieldValue(field('Date'))).toBe(TODAY);
       expect(document.activeElement).toBe(field('Date'));
       expect(host().closed).toBe(0);
@@ -1258,7 +1258,7 @@ describe('VisitSheet', () => {
 
       expect(findDialog('Select date')).toBeNull();
       expect(discardDialog(root())).toBeNull();
-      expect(findDialog('Add visit')).not.toBeNull();
+      expect(findDialog('New visit')).not.toBeNull();
       expect(field('Purpose').value).toBe('Mow the lawn');
       expect(host().closed).toBe(0);
     });

@@ -196,12 +196,12 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
   /** Taps Add visit, fills the Visit sheet and saves it. */
   async function addVisit(values: VisitValues): Promise<void> {
     await tap(newJob(), 'Add visit');
-    const sheet = dialog('Add visit');
+    const sheet = dialog('New visit');
     await type(sheet, 'Date', values.date);
     await type(sheet, 'Start time', values.start);
     await type(sheet, 'End time', values.end);
     await type(sheet, 'Purpose', values.purpose);
-    await tap(dialog('Add visit'), 'Save');
+    await tap(dialog('New visit'), 'Save');
   }
 
   function toast(): unknown {
@@ -221,7 +221,7 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
     purpose: 'Clean the gutters',
   };
 
-  it('opens Add visit in place of the form, and a valid Save brings the form back with every value and the Visit', async () => {
+  it('opens New visit in place of the form, and a valid Save brings the form back with every value and the Visit', async () => {
     await tap(newJob(), 'Choose customer');
     await tapRow(dialog('Choose customer'), ANA.name);
     await type(newJob(), 'Job description', 'Fix the leak');
@@ -229,17 +229,17 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
 
     await tap(newJob(), 'Add visit');
 
-    expect(findDialog('Add visit')).not.toBeNull();
+    expect(findDialog('New visit')).not.toBeNull();
     expect(findDialog('New job')).toBeNull();
 
-    const sheet = dialog('Add visit');
+    const sheet = dialog('New visit');
     await type(sheet, 'Date', '2026-11-27');
     await type(sheet, 'Start time', '14:30');
     await type(sheet, 'End time', '16:00');
     await type(sheet, 'Purpose', 'Fix the gate');
-    await tap(dialog('Add visit'), 'Save');
+    await tap(dialog('New visit'), 'Save');
 
-    expect(findDialog('Add visit')).toBeNull();
+    expect(findDialog('New visit')).toBeNull();
     expect(text(newJob())).toContain(ANA.name);
     expect(field(newJob(), 'Job description').value).toBe('Fix the leak');
     expect(field(newJob(), 'Address').value).toBe(address);
@@ -252,13 +252,13 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
   it('shows the Visit sheet as the only dialog on the page, in place of the New job sheet, not inside it', async () => {
     await tap(newJob(), 'Add visit');
 
-    expect(dialogNames()).toEqual(['Add visit']);
+    expect(dialogNames()).toEqual(['New visit']);
 
-    const sheet = dialog('Add visit');
+    const sheet = dialog('New visit');
     await type(sheet, 'Start time', GATE.start);
     await type(sheet, 'End time', GATE.end);
     await type(sheet, 'Purpose', GATE.purpose);
-    await tap(dialog('Add visit'), 'Save');
+    await tap(dialog('New visit'), 'Save');
     expect(dialogNames()).toEqual(['New job']);
 
     await tapCard(GATE.purpose);
@@ -330,13 +330,13 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
     await addVisit({ date: NOW.date, start: '10:00', end: '12:00', purpose: 'Fix the gate' });
 
     await tap(newJob(), 'Add visit');
-    await type(dialog('Add visit'), 'Start time', '11:00');
-    await type(dialog('Add visit'), 'End time', '13:00');
-    expect(text(dialog('Add visit'))).toContain(
+    await type(dialog('New visit'), 'Start time', '11:00');
+    await type(dialog('New visit'), 'End time', '13:00');
+    expect(text(dialog('New visit'))).toContain(
       'You have another visit 10:00 AM–12:00 PM that day.',
     );
-    await type(dialog('Add visit'), 'Purpose', 'Paint the fence');
-    await tap(dialog('Add visit'), 'Save');
+    await type(dialog('New visit'), 'Purpose', 'Paint the fence');
+    await tap(dialog('New visit'), 'Save');
     expect(cards('Paint the fence')).toHaveLength(1);
 
     // Compared with itself, the gate would be named: it starts earlier.
@@ -495,12 +495,12 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
     /** The date Add visit opens on: today where the Provider works. */
     async function addVisitOpensOn(): Promise<string> {
       await tap(newJob(), 'Add visit');
-      const date = fieldValue(field(dialog('Add visit'), 'Date'));
-      await tap(dialog('Add visit'), 'Close');
+      const date = fieldValue(field(dialog('New visit'), 'Date'));
+      await tap(dialog('New visit'), 'Close');
       return date;
     }
 
-    it('opens Add visit on Nov 25 in Los Angeles, and saves the Visit of Nov 25, 10 PM to 1 AM there', async () => {
+    it('opens New visit on Nov 25 in Los Angeles, and saves the Visit of Nov 25, 10 PM to 1 AM there', async () => {
       expect(await addVisitOpensOn()).toBe('2026-11-25');
       await addVisit(OVERNIGHT);
       expect(text(cards(OVERNIGHT.purpose)[0])).toContain('11/25/2026, 10:00 PM–1:00 AM');
@@ -512,7 +512,7 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
       expect(cards(OVERNIGHT.purpose)).toHaveLength(1);
     });
 
-    it('opens Add visit on Nov 26 in New York, and refuses the same Visit there as over', async () => {
+    it('opens New visit on Nov 26 in New York, and refuses the same Visit there as over', async () => {
       await addVisit(OVERNIGHT);
       timeZoneId.set('America/New_York');
       await settle();

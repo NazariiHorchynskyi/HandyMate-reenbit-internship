@@ -132,7 +132,9 @@ const DISCARD_QUESTION = 'Discard changes?';
 const SAVED_TO_MY_ITEMS = 'Saved to My Items.';
 
 const PICKER_HEADING = 'Choose items';
-const FORM_HEADING = 'Add new item';
+const FORM_HEADING = 'New item';
+/** The picker's button that opens the form. */
+const ADD_BUTTON = 'Add new item';
 
 const NETWORK = () => throwError(() => new SwaggerException('Network', 0, '', {}, null));
 
@@ -279,7 +281,7 @@ describe('ItemPicker: Add new item', () => {
     return found;
   }
 
-  /** The Add new item form. */
+  /** The New item form. */
   function form(): HTMLElement {
     return dialog(FORM_HEADING);
   }
@@ -332,7 +334,7 @@ describe('ItemPicker: Add new item', () => {
 
   /** Taps **Add new item** in the picker. */
   async function addNewItem(): Promise<void> {
-    await click(button(dialog(PICKER_HEADING), FORM_HEADING));
+    await click(button(dialog(PICKER_HEADING), ADD_BUTTON));
   }
 
   /** The rows of the picker: one checkbox each. */
@@ -370,7 +372,7 @@ describe('ItemPicker: Add new item', () => {
 
   /** Add new item is inactive: `aria-disabled="true"`, still in the Tab order and read as dimmed. */
   function addNewInactive(): boolean {
-    return button(dialog(PICKER_HEADING), FORM_HEADING).getAttribute('aria-disabled') === 'true';
+    return button(dialog(PICKER_HEADING), ADD_BUTTON).getAttribute('aria-disabled') === 'true';
   }
 
   async function tapRow(name: string): Promise<void> {
@@ -382,7 +384,7 @@ describe('ItemPicker: Add new item', () => {
     await click(button(dialog(PICKER_HEADING), name));
   }
 
-  /** The picker with `items` open, a search typed when given, and the Add new item form open. */
+  /** The picker with `items` open, a search typed when given, and the New item form open. */
   async function openForm(
     items: readonly PickerItem[] = ITEMS,
     searchText?: string,
@@ -574,13 +576,13 @@ describe('ItemPicker: Add new item', () => {
     const first = rows()[0];
     expect(first).toBe(row(name));
     expect(first.getAttribute('aria-checked')).toBe('true');
-    const addNew = button(dialog(PICKER_HEADING), FORM_HEADING);
+    const addNew = button(dialog(PICKER_HEADING), ADD_BUTTON);
     const controls = [...dialog(PICKER_HEADING).querySelectorAll('button, [role="checkbox"]')];
     expect(controls.indexOf(first)).toBe(controls.indexOf(addNew) + 1);
   }
 
   /**
-   * The empty Add new item form in place of the picker: empty fields, no Type or Tax status, both helpers, Save to My
+   * The empty New item form in place of the picker: empty fields, no Type or Tax status, both helpers, Save to My
    * Items checked with its hint, Cancel and Save, no Delete item and no banner.
    */
   function expectEmptyForm(): void {
@@ -1189,7 +1191,7 @@ describe('ItemPicker: Add new item', () => {
       expect(pickerShown()).toBe(false);
     });
 
-    it('in an unchanged Add new item form closes the form and brings the sheet back', async () => {
+    it('in an unchanged New item form closes the form and brings the sheet back', async () => {
       await openForm();
 
       picker().requestClose();
@@ -1200,7 +1202,7 @@ describe('ItemPicker: Add new item', () => {
       expect(results()).toStrictEqual([]);
     });
 
-    it('in a changed Add new item form asks "Discard changes?", and Back again is Keep editing', async () => {
+    it('in a changed New item form asks "Discard changes?", and Back again is Keep editing', async () => {
       await openForm();
       await type(nameField(), TYPED.name);
 

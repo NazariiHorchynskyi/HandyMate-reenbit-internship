@@ -7,7 +7,7 @@ import {
 import { toExpenseError } from './expense-errors';
 
 /*
- * `toExpenseError` (Design Note 6.1-T2): what a failed `addExpense` shows in the Add expense sheet. The generated
+ * `toExpenseError` (Design Note 6.1-T2): what a failed `addExpense` shows in the New expense sheet. The generated
  * client throws the problem body itself, or a `SwaggerException`; both have `status`, only the body has `code`.
  */
 

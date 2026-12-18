@@ -364,7 +364,7 @@ describe('JobPage: Visits', () => {
       const toast = toastSpy();
 
       await tap(root(), 'Add visit');
-      expect(title()).toBe('Add visit');
+      expect(title()).toBe('New visit');
       await fill({ start: '10:00', end: '11:00', purpose: 'Visit New' });
       await save();
 

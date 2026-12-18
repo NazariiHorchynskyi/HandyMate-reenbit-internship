@@ -37,7 +37,7 @@ export function compareVisits(a: CreateVisitRequest, b: CreateVisitRequest): num
  * The Visits part of the New job form and the Job screen (Design Notes 3.1-T2c, 3.3-T2b and 3.3-T2c): the Visits as
  * Visit cards, sorted by date, then start time (`compareVisits`, a stable sort: Visits that tie keep the order they are
  * given in), and **Add visit** below them until there are `MAX_VISITS`. A tap on Add visit emits `addPressed`; the
- * form opens Add visit. A tap on a card emits `opened` with the Visit's index in `visits`; the form opens Edit visit
+ * form opens New visit. A tap on a card emits `opened` with the Visit's index in `visits`; the form opens Edit visit
  * (or the view-only sheet). `readOnly` hides Add visit, and the page passes it on to the Visit sheet's `locked`.
  */
 @Component({

@@ -269,10 +269,10 @@ describe('ItemForm', () => {
   }
 
   describe('fields and texts', () => {
-    it('Add: a sheet titled "Add new item" with Item name, Unit price, Type and Tax status in this order, all empty, and no Delete item', async () => {
+    it('Add: a sheet titled "New item" with Item name, Unit price, Type and Tax status in this order, all empty, and no Delete item', async () => {
       await create();
 
-      expect(text('[role="dialog"] h2')).toBe('Add new item');
+      expect(text('[role="dialog"] h2')).toBe('New item');
       const order = [
         nameInput(),
         priceInput(),

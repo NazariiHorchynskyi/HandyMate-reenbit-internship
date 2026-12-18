@@ -1,17 +1,5 @@
-import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoMatch } from './no-match';
-
-/** A host that projects an action, as Customers does. */
-@Component({
-  imports: [NoMatch],
-  template: `
-    <app-no-match text="No one called 'Lin'.">
-      <button type="button">Add 'Lin' as a new customer</button>
-    </app-no-match>
-  `,
-})
-class WithActionHost {}
 
 describe('NoMatch', () => {
   let fixture: ComponentFixture<NoMatch>;
@@ -84,7 +72,7 @@ describe('NoMatch', () => {
     fixture.detectChanges();
 
     const children = Array.from(root().children).map((child) => child.tagName);
-    expect(children).toEqual(['H2', 'P', 'DIV']);
+    expect(children).toEqual(['H2', 'P']);
     expect(root().querySelector('p')?.textContent?.trim()).toBe(
       "Jobs that already have an estimate or an invoice aren't shown.",
     );
@@ -94,25 +82,6 @@ describe('NoMatch', () => {
     create({ hint: 'A hint' });
 
     expect(getComputedStyle(root().querySelector('p')!).overflowWrap).toBe('anywhere');
-  });
-
-  it('shows a projected action under the text, and no space for one when there is none', () => {
-    const host = TestBed.createComponent(WithActionHost);
-    document.body.appendChild(host.nativeElement as HTMLElement);
-    host.detectChanges();
-    const hosted = host.nativeElement as HTMLElement;
-
-    const noMatch = hosted.querySelector('app-no-match')!;
-    expect(Array.from(noMatch.children).map((child) => child.tagName)).toEqual(['H2', 'DIV']);
-    expect(noMatch.querySelector('button')?.textContent?.trim()).toBe(
-      "Add 'Lin' as a new customer",
-    );
-    expect(getComputedStyle(noMatch.querySelector('.action')!).display).not.toBe('none');
-    hosted.remove();
-
-    create();
-    expect(root().querySelector('button')).toBeNull();
-    expect(getComputedStyle(root().querySelector('.action')!).display).toBe('none');
   });
 
   it('lets a screen change the look of the title through three CSS variables', () => {

@@ -59,20 +59,16 @@
           }
         </ul>
       } @else {
-        <app-no-match [text]="`No one called '${search()}'.`">
-          <button class="add" type="button" (click)="openForm(search())">
-            Add '{{ search() }}' as a new customer
-          </button>
-        </app-no-match>
+        <app-no-match [text]="`No one called '${search()}'.`" />
       }
     </ng-template>
   </app-screen-state>
 </div>
 
 <app-sticky-action-bar>
-  <button #newButton class="primary" type="button" (click)="openForm()">New customer</button>
+  <button #newButton class="primary" type="button" (click)="openForm()">Add customer</button>
 </app-sticky-action-bar>
 
 @if (formOpen()) {
-  <app-customer-form [initialName]="formName()" (saved)="onSaved($event)" (closed)="closeForm()" />
+  <app-customer-form (saved)="onSaved($event)" (closed)="closeForm()" />
 }

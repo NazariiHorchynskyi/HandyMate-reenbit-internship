@@ -170,13 +170,13 @@ describe('JobForm with the real Choose customer and Visit sheet', () => {
 
   it('returns to the form on the ✕ of the real Visit sheet', async () => {
     await tap('Add visit');
-    expect(dialogNamed('Add visit')).not.toBeNull();
+    expect(dialogNamed('New visit')).not.toBeNull();
     expect(dialogNamed('New job')).toBeNull();
 
     button('Close').click();
     await settle();
 
-    expect(dialogNamed('Add visit')).toBeNull();
+    expect(dialogNamed('New visit')).toBeNull();
     expect(dialogNamed('New job')).not.toBeNull();
   });
 });

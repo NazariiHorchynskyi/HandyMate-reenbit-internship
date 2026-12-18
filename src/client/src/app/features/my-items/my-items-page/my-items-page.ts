@@ -42,17 +42,17 @@ const OVERLAY_ENTRY_KEY = 'myItemsForm';
 
 /**
  * My Items (More → My Items, Design Notes 2.4-T4b and 2.4-T4c): the Provider's catalog items in My Items order, the
- * search, the ⋮ item menu and **Add new item** in the sticky action bar. The title "My Items" is in the shell's screen
+ * search, the ⋮ item menu and **Add item** in the sticky action bar. The title "My Items" is in the shell's screen
  * header. Layouts: `layouts/my-items/*_360.png`.
  *
  * The list is loaded on every visit; nothing is cached. It is read with a plain subscription, not an `rxResource`: a
  * resource keeps the app "unstable" while it loads, and the More test that opens this screen with no server behind it
  * waits for stability (2.4-T4b). **Try again** loads it again. The rows are `searchItems` over the sorted items, filtered in
- * the browser on every key, with no delay and no `?q=`. The search field and **Add new item** show in every state
+ * the browser on every key, with no delay and no `?q=`. The search field and **Add item** show in every state
  * (loading, error, empty, no match).
  *
  * A tap on a row sets `editing`; ⋮ opens the item menu, whose **Edit** sets `editing` and **Delete item** sets
- * `deleting`. **Add new item** opens the Add form, `editing` the Edit form (2.4-T5c); the delete dialog (2.4-T6c)
+ * `deleting`. **Add item** opens the New item form, `editing` the Edit form (2.4-T5c); the delete dialog (2.4-T6c)
  * shows from `deleting`. A saved item goes into the loaded list (no new load, no toast); a `404` loads the list again.
  *
  * **Back with something open over the list** (Design Note 2.4-T5c, decision 1; the menu and the dialog since 2.4-T7):

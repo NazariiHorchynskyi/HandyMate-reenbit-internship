@@ -12,7 +12,7 @@ import { accessibleName } from '../jobs.testing';
 import { ExpenseSheet } from './expense-sheet';
 
 /*
- * Where the focus goes after a failed Save of the Add expense sheet (Design Note 6.1-T2), as in the Visit sheet: the
+ * Where the focus goes after a failed Save of the New expense sheet (Design Note 6.1-T2), as in the Visit sheet: the
  * first field with an error, or the banner that says what failed. The server is stubbed at `JobService.addExpense`.
  */
 

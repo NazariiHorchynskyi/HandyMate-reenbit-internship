@@ -6,7 +6,7 @@ import { MoneyField } from './money-field';
 
 const PRICE_ERROR = 'Enter the unit price.';
 
-/** A host like the Add new item form: a label, the field, the helper text and the errors under it. */
+/** A host like the New item form: a label, the field, the helper text and the errors under it. */
 @Component({
   imports: [FieldError, FormField, MoneyField],
   template: `
