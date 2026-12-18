@@ -14,11 +14,12 @@
   background-color: var(--color-surface-base);
 }
 
-// A text link (`text-action`) right under a card, as Add estimate, Add invoice and Add expense: the gap from the card to
-// its text is 8 px, the same as from the part's heading to the card (manual check of BUG-033, 18 Dec 2026). The link
-// keeps its 48 px tap target with the text centred in it, so the target is pulled up by the room it has above the text;
-// it then overlaps only the bottom edge of the card, which is not tappable there (an empty line, the Expenses Total row).
-// With text so large that the line is taller than the target, nothing is pulled up.
+// A text link (`text-action`) right under a card, as Add visit, Add estimate, Add invoice and Add expense: the gap from
+// the card to its text is 8 px, the same as from the part's heading to the card (manual check of BUG-033, 18 Dec 2026).
+// The link keeps its 48 px tap target with the text centred in it, so the target is pulled up by the room it has above
+// the text and overlaps the bottom edge of the card (about 5 px at normal text): not tappable under an empty line or the
+// Expenses Total row; under a Visit card a tap there goes to Add visit. With text so large that the line is taller than
+// the target, nothing is pulled up.
 @mixin action-under-card {
   margin-block-start: calc(var(--spacing-2) - max(0px, (var(--spacing-tap-target) - 1lh) / 2));
 }
