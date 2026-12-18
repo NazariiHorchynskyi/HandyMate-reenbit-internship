@@ -132,7 +132,8 @@
 .add {
   @include text-action;
 
-  // Left-aligned under the card, as a text link (Add visit).
-  margin-block-start: var(--spacing-2);
+  @include action-under-card;
+
+  // Left-aligned under the card, as a text link (Add visit), its text 8 px under the card (_card.scss).
   margin-inline-start: calc(var(--spacing-1) * -1);
 }

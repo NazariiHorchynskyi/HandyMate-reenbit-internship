@@ -1,3 +1,4 @@
+@use 'card' as *;
 @use 'document-row' as *;
 @use 'empty-part' as *;
 @use 'fields' as *;
@@ -17,11 +18,11 @@
   color: var(--color-ink-secondary);
 }
 
-// Left-aligned under the empty card, as Add visit (DESIGN.md "Empty part (Job screen)").
+// Left-aligned under the empty card, its text 8 px under it (DESIGN.md "Empty part (Job screen)"; _card.scss).
 .add {
   @include text-action;
+  @include action-under-card;
 
-  margin-block-start: var(--spacing-2);
   margin-inline-start: calc(var(--spacing-1) * -1);
 }
 
