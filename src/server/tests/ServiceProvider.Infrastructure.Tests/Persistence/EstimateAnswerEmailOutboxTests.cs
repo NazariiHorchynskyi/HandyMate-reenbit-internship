@@ -60,7 +60,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         var rejection = Assert.Single(_sender.Sent, message => message.To == second.AccountEmail);
         Assert.Equal("Linda Brown rejected estimate E-0001", rejection.Subject);
         Assert.Contains("Linda Brown rejected estimate E-0001 and asked for a change.", rejection.PlainTextBody, StringComparison.Ordinal);
-        Assert.Contains($"Comment: “{Comment}”", rejection.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains($"Comment: \"{Comment}\"", rejection.PlainTextBody, StringComparison.Ordinal);
         Assert.DoesNotContain("Comment:", approval.PlainTextBody, StringComparison.Ordinal);
         Assert.DoesNotContain(_sender.Sent, message => message.To == first.ProfileEmail || message.To == second.ProfileEmail);
         Assert.Equal(new EmailState(1, true, false), await StateAsync(first.EventId));

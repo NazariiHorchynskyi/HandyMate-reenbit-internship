@@ -106,9 +106,25 @@ public sealed class CustomerActionEmailTests
         var message = CustomerActionEmail.Create(Data(CustomerActionKind.EstimateRejected, "Can you do $150?"));
 
         Assert.Contains(
-            "Total: $187.43\r\nRejected: 11/21/2026\r\nComment: “Can you do $150?”\r\n\r\nRevise the estimate in the job:\r\n" + Link,
+            "Total: $187.43\r\nRejected: 11/21/2026\r\nComment: \"Can you do $150?\"\r\n\r\nRevise the estimate in the job:\r\n" + Link,
             message.PlainTextBody,
             StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(CustomerActionKind.EstimateRejected)]
+    [InlineData(CustomerActionKind.InvoiceRejected)]
+    public void The_comment_is_in_straight_quotes_in_both_parts(CustomerActionKind kind)
+    {
+        var message = CustomerActionEmail.Create(Data(kind, "Can you do $150?"));
+
+        Assert.Contains(">\"Can you do $150?\"</td>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("Comment: \"Can you do $150?\"", message.PlainTextBody, StringComparison.Ordinal);
+        foreach (var part in new[] { message.HtmlBody, message.PlainTextBody })
+        {
+            Assert.DoesNotContain('\u201C', part);
+            Assert.DoesNotContain('\u201D', part);
+        }
     }
 
     [Theory]
@@ -180,7 +196,7 @@ public sealed class CustomerActionEmailTests
 
         Assert.Contains("&lt;b&gt;x&lt;/b&gt;<br>line 2<br>line 3<br>line 4", message.HtmlBody, StringComparison.Ordinal);
         Assert.DoesNotContain("<b>x</b>", message.HtmlBody, StringComparison.Ordinal);
-        Assert.Contains("Comment: “<b>x</b>\r\nline 2\r\nline 3\r\nline 4”", message.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Comment: \"<b>x</b>\r\nline 2\r\nline 3\r\nline 4\"", message.PlainTextBody, StringComparison.Ordinal);
         Assert.Equal(1, CountOf("<a ", message.HtmlBody));
     }
 
@@ -208,7 +224,7 @@ public sealed class CustomerActionEmailTests
     {
         var message = CustomerActionEmail.Create(Data(CustomerActionKind.InvoiceRejected, "Too much, sorry"));
 
-        Assert.Contains("Comment: “Too much, sorry”", message.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Comment: \"Too much, sorry\"", message.PlainTextBody, StringComparison.Ordinal);
     }
 
     [Fact]
