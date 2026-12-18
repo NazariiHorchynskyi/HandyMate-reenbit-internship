@@ -129,6 +129,8 @@ function problem(status: number, code: ApiProblemDetailsCode): unknown {
   return { type: 't', title: 'x', status, code };
 }
 
+const JOB_NOT_FOUND = 'This job no longer exists.';
+
 describe('DocumentFormPage: the new Invoice form', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
@@ -444,6 +446,58 @@ describe('DocumentFormPage: the new Invoice form', () => {
 
       expect(readJob).toHaveBeenCalledTimes(2);
       expect(text(root())).toContain(JOB_TITLE);
+    });
+
+    // #634 (case 6): a Job deleted meanwhile, as on return from Tax & Time zone.
+    it('opened on a Job that was deleted (404) goes back to the Job with no "Couldn\'t load…" and no toast, and the Job says it no longer exists', async () => {
+      await harness.navigateByUrl(JOB_URL);
+      await settle();
+      readJob.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+      jobScreenGet.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+
+      await harness.navigateByUrl(FORM_URL);
+      await settle();
+      await settleAfterBack();
+
+      expect(url()).toBe(JOB_URL);
+      expect(text(root())).not.toContain(LOAD_ERROR);
+      expect(text(root())).toContain(JOB_NOT_FOUND);
+      expect(root().querySelector('app-document-sheet')).toBeNull();
+      expect(toast()).toBeNull();
+    });
+
+    it('opened on a Job whose read answers a 404 with no body (any 404 counts), when the way back does not happen, shows "Couldn\'t load…" with Try again and no toast', async () => {
+      await harness.navigateByUrl(JOB_URL);
+      await settle();
+      readJob.mockReturnValue(throwError(() => new SwaggerException('x', 404, '', {}, null)));
+      const router = TestBed.inject(Router);
+      // The step back is skipped (the same URL again), as a navigation that does not end.
+      const back = vi
+        .spyOn(
+          harness.fixture.debugElement
+            .query(By.directive(InvoicesHost))
+            .injector.get(AppHistoryService),
+          'back',
+        )
+        .mockImplementation(() => void router.navigateByUrl(router.url));
+
+      try {
+        await harness.navigateByUrl(FORM_URL);
+        await settle();
+        await settleAfterBack();
+
+        expect(back).toHaveBeenCalled();
+        expect(url()).toBe(FORM_URL);
+        expect(text(root())).toContain(LOAD_ERROR);
+        expect(button('Try again')).not.toBeNull();
+        expect(toast()).toBeNull();
+      } finally {
+        back.mockRestore();
+      }
     });
   });
 
@@ -884,6 +938,31 @@ describe('DocumentFormPage: the new Invoice form', () => {
         );
       },
     );
+
+    // #634 (case 3): Reload of a deleted Job no longer hangs on the banner.
+    it('Reload of the conflict banner on a Job that was deleted (404) goes back to the Job with no banner and no toast', async () => {
+      createInvoice.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openForm();
+      await giveItems();
+      await tap(save(), 'Save');
+      readJob.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+      jobScreenGet.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+
+      await tap(button('Reload'), 'Reload');
+      await settleAfterBack();
+
+      expect(url()).toBe(JOB_URL);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+      expect(text(root())).toContain(JOB_NOT_FOUND);
+      expect(toast()).toBeNull();
+      expect(createInvoice).toHaveBeenCalledOnce();
+    });
   });
 
   describe('closing', () => {

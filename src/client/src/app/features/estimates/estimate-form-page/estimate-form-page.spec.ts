@@ -110,6 +110,31 @@ function alreadyExists(): unknown {
   };
 }
 
+/** The Job was deleted: `404 resource.not_found`, the problem body the generated client throws. */
+function notFound(): unknown {
+  return { type: 't', title: 'x', status: 404, code: ApiProblemDetailsCode.Resource_not_found };
+}
+
+/** A `404` with no problem body (routing or a proxy, not the Job): a `SwaggerException`. */
+function bareNotFound(): unknown {
+  return new SwaggerException('x', 404, '', {}, null);
+}
+
+/** The Job with an Estimate (Design Note 4.5-T1: it takes no new one). */
+const JOB_WITH_ESTIMATE = estimateJob({
+  estimate: {
+    id: 'e-9',
+    number: 'E-0001',
+    status: EstimateStatus.Draft,
+    createdOn: '2026-12-01',
+    total: 275,
+    version: 0,
+  },
+});
+
+const ALREADY_HAS_ESTIMATE = 'This job already has an estimate.';
+const JOB_NOT_FOUND = 'This job no longer exists.';
+
 describe('DocumentFormPage', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
@@ -190,6 +215,28 @@ describe('DocumentFormPage', () => {
   function toast(): string | undefined {
     const host = harness.fixture.debugElement.query(By.directive(EstimatesHost));
     return host.injector.get(ToastService).toast()?.message;
+  }
+
+  /** Whether the toast on screen has its icon (`false` for failures and notices). */
+  function toastIcon(): boolean | undefined {
+    const host = harness.fixture.debugElement.query(By.directive(EstimatesHost));
+    return host.injector.get(ToastService).toast()?.icon;
+  }
+
+  /**
+   * Makes the way back to the Job not happen: the step back is skipped (the same URL again), as a navigation that does
+   * not end. The host (the shell's stand-in) must exist, so call it after the first navigation.
+   */
+  function stallWayBack() {
+    const router = TestBed.inject(Router);
+    return vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(EstimatesHost))
+          .injector.get(AppHistoryService),
+        'back',
+      )
+      .mockImplementation(() => void router.navigateByUrl(router.url));
   }
 
   async function settle(): Promise<void> {
@@ -581,59 +628,78 @@ describe('DocumentFormPage', () => {
     }
   });
 
-  it('on estimate.already_exists reads the Job again and opens the Estimate it now shows, with no banner', async () => {
+  // Changed in #634 (Story 4.5, decision A1): the form goes back to the Job, as the Invoice form does, not to its Estimate.
+  it('on estimate.already_exists goes back to the Job with no banner and no second read of the Job, and the toast "This job already has an estimate." with no icon', async () => {
     create.mockReturnValue(throwError(alreadyExists));
     await openForm();
     await giveItems();
-    readJob.mockReturnValue(
-      of(
-        estimateJob({
-          estimate: {
-            id: 'e-9',
-            number: 'E-0001',
-            status: EstimateStatus.Draft,
-            createdOn: '2026-12-01',
-            total: 275,
-            version: 0,
-          },
-        }),
-      ),
-    );
+    jobScreenGet.mockReturnValue(of(JOB_WITH_ESTIMATE));
+    const readsBefore = jobScreenGet.mock.calls.length;
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(readJob).toHaveBeenCalledOnce();
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain("Couldn't save");
+    expect(jobScreenGet.mock.calls.length).toBeGreaterThan(readsBefore);
+    expect(toast()).toBe(ALREADY_HAS_ESTIMATE);
+    expect(toastIcon()).toBe(false);
+  });
+
+  it('on estimate.already_exists shows no toast while the way back to the Job does not happen, and the form stays with its items', async () => {
+    create.mockReturnValue(throwError(alreadyExists));
+    await openForm();
+    await giveItems();
+    const back = stallWayBack();
+
+    try {
+      await tap(save(), 'Save');
+
+      expect(back).toHaveBeenCalledOnce();
+      expect(url()).toBe(FORM_URL);
+      expect(toast()).toBeUndefined();
+      expect(text(root())).not.toContain(SAVE_ERROR);
+      expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+      expect(isInactive(save())).toBe(false);
+    } finally {
+      back.mockRestore();
+    }
+    expect(readJob).toHaveBeenCalledOnce();
+  });
+
+  // #634 (Story 4.5): a deleted Job's 404 by its code goes back to the Job, which says it no longer exists.
+  it('on 404 resource.not_found (the Job was deleted) goes back to the Job with no banner and no toast', async () => {
+    create.mockReturnValue(throwError(notFound));
+    await openForm();
+    await giveItems();
+    jobScreenGet.mockReturnValue(throwError(notFound));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain("Couldn't save");
+    expect(text(root())).toContain(JOB_NOT_FOUND);
+    expect(toast()).toBeUndefined();
+  });
+
+  it('on a bare 404 with no problem body shows "Couldn\'t save…" with Try again and keeps the items', async () => {
+    create.mockReturnValue(throwError(bareNotFound));
+    await openForm();
+    await giveItems();
 
     await tap(save(), 'Save');
 
-    expect(readJob).toHaveBeenCalledTimes(2);
-    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-9`);
-    expect(text(root())).not.toContain("Couldn't save");
-  });
-
-  it('on estimate.already_exists shows "Couldn\'t save…" and keeps the form and its items when the Job cannot be read again or shows no Estimate', async () => {
-    create.mockReturnValue(throwError(alreadyExists));
-    await openForm();
-    await giveItems();
-
-    for (const [label, reread] of [
-      ['the read fails', () => throwError(offline)],
-      ['no Estimate', () => of(estimateJob())],
-    ] as const) {
-      readJob.mockReturnValueOnce(reread());
-
-      await tap(save(), 'Save');
-      // The second read of the Job answers after the tap has settled.
-      await settle();
-
-      expect(url(), label).toBe(FORM_URL);
-      const whole = text(root());
-      expect(whole, label).toContain(SAVE_ERROR);
-      expect(whole, label).toMatch(total('Subtotal', '$275.00'));
-      expect(isInactive(save()), label).toBe(false);
-    }
-    expect(create).toHaveBeenCalledTimes(2);
-    expect(readJob).toHaveBeenCalledTimes(3);
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).toContain(SAVE_ERROR);
+    expect(button('Try again')).not.toBeNull();
+    expect(text(root())).toMatch(total('Subtotal', '$275.00'));
   });
 
   // Design Note 4.1-T2 build, decision 4 (developer decision D1): the amber banner with Reload, the items kept.
-  it('on resource.changed_elsewhere shows the amber banner with Reload and keeps the items; Reload reads the Job, then Save opens the Estimate, or the Estimate the Job now has opens', async () => {
+  // Changed in #634 (Story 4.5, decision A1): a Job that now has an Estimate goes back to the Job with the toast.
+  it('on resource.changed_elsewhere shows the amber banner with Reload and keeps the items; Reload reads the Job, then Save opens the Estimate, or goes back to a Job that now has an Estimate with the toast', async () => {
     create
       .mockReturnValueOnce(throwError(changedElsewhere))
       .mockReturnValueOnce(of(savedEstimate()));
@@ -674,24 +740,56 @@ describe('DocumentFormPage', () => {
     await giveItems();
     await tap(save(), 'Save');
     expect(text(root())).toContain(CHANGED_ELSEWHERE);
-    readJob.mockReturnValue(
-      of(
-        estimateJob({
-          estimate: {
-            id: 'e-9',
-            number: 'E-0001',
-            status: EstimateStatus.Draft,
-            createdOn: '2026-12-01',
-            total: 275,
-            version: 0,
-          },
-        }),
-      ),
-    );
+    readJob.mockReturnValue(of(JOB_WITH_ESTIMATE));
+    jobScreenGet.mockReturnValue(of(JOB_WITH_ESTIMATE));
 
     await tap(button('Reload'), 'Reload');
+    await settleAfterBack();
 
-    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-9`);
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(toast()).toBe(ALREADY_HAS_ESTIMATE);
+    expect(toastIcon()).toBe(false);
+  });
+
+  // #634 (Stories 4.5 and 5.2): Reload of a deleted Job no longer hangs on the banner.
+  it('Reload of the conflict banner on a Job that was deleted (404) goes back to the Job with no banner and no toast', async () => {
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+    readJob.mockReturnValue(throwError(notFound));
+    jobScreenGet.mockReturnValue(throwError(notFound));
+
+    await tap(button('Reload'), 'Reload');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(text(root())).toContain(JOB_NOT_FOUND);
+    expect(toast()).toBeUndefined();
+    expect(create).toHaveBeenCalledOnce();
+  });
+
+  it('Reload of the conflict banner on a Job that was deleted (404) keeps the banner and shows no toast while the way back does not happen', async () => {
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+    readJob.mockReturnValue(throwError(notFound));
+    const back = stallWayBack();
+
+    try {
+      await tap(button('Reload'), 'Reload');
+
+      expect(back).toHaveBeenCalledOnce();
+      expect(url()).toBe(FORM_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+      expect(toast()).toBeUndefined();
+    } finally {
+      back.mockRestore();
+    }
   });
 
   it('when the navigation to the saved Estimate does not happen, keeps the form: a second Save sends again and Back asks "Discard changes?"', async () => {
@@ -835,41 +933,25 @@ describe('DocumentFormPage', () => {
     expect(toast()).toBe('This job already has an invoice.');
   });
 
-  it('when the navigation away from a Job with an Estimate does not happen, shows "Couldn\'t load…"; Try again reads the Job again', async () => {
-    readJob.mockReturnValue(
-      of(
-        estimateJob({
-          estimate: {
-            id: 'e-9',
-            number: 'E-0001',
-            status: EstimateStatus.Draft,
-            createdOn: '2026-12-01',
-            total: 275,
-            version: 0,
-          },
-        }),
-      ),
-    );
-    const router = TestBed.inject(Router);
-    const navigateByUrl = router.navigateByUrl.bind(router);
-    // Only the navigation to the Estimate does not happen.
-    const navigate = vi
-      .spyOn(router, 'navigateByUrl')
-      .mockImplementation((target, extras) =>
-        String(target).endsWith('/estimates/e-9')
-          ? Promise.resolve(false)
-          : navigateByUrl(target, extras),
-      );
+  // Changed in #634 (Story 4.5, decision A1): the way away from a Job with an Estimate is back to the Job.
+  it('when the way back from a Job with an Estimate does not happen, shows "Couldn\'t load…" and no toast; Try again reads the Job again', async () => {
+    readJob.mockReturnValue(of(JOB_WITH_ESTIMATE));
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+    const back = stallWayBack();
     try {
-      await openForm();
+      await harness.navigateByUrl(FORM_URL);
+      await settle();
       await settleAfterBack();
+      expect(back).toHaveBeenCalled();
     } finally {
-      navigate.mockRestore();
+      back.mockRestore();
     }
 
     expect(url()).toBe(FORM_URL);
     expect(text(root())).toContain(LOAD_ERROR);
     expect(controlsNamed(root(), 'Choose items')).toHaveLength(0);
+    expect(toast()).toBeUndefined();
 
     readJob.mockReturnValue(of(estimateJob()));
     await tap(button('Try again'), 'Try again');
@@ -923,7 +1005,8 @@ describe('DocumentFormPage', () => {
     expect(toast()).toBe('This job already has an invoice.');
   });
 
-  it('Reload of the conflict banner keeps the banner when the profile cannot be read, but still opens the Estimate the Job has', async () => {
+  // Changed in #634 (Story 4.5, decision A1): back to the Job with the toast, not to its Estimate.
+  it('Reload of the conflict banner keeps the banner when the profile cannot be read, but still goes back to a Job that now has an Estimate, with the toast', async () => {
     create.mockReturnValueOnce(throwError(changedElsewhere));
     await openForm();
     await giveItems();
@@ -937,23 +1020,34 @@ describe('DocumentFormPage', () => {
     expect(text(root())).toMatch(total('Subtotal', '$275.00'));
 
     readProfile.mockReturnValueOnce(throwError(offline));
-    readJob.mockReturnValue(
-      of(
-        estimateJob({
-          estimate: {
-            id: 'e-9',
-            number: 'E-0001',
-            status: EstimateStatus.Draft,
-            createdOn: '2026-12-01',
-            total: 275,
-            version: 0,
-          },
-        }),
-      ),
-    );
+    readJob.mockReturnValue(of(JOB_WITH_ESTIMATE));
+    jobScreenGet.mockReturnValue(of(JOB_WITH_ESTIMATE));
     await tap(button('Reload'), 'Reload');
+    await settleAfterBack();
 
-    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-9`);
+    expect(url()).toBe(JOB_URL);
+    expect(toast()).toBe(ALREADY_HAS_ESTIMATE);
+  });
+
+  it('Reload of the conflict banner on a Job that now has an Estimate shows no toast while the way back does not happen, and keeps the banner', async () => {
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+    readJob.mockReturnValue(of(JOB_WITH_ESTIMATE));
+    const back = stallWayBack();
+
+    try {
+      await tap(button('Reload'), 'Reload');
+
+      expect(back).toHaveBeenCalledOnce();
+      expect(url()).toBe(FORM_URL);
+      expect(toast()).toBeUndefined();
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+    } finally {
+      back.mockRestore();
+    }
   });
 
   it('opened directly on a Canceled Job opens the Job in place of the form', async () => {
@@ -967,34 +1061,82 @@ describe('DocumentFormPage', () => {
     expect(text(root())).not.toContain("Couldn't");
   });
 
-  it('opened on a Job that already has an Estimate opens that Estimate in place of the form', async () => {
-    readJob.mockReturnValue(
-      of(
-        estimateJob({
-          estimate: {
-            id: 'e-9',
-            number: 'E-0001',
-            status: EstimateStatus.Draft,
-            createdOn: '2026-12-01',
-            total: 275,
-            version: 0,
-          },
-        }),
-      ),
-    );
+  // Changed in #634 (Story 4.5, decision A1): the Job, with the toast, as the Invoice form does; not its Estimate.
+  it('opened on a Job that already has an Estimate goes back to the Job with no sheet, the toast "This job already has an estimate." with no icon, and Back does not return to the form', async () => {
+    readJob.mockReturnValue(of(JOB_WITH_ESTIMATE));
+    jobScreenGet.mockReturnValue(of(JOB_WITH_ESTIMATE));
 
     await openForm();
     await settleAfterBack();
 
-    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-9`);
-    expect(getEstimate).toHaveBeenCalledWith('e-9');
+    expect(url()).toBe(JOB_URL);
+    expect(getEstimate).not.toHaveBeenCalled();
+    expect(root().querySelector('app-document-sheet')).toBeNull();
     expect(controlsNamed(root(), 'Save')).toHaveLength(0);
+    expect(text(root())).not.toContain("Couldn't");
+    expect(toast()).toBe(ALREADY_HAS_ESTIMATE);
+    expect(toastIcon()).toBe(false);
 
     location.back();
     await settleAfterBack();
 
-    expect(url()).toBe(JOB_URL);
+    expect(url()).not.toBe(FORM_URL);
     expect(create).not.toHaveBeenCalled();
+  });
+
+  // #634 (decision A1): only an Active Job says why; a Canceled or Completed one, even with an Estimate, does not.
+  for (const status of [JobStatus.Canceled, JobStatus.Completed]) {
+    it(`opened on a ${status} Job that has an Estimate goes back to the Job with no toast`, async () => {
+      const shown = estimateJob({ status, estimate: JOB_WITH_ESTIMATE.estimate });
+      readJob.mockReturnValue(of(shown));
+      jobScreenGet.mockReturnValue(of(shown));
+
+      await openForm();
+      await settleAfterBack();
+
+      expect(url()).toBe(JOB_URL);
+      expect(getEstimate).not.toHaveBeenCalled();
+      expect(toast()).toBeUndefined();
+    });
+  }
+
+  // #634 (case 6): a Job deleted meanwhile, as on return from Tax & Time zone.
+  it('opened on a Job that was deleted (404) goes back to the Job with no "Couldn\'t load…" and no toast, and the Job says it no longer exists', async () => {
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+    readJob.mockReturnValue(throwError(notFound));
+    jobScreenGet.mockReturnValue(throwError(notFound));
+
+    await harness.navigateByUrl(FORM_URL);
+    await settle();
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain(LOAD_ERROR);
+    expect(text(root())).toContain(JOB_NOT_FOUND);
+    expect(root().querySelector('app-document-sheet')).toBeNull();
+    expect(toast()).toBeUndefined();
+  });
+
+  it('opened on a Job whose read answers a 404 with no body (any 404 counts), when the way back does not happen, shows "Couldn\'t load…" with Try again and no toast', async () => {
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+    readJob.mockReturnValue(throwError(bareNotFound));
+    const back = stallWayBack();
+
+    try {
+      await harness.navigateByUrl(FORM_URL);
+      await settle();
+      await settleAfterBack();
+
+      expect(back).toHaveBeenCalled();
+      expect(url()).toBe(FORM_URL);
+      expect(text(root())).toContain(LOAD_ERROR);
+      expect(button('Try again')).not.toBeNull();
+      expect(toast()).toBeUndefined();
+    } finally {
+      back.mockRestore();
+    }
   });
 
   it('opened on an Active Job with no Estimate shows the form and stays on it', async () => {
