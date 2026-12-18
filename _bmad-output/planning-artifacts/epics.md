@@ -2472,7 +2472,7 @@ As a Provider, I want to see in the app what my customers did, so that I don't m
 - Given the Notifications screen, then it lists only the new notifications, newest first, each as a card with:
   - one sentence, for example "Linda Brown approved estimate E-0001 · $187.43";
   - the Job title under it;
-  - for a rejection, the start of the Customer's comment on one line, cut with "…";
+  - for a rejection, the start of the Customer's comment on one line, cut with "…", in straight quotes as on the Estimate and Invoice screens (EXPERIENCE.md "Quotes"; BUG-035, 18 Dec 2026);
   - the time: "Today, 9:14 AM", "Yesterday, 6:40 PM", then "11/21/2026, 9:14 AM", in the Provider's time zone.
 - Given the list opens, then all its notifications become read at once and the red dot on the bell goes away (Notifications mockups approved by the client, 15 Dec 2026).
 - Given a card, then it can't be tapped: it is only shown in the list (Notifications mockups approved by the client, 15 Dec 2026; was: a tap opens the estimate or invoice).

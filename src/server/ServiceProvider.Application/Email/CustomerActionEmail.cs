@@ -60,7 +60,7 @@ public static class CustomerActionEmail
         };
         if (comment is not null)
         {
-            lines.Add($"Comment: “{AnswerEmailText.NormalizeBreaks(comment, "\r\n")}”");
+            lines.Add($"Comment: \"{AnswerEmailText.NormalizeBreaks(comment, "\r\n")}\"");
         }
 
         lines.AddRange(
@@ -92,7 +92,7 @@ public static class CustomerActionEmail
         AppendRow(html, words.AnswerLabel, day);
         if (comment is not null)
         {
-            AppendRow(html, "Comment", $"“{AnswerEmailText.NormalizeBreaks(AnswerEmailText.Encode(comment), "<br>")}”");
+            AppendRow(html, "Comment", $"\"{AnswerEmailText.NormalizeBreaks(AnswerEmailText.Encode(comment), "<br>")}\"");
         }
 
         html.Append("</table>");

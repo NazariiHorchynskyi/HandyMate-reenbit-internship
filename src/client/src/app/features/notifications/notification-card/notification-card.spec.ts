@@ -43,10 +43,10 @@ describe('NotificationCard', () => {
 
     const all = visibleLines(card).join(' ');
     expect(
-      all.startsWith('Dana Pryor rejected invoice I-0004 · $187.43 Replace the kitchen faucet “'),
+      all.startsWith('Dana Pryor rejected invoice I-0004 · $187.43 Replace the kitchen faucet "'),
     ).toBe(true);
-    expect(all.endsWith('” Today, 9:14 AM')).toBe(true);
-    expect(all).toContain('“Can you do $170 instead?');
+    expect(all.endsWith('" Today, 9:14 AM')).toBe(true);
+    expect(all).toContain('"Can you do $170 instead?');
   });
 
   it('says "paid invoice" for a payment and tells yesterday', () => {
@@ -61,8 +61,8 @@ describe('NotificationCard', () => {
     const long = `Can you do $120? ${'That is what the other company asked. '.repeat(12)}`.trim();
     const card = show(notification({ type: NotificationType.EstimateRejected, comment: long }));
 
-    const quoted = visibleLines(card).find((line) => line.startsWith('“'));
-    expect(quoted).toBe(`“${long}”`);
+    const quoted = visibleLines(card).find((line) => line.startsWith('"'));
+    expect(quoted).toBe(`"${long}"`);
     expect(visibleLines(card).filter((line) => line.includes('Can you do'))).toHaveLength(1);
   });
 
@@ -74,19 +74,29 @@ describe('NotificationCard', () => {
       }),
     );
 
-    expect(visibleLines(card).find((line) => line.startsWith('“'))).toBe(
-      '“Too high. Can you do $100?”',
+    expect(visibleLines(card).find((line) => line.startsWith('"'))).toBe(
+      '"Too high. Can you do $100?"',
     );
+  });
+
+  it('keeps the quotes the Customer typed inside the straight quotes', () => {
+    const card = show(
+      notification({ type: NotificationType.EstimateRejected, comment: 'Use the "small" one' }),
+    );
+
+    expect(visibleLines(card).find((line) => line.startsWith('"'))).toBe('"Use the "small" one"');
   });
 
   it.each([NotificationType.EstimateApproved, NotificationType.InvoicePaid])(
     'shows no quote line for %s, whatever the comment is',
     (type) => {
       const card = show(notification({ type, comment: undefined }));
-      expect(visibleLines(card).some((line) => line.includes('“'))).toBe(false);
+      expect(card.querySelector('.comment')).toBeNull();
+      expect(visibleLines(card).some((line) => line.startsWith('"'))).toBe(false);
 
       const withComment = show(notification({ type, comment: 'Thanks' }));
       expect(visibleLines(withComment).some((line) => line.includes('Thanks'))).toBe(false);
+      expect(visibleLines(withComment).some((line) => line.startsWith('"'))).toBe(false);
     },
   );
 
@@ -95,9 +105,8 @@ describe('NotificationCard', () => {
     (comment) => {
       const card = show(notification({ type: NotificationType.EstimateRejected, comment }));
 
-      expect(visibleLines(card).some((line) => line.includes('“') || line.includes('”'))).toBe(
-        false,
-      );
+      expect(card.querySelector('.comment')).toBeNull();
+      expect(visibleLines(card).some((line) => line.startsWith('"'))).toBe(false);
     },
   );
 

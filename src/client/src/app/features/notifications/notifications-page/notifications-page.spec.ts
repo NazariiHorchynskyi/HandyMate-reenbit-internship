@@ -387,13 +387,13 @@ describe('NotificationsPage', () => {
       expect(cards()).toHaveLength(4);
       const shown = cards().map(cardText);
       expect(shown[0]).toMatch(
-        /^Dana Pryor rejected invoice I-0004 · \$187\.43 Replace the kitchen faucet “Can you do \$170 instead\?.*” Today, 9:14 AM$/,
+        /^Dana Pryor rejected invoice I-0004 · \$187\.43 Replace the kitchen faucet "Can you do \$170 instead\?.*" Today, 9:14 AM$/,
       );
       expect(shown[1]).toBe(
         'Marcus Bell paid invoice I-0003 · $96.24 Flush the water heater Yesterday, 6:40 PM',
       );
       expect(shown[2]).toMatch(
-        /^Hollis Grant rejected estimate E-0005 · \$141\.65 Look at the AC unit and give a price “Can you do \$120\?.*” Yesterday, 2:05 PM$/,
+        /^Hollis Grant rejected estimate E-0005 · \$141\.65 Look at the AC unit and give a price "Can you do \$120\?.*" Yesterday, 2:05 PM$/,
       );
       expect(shown[3]).toBe(
         'Rosa Peña approved estimate E-0004 · $64.00 Change the filters 11/21/2026, 9:14 AM',

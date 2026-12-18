@@ -9,7 +9,7 @@ Test cases for the MVP, one folder per epic. Bugs found while running them are i
 | [epic-3](epic-3/) | Jobs |
 | [epic-4](epic-4/) | Estimates |
 | [epic-5](epic-5/) | Invoices |
-| [epic-6](epic-6/) | Expenses and Profit |
+| [epic-6](epic-6/) | Expenses, Job Profit and notifications |
 | [epic-7](epic-7/) | Home |
 | [epic-8](epic-8/) | Getting paid (simulated) |
 
