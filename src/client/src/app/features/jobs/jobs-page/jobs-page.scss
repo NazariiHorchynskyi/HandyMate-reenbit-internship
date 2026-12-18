@@ -1,4 +1,3 @@
-@use 'breakpoints' as *;
 @use 'fields' as *;
 @use 'tab-page' as *;
 @use 'list-page';
@@ -22,15 +21,8 @@
 .page {
   @include tab-page-column;
 
-  // The width of the page's side padding, for the Not paid band that runs to the edges of the column.
-  --page-gutter: var(--spacing-margin-mobile);
-
   // 16 px below the tabs.
   padding-block-start: var(--spacing-4);
-
-  @include desktop-up {
-    --page-gutter: var(--spacing-margin-desktop);
-  }
 }
 
 app-search-field {
@@ -46,10 +38,11 @@ app-search-field {
   overflow-wrap: anywhere;
 }
 
-// Not paid: a warning-tint band across the whole column, text and all.
-.not-paid {
-  margin-inline: calc(var(--page-gutter) * -1);
-  padding: var(--spacing-3) var(--page-gutter);
+// Visits done: a warning-tint card as wide as the Job rows, with their corners, and 12 px around the text
+// (DESIGN.md Job group headings; BUG-034).
+.visits-done {
+  padding: var(--spacing-3);
+  border-radius: var(--rounded-lg);
   background-color: var(--color-warning-tint);
 }
 
