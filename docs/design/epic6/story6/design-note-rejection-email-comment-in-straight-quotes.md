@@ -20,6 +20,17 @@ The server stores and returns the comment without quotes; each place adds them w
 - Tests: seven checks in `notification-card.spec.ts` and two in `notifications-page.spec.ts` expect curly quotes. The two tests that a card has "no quote line" look for `“` and `”`, so after the fix they would pass whatever the card shows; they check instead that the card has no comment element.
 - Layouts: `notifications_list`, `notifications_many` and `notifications_large_text`: the PNGs in `layouts/notifications/` and their HTML sources in `docs/design/epic6/story7/notifications/project/`.
 
+**The `npm audit` findings (client packages).** The developer added them to this task on 18 Dec 2026. `npm audit` found 2 critical and 12 moderate issues, all in development tools; production packages had none:
+- Vite 8.3.5 (critical, the development server), pulled in by `@angular/build` 22.2.5 and Vitest;
+- `semver`, `minimatch` and `css-what` (moderate), through the Angular CLI, the lint packages and `@angular/build`.
+
+They are fixed by upgrades within the same major versions: the Angular framework 22.2.4 → 22.3.3, `@angular/build` and `@angular/cli` 22.2.5 → 22.3.1 (with Vite 8.3.8), `angular-eslint` 22.6.0 → 22.8.0 and `typescript-eslint` 8.71.0 → 8.75.0 (both still pinned), and `css-what` 8.0.0 → 8.1.0 in the lockfile. Each is the newest version that has the fix and is at least a week old.
+
+After the bmad-review:
+- **`typescript-eslint`:** its package is pinned, but `angular-eslint` asks for its parts with `^8.0.0`, so npm also installed 8.76.0 of them. An `overrides` entry in `package.json` now pins every `@typescript-eslint/*` part to 8.75.0, so lint runs one version.
+- **`npm dedupe`:** the `@angular-devkit/*` packages are all 22.3.1 now, the same release as the CLI, and the install has 397 packages instead of 434.
+- **Two `rolldown` versions stay:** `@angular/build` 22.3.1 pins 1.3.1, and Vite 8.3.8 asks for `~1.2.18`, which excludes 1.3. Forcing one version would break one of them; they go back to one when Angular and Vite agree again.
+
 **Not changed:** the approval and payment emails and cards (they have no comment), the API, `openapi.json` and the database.
 
 ## 2. Data flow
@@ -89,22 +100,24 @@ Only how the comment is shown changes.
 1. **Security:** the comment comes from a public page. In the email it is still escaped before the quotes are added, and the quotes are in the text of a table cell, not in an attribute, so they can't break the HTML. On the card Angular escapes it as before. The existing tests for markup and links stay.
 2. **Quotes inside the comment:** they stay as the Customer typed them. `Use the "small" one` is shown as `"Use the "small" one"`, and curly quotes from a phone keyboard stay curly. The Estimate and Invoice screens do the same.
 3. **Emails already sent** keep the curly quotes.
-4. **Other work:** BUG-030 (PR #672) is merged into `main` and shares no files with this task, so the branch is rebased onto `main` before its PR. The scope is wider than the issue's title, so the PR names both places, and QA checks the card too.
+4. **The package upgrade:** a minor Angular update in a bug fix touches every screen. The full client check (all tests and the build) passes, and the web image builds on Linux with `npm ci`. The lockfile changes about 2,900 lines, mostly the dependencies of the upgraded packages. A version a week old is less likely to be a bad release than a new one, but it misses later fixes, such as Angular 22.3.4.
+5. **Other work:** BUG-030 (PR #672) is merged into `main` and shares no files with this task, so the branch is rebased onto `main` before its PR. The scope is wider than the issue's title, so the PR names both places, and QA checks the card too.
 
 ## 6. Technologies
 - .NET – 10, C#; xUnit – 2.9.3, Testcontainers – 4.16.0.
 - Angular – 22, TypeScript – 6; Vitest with jsdom.
 - Microsoft Edge headless (the same engine as Chrome) for the PNG export: 360 px wide at 1x, at each PNG's old height. The unchanged HTML exported this way matches the old PNGs to within 6 anti-aliased pixels.
 - The email PNG is exported the same way at 1104 x 633 from its new HTML source; the board and phone positions match the old PNG, and the phone text uses Segoe UI, so a line can wrap one word apart.
-- No new package.
+- No new package; Angular 22.3.3 (build and CLI 22.3.1), Vite 8.3.8, `angular-eslint` 22.8.0, `typescript-eslint` 8.75.0.
 
 ## 7. Questions for the BA/QA intern
  None. 
 
 ## 8. Estimate
-1 Hour, done by Claude Code; the developer's review is not included.
+1.5 Hours, done by Claude Code; the developer's review is not included.
 
 - the email: tests and the two-line fix - 0.1;
 - the card: tests and the one-line fix - 0.1;
 - four layouts - 0.2;
-- builds and the full server and client checks - 0.6 (the .NET job takes 10 to 15 minutes in CI).
+- builds and the full server and client checks - 0.6 (the .NET job takes 10 to 15 minutes in CI);
+- the `npm audit` findings: the upgrade, the client check and the Linux image build - 0.5 (added on 18 Dec 2026).
