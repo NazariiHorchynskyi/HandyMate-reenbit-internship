@@ -17,7 +17,7 @@ import { notificationSentenceOf, notificationTimeOf } from '../notification-text
     </div>
     <div class="job">{{ notification().jobTitle }}</div>
     @if (comment(); as quoted) {
-      <div class="comment">“{{ quoted }}”</div>
+      <div class="comment">"{{ quoted }}"</div>
     }
     <div class="time">{{ time() }}</div>
   `,
