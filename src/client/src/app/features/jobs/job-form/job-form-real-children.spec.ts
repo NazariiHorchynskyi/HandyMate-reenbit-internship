@@ -188,7 +188,7 @@ describe('JobForm with the real Choose customer and Visit sheet', () => {
     await tap(ANA.name);
     await type('Job description *', 'Fix the leak');
     await tap('Add visit');
-    const sheet = dialogNamed('Add visit')!;
+    const sheet = dialogNamed('New visit')!;
     await pickDate(sheet, 'Date', '2026-11-26', settle);
     await pickTime(sheet, 'Start time', '09:00', settle);
     await pickTime(sheet, 'End time', '10:00', settle);
