@@ -22,8 +22,11 @@ internal static class RealtimeExtensions
         services.AddOptions<CustomerHubOptions>()
             .Bind(configuration.GetSection(CustomerHubOptions.SectionName))
             .Validate(
-                settings => settings.MaxConnectionsPerIp > 0 && settings.WatchTimeout > TimeSpan.Zero && settings.MaximumReceiveMessageSize > 0,
-                $"{CustomerHubOptions.SectionName}: MaxConnectionsPerIp, WatchTimeout and MaximumReceiveMessageSize must be greater than zero.")
+                settings => settings.MaxConnectionsPerIp > 0
+                    && settings.WatchTimeout > TimeSpan.Zero
+                    && settings.WatchTimeout <= CustomerHubOptions.MaxWatchTimeout
+                    && settings.MaximumReceiveMessageSize > 0,
+                $"{CustomerHubOptions.SectionName}: MaxConnectionsPerIp, WatchTimeout and MaximumReceiveMessageSize must be greater than zero, and WatchTimeout at most {CustomerHubOptions.MaxWatchTimeout}.")
             .ValidateOnStart();
         services.AddSingleton<CustomerConnectionCounter>();
         services.AddScoped<IRealtimePublisher, HubRealtimePublisher>();

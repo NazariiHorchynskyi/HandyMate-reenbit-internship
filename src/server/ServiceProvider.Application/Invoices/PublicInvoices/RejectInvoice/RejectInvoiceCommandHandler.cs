@@ -74,8 +74,10 @@ public sealed class RejectInvoiceCommandHandler(
             }
 
             // Only the attempt that saved sends, once (Story 6.7, live updates T1); the Provider is the saved Invoice's.
-            await realtime.NotificationCreatedAsync(notification, invoice.JobId, cancellationToken);
-            await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken);
+            // Sent together, so a stalled send delays the answer once.
+            await Task.WhenAll(
+                realtime.NotificationCreatedAsync(notification, invoice.JobId, cancellationToken),
+                realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken));
 
             // The rejection is saved. A read-back that finds nothing is not "changed elsewhere": it is the answer just saved, as the
             // next tap would hear.

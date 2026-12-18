@@ -29,6 +29,28 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         Assert.Equal(2, _realtime.ReceivedCalls().Count());
     }
 
+    [Fact]
+    public async Task A_save_lost_once_and_then_saved_sends_one_NotificationCreated_and_one_VersionChanged_for_the_saving_attempt_only()
+    {
+        var added = RecordNotifications();
+        var (first, _) = NewInvoice(Now.AddDays(1));
+        var (again, againJob) = NewInvoice(Now.AddDays(1));
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
+            .Returns(new PublicInvoiceTarget(first, LosAngeles, JobTitle), new PublicInvoiceTarget(again, LosAngeles, JobTitle));
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere, InvoiceSaveResult.Saved);
+
+        var result = await HandleAsync(first.Version, Comment);
+
+        Assert.Equal(RejectInvoiceOutcome.Rejected, result.Outcome);
+
+        // Two notifications were built, one for each attempt; only the one of the saved attempt is sent, with the saved Invoice.
+        Assert.Equal(2, added.Count);
+        await _realtime.Received(1).NotificationCreatedAsync(
+            Arg.Is<Notification>(sent => sent == added[1] && sent.ProviderId == again.ProviderId), againJob.Id, Arg.Any<CancellationToken>());
+        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Invoice, again.Id, again.Version, Arg.Any<CancellationToken>());
+        Assert.Equal(2, _realtime.ReceivedCalls().Count());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("  ")]

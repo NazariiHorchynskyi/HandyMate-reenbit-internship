@@ -53,14 +53,19 @@ internal sealed record JobDocumentVersions(int? EstimateVersion, int? InvoiceVer
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(realtime);
 
+        // Started together, so a stalled send delays the answer once, not once for each hint.
+        var hints = new List<Task>(2);
+
         if (job.Estimate is { } estimate && estimate.Version != EstimateVersion)
         {
-            await realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken);
+            hints.Add(realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken));
         }
 
         if (job.Invoice is { } invoice && invoice.Version != InvoiceVersion)
         {
-            await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken);
+            hints.Add(realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken));
         }
+
+        await Task.WhenAll(hints);
     }
 }

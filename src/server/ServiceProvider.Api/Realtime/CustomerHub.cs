@@ -15,11 +15,12 @@ namespace ServiceProvider.Api.Realtime;
 /// the document, before the connection is in the group, sends its hint to nobody: the page reads <c>version</c> once after
 /// <c>{ watching: true }</c>.
 /// </summary>
-internal sealed class CustomerHub(
+internal sealed partial class CustomerHub(
     PublicEstimateQueryHandler estimates,
     PublicInvoiceQueryHandler invoices,
     CustomerConnectionCounter counter,
-    IOptions<CustomerHubOptions> options) : Hub
+    IOptions<CustomerHubOptions> options,
+    ILogger<CustomerHub> logger) : Hub
 {
     private const string UnknownIp = "unknown";
 
@@ -70,22 +71,40 @@ internal sealed class CustomerHub(
 
         state.WatchCalled = true;
 
-        var documentKind = RealtimeContract.ParseKind(kind);
-        var documentId = documentKind switch
-        {
-            RealtimeDocumentKind.Estimate => await estimates.FindWatchTargetAsync(new PublicEstimateQuery(token ?? string.Empty), Context.ConnectionAborted),
-            RealtimeDocumentKind.Invoice => await invoices.FindWatchTargetAsync(new PublicInvoiceQuery(token ?? string.Empty), Context.ConnectionAborted),
-            _ => null,
-        };
+        // The lookup and the join get as long as a silent connection does: a database that does not answer ends in a refusal, not in
+        // an open connection that holds its per-IP slot.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Context.ConnectionAborted);
+        timeout.CancelAfter(options.Value.WatchTimeout);
 
-        if (documentKind is not { } watchedKind || documentId is not { } watchedId)
+        try
         {
+            var documentKind = RealtimeContract.ParseKind(kind);
+            var documentId = documentKind switch
+            {
+                RealtimeDocumentKind.Estimate => await estimates.FindWatchTargetAsync(new PublicEstimateQuery(token ?? string.Empty), timeout.Token),
+                RealtimeDocumentKind.Invoice => await invoices.FindWatchTargetAsync(new PublicInvoiceQuery(token ?? string.Empty), timeout.Token),
+                _ => null,
+            };
+
+            if (documentKind is not { } watchedKind || documentId is not { } watchedId)
+            {
+                return Refuse();
+            }
+
+            await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeContract.DocumentGroup(watchedKind, watchedId), timeout.Token);
+            return new WatchResult(true);
+        }
+#pragma warning disable CA1031 // Any failure of the lookup or the join (a database outage, the timeout) refuses the Watch and closes the connection.
+        catch (Exception exception) when (!Context.ConnectionAborted.IsCancellationRequested)
+#pragma warning restore CA1031
+        {
+            LogWatchFailed(logger, exception);
             return Refuse();
         }
-
-        await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeContract.DocumentGroup(watchedKind, watchedId), Context.ConnectionAborted);
-        return new WatchResult(true);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Customer hub Watch failed; the connection is closed.")]
+    private static partial void LogWatchFailed(ILogger logger, Exception exception);
 
     // The answer is written when the call returns, so the close comes a moment later: an abort now would drop the answer.
     private WatchResult Refuse()

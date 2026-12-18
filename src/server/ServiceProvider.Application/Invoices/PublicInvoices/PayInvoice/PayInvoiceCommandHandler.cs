@@ -80,8 +80,10 @@ public sealed class PayInvoiceCommandHandler(
             }
 
             // Only the attempt that saved sends, once (Story 6.7, live updates T1); the Provider is the saved Invoice's.
-            await realtime.NotificationCreatedAsync(notification, invoice.JobId, cancellationToken);
-            await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken);
+            // Sent together, so a stalled send delays the answer once.
+            await Task.WhenAll(
+                realtime.NotificationCreatedAsync(notification, invoice.JobId, cancellationToken),
+                realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken));
 
             // The payment is saved. A read-back that finds nothing is not "changed elsewhere", which would ask the Customer to pay
             // again: it is the answer just saved, as the next tap would hear.

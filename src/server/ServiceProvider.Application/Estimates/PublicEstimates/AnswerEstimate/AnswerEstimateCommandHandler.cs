@@ -118,8 +118,10 @@ public sealed class AnswerEstimateCommandHandler(
 
             // Only the attempt that saved sends, once, and never the Invoice an approval made (Story 6.7, live updates T1). The
             // Provider is the saved Estimate's, never a signed-in one.
-            await realtime.NotificationCreatedAsync(notification, estimate.JobId, cancellationToken);
-            await realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken);
+            // Sent together, so a stalled send delays the answer once.
+            await Task.WhenAll(
+                realtime.NotificationCreatedAsync(notification, estimate.JobId, cancellationToken),
+                realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken));
 
             // The answer is saved. A read-back that finds nothing (the row went away in between) is not "changed elsewhere", which
             // would ask the Customer to answer again: it is the answer just saved, as the next tap would hear. A read-back that
