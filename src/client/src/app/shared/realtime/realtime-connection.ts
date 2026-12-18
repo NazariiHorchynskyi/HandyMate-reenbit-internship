@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import type { HttpRequest, HttpResponse } from '@microsoft/signalr';
 
 /** SignalR's `HubConnectionState` values, as strings (the enum's values), so this file needs no import of the library. */
 export type RealtimeConnectionState =
@@ -48,12 +49,51 @@ export const REALTIME_CONNECTION = new InjectionToken<RealtimeConnectionFactory 
   { providedIn: 'root', factory: () => createSignalRConnection },
 );
 
-/** Stub (live updates T2 tests first): a SignalR connection to the hub at `url`. */
+/**
+ * A SignalR connection (Design Note live updates T2, section 2, step 1): the library in its own lazy chunk (the only file
+ * that imports it; ESLint rejects a static import), WebSockets first and Long Polling as the fallback, no cookies, JSON,
+ * the automatic reconnect delays. Its requests go through SignalR's own HTTP client, wrapped to report a `401`.
+ * No log: a WebSocket URL carries the token, which must never reach the console.
+ */
 export async function createSignalRConnection(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _url: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _options: RealtimeConnectionOptions,
+  url: string,
+  options: RealtimeConnectionOptions,
 ): Promise<RealtimeConnection> {
-  throw new Error('Not implemented');
+  const signalR = await import('@microsoft/signalr');
+  const http = new signalR.DefaultHttpClient(signalR.NullLogger.instance);
+  class UnauthorizedAwareHttpClient extends signalR.HttpClient {
+    override async send(request: HttpRequest): Promise<HttpResponse> {
+      const response = await http.send(request);
+      if (response.statusCode === 401) {
+        options.onUnauthorized();
+      }
+      return response;
+    }
+    override getCookieString(requestUrl: string): string {
+      return http.getCookieString(requestUrl);
+    }
+  }
+  const connection = new signalR.HubConnectionBuilder()
+    .withUrl(url, {
+      transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling,
+      withCredentials: false,
+      accessTokenFactory: options.accessTokenFactory,
+      httpClient: new UnauthorizedAwareHttpClient(),
+    })
+    .withAutomaticReconnect([...RECONNECT_DELAYS_MS])
+    .withHubProtocol(new signalR.JsonHubProtocol())
+    .configureLogging(signalR.LogLevel.None)
+    .build();
+  return {
+    start: () => connection.start(),
+    stop: () => connection.stop(),
+    on: (event, handler) => connection.on(event, handler),
+    onclose: (callback) => connection.onclose(callback),
+    onreconnecting: (callback) => connection.onreconnecting(callback),
+    onreconnected: (callback) => connection.onreconnected(callback),
+    // The enum's values are these strings.
+    get state() {
+      return connection.state as RealtimeConnectionState;
+    },
+  };
 }

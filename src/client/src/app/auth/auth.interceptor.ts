@@ -9,6 +9,7 @@ import {
 import { inject } from '@angular/core';
 import { Observable, catchError, from, of, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL } from '../api/generated/api-client';
+import { tokenAfterRefresh } from './access-token';
 import { AuthService } from './auth.service';
 
 /**
@@ -87,16 +88,6 @@ function send(
   return next(
     token === null ? request : request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }),
   );
-}
-
-/** The token to send after a refresh, or null (and P-01 opened) when the session has ended. */
-async function tokenAfterRefresh(auth: AuthService): Promise<string | null> {
-  if (await auth.refresh()) {
-    return auth.getLatestAccessToken();
-  }
-
-  await auth.redirectToSignIn();
-  return null;
 }
 
 /** One refresh and one repeat; a second 401 is returned to the caller, so there is no loop. */

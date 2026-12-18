@@ -1,4 +1,5 @@
-# nginx for the Angular production build. The image replaces ${API_URL}, ${BLOB_ORIGIN} and ${HSTS_MAX_AGE} when it starts
+# nginx for the Angular production build. The image replaces ${API_URL}, ${API_WS_ORIGIN} (set by 15-api-ws-origin.envsh from
+# API_URL), ${BLOB_ORIGIN} and ${HSTS_MAX_AGE} when it starts
 # (nginx variables such as $uri are left alone). No add_header inside locations: it would drop these server-level headers.
 server {
     listen 8080;
@@ -23,7 +24,9 @@ server {
     # connect-src allows the same Blob Storage host too: in production the Angular service worker intercepts every request of the page,
     # including that <img>, and fetches it itself; a worker's fetch is checked against connect-src, not img-src. Without it the logo is
     # blocked and the worker answers 504. Accepted: scripts may now fetch from that account too; it is private, so a read needs a signed link.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${BLOB_ORIGIN}; connect-src 'self' ${API_URL} ${BLOB_ORIGIN}; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    # connect-src allows ${API_WS_ORIGIN}, the API host with wss://, for the live updates WebSocket (Design Note live updates T2):
+    # in CSP3 https://host does not allow a wss://host request.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${BLOB_ORIGIN}; connect-src 'self' ${API_URL} ${API_WS_ORIGIN} ${BLOB_ORIGIN}; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 
     location = /config.json {
         default_type application/json;

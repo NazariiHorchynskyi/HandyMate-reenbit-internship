@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,9 +8,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { NotificationResponse } from '../../../api/generated/api-client';
+import { firstValueFrom, fromEvent, merge } from 'rxjs';
+import { NotificationResponse, NotificationsResponse } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { openingStateOf } from '../../../shared/history/opening-state';
@@ -19,6 +20,7 @@ import {
   FROM_NOTIFICATIONS_STATE,
   notificationsTabOf,
 } from '../../../shared/notifications/notifications-origin';
+import { RealtimeService } from '../../../shared/realtime/realtime.service';
 import { VISIT_NOW, provideVisitNow } from '../../../shared/time/visit-now';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import {
@@ -50,10 +52,15 @@ type NotificationsState =
  * Customers answered and paid since the Provider last looked, as plain cards (`NotificationCard`), newest first as the
  * server sends them.
  *
- * - **One call.** `POST /api/notifications` returns the unread notifications and marks them read, so the page sends it
- *   once, from its constructor (never from a resolver, a guard or a timer), and **Try again** is the only repeat. A
- *   successful answer calls `NotificationDotService.clear()`: the bell's dot goes, and a read of `has-new` already on
- *   its way cannot bring it back. A failed answer clears nothing.
+ * - **One call at a time.** `POST /api/notifications` returns the unread notifications and marks them read, so the page
+ *   sends it from its constructor (never from a resolver, a guard or a timer), again on **Try again**, and, with the
+ *   shell's live updates (Design Note live updates T2, decision E2), once more for a `NotificationCreated` or each
+ *   time the hub connects, while the cards are shown: that quiet call shows no skeleton, puts the new cards on top (skipping ids
+ *   already shown) and ignores a failure (the rows stay unread, and the bell shows them after the Provider leaves). While the app is
+ *   hidden it waits for the app to be visible: nobody would see the cards it marks read. Two
+ *   calls never run at once, as a dropped answer would mark rows read the Provider never saw: events during a call ask
+ *   for one follow-up call after it, not one each. A successful answer calls `NotificationDotService.clear()`: the
+ *   bell's dot goes, and a read of `has-new` already on its way cannot bring it back. A failed answer clears nothing.
  * - **Header.** "‹ <tab>" to the tab the bell was tapped on (router state, `notificationsTabOf`), that tab marked in
  *   the bottom menu (`setActiveTab`), no bell. Opened with no state (a reload, a typed URL): "‹ Home" and Home. The
  *   header is given back when the page is left.
@@ -61,8 +68,10 @@ type NotificationsState =
  *   cards, "Couldn't load." with Try again.
  * - **"Today" and "Yesterday"** count from the Provider's date, read again at midnight (a timer, at most an hour
  *   long, as Home), so a screen left open overnight moves its cards to "Yesterday" (6.7-T2 PR review).
- * - **See all estimates & invoices** in `StickyActionBar` in every state, inactive (`aria-disabled`, no `href`) while
- *   the call is on its way: leaving then would mark notifications read that the Provider never saw (6.7-T2 PR review).
+ * - **See all estimates & invoices** in `StickyActionBar` in every state, inactive (`aria-disabled`, no `href`, but
+ *   still a link that can have the focus, so a quiet call never takes the focus away) while
+ *   any call is on its way, the quiet one too: leaving then would mark notifications read that the Provider never saw
+ *   (6.7-T2 PR review).
  *   Otherwise it opens `/more/estimates-and-invoices` in place of this entry (`replaceUrl`), so there is no way back to
  *   Notifications, with the state `{ from: 'notifications' }` that gives that screen its "‹ More".
  */
@@ -89,10 +98,16 @@ export class NotificationsPage {
   private readonly currentUser = inject(CurrentUserService, { optional: true });
   private readonly visitNow = inject(VISIT_NOW);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime = inject(RealtimeService, { optional: true });
+  private readonly document = inject(DOCUMENT);
 
   private readonly state = signal<NotificationsState>({ kind: 'loading' });
-  /** Only the answer to the latest call is shown. */
-  private latestCall = 0;
+  /** A `POST` is on its way: no second one starts. */
+  private readonly calling = signal(false);
+  /** An event or a reconnect came during a call: one quiet call follows it. */
+  private followUp = false;
+  /** An event or a reconnect came while the app was hidden: one quiet call follows when it is visible. */
+  private refreshOnVisible = false;
 
   protected readonly notifications = computed(() => {
     const state = this.state();
@@ -111,7 +126,7 @@ export class NotificationsPage {
   });
 
   /**
-   * What the page's one `role="status"` region says once the answer is there, so a screen reader hears that the list
+   * What the page's one `role="status"` region says once the answer is there (the total, also after new cards came on top), so a screen reader hears that the list
    * has loaded: "3 new notifications", "1 new notification" or "0 new notifications" (a count, as the other lists, not
    * the empty state's own "No new notifications.", which would be heard twice; 6.7-T2 PR review); nothing while it
    * loads or after a failed read (the error has its own alert).
@@ -136,8 +151,8 @@ export class NotificationsPage {
     return this.visitNow().date;
   });
 
-  /** The call is on its way: See all is inactive. */
-  protected readonly loading = computed(() => this.state().kind === 'loading');
+  /** A call is on its way (the quiet one too): See all is inactive. */
+  protected readonly loading = computed(() => this.state().kind === 'loading' || this.calling());
 
   protected readonly seeAllState = FROM_NOTIFICATIONS_STATE;
   protected readonly skeletonCards = [0, 1, 2];
@@ -161,30 +176,98 @@ export class NotificationsPage {
       onCleanup(() => clearTimeout(timer));
     });
 
-    void this.load();
+    if (this.realtime) {
+      merge(this.realtime.notifications$, this.realtime.catchUp$)
+        .pipe(takeUntilDestroyed())
+        .subscribe(() => this.refresh());
+      fromEvent(this.document, 'visibilitychange')
+        .pipe(takeUntilDestroyed())
+        .subscribe(() => {
+          if (this.refreshOnVisible && this.isVisible()) {
+            this.refresh();
+          }
+        });
+    }
+
+    void this.call({ quiet: false });
   }
 
   protected tryAgain(): void {
+    if (this.calling()) {
+      return;
+    }
     this.state.set({ kind: 'loading' });
-    void this.load();
+    void this.call({ quiet: false });
   }
 
-  /** The one `POST /api/notifications`: from the constructor, and again only from Try again. */
-  private async load(): Promise<void> {
-    const call = ++this.latestCall;
-    let next: NotificationsState;
-    try {
-      const answer = await firstValueFrom(this.service.read());
-      // The server has marked these rows read, whether or not the page is still here: the dot is off.
-      this.dot.clear();
-      next = { kind: 'loaded', notifications: answer.notifications };
-    } catch {
-      next = { kind: 'failed' };
+  private isVisible(): boolean {
+    return this.document.visibilityState === 'visible';
+  }
+
+  /**
+   * A Customer answered, or the hub connected: one quiet call while the cards are shown, else after the call on its way;
+   * in a hidden app, when it is visible again.
+   */
+  private refresh(): void {
+    this.refreshOnVisible = !this.isVisible();
+    if (this.refreshOnVisible) {
+      return;
     }
-    if (call === this.latestCall && !this.destroyRef.destroyed) {
-      this.state.set(next);
+    if (this.calling()) {
+      this.followUp = true;
+    } else if (this.state().kind === 'loaded') {
+      void this.call({ quiet: true });
     }
   }
+
+  /**
+   * `POST /api/notifications`, one at a time. The first and Try again (`quiet` false) show the skeleton, then the cards or
+   * the error; a quiet one puts the new cards on top and ignores a failure. A follow-up asked for meanwhile runs after it.
+   */
+  private async call({ quiet }: { readonly quiet: boolean }): Promise<void> {
+    this.calling.set(true);
+    let answer: NotificationsResponse | null;
+    try {
+      answer = await firstValueFrom(this.service.read());
+      // The server has marked these rows read, whether or not the page is still here: the dot is off.
+      this.dot.clear();
+    } catch {
+      answer = null;
+    }
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    this.calling.set(false);
+
+    if (answer === null) {
+      if (!quiet) {
+        this.state.set({ kind: 'failed' });
+      }
+    } else if (!quiet) {
+      this.state.set({ kind: 'loaded', notifications: answer.notifications });
+    } else {
+      this.state.update((state) =>
+        state.kind === 'loaded'
+          ? { kind: 'loaded', notifications: newOnTop(answer.notifications, state.notifications) }
+          : state,
+      );
+    }
+
+    const followUp = this.followUp;
+    this.followUp = false;
+    if (followUp) {
+      this.refresh();
+    }
+  }
+}
+
+/** The cards of `answer` that are not shown yet, on top of `shown`, both in the server's order. */
+function newOnTop(
+  answer: readonly NotificationResponse[],
+  shown: readonly NotificationResponse[],
+): readonly NotificationResponse[] {
+  const known = new Set(shown.map((notification) => notification.id));
+  return [...answer.filter((notification) => !known.has(notification.id)), ...shown];
 }
 
 /** The minutes since midnight of an `HH:mm` time. */

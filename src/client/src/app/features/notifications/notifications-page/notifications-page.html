@@ -34,13 +34,15 @@
 </div>
 
 <app-sticky-action-bar>
-  <!-- Inactive while the call is on its way: no href, so a tap does nothing. -->
+  <!-- Inactive while the call is on its way: no href, so a tap does nothing; it keeps the focus. -->
   <a
     class="see-all"
     [routerLink]="loading() ? null : '/more/estimates-and-invoices'"
     [replaceUrl]="true"
     [state]="seeAllState"
     [attr.aria-disabled]="loading() ? 'true' : null"
+    [attr.role]="loading() ? 'link' : null"
+    [attr.tabindex]="loading() ? 0 : null"
     >See all estimates &amp; invoices</a
   >
 </app-sticky-action-bar>
