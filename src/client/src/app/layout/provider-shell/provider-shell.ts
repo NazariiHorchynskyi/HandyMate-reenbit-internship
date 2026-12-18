@@ -11,6 +11,7 @@ import { ToastService } from '../../shared/ui/toast/toast.service';
 import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
 import { DocumentDraftService } from '../../shared/documents/document-draft.service';
 import { NotificationDotService } from '../../shared/notifications/notification-dot.service';
+import { RealtimeService } from '../../shared/realtime/realtime.service';
 import { TaxAndTimeZoneService } from '../../features/tax-and-time-zone/tax-and-time-zone.service';
 import { AppHistoryService } from './app-history.service';
 import { APP_HISTORY } from '../../shared/history/app-history';
@@ -37,7 +38,9 @@ import { ViewportService } from './viewport.service';
  * user, and `show` works on signed-in screens only. `<app-toast-outlet>` is its live region. `AppHistoryService`
  * (positions for ← Back) is created with the shell, inside its first navigation, so it sees that navigation end.
  * `NotificationDotService` (the bell's red dot) is provided here for the same reason: it reads `has-new` only for a signed-in
- * Provider and dies with the shell on Sign out. `CompanyProfileDraftService` (the unsaved Company profile form, so ← Back keeps what was typed) is provided here for
+ * Provider and dies with the shell on Sign out. `RealtimeService` (the live updates connection to the Provider hub, Design
+ * Note live updates T2) is provided here for the same reason: it connects only for a signed-in Provider, and Sign out stops
+ * it. `CompanyProfileDraftService` (the unsaved Company profile form, so ← Back keeps what was typed) is provided here for
  * the same reason as the toast: it dies with the shell, so Sign out clears it. `ProviderSheetService` (the sheet that
  * the navigation opens over the live screen, with its history entry) is created with the shell for the same reason, and
  * `<ng-container appSheetHost>` shows that sheet after the navigation, over everything.
@@ -62,6 +65,9 @@ import { ViewportService } from './viewport.service';
     // Whether the bell shows a red dot, read on each navigation, on return to the app and every 60 s while it is visible;
     // the header and the Notifications screen share this one, and it dies with the shell (Design Note 6.7-T2).
     NotificationDotService,
+    // The live updates connection (the bell, the tab dots and Notifications listen to it); stopped when the shell dies on
+    // Sign out (Design Note live updates T2).
+    RealtimeService,
     // The new Estimate's Line items kept over the trip to Tax & Time zone; destroyed with the shell (Design Note
     // 4.3-T2 build, decision 4).
     DocumentDraftService,
@@ -108,6 +114,8 @@ export class ProviderShell {
     inject(AppHistoryService);
     // Created with the shell, inside its first navigation, so it reads when that navigation ends.
     inject(NotificationDotService);
+    // Connects as the shell starts (while the app is visible).
+    inject(RealtimeService);
   }
 
   /** A tap on Add job: its sheet opens over the current screen. */

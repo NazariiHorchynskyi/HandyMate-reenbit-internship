@@ -1,0 +1,8 @@
+#!/bin/sh
+# Sourced, not run, by the image's entrypoint (an executable *.envsh in /docker-entrypoint.d/), after 10-check-api-url.sh has
+# checked API_URL and before 20-envsubst-on-templates.sh fills in the template, so the export reaches it; a plain .sh
+# runs in a shell of its own and its export would be lost (Design Note live updates T2, decision B2).
+# API_WS_ORIGIN is API_URL with wss:// for https:// (in CSP3 https://host does not allow a wss://host request): the CSP
+# connect-src allows the live updates WebSocket of the API with no setting of its own. No `set -e` here: it would stay
+# on in the entrypoint's shell.
+export API_WS_ORIGIN="wss://${API_URL#https://}"

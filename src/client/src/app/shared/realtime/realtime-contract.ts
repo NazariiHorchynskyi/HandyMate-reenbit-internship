@@ -26,8 +26,29 @@ export interface NotificationCreatedEvent {
   readonly occurredAt: string;
 }
 
-/** Stub (live updates T2 tests first): the event in `value`, or null for anything else. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function parseNotificationCreated(_value: unknown): NotificationCreatedEvent | null {
-  throw new Error('Not implemented');
+const TABS: readonly string[] = ['estimates', 'invoices'] satisfies NotificationTab[];
+
+/** The event in `value`, or null for anything else: a missing or empty id, a tab the client does not know. */
+export function parseNotificationCreated(value: unknown): NotificationCreatedEvent | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const message = value as Record<string, unknown>;
+  const { notificationId, type, tab, documentId, jobId, occurredAt } = message;
+  if (
+    !isText(notificationId) ||
+    !isText(type) ||
+    !isText(tab) ||
+    !TABS.includes(tab) ||
+    !isText(documentId) ||
+    !isText(jobId) ||
+    !isText(occurredAt)
+  ) {
+    return null;
+  }
+  return { notificationId, type, tab: tab as NotificationTab, documentId, jobId, occurredAt };
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
 }

@@ -40,6 +40,16 @@ module.exports = defineConfig([
       '@typescript-eslint/no-explicit-any': 'error',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       eqeqeq: ['error', 'always'],
+      // SignalR stays in its own lazy chunk: only a dynamic import() or a type-only import.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            ":matches(ImportDeclaration[importKind!='type'], ExportNamedDeclaration[exportKind!='type'], ExportAllDeclaration[exportKind!='type'])[source.value='@microsoft/signalr']",
+          message:
+            "Load '@microsoft/signalr' with a dynamic import() (shared/realtime/realtime-connection.ts), so it stays in a lazy chunk; a type needs `import type`.",
+        },
+      ],
     },
   },
   {
