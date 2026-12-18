@@ -386,11 +386,12 @@ describe('EstimatePage with the link', () => {
   });
 
   describe('other statuses', () => {
-    it('Approved shows "Approved on 11/21/2026" under Total, no footer button and no Edit', async () => {
+    it('Approved shows "Approved 11/21/2026" under Total, no footer button and no Edit', async () => {
       await open(estimate({ status: EstimateStatus.Approved, approvedOn: '2026-11-21' }));
 
       expect(chip() && text(chip()!)).toBe('Approved');
-      expect(whole()).toMatch(/Total\s*\$282\.43\s*Approved on\s*11\/21\/2026/);
+      expect(whole()).toMatch(/Total\s*\$282\.43\s*Approved\s*11\/21\/2026/);
+      expect(whole()).not.toContain('Approved on');
       expectNoFooterButton();
       expect(headerAction('Edit')).toBeNull();
     });

@@ -52,6 +52,21 @@ export function shownLoadError(root: ParentNode): ShownLoadError | null {
   };
 }
 
+/**
+ * Whether `element` is drawn as a card: a solid border on all four sides, as the empty line of a Job screen part
+ * (DESIGN.md "Empty part (Job screen)"; Design Note BUG-032 and BUG-033). The element must be in the document, so its
+ * component styles apply.
+ */
+export function drawnAsCard(element: Element): boolean {
+  const style = getComputedStyle(element);
+  return [
+    style.borderTopStyle,
+    style.borderRightStyle,
+    style.borderBottomStyle,
+    style.borderLeftStyle,
+  ].every((side) => side === 'solid');
+}
+
 /** **Try again** of the centred load error under `root` (never another Try again on the screen), or `null`. */
 export function loadErrorTryAgain(root: ParentNode): HTMLButtonElement | null {
   return root.querySelector<HTMLButtonElement>('app-load-error button');

@@ -400,7 +400,7 @@ describe('CustomerEstimatePage', () => {
       expect(TestBed.inject(Router).url).toBe(`/e/${TOKEN}`);
     });
 
-    it('approved: "You approved this estimate on 12/02/2026." above the sheet, no buttons and no "Approved on" under Total', async () => {
+    it('approved: "You approved this estimate on 12/02/2026." above the sheet, no buttons and no "Approved" row under Total', async () => {
       getPublicEstimate.mockReturnValue(of(publicEstimate({ approvedOn: '2026-12-02' })));
 
       await open();
@@ -410,6 +410,7 @@ describe('CustomerEstimatePage', () => {
         inOrder(whole, ['You approved this estimate on 12/02/2026.', 'Green Lawn Care', 'Total']),
         whole,
       ).toBe(true);
+      expect(whole).not.toMatch(/Total\s*\$[\d,.]+\s*Approved/);
       expect(whole).not.toContain('Approved on');
       expect(answerButtons()).toEqual([]);
     });

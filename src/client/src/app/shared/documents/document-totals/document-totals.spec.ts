@@ -109,19 +109,40 @@ describe('DocumentTotals', () => {
     expect(whole).not.toMatch(TAX_LINE);
   });
 
-  // Added in the 4.6-T2 build (Design Note 4.6-T2 build, A1; layout `estimate_approved`).
-  it('shows "Approved on" and the date under Total when it is given, and nothing of it otherwise', async () => {
+  // Added in the 4.6-T2 build (Design Note 4.6-T2 build, A1; layout `estimate_approved`); "Approved", not "Approved on",
+  // since BUG-032.
+  it('shows "Approved" and the date under Total when it is given, and nothing of it otherwise', async () => {
     await show(SALES_TAX);
-    expect(text(root())).not.toContain('Approved on');
+    expect(text(root())).not.toContain('Approved');
 
     fixture.componentInstance.approvedOn.set('11/21/2026');
     await show(SALES_TAX);
 
-    expect(text(root())).toMatch(/Total\s*\$282\.43\s*Approved on\s*11\/21\/2026/);
+    expect(text(root())).toMatch(/Total\s*\$282\.43\s*Approved\s*11\/21\/2026$/);
+    expect(text(root())).not.toContain('Approved on');
+  });
+
+  // BUG-032 (Job screen_Profit block_2026.12.18.pdf): the Total amount in the title style as it is (22 px), not 24 px;
+  // the date after "Approved" or "Paid" regular, not bold.
+  it('gives the Total amount the title size, and the date under it no weight of its own', async () => {
+    fixture.componentInstance.approvedOn.set('11/21/2026');
+    document.body.appendChild(root());
+    try {
+      await show(SALES_TAX);
+
+      const amount = root().querySelector('.total-line.grand dd')!;
+      const date = root().querySelector('.total-line.approved dd')!;
+      expect(text(amount)).toBe('$282.43');
+      expect(text(date)).toBe('11/21/2026');
+      expect(getComputedStyle(amount).fontSize).toBe('var(--typography-title-font-size)');
+      expect(getComputedStyle(date).fontWeight).toBe('var(--typography-body-font-weight)');
+    } finally {
+      root().remove();
+    }
   });
 
   // Added in 5.10-T2 (Design Note 5.10-T2, decision 3; layouts `provider_paid`, `provider_paid_in_cash`).
-  it('shows "Paid" and the date under Total for a Paid Invoice, as the "Approved on" row, and nothing of it otherwise', async () => {
+  it('shows "Paid" and the date under Total for a Paid Invoice, as the "Approved" row, and nothing of it otherwise', async () => {
     await show(SALES_TAX);
     expect(text(root())).not.toContain('Paid');
 

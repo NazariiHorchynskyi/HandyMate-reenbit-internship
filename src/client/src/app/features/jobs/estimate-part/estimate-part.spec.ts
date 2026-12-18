@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EstimateStatus, EstimateSummaryResponse } from '../../../api/generated/api-client';
-import { accessibleName, text } from '../jobs.testing';
+import { accessibleName, drawnAsCard, text } from '../jobs.testing';
 import { EstimatePart } from './estimate-part';
 
 /*
@@ -73,6 +73,15 @@ describe('EstimatePart', () => {
     );
   }
 
+  /** The text line of the part that reads `words`. */
+  function lineOf(words: string): HTMLElement {
+    const found = [...root().querySelectorAll<HTMLElement>('p')].find(
+      (line) => text(line) === words,
+    );
+    expect(found, words).toBeDefined();
+    return found!;
+  }
+
   function heading(): string | null {
     const found = root().querySelector('h2, h3, [role="heading"]');
     return found ? text(found) : null;
@@ -90,6 +99,25 @@ describe('EstimatePart', () => {
 
     expect(fixture.componentInstance.adds).toBe(1);
     expect(fixture.componentInstance.opens).toBe(0);
+  });
+
+  // BUG-033: the empty line is a white card, and Add estimate is under the card, not in it.
+  it('with no Estimate draws "No estimate yet." as a card, with Add estimate after the card', async () => {
+    await show(undefined);
+
+    const empty = lineOf('No estimate yet.');
+    expect(drawnAsCard(empty), 'a card').toBe(true);
+    expect(empty.contains(controls('Add estimate')[0])).toBe(false);
+    expect(
+      empty.compareDocumentPosition(controls('Add estimate')[0]) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('with no Estimate and invoiced draws "No estimate." as a card too', async () => {
+    fixture.componentInstance.invoiced.set(true);
+    await show(undefined, true);
+
+    expect(drawnAsCard(lineOf('No estimate.')), 'a card').toBe(true);
   });
 
   it('with no Estimate and canAdd false shows "No estimate yet." with no Add estimate', async () => {
