@@ -182,16 +182,32 @@ describe('JobsPage', () => {
       expect(root().querySelector('h1')).toBeNull();
     });
 
-    it('groups the Jobs by the next Visit from the server date, and the Jobs with all Visits past under Not paid', () => {
+    it('groups the Jobs by the next Visit from the server date, and the Jobs with all Visits past under Visits done', () => {
       expect(bands()).toEqual([
         ['Today', ['Fix the faucet']],
         ['Tomorrow', ['Clean the gutters']],
         ['Later this week', ['Install gutter guards']],
         ['Next week', ['Paint the fence']],
         ['Upcoming', ['Prune the oaks']],
-        ['Not paid', ['Unclog the drain']],
+        ['Visits done', ['Unclog the drain']],
       ]);
-      expect(root().querySelector('h2.not-paid')?.textContent?.trim()).toBe('Not paid');
+    });
+
+    it('heads the band of Jobs with all Visits past "Visits done", in bold, as a rounded card inside the side padding', () => {
+      const band = root().querySelector('h2.visits-done');
+
+      expect(band?.textContent?.trim()).toBe('Visits done');
+      // Bold: the label role of every group heading, weight 600 in _tokens.scss.
+      expect(getComputedStyle(band!).fontWeight).toBe('var(--typography-label-font-weight)');
+      // jsdom draws nothing and keeps no `padding: var(…)`, so the band's own rule is read from the component's styles.
+      const rule = Array.from(document.querySelectorAll('style'))
+        .map((style) => style.textContent ?? '')
+        .join('\n')
+        .match(/\.visits-done\[[^\]]*\]\s*\{([^}]*)\}/)?.[1];
+      expect(rule).toMatch(/border-radius:\s*var\(--rounded-lg\)/);
+      expect(rule).toMatch(/padding:\s*var\(--spacing-3\);/);
+      expect(rule).toMatch(/background-color:\s*var\(--color-warning-tint\)/);
+      expect(rule).not.toMatch(/margin/);
     });
 
     it('shows a row with the description, Customer, address, date and purpose, linking to the Job', () => {
