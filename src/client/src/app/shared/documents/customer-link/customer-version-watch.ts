@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { isGone, isNotFound } from '../../../api/api-errors';
+import { CustomerDocumentKind } from '../../realtime/realtime-contract';
 
 /** How often a Customer's page asks whether its document changed while it shows (Design Note 4.7-T2, decision 3). */
 export const VERSION_CHECK_INTERVAL_MS = 60_000;
@@ -20,6 +21,22 @@ export const VERSION_CHECK_INTERVAL_MS = 60_000;
  * so a tab left open does not ask all day; the next activity checks at once and starts it again.
  */
 export const IDLE_STOP_MS = 60 * 60_000;
+
+/**
+ * While the Customer hub is connected, the check runs this often instead of every 60 seconds: only a link that expires
+ * by time sends no event (Design Note live updates T4, decision 7).
+ */
+export const LIVE_CHECK_INTERVAL_MS = 10 * 60_000;
+
+/** The connection to the Customer hub stops this long after the tab is hidden (Design Note live updates T4, decision 6). */
+export const LIVE_HIDDEN_STOP_MS = 30_000;
+
+/** The document of the link, for the Customer hub's `Watch` (Design Note live updates T4). */
+export interface CustomerLiveSource {
+  readonly kind: CustomerDocumentKind;
+  /** The link's token, read when `Watch` is called. */
+  readonly token: () => string;
+}
 
 /** What the watch asks about and whom it tells: given by the page that provides it, in `start`. */
 export interface CustomerVersionSource {
@@ -33,6 +50,11 @@ export interface CustomerVersionSource {
   readonly found: (version: number) => void;
   /** A check answered `404` or `410` while a document showed: the page shows its card. */
   readonly ended: (error: unknown) => void;
+  /**
+   * Stub (live updates T4 tests first): the document for the Customer hub; without it the watch only polls. Nothing
+   * connects yet.
+   */
+  readonly live?: CustomerLiveSource;
 }
 
 /**

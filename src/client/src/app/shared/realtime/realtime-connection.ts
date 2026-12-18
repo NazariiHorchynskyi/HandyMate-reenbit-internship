@@ -10,6 +10,8 @@ export interface RealtimeConnection {
   start(): Promise<void>;
   stop(): Promise<void>;
   on(event: string, handler: (...args: unknown[]) => void): void;
+  /** Calls a hub method and gives its answer (the Customer hub's `Watch`, live updates T4). */
+  invoke(method: string, ...args: unknown[]): Promise<unknown>;
   /** The connection ended: after `stop()`, or after the automatic reconnect delays gave up. */
   onclose(callback: (error?: Error) => void): void;
   /** The connection dropped and the automatic reconnect delays started. */
@@ -20,15 +22,16 @@ export interface RealtimeConnection {
   readonly state: RealtimeConnectionState;
 }
 
+/** What a connection is given; an anonymous hub (the Customer's, live updates T4) gets neither. */
 export interface RealtimeConnectionOptions {
   /** The access token for each connect and reconnect; a rejected promise fails the start. */
-  readonly accessTokenFactory: () => Promise<string>;
+  readonly accessTokenFactory?: () => Promise<string>;
   /**
    * The server answered a `401` to a request of the connection, on a start, an automatic reconnect or a long poll: it
    * does not take the last token. Called before the start or the reconnect try fails, as SignalR's own error of a
    * failed negotiate carries no status.
    */
-  readonly onUnauthorized: () => void;
+  readonly onUnauthorized?: () => void;
 }
 
 /** Builds a connection to the hub at `url`. Async: the library is loaded with a dynamic `import()` on the first call. */
@@ -65,7 +68,7 @@ export async function createSignalRConnection(
     override async send(request: HttpRequest): Promise<HttpResponse> {
       const response = await http.send(request);
       if (response.statusCode === 401) {
-        options.onUnauthorized();
+        options.onUnauthorized?.();
       }
       return response;
     }
@@ -88,6 +91,8 @@ export async function createSignalRConnection(
     start: () => connection.start(),
     stop: () => connection.stop(),
     on: (event, handler) => connection.on(event, handler),
+    // Stub (live updates T4 tests first): the hub method is not called yet.
+    invoke: () => Promise.reject(new Error('Not built yet: live updates T4.')),
     onclose: (callback) => connection.onclose(callback),
     onreconnecting: (callback) => connection.onreconnecting(callback),
     onreconnected: (callback) => connection.onreconnected(callback),

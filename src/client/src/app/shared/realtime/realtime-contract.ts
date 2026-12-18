@@ -52,3 +52,36 @@ export function parseNotificationCreated(value: unknown): NotificationCreatedEve
 function isText(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
+
+/** The Customer's hub (live updates T4): anonymous; the page says which document it shows with `Watch`. */
+export const CUSTOMER_HUB_PATH = '/hubs/customer';
+
+/** The Customer hub's method that joins the connection to the document of a link, once per connection. */
+export const WATCH_METHOD = 'Watch';
+
+/** The event the Customer's hub sends to a document's group after a change that raised its version or deleted it. */
+export const VERSION_CHANGED_EVENT = 'VersionChanged';
+
+/** The kind of document a link opens, as `Watch` takes it. */
+export type CustomerDocumentKind = 'estimate' | 'invoice';
+
+/** A document changed: its new version, or null after a delete. A hint: the page runs its version check. */
+export interface VersionChangedEvent {
+  readonly version: number | null;
+}
+
+/**
+ * Stub (live updates T4 tests first): whether the answer of `Watch` is `{ "watching": true }`; anything else is false.
+ */
+export function parseWatchResult(value: unknown): boolean {
+  void value;
+  return false;
+}
+
+/**
+ * Stub (live updates T4 tests first): the event in `value`, or null for anything that is not the contract.
+ */
+export function parseVersionChanged(value: unknown): VersionChangedEvent | null {
+  void value;
+  return null;
+}

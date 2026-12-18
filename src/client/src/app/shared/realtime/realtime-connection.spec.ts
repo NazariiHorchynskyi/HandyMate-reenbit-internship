@@ -12,6 +12,7 @@ const builder = vi.hoisted(() => {
     start: vi.fn(async () => undefined),
     stop: vi.fn(async () => undefined),
     on: vi.fn(),
+    invoke: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ watching: true })),
     onclose: vi.fn(),
     onreconnecting: vi.fn(),
     onreconnected: vi.fn(),
@@ -133,5 +134,28 @@ describe('createSignalRConnection', () => {
     expect(builder.hub.onreconnecting).toHaveBeenCalledWith(handler);
     expect(builder.hub.onreconnected).toHaveBeenCalledWith(handler);
     expect(connection.state).toBe('Connected');
+  });
+
+  it('calls a hub method and gives its answer (live updates T4)', async () => {
+    const connection = await createSignalRConnection('u', {});
+    builder.hub.invoke.mockClear();
+
+    const answer = await connection.invoke('Watch', 'estimate', 'link-token').catch(() => 'failed');
+
+    expect(builder.hub.invoke).toHaveBeenCalledExactlyOnceWith('Watch', 'estimate', 'link-token');
+    expect(answer).toEqual({ watching: true });
+  });
+
+  it('connects to an anonymous hub with no token factory, and a 401 there reports to no one (live updates T4)', async () => {
+    await createSignalRConnection('https://api.test/hubs/customer?ngsw-bypass=true', {});
+    const [url, options] = argsOf('withUrl') as [string, Record<string, unknown>];
+    const { httpClient } = options as { httpClient: { send(request: unknown): Promise<unknown> } };
+
+    builder.send.mockResolvedValue({ statusCode: 401 });
+
+    expect(url).toBe('https://api.test/hubs/customer?ngsw-bypass=true');
+    expect(options['accessTokenFactory']).toBeUndefined();
+    expect(options['withCredentials']).toBe(false);
+    expect(await httpClient.send({})).toEqual({ statusCode: 401 });
   });
 });
