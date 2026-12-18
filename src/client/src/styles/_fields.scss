@@ -1,6 +1,6 @@
 // Form controls from DESIGN.md components (input, button-primary, button-secondary, button-danger, button-text).
 // Mixins, so each component includes only what it uses. Values come from the tokens as var().
-// The font family is inherited: styles.scss sets it on body and makes buttons and inputs inherit it.
+// The font family is inherited: styles.scss sets it on body and makes buttons, inputs and text areas inherit it.
 @use 'sass:map';
 @use 'sass:meta';
 @use 'sass:string';

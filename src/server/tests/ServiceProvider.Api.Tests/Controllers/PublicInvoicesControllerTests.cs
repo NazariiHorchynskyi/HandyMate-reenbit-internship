@@ -95,7 +95,7 @@ public sealed partial class PublicInvoicesControllerTests
     [Fact]
     public async Task A_failure_under_api_public_invoices_is_a_500_that_still_carries_the_three_headers()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(Url(TokenLike()));

@@ -57,7 +57,7 @@ import {
 
 /**
  * What shows in place of the Job form in New job (one sheet at a time; Edit job has neither): Choose customer or the
- * Visit sheet (Add visit, Edit visit or view only). The form is drawn again when it closes, with every value kept.
+ * Visit sheet (New visit, Edit visit or view only). The form is drawn again when it closes, with every value kept.
  */
 type Child = 'chooseCustomer' | 'visit';
 
@@ -101,7 +101,7 @@ function sameValues(a: JobFormModel, b: JobFormModel): boolean {
  * - **Job description** is one trimmed line (a `<textarea>` so it wraps): Enter does nothing and pasted line breaks
  *   become a space. There is no limit while typing; over 100 characters shows an error on Save.
  * - **Visits** (`VisitsPart`): at least one and at most 5, kept by date and then start time. **Add visit** opens
- *   `<app-visit-sheet>` (Add visit) in place of the sheet, the same way, and a tap on a card opens it for that Visit
+ *   `<app-visit-sheet>` (New visit) in place of the sheet, the same way, and a tap on a card opens it for that Visit
  *   as Edit visit (`unsaved`: nothing is saved yet, so a Visit that is over stays fixable). Its Save adds the Visit or puts it in place, its Delete removes
  *   it (only when there is more than one); nothing is sent until the Job is saved, and no toast shows. "Now" for the
  *   Visits is the Provider's time zone (`provideVisitNow()`).
@@ -187,9 +187,9 @@ export class JobForm {
 
   protected readonly customer = signal<ChosenCustomer | null>(null);
   protected readonly visits = signal<readonly CreateVisitRequest[]>([]);
-  /** The index in `visits` of the Visit open in the Visit sheet; `null` for Add visit. */
+  /** The index in `visits` of the Visit open in the Visit sheet; `null` for New visit. */
   private readonly editedIndex = signal<number | null>(null);
-  /** The Visit open in the Visit sheet; `null` for Add visit. */
+  /** The Visit open in the Visit sheet; `null` for New visit. */
   protected readonly editedVisit = computed(() => {
     const index = this.editedIndex();
     const visit = index === null ? undefined : this.visits()[index];
@@ -342,7 +342,7 @@ export class JobForm {
   }
 
   /**
-   * The Visit sheet saved a Visit: Add visit adds it, Edit visit puts it in place; the form comes back with the Visits
+   * The Visit sheet saved a Visit: New visit adds it, Edit visit puts it in place; the form comes back with the Visits
    * sorted, "Add at least one visit." gone, and no toast.
    */
   protected onVisitSaved(visit: VisitView): void {

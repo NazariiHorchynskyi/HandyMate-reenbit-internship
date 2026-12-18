@@ -44,7 +44,7 @@ public sealed partial class EmailConfirmationTests
     [Fact]
     public async Task Confirm_with_an_unreadable_body_returns_validation_failed_without_parser_details()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var content = new StringContent("{\"email\":", Encoding.UTF8, "application/json");
 
@@ -61,7 +61,7 @@ public sealed partial class EmailConfirmationTests
     [InlineData("0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d", "")]
     public async Task Confirm_with_a_malformed_link_returns_the_confirmation_link_invalid_code(string userId, string token)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(ConfirmUrl, new { userId, token });
@@ -74,7 +74,7 @@ public sealed partial class EmailConfirmationTests
     [Fact]
     public async Task Confirm_with_missing_values_returns_the_confirmation_link_invalid_code()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(ConfirmUrl, new { });
@@ -100,7 +100,7 @@ public sealed partial class EmailConfirmationTests
     [Fact]
     public async Task Resend_with_an_invalid_token_returns_401_unauthorized()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not-a-jwt");
 

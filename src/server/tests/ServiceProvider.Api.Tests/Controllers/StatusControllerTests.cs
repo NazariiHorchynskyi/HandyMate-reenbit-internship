@@ -12,7 +12,7 @@ public sealed class StatusControllerTests
     [Fact]
     public async Task Status_when_database_is_down_returns_problem_with_stable_code_only()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/api/status", CancellationToken.None);

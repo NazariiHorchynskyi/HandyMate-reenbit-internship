@@ -40,6 +40,9 @@ notes:
   - 'Updated 2026-12-09: Epic 5 numbered as on the GitHub board: Story 5.3 Before and After Photos (out of the MVP, not on the board) moved to the end of Epic 5 as Story 5.12; Stories 5.4–5.12 are now 5.3–5.11, and all references to them updated (BA decision, 9 Dec 2026).'
   - 'Updated 2026-12-15 per the Notifications mockups approved by the client (App_Notifications_Mockups_2026.12.15.pdf, last client comment 15 Dec 2026): Story 6.7, FR56 and UX-DR34 — a red dot on the bell with no number; only new notifications, read when the list opens, cleared when the Provider leaves it; cards can''t be tapped; See all estimates & invoices pinned above the menu opens Estimates & Invoices as from More; red dots on the Estimates and Invoices tabs if there is time.'
   - 'Updated 2026-12-13 per the Epic 6 user stories (stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md, mockups stories/Epic6_Mockups_2026.12.11/), based on the plan reviewed with the client on 10 Dec 2026 and the BA decisions of 9–11 Dec 2026: Epic 6 replaced word for word (Stories 6.1–6.7; the weekly and monthly overview kept out of the MVP as Story 6.8); the Profit comes from the Invoice only; a Canceled Job has no Profit; Add expense disappears at 20 Expenses; emails to the Provider (with the job link) and in-app notifications (with the bell) moved to Epic 6; FR56–FR59, FR68, UX-DR7, UX-DR27, Stories 1.6, 3.4, 3.6, 3.7, 4.10, 5.10, 8.3 and 8.8 updated. The monthly Profit on Home is not part of this update.'
+  - 'Updated 2026-12-18 per Job screen_Profit block_2026.12.18.pdf accepted by the BA: Totals block (UX-DR22) — the Total amount 22 px bold (title, was amount-large), the word Total 18 px bold, subtotal and tax rows regular; "Approved MM/DD/YYYY" instead of "Approved on" (UX-DR41, Story 4.6) and the date after Approved, Paid or Paid in cash regular, green; Profit figure (UX-DR27, Story 6.4) — Profit or Loss and the amount 22 px bold, Loss the same size in red; "Only you see the profit." a caption under the card, not a row in it.'
+  - 'Updated 2026-12-18 per Job screen_Empty sections_2026.12.18.pdf accepted by the BA: on the Job screen the empty Estimate, Invoice, Expenses and Profit parts ("No estimate yet.", "No estimate." (a Job with an Invoice added with no Estimate), "No invoice yet.", "No expenses yet.", "The profit shows once this job has an invoice." and "Profit isn''t counted for a canceled job.") show their grey text in a white card like the other parts, vertically centred, with the Add link under the card (Stories 3.4, 5.2, 6.3, 6.4, 6.5; was: grey text with no card).'
+  - 'Updated 2026-12-18 per Customer history_Mockups_2026.12.18.pdf and the BA decision of 18 Dec 2026: on the Jobs tab, Active, the band of Jobs whose Visits have all passed is named **Visits done** (was: Not paid, which isn''t true for a Job with no Invoice) and is as wide as the Job cards, with their rounded corners, in the warning tint (FR24, Stories 3.5, 3.7).'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -165,7 +168,7 @@ FR22: A Provider can add, edit and delete Visits on a Job; a Job can have severa
 
 FR23: The Job screen shows the Customer, the Visits, the Estimate and the Invoice (T 1:57:01), the Expenses, and Profit (FR58). Comparing the Estimate and the Invoice is removed (BA decision, 7 Dec 2026).
 
-FR24: A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (M20 5:24–5:40; MVP Scope v1.1 Job list view). Each row shows the Job description, the Customer, the address (hidden when the Job has none), the visit date and the purpose of that Visit on its own line; about 5 Jobs fit on one phone screen (a layout target) and the rest are seen by scrolling. There are no filters or other sorting (MVP Scope v1.1 Job list view; M20 1:57). A Job always has at least one Visit; the Active tab groups Jobs by their next Visit into Today, Tomorrow, Later this week, Next week and Upcoming (after next week), the week starting on Monday; Jobs whose Visits have all passed and that aren't paid go under a Not paid band by their last Visit date, most recent first; the Completed tab is sorted by payment date and the Canceled tab by cancel date, newest first; search matches part of the Job description or of the Customer's name or phone, only in the open tab (BA decision, 24 Nov 2026).
+FR24: A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (M20 5:24–5:40; MVP Scope v1.1 Job list view). Each row shows the Job description, the Customer, the address (hidden when the Job has none), the visit date and the purpose of that Visit on its own line; about 5 Jobs fit on one phone screen (a layout target) and the rest are seen by scrolling. There are no filters or other sorting (MVP Scope v1.1 Job list view; M20 1:57). A Job always has at least one Visit; the Active tab groups Jobs by their next Visit into Today, Tomorrow, Later this week, Next week and Upcoming (after next week), the week starting on Monday; Jobs whose Visits have all passed and that aren't paid go under a Visits done band (BA decision, 18 Dec 2026; Customer history_Mockups_2026.12.18.pdf; was: Not paid) by their last Visit date, most recent first; the Completed tab is sorted by payment date and the Canceled tab by cancel date, newest first; search matches part of the Job description or of the Customer's name or phone, only in the open tab (BA decision, 24 Nov 2026).
 - The status of the linked Estimate and Invoice isn't shown on the Job row: Release 2 (MVP Scope v1.1 Postponed Functionality).
 
 FR25: A Provider can delete a Job only if its Estimate and Invoice, if any, are Pending (BA decision, 7 Dec 2026; was: Drafts; MVP Scope v1.1 Job actions; M20 1:57, 5:43). This deletes its Visits, draft Documents and Expenses, after a confirmation. Whether a Draft whose link was generated still counts `[OPEN — OQ-50]`.
@@ -423,12 +426,12 @@ UX-DR18: Customer picker — the Choose customer screen, a full-screen list with
 UX-DR19: Removed (FR19 removed; MVP Scope v1.1 Job actions). Was: "Add to open job?" sheet — Add to this job / Start a new job; silent new Job titled "{Customer name} – {date}" when no match.
 UX-DR20: Item row and item picker (E4S 4.2) — on the Estimate form each Line item looks like a My Items row: the round S / M badge, the name in bold with the unit price under it and the tax label (Taxable: green text on a light green fill; Not taxable: grey text on a light grey fill; no outline; BA decision, 9 Dec 2026) under the price; a − / + stepper on the right (− inactive at 1) and a ✕ in the top-right corner above the stepper that removes the row; no row editor, no swipe, no price edit. **Choose items** opens the Item picker as a bottom sheet titled "Choose items": search, a full-width **Add new item** button under it (always shown), My Items A–Z with a square checkbox on each row (a ticked row is light blue with a blue border); **Cancel** and **Save** at the bottom, Save inactive until an item is ticked; ticked items are added in the order tapped. Add new item opens the My Items form as a bottom sheet with **Save to My Items** ticked, on its own light blue card with a bold label, ticked or not; after saving with it ticked, the toast "Saved to My Items.". At most 20 Line items: then Choose items is inactive with "An estimate can have up to 20 items.", and the picker shows "You can add N more items." (MVP Scope v1.1 Estimate management and actions).
 UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate (0–100%, M05 slide 9) for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4). The Document can't be saved without a tax rate, with a prompt to fill in the tax form (MVP Scope v1.1 Estimate management and actions) `[OPEN — OQ-47]`.
-UX-DR22: Totals block — subtle panel with subtotal, tax (name and %), Total in amount-large, recalculated live.
+UX-DR22: Totals block — subtle panel with subtotal and tax (name and %) in body, regular; the word Total 18 px bold and the Total amount 22 px bold (title); under Total "Approved", "Paid" or "Paid in cash" with the date, regular, green; recalculated live (Job screen_Profit block_2026.12.18.pdf; BA decision, 18 Dec 2026; was: Total in amount-large, "Approved on" and the date in bold).
 UX-DR23: **Out of the MVP** (MVP Scope v1.1 Invoice card). Photo slots — Before and After 120 px dashed slots, "Add more" 3-column grid with "n of 10" counter, Take photo (camera capture) and Choose from phone; progress ring; "Didn't upload" + Try again; Replace/Remove when filled; uploads continue while editing; "Photo no longer available" placeholder.
 UX-DR24: Status timeline and Version view on P-14 — events with dates and rejection comments; each "Version n sent" opens that Version read-only with a neutral banner "Version 1 · sent … · read only" and no actions. Without a Sent status, the timeline wording `[OPEN — OQ-48]`.
 UX-DR25: Quoted comment — amber block "Linda asked:" + plain-text comment, pinned in the Estimate editor when revising and on P-14.
 UX-DR26: Removed (BA decision, 7 Dec 2026): the Estimate vs Invoice comparison.
-UX-DR27: Profit figure — rows Invoice (before tax) and Expenses (MVP Scope v1.1 Job profit); result line: green "Profit" or red "Loss −$x" with word and minus; below it a lock icon and "Only you see the profit."; with no Invoice, no numbers, only "The profit shows once this job has an invoice."; a Canceled Job shows only "Profit isn't counted for a canceled job." (Stories 6.4, 6.5; client remark, 10 Dec 2026; BA decision, 11 Dec 2026; was: from the Estimate while there is no Invoice, 4 Dec 2026).
+UX-DR27: Profit figure — rows Invoice (before tax) and Expenses (MVP Scope v1.1 Job profit); result line: green "Profit" or red "Loss −$x" with word and minus, the word and the amount 22 px bold (title), the same size for Profit and Loss; under the card, as a caption, a lock icon and "Only you see the profit." (BA decision, 18 Dec 2026; was: the last row of the card); with no Invoice, no numbers, only "The profit shows once this job has an invoice."; a Canceled Job shows only "Profit isn't counted for a canceled job." (Stories 6.4, 6.5; client remark, 10 Dec 2026; BA decision, 11 Dec 2026; was: from the Estimate while there is no Invoice, 4 Dec 2026).
 UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, email if set (M05 D3), divider, Document title and number, "Created …" (+ "Due on receipt" on Invoices; D4 slides 6, 7), Customer block with the Customer's name, address and phone (MVP Scope v1.1 Estimate card, Invoice card). The Customer's email, and the Provider logo and email in the header `[OPEN — OQ-57]`.
 UX-DR29: Customer action buttons — Approve and "Pay $150.00" as primary with amount; Reject as secondary. "Yes, approve" and "Send to Frank" replace the first tap in place; "Pay $150.00" opens the Payment page with Pay and Cancel (MVP Scope v1.1 Customer pays the invoice); on the Invoice page **Reject** (outlined) sits next to **Pay** (D4 slides 6–8).
 UX-DR30: **Out of the MVP** (not in MVP Scope v1.1; every Invoice link has "Pay $150.00"). "Pay directly" box — subtle panel "Pay {business} directly", large tappable phone, Call secondary button.
@@ -445,7 +448,7 @@ UX-DR37: Loading — nothing for the first 300 ms, then a content-shaped skeleto
 UX-DR38: Save failure, autosave and concurrency — failed save keeps input with the danger banner and Try again; the Estimate form doesn't autosave: Save saves it, and Cancel or Back after a change asks the unsaved changes question as in My Items (E4S 4.1); Invoice drafts autosave every few seconds and on leave with "Saved"/"Saving…" in the header until Epic 5 aligns them; "changed on another device" banner with Reload; expired session returns to P-01 with "Please sign in again. Your drafts are saved." and back to the same screen.
 UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs with no active Jobs "No active jobs yet." / "Tap Add job to create one."; Home is now the first screen, and its first-run and empty texts are in Story 3.8). Every tab and sub-tab has its own empty state, e.g. Active, Completed and Canceled on Jobs (M05 00:15:36; M20 5:24–5:40; texts in Story 3.7).
 UX-DR40: Job detail actions by state — the Job screen has no sticky action bar: **Add estimate**, **Add invoice** and **Add expense** are inside their parts, and the **…** menu holds **Edit**, **Delete job** (only when the Estimate is Pending and the Invoice is Pending, or they are missing), **Cancel job** and **Back to job** for an Active Job, **Move to Active** and **Back to job** for a Canceled Job, and nothing for a Completed Job, which has no **…** (Stories 3.4–3.6; BA decision, 24 Nov 2026; MVP Scope v1.1 Job actions, Job status, Invoice status). Was: sticky bar primary/secondary per the EXPERIENCE.md table, with Cancel job and Mark as paid in cash added. An Approved Estimate can't be edited, a Pending Estimate with a link is edited directly, and no Invoice is added directly while the Estimate is Pending or Rejected (E4S 4.4, 4.5, 4.8; closes OQ-45, OQ-48 and OQ-60 for Estimates).
-UX-DR41: Estimate screen actions by status (E4S 4.6) — the screen looks like the Customer's page with the status label on top and the Job title under the number; Pending: **Edit** in the header and **Generate link**, then "The link works until MM/DD/YYYY." and **Copy link**; Approved: no buttons, an "Approved on" row under Total; Rejected: the Customer's comment on top and **Revise**; Canceled: no buttons. No Preview. Invoice screen (D4 slides 2, 6–11): Pending: **Edit** in the header, **Paid in cash** under Total and **Generate link**, then "The link works until MM/DD/YYYY." and **Copy link**; Rejected: the Customer's comment on top and **Revise**; Paid: a "Paid MM/DD/YYYY" or "Paid in cash MM/DD/YYYY" row, no buttons; Canceled: no buttons (Stories 5.3, 5.10, 5.11, 8.9).
+UX-DR41: Estimate screen actions by status (E4S 4.6) — the screen looks like the Customer's page with the status label on top and the Job title under the number; Pending: **Edit** in the header and **Generate link**, then "The link works until MM/DD/YYYY." and **Copy link**; Approved: no buttons, an "Approved MM/DD/YYYY" row under Total (BA decision, 18 Dec 2026; was "Approved on"); Rejected: the Customer's comment on top and **Revise**; Canceled: no buttons. No Preview. Invoice screen (D4 slides 2, 6–11): Pending: **Edit** in the header, **Paid in cash** under Total and **Generate link**, then "The link works until MM/DD/YYYY." and **Copy link**; Rejected: the Customer's comment on top and **Revise**; Paid: a "Paid MM/DD/YYYY" or "Paid in cash MM/DD/YYYY" row, no buttons; Canceled: no buttons (Stories 5.3, 5.10, 5.11, 8.9).
 UX-DR42: Link states (E4S 4.6) — Generate link; the link works 7 days ("The link works until MM/DD/YYYY."); Copy link with the toast "Link copied."; after 7 days Generate link again. Removed: Sending…, accepted toast, refused "Couldn't send", bounce card, the "Send anyway / Set up card payments" note and the below-gateway-minimum line (no emailing; Release 2).
 UX-DR43: Customer page states for the Estimate page (E4S 4.7–4.9) — normal with **Reject** and **Approve**; loading; the Approve pop-up ("Approve this estimate?", the number, business name and total, **Yes, approve** / **Not yet**); the Reject sheet ("What would you like changed?", required, up to 1,000 characters, **Send**); "You approved this estimate on MM/DD/YYYY." and "You rejected this estimate on MM/DD/YYYY." with no buttons; "This estimate was just updated." with **Refresh**; "This link has expired." (a Pending Estimate after 7 days from Generate link, a deleted Pending Estimate, or a Job moved back to Active until Generate link); answers are always shown, with no 7-day limit; "This estimate was canceled." while the Job is Canceled; "Couldn't load." with **Try again**. No phone on the expired and canceled pages (BA decision, 7 Dec 2026). Invoice page (Story 5.9): normal with **Reject** and **Pay {total}**; the Reject sheet as for the Estimate; "✓ Paid MM/DD/YYYY." and "You rejected this invoice on MM/DD/YYYY." with no buttons; "This invoice was just updated. Refresh the page to see the latest version." with **Refresh**; "This link has expired."; "This invoice was canceled." while the Job is Canceled (D4 slides 4–9, 11).
 UX-DR44: **Release 2** (MVP Scope v1.1 Postponed Functionality). Trial, Subscription and Read-only presentation — nothing on days 1–10; info banner from day 11; P-25 states for Active, Active-canceled ("Keep my subscription"), Past due warning banner on every screen, Expired neutral banner with blocked buttons, "Welcome back" toast on return.
@@ -1570,7 +1573,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Estimate
 **When** the Estimate part renders
-**Then** it shows "No estimate yet." and **Add estimate** (Story 4.1) (FR26; BA decision, 24 Nov 2026)
+**Then** it shows "No estimate yet." in a white card like the other parts of the Job screen, grey text, vertically centred, and **Add estimate** under the card (Story 4.1) (FR26; BA decision, 24 Nov 2026; card: Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card)
 
 **Given** the Job has an Estimate
 **When** the Estimate part renders
@@ -1578,7 +1581,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Invoice
 **When** the Invoice part renders
-**Then** it shows "No invoice yet." and **Add invoice** (Story 5.2) (FR38; BA decision, 24 Nov 2026)
+**Then** it shows "No invoice yet." in a white card like the other parts of the Job screen, grey text, vertically centred, and **Add invoice** under the card (Story 5.2) (FR38; BA decision, 24 Nov 2026; card: Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card)
 
 **Given** the Job has an Invoice
 **When** the Invoice part renders
@@ -1586,7 +1589,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Expenses
 **When** the Expenses part renders
-**Then** it shows "No expenses yet." as grey text with no card, as "No estimate yet." and "No invoice yet.", and **Add expense** under it, a text link on the left as **Add visit** (Story 6.3) (FR57; BA decision, 10 Dec 2026; no card: BA decision, 15 Dec 2026; was: a card)
+**Then** it shows "No expenses yet." in a white card like the other parts of the Job screen, grey text, vertically centred, as "No estimate yet." and "No invoice yet.", and **Add expense** under the card, a text link on the left as **Add visit** (Story 6.3) (FR57; BA decision, 10 Dec 2026; card: Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card, BA decision, 15 Dec 2026)
 
 **Given** the Job has Expenses
 **When** the Expenses part renders
@@ -1598,13 +1601,13 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has no Invoice
 **When** the Profit part renders
-**Then** the Profit isn't calculated and the part shows only "The profit shows once this job has an invoice."; an Estimate is never used (Story 6.4) (FR58; client remark, 10 Dec 2026)
+**Then** the Profit isn't calculated and the part shows only "The profit shows once this job has an invoice." in a white card like the other parts of the Job screen, grey text, vertically centred; an Estimate is never used (Story 6.4) (FR58; client remark, 10 Dec 2026; card: Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card)
 
 **Given** the Job has an Invoice
 **When** the Profit part renders
-**Then** it shows "Invoice (before tax)" with the Invoice total before tax, in any Invoice status, "Expenses" with the Total of Expenses, and the Profit in large green; below it a lock icon and "Only you see the profit.", as on the Customer card notes (BA decision, 25 Nov 2026) (FR58, NFR11; MVP Scope v1.1 Job profit; M20 11:33; UX-DR27; BA decision, 24 Nov 2026)
+**Then** it shows "Invoice (before tax)" with the Invoice total before tax, in any Invoice status, "Expenses" with the Total of Expenses, and the Profit in green, the word and the amount 22 px bold; under the card, as a caption, a lock icon and "Only you see the profit.", as on the Customer card notes (BA decision, 25 Nov 2026; caption under the card: BA decision, 18 Dec 2026) (FR58, NFR11; MVP Scope v1.1 Job profit; M20 11:33; UX-DR27; BA decision, 24 Nov 2026)
 **And** when the Expenses are larger than the Invoice total before tax, the result is shown as "Loss −$20.00" in red, with the word and the minus sign (UX-DR27; DESIGN.md Colors "Avoid colour as the only signal")
-**And** when the Job is Canceled, the part shows only "Profit isn't counted for a canceled job."; after Move to Active the Profit is counted again from the Invoice (Story 6.5) (FR58; BA decision, 11 Dec 2026)
+**And** when the Job is Canceled, the part shows only "Profit isn't counted for a canceled job.", in the same card as the other empty parts (BA decision, 18 Dec 2026; was: grey text with no card); after Move to Active the Profit is counted again from the Invoice (Story 6.5) (FR58; BA decision, 11 Dec 2026)
 
 **Given** the Estimate, the Invoice and Expenses
 **When** I want to add them
@@ -1667,7 +1670,7 @@ So that my list reflects where each Job really is.
 **Given** a Canceled Job
 **When** I tap **Move to Active**
 **Then** at once, without a confirmation, the Job becomes **Active**, its Estimate becomes **Pending** and its Invoice **Pending**: the Customer's earlier approval no longer counts; the links show "This link has expired." until I tap **Generate link**, then the same link works 7 days again (D4 slide 11; BA decision, 7 Dec 2026) (BA decision, 24 Nov 2026)
-**And** it returns to the Active tab, in the group of its next Visit, or under **Not paid** if all its Visits have passed (Story 3.7)
+**And** it returns to the Active tab, in the group of its next Visit, or under **Visits done** if all its Visits have passed (Story 3.7) (BA decision, 18 Dec 2026; was: Not paid)
 **And** the cancel date is cleared; if the Job is canceled again, the new date is recorded (BA decision, 25 Nov 2026)
 
 **Given** I tap **Cancel job** in the dialog or **Move to Active**
@@ -1769,7 +1772,7 @@ So that my Jobs stay accurate.
 
 As a Provider,
 I want to see my Jobs grouped by the next visit date and find one quickly,
-So that I see what's on my plate this week and which Jobs are still not paid.
+So that I see what's on my plate this week and which Jobs have all their visits done but aren't paid yet.
 
 **Acceptance Criteria:**
 
@@ -1798,7 +1801,8 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 **Given** an Active Job whose Visits have all passed and which isn't paid yet, also a Job without an Invoice
 **When** the Active tab renders
-**Then** it is shown at the bottom of the Active tab under a **Not paid** band, with the date and purpose of its last Visit; the most recent date is at the top (BA decision, 24 Nov 2026)
+**Then** it is shown at the bottom of the Active tab under a **Visits done** band, with the date and purpose of its last Visit; the most recent date is at the top (BA decision, 24 Nov 2026; band name (BA decision, 18 Dec 2026; Customer history_Mockups_2026.12.18.pdf; was: Not paid))
+**And** the band is as wide as the Job cards, with the same rounded corners, in the warning tint, with "Visits done" in bold (BA decision, 18 Dec 2026; was: a strip across the whole column)
 
 **Given** the Completed tab
 **When** it renders
@@ -1984,7 +1988,7 @@ As a Provider, I want to see my Estimate the way the Customer will see it and ge
 - Given **Copy link**, when the Provider taps it, then the link is copied and the same toast "Link copied." shows above the buttons for 6 seconds; the Provider sends the link themselves by text, email or a messenger. The app doesn't send anything to the Customer.
 - Given an Estimate has a link, then it is one link for this Estimate: it always shows the latest version, also after changes and after Revise.
 - Given 7 days have passed since **Generate link**, then the link stops working and the Pending Estimate shows **Generate link** again; a tap makes the same link work for another 7 days, and the number and status stay the same (BA decision, 7 Dec 2026; was: "the new link works for another 7 days").
-- Given an Approved Estimate, then the screen has no buttons and shows an "Approved on MM/DD/YYYY" row under Total.
+- Given an Approved Estimate, then the screen has no buttons and shows an "Approved MM/DD/YYYY" row under Total, the word and the date regular, in green (BA decision, 18 Dec 2026; was "Approved on").
 - Given a Rejected Estimate, then the screen shows the Customer's comment on top, for example "Linda asked: "Can you do $150?"", and **Revise** at the bottom (Story 4.11).
 - Given a Canceled Estimate, then the screen has no buttons.
 
@@ -2014,7 +2018,7 @@ As a Customer, I want to approve the Estimate in two taps, so that the work can 
 - Given a Pending Estimate on the Estimate page, when the Customer taps **Approve**, then a pop-up asks "Approve this estimate?" with the number, the business name and the total, and **Yes, approve** and **Not yet**.
 - Given the pop-up, when the Customer taps **Not yet**, then nothing changes.
 - Given the pop-up, when the Customer taps **Yes, approve**, then the Estimate becomes **Approved** and the page shows "✓ You approved this estimate on MM/DD/YYYY." with no buttons.
-- Given the Estimate is Approved, then the Provider's Estimate screen shows the Approved label and the "Approved on MM/DD/YYYY" row, with no buttons, and the Job's Estimate row shows the Approved label.
+- Given the Estimate is Approved, then the Provider's Estimate screen shows the Approved label and the "Approved MM/DD/YYYY" row, with no buttons, and the Job's Estimate row shows the Approved label.
 - Given the Estimate is Approved, then a **Pending** Invoice with the same items and tax is created on the Job automatically (Story 5.1).
 - Given the Estimate is Approved, then the Provider gets an email (Story 4.10).
 - Given an Approved Estimate, then it can't be edited or deleted; extra work found later is added to the Invoice, which can be edited.
@@ -2144,7 +2148,7 @@ As a Provider, I want to invoice directly in the Job, skipping the Estimate, so 
 - Given the Provider taps **Add invoice**, then the Invoice form opens on a full screen with "‹ Job" and the title "New invoice" (as Story 4.1; Story 5.7) with the Customer and the Job description taken from the Job; they can't be changed on the Invoice and there is no Customer picker (as Story 4.1); "Number and date after Save · Due on receipt" is shown until Save (D4 slide 1; D4 11:07, 12:32).
 - Given a new Invoice with no items, then the form looks as in Story 4.1: two empty grey rows ("Item", "$0.00 × 0"), totals $0.00, **Choose items** filled blue, and **Save** inactive.
 - Given the Provider saves the new Invoice, then the Invoice is **Pending**, gets the next number and the created date, and shows in the Job's Invoice part; the Invoice screen opens (Story 5.3) with "‹ Job", the Pending label and **Generate link**; the Customer gets nothing until the Provider shares the link (as Story 4.1) (D4 slide 1).
-- Given the Job has an Invoice added this way, then its Estimate part shows "No estimate.", **Add estimate** isn't shown and no Estimate can be added, as for Estimates in Story 4.5 (D4 slide 1; agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
+- Given the Job has an Invoice added this way, then its Estimate part shows "No estimate." in a white card with grey text, as the other empty parts of the Job screen (BA decision, 18 Dec 2026; was: grey text with no card), **Add estimate** isn't shown and no Estimate can be added, as for Estimates in Story 4.5 (D4 slide 1; agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
 - Given an Estimate that is Pending or Rejected, then no Invoice can be added directly to its Job: the Invoice part shows "No invoice yet." and **Add invoice** isn't shown; the Invoice is created when the Estimate is approved (Story 5.1) (agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
 - Given the Provider has opened the Invoice form from the Job and meanwhile the Job gets an Estimate or an Invoice (for example on another device), when they tap **Save** or **Reload**, then the Invoice isn't saved, the form closes and the Job shows the toast "This job already has an estimate." or "This job already has an invoice." with no icon, as the Estimate form in Story 4.5 (BA decision, 8 Dec 2026; BA decision, 16 Dec 2026).
 - Given the Provider has opened the Invoice form from the Job and meanwhile the Job is deleted (for example on another device), when they tap **Save** or **Reload**, then the Invoice isn't saved, the form closes and the Job screen shows "This job no longer exists.", as the Estimate form in Story 4.5 (BA decision, 16 Dec 2026).
@@ -2388,7 +2392,7 @@ As a Provider, I want to see a Job's expenses and their total without a long lis
 **Acceptance Criteria:**
 
 - Given the Job screen (Story 3.4), then it has the part "Expenses" after the Invoice part and before the Profit part.
-- Given a Job with no expenses, then the part shows "No expenses yet." as grey text with no card, as "No estimate yet." and "No invoice yet." (BA decision, 15 Dec 2026; was: a card), and **Add expense** under it: a text link on the left, as **Add visit**.
+- Given a Job with no expenses, then the part shows "No expenses yet." in a white card like the other parts of the Job screen, grey text, vertically centred, as "No estimate yet." and "No invoice yet." (Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card, BA decision, 15 Dec 2026), and **Add expense** under the card: a text link on the left, as **Add visit**.
 - Given a Job with expenses, then each expense is a row with its name on the left and the amount with › on the right; the rows are in the order they were added, the newest at the bottom; the last row is **Total**, the sum of all the expenses; **Add expense** is under the card.
 - Given a Job with more than 3 expenses, then only the 3 newest rows are shown, and under them the row "Show all N expenses ⌄", for example "Show all 8 expenses ⌄"; the Total still counts all of them.
 - Given "Show all N expenses", when the Provider taps it, then the whole list opens in place on the Job screen and the row reads "Show fewer ⌃"; a tap on it folds the list back to 3 rows.
@@ -2405,9 +2409,9 @@ As a Provider, I want each Job to show what it made after my expenses, so that I
 - Given the Job has an invoice in any status, Pending, Rejected or Paid, then the Profit part shows:
   - "Invoice (before tax)" with the invoice subtotal, which is the invoice total without the sales tax;
   - "Expenses" with the total of all the Job's expenses, $0.00 when there are none;
-  - the result: "Profit $120.00" in green, or, when the expenses are bigger than the invoice before tax, "Loss −$20.00" in red, always with the word and the minus sign;
-  - under it a lock icon and "Only you see the profit."
-- Given the Job has no invoice, whether it has nothing yet, only an estimate or only expenses, then the Profit part shows only the line "The profit shows once this job has an invoice." with no numbers. The estimate is never used for the Profit.
+  - the result: "Profit $120.00" in green, or, when the expenses are bigger than the invoice before tax, "Loss −$20.00" in red, always with the word and the minus sign; the word and the amount 22 px bold, the same size for Profit and Loss;
+  - under the card, not in it, a caption: a lock icon and "Only you see the profit." (BA decision, 18 Dec 2026).
+- Given the Job has no invoice, whether it has nothing yet, only an estimate or only expenses, then the Profit part shows only the line "The profit shows once this job has an invoice." with no numbers, in a white card like the other parts of the Job screen, grey text, vertically centred (Job screen_Empty sections_2026.12.18.pdf; BA decision, 18 Dec 2026; was: grey text with no card). The estimate is never used for the Profit.
 - Given the Job has no expenses but has an invoice, then the Profit equals the invoice before tax.
 - Given the invoice or an expense is saved, added or deleted, then the Profit changes at once.
 - Given the invoice is Paid, then the Profit stays and still changes when expenses are added, edited or deleted later.
@@ -2421,7 +2425,7 @@ As a Provider, I want a canceled Job not to show a profit it will never make, an
 
 **Acceptance Criteria:**
 
-- Given a Canceled Job, then the Profit part shows only the line "Profit isn't counted for a canceled job.", with no numbers, no Profit and no Loss.
+- Given a Canceled Job, then the Profit part shows only the line "Profit isn't counted for a canceled job.", with no numbers, no Profit and no Loss, in the same white card with grey text as the other empty parts (BA decision, 18 Dec 2026; was: grey text with no card).
 - Given a Canceled Job, then its expenses stay on the Job and can be added, edited and deleted (Stories 6.1, 6.2); they don't count anywhere.
 - Given a Canceled Job is moved back to Active (Story 3.5), then its estimate and invoice become Pending, and the Profit is counted again from the invoice with all the expenses, as in Story 6.4; nothing is typed again.
 - Given the Job is back to Active and the Provider deletes its invoice to change the estimate ("To change this estimate, delete the invoice first.", Story 5.4 in the Epic 5 stories), then the Profit part shows "The profit shows once this job has an invoice."

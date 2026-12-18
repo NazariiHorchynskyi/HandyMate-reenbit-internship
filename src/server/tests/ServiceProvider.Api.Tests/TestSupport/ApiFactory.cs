@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -25,12 +26,22 @@ namespace ServiceProvider.Api.Tests.TestSupport;
 /// sign-up sends a confirmation email, and a test must never reach a real mail server.
 /// </param>
 /// <param name="configureServices">Service changes for one test, applied after the API's own registrations (a plain <c>AddSingleton</c> of <see cref="IFileStorage"/> replaces the fake).</param>
+/// <param name="useRealPasswordHasher">
+/// By default the password hasher runs with one iteration instead of 100,000: it is the real hasher and the real hash format,
+/// and a sign-up or sign-in takes about 0 ms instead of 128 ms. A test that checks the stored hash against a default hasher passes <c>true</c>.
+/// </param>
+/// <remarks>
+/// <see cref="Shared"/> and <see cref="SharedWithDatabaseAsync"/> return one host for the whole test run, for a test that needs only the
+/// default settings. Its <c>using var factory</c> disposes nothing, so the host stays up for the tests still running. A test that has its own
+/// clock, email sender, settings or services, reads <see cref="FileStorage"/>, runs in Development or checks a rate limit builds its own host.
+/// </remarks>
 internal sealed class ApiFactory(
     string environment = "Production",
     string? connectionString = null,
     IReadOnlyDictionary<string, string?>? settings = null,
     IEmailSender? emailSender = null,
-    Action<IServiceCollection>? configureServices = null)
+    Action<IServiceCollection>? configureServices = null,
+    bool useRealPasswordHasher = false)
     : WebApplicationFactory<Program>
 {
     public const string TestSigningKey = "test-only-jwt-signing-key-at-least-32-bytes";
@@ -39,6 +50,29 @@ internal sealed class ApiFactory(
 
     /// <summary>The file storage the API uses unless a test replaces it: blobs in memory, links that start with <see cref="FakeFileStorage.LinkPrefix"/>.</summary>
     public FakeFileStorage FileStorage { get; } = new();
+
+    // Every test request has the same rate-limit partition ("unknown": TestServer gives no client IP), so a host that serves many tests
+    // must not meet a limit. The rate-limit tests build their own host with the real limits.
+    private static readonly Dictionary<string, string?> RaisedRateLimits = new[]
+    {
+        "ChangePassword", "ConfirmEmail", "ForgotPassword", "LogoUpload", "PublicEstimate",
+        "ResendConfirmation", "ResetPassword", "SignIn", "SignUp",
+    }.ToDictionary(name => $"RateLimiting:{name}:PermitLimit", _ => (string?)"1000000");
+
+    private static readonly Lazy<ApiFactory> SharedHost = new(() => new ApiFactory(settings: RaisedRateLimits) { isShared = true });
+
+    private static readonly Lazy<Task<ApiFactory>> SharedDatabaseHost = new(CreateSharedDatabaseHostAsync);
+
+    private bool isShared;
+
+    /// <summary>The host for the whole run, without a database (every session counts as active). Disposing it does nothing.</summary>
+    public static ApiFactory Shared() => SharedHost.Value;
+
+    /// <summary>The host for the whole run, with the migrated test database. Disposing it does nothing.</summary>
+    public static Task<ApiFactory> SharedWithDatabaseAsync() => SharedDatabaseHost.Value;
+
+    private static async Task<ApiFactory> CreateSharedDatabaseHostAsync() =>
+        new(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), settings: RaisedRateLimits) { isShared = true };
 
     public const string FakeAcsConnectionString = "endpoint=https://test.communication.azure.com/;accesskey=dGVzdA==";
 
@@ -66,6 +100,11 @@ internal sealed class ApiFactory(
         {
             services.AddSingleton(sender);
             services.AddSingleton<IFileStorage>(FileStorage);
+            if (!useRealPasswordHasher)
+            {
+                services.Configure<PasswordHasherOptions>(options => options.IterationCount = 1);
+            }
+
             if (connectionString is null)
             {
                 services.AddScoped<IRefreshTokenStore, ActiveSessionStore>();
@@ -77,6 +116,16 @@ internal sealed class ApiFactory(
             builder.ConfigureTestServices(configureServices);
         }
     }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (!isShared)
+        {
+            base.Dispose(disposing);
+        }
+    }
+
+    public override ValueTask DisposeAsync() => isShared ? ValueTask.CompletedTask : base.DisposeAsync();
 
     private static Dictionary<string, string?> DefaultEmailSettings(string environment)
     {

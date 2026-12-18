@@ -191,8 +191,6 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
 export class CustomerForm {
   /** The loaded Customer for Edit; none is New. A new one (after Reload, or a refreshed card) rebuilds the form. */
   readonly customer = input<CustomerResponse>();
-  /** New only: the Name to start with ("Add 'Greg' as a new customer", 2.3-T4). It counts as unchanged. */
-  readonly initialName = input('');
   /**
    * The "Saved." toast after Save. Choose customer turns it off: the chosen Customer on the New Job form shows that it
    * was saved (BA decision, 25 Nov 2026).
@@ -935,10 +933,10 @@ export class CustomerForm {
     this.confirmedAnyway.set(null);
   }
 
-  /** What the form starts from: the saved Customer, or a new one with `initialName`. */
+  /** What the form starts from: the saved Customer, or an empty new one. */
   private startModel(): CustomerModel {
     const customer = this.baseline();
-    return customer ? modelOf(customer) : { ...emptyCustomerModel(), name: this.initialName() };
+    return customer ? modelOf(customer) : emptyCustomerModel();
   }
 
   private visible(field: FieldTree<string>): string[] {

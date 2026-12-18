@@ -79,10 +79,10 @@ function chosenOfCustomer(customer: CustomerResponse): ChosenCustomer {
 /**
  * The Choose customer screen (Design Note 3.2-T2c, drawn in 3.2-T2a), shown by the New Job page in place of its form,
  * which stays mounted: a full-screen panel with "‹ New job", the title "Choose customer", the search, the active
- * Customers A–Z from `GET /api/customers`, and **New customer** in the sticky action bar, which opens the Customer form
- * over it, always empty. With no findings, "Add '{text}' as a new customer" opens it with Name from the search text;
- * with every Customer archived the empty state says "All your customers are archived." and, as decided, offers only
- * **New customer**: archived Customers are restored on the Customers tab (BA decisions, 25 Nov 2026).
+ * Customers A–Z from `GET /api/customers`, and **Add customer** in the sticky action bar, which opens the Customer form
+ * over it, always empty. With no findings only "No one called '{text}'." shows; with every Customer archived the empty
+ * state says "All your customers are archived." and, as decided, offers only **Add customer**: archived Customers are
+ * restored on the Customers tab (BA decisions, 25 Nov 2026).
  *
  * - `chosen` returns a Customer from a row, from Save in the form (with no "Saved." toast: the New Job form shows the
  *   chosen Customer), or from **Choose {name}** in its duplicate banner (taken from the loaded list, else read with
@@ -127,7 +127,6 @@ export class ChooseCustomer {
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly noticeBanner = viewChild(Banner);
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
-  private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
   private readonly searchField = viewChild(SearchField);
 
   protected readonly titleId = 'choose-customer-title';
@@ -170,10 +169,6 @@ export class ChooseCustomer {
    * saving the form drops it, so a late answer never chooses for a form the Provider has left.
    */
   private readonly duplicateRead = signal<object | null>(null);
-  /** The Name the open form starts with: the search text for "Add '{text}'", empty for New customer. */
-  protected readonly formName = signal('');
-  /** The button that opened the form, which gets the focus back when it closes. */
-  private readonly formOpener = signal<'add' | 'new'>('new');
 
   constructor() {
     afterNextRender(() => {
@@ -211,26 +206,17 @@ export class ChooseCustomer {
     this.closed.emit();
   }
 
-  /** **New customer** opens the form empty; "Add '{text}' as a new customer" passes the search text as the Name. */
-  protected openForm(opener: 'add' | 'new', name = ''): void {
+  /** **Add customer** opens the form empty. */
+  protected openForm(): void {
     this.duplicateRead.set(null);
-    this.formOpener.set(opener);
-    this.formName.set(name);
     this.formOpen.set(true);
   }
 
   protected closeForm(): void {
     this.duplicateRead.set(null);
     this.formOpen.set(false);
-    // Some browsers do not focus a button on a click, so the sheet cannot always find its opener. The search text is
-    // kept, so "Add '{text}'" is still there when it opened the form.
-    afterNextRender(
-      () => {
-        const add = this.formOpener() === 'add' ? this.addButton() : undefined;
-        (add ?? this.newButton())?.nativeElement.focus();
-      },
-      { injector: this.injector },
-    );
+    // Some browsers do not focus a button on a click, so the sheet cannot always find its opener.
+    afterNextRender(() => this.newButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected onSaved(customer: CustomerResponse): void {

@@ -18,7 +18,9 @@ import {
   SwaggerException,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
+import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { APP_HISTORY } from '../../../shared/history/app-history';
+import { Toast, ToastService } from '../../../shared/ui/toast/toast.service';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { JobService } from '../../jobs/job.service';
@@ -55,6 +57,8 @@ const ESTIMATE_URL = `${JOB_URL}/estimates/e-1`;
 const REVISE_URL = `${ESTIMATE_URL}/revise`;
 const SAVE_ERROR = "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
+/** The toast of an Estimate that left the Not approved status while the form was open (#634, case 4). */
+const CANT_REVISE = { message: "This estimate can't be revised any more.", icon: false };
 
 function offline(): unknown {
   return new SwaggerException('x', 0, '', {}, null);
@@ -253,18 +257,25 @@ describe('DocumentFormPage in revise mode', () => {
     return found!;
   }
 
-  it('opens with the saved lines, "Dana asked:" and the quoted comment on top, Cancel and an active Save, no Delete and no chip', async () => {
+  /** The toast of the host, which stands in for the shell and outlives the form. */
+  function toast(): Toast | null {
+    const host = harness.fixture.debugElement.query(By.directive(EstimatesHost));
+    return host.injector.get(ToastService).toast();
+  }
+
+  it('opens with "‹ Estimate" (BUG-030), the saved lines, "Dana asked:" and the quoted comment on top, Cancel and an active Save, no Delete and no chip', async () => {
     await openRevise();
 
     expect(getEstimate).toHaveBeenCalledWith('e-1');
     expect(url()).toBe(REVISE_URL);
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Estimate')).not.toBeNull();
+    expect(headerBack(root(), 'Job')).toBeNull();
     const whole = text(root());
     expect(whole).not.toContain('Dana Pryor asked:');
     expect(
       inOrder(whole, [
         'Dana asked:',
-        `“${COMMENT}”`,
+        `"${COMMENT}"`,
         ...ITEMS.map((item) => item.name as string),
         'Cancel',
         'Save',
@@ -320,6 +331,30 @@ describe('DocumentFormPage in revise mode', () => {
     expect(revise).not.toHaveBeenCalled();
   });
 
+  it('"‹ Estimate" with no changes closes at once to the Estimate screen, with no dialog (BUG-030)', async () => {
+    await openRevise();
+
+    await tap(headerBack(root(), 'Estimate'), '‹ Estimate');
+    await settleAfterBack();
+
+    expect(dialog('Discard changes?')).toBeNull();
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(revise).not.toHaveBeenCalled();
+  });
+
+  // #634 (decision D1): `countsTaxChange` is false for the revise form, the twin of the Revise invoice form's spec.
+  it('a tax rate changed in Settings since the Estimate was sent is no change: Cancel still closes at once with no dialog', async () => {
+    readProfile.mockReturnValue(of(companyProfile({ taxRate: 9 })));
+    await openRevise();
+
+    await tap(button('Cancel'), 'Cancel');
+    await settleAfterBack();
+
+    expect(dialog('Discard changes?')).toBeNull();
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(revise).not.toHaveBeenCalled();
+  });
+
   it('Cancel with changes asks "Discard changes?"; Discard closes and sends nothing', async () => {
     await openRevise();
     await changeQuantity();
@@ -361,7 +396,8 @@ describe('DocumentFormPage in revise mode', () => {
     expect(dialog('Set up tax rate')).not.toBeNull();
   });
 
-  it('estimate.not_revisable closes the form to the Estimate screen with no banner', async () => {
+  // Changed in #634 (case 4): both refusals also say why, in the revise form's words.
+  it('estimate.not_revisable closes the form to the Estimate screen with no banner and the toast "This estimate can\'t be revised any more."', async () => {
     revise.mockReturnValueOnce(throwError(() => notRevisable()));
     await openRevise();
     getEstimate.mockReturnValue(of(rejected({ status: EstimateStatus.Draft })));
@@ -372,9 +408,10 @@ describe('DocumentFormPage in revise mode', () => {
     expect(url()).toBe(ESTIMATE_URL);
     expect(text(root())).not.toContain("Couldn't save");
     expect(revise).toHaveBeenCalledOnce();
+    expect(toast()).toMatchObject(CANT_REVISE);
   });
 
-  it('estimate.invoiced closes the form to the Estimate screen with no banner', async () => {
+  it('estimate.invoiced closes the form to the Estimate screen with no banner and the same toast', async () => {
     revise.mockReturnValueOnce(throwError(() => invoiced()));
     await openRevise();
 
@@ -384,6 +421,32 @@ describe('DocumentFormPage in revise mode', () => {
     expect(url()).toBe(ESTIMATE_URL);
     expect(text(root())).not.toContain("Couldn't save");
     expect(revise).toHaveBeenCalledOnce();
+    expect(toast()).toMatchObject(CANT_REVISE);
+  });
+
+  it('estimate.not_revisable shows no toast while the way back does not happen, and the form works again', async () => {
+    revise.mockReturnValueOnce(throwError(() => notRevisable()));
+    await openRevise();
+    const backTo = vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(EstimatesHost))
+          .injector.get(AppHistoryService),
+        'backTo',
+      )
+      .mockResolvedValue(false);
+
+    try {
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(REVISE_URL);
+      expect(toast()).toBeNull();
+      expect(isInactive(save())).toBe(false);
+    } finally {
+      backTo.mockRestore();
+    }
   });
 
   it('a 409 shows the conflict banner; Reload reads again, drops the typing and closes the banner', async () => {
@@ -407,7 +470,7 @@ describe('DocumentFormPage in revise mode', () => {
     expect(sheet.items()[0].quantity).toBe(1);
   });
 
-  it('a 409 and Reload when the Estimate is no longer Not approved closes the form to the Estimate screen', async () => {
+  it('a 409 and Reload when the Estimate is no longer Not approved closes the form to the Estimate screen with the toast', async () => {
     revise.mockReturnValueOnce(
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
     );
@@ -420,6 +483,52 @@ describe('DocumentFormPage in revise mode', () => {
 
     expect(url()).toBe(ESTIMATE_URL);
     expect(button('Save')).toBeNull();
+    expect(toast()).toMatchObject(CANT_REVISE);
+  });
+
+  it('a 409 and Reload when the Estimate is no longer Not approved shows no toast while the way back does not happen, and the form stays', async () => {
+    revise.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openRevise();
+    await tap(save(), 'Save');
+    getEstimate.mockReturnValue(of(rejected({ status: EstimateStatus.Draft })));
+    const backTo = vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(EstimatesHost))
+          .injector.get(AppHistoryService),
+        'backTo',
+      )
+      .mockResolvedValue(false);
+
+    try {
+      await tap(button('Reload'), 'Reload');
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(REVISE_URL);
+      expect(toast()).toBeNull();
+      expect(button('Reload')).not.toBeNull();
+    } finally {
+      backTo.mockRestore();
+    }
+  });
+
+  // #634: a change of status raises the version, so the server refuses the Save with a 409 before the status check.
+  it('a 409 when the Estimate is no longer Not approved goes straight to the Estimate screen with the toast, with no banner', async () => {
+    revise.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openRevise();
+    getEstimate.mockReturnValue(of(rejected({ status: EstimateStatus.Draft })));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(button('Reload')).toBeNull();
+    expect(toast()).toMatchObject(CANT_REVISE);
   });
 
   it('with no rows Save is inactive, though revise ignores the changes', async () => {
@@ -487,6 +596,8 @@ describe('DocumentFormPage in revise mode', () => {
 
       expect(url()).toBe(ESTIMATE_URL);
       expect(button('Save')).toBeNull();
+      // A stale URL is no change made meanwhile (#634): no toast.
+      expect(toast()).toBeNull();
     },
   );
 });

@@ -110,9 +110,9 @@ describe('ChooseCustomer (3.2-T2c)', () => {
     await settle();
   }
 
-  /** Opens New customer, types a phone another Customer has, and saves: the duplicate banner names Ola Dunn. */
+  /** Opens Add customer, types a phone another Customer has, and saves: the duplicate banner names Ola Dunn. */
   async function reachDuplicate(): Promise<void> {
-    button('New customer').click();
+    button('Add customer').click();
     await settle();
     await type('#customer-name', 'Lin Tran');
     await type('#customer-email', 'lin@example.com');
@@ -235,45 +235,31 @@ describe('ChooseCustomer (3.2-T2c)', () => {
     expect(closed).toBe(1);
   });
 
-  it('focuses the screen when it opens, and New customer when the form closes', async () => {
+  it('focuses the screen when it opens, and Add customer when the form closes', async () => {
     create(of({ items: [ANA], archivedCount: 0 }));
     await settle();
     expect(document.activeElement).toBe(root().querySelector('[role="dialog"]'));
 
-    button('New customer').click();
+    button('Add customer').click();
     await settle();
     button('Cancel').click();
     await settle();
 
     expect(formShown()).toBe(false);
-    expect(document.activeElement).toBe(button('New customer'));
+    expect(document.activeElement).toBe(button('Add customer'));
   });
 
-  it('focuses New customer when the form it opened closes, also with the Add button on the screen', async () => {
+  it('focuses Add customer when the form it opened closes, also after a search with no match', async () => {
     create(of({ items: [ANA], archivedCount: 0 }));
     await settle();
     await type('#choose-customer-search', 'Lin');
 
-    button('New customer').click();
+    button('Add customer').click();
     await settle();
     button('Cancel').click();
     await settle();
 
     expect(formShown()).toBe(false);
-    expect(document.activeElement).toBe(button('New customer'));
-  });
-
-  it('focuses "Add \'Lin\' as a new customer" again when the form it opened closes', async () => {
-    create(of({ items: [ANA], archivedCount: 0 }));
-    await settle();
-    await type('#choose-customer-search', 'Lin');
-
-    button("Add 'Lin' as a new customer").click();
-    await settle();
-    button('Cancel').click();
-    await settle();
-
-    expect(formShown()).toBe(false);
-    expect(document.activeElement).toBe(button("Add 'Lin' as a new customer"));
+    expect(document.activeElement).toBe(button('Add customer'));
   });
 });

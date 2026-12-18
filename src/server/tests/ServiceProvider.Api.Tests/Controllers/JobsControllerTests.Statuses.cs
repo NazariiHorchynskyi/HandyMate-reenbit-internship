@@ -415,7 +415,7 @@ public sealed partial class JobsControllerTests
     [InlineData("/api/jobs/00000000-0000-0000-0000-000000000001/move-to-active")]
     public async Task No_token_returns_401_on_the_status_actions(string path)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, path)
         {

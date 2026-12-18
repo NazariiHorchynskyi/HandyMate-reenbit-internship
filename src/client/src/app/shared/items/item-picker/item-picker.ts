@@ -39,7 +39,7 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
  *   ✕, Esc and the scrim emit `closed` at once. The caller removes the picker on either, so the next open starts with
  *   nothing ticked.
  * - "No items found for '<search>'." for a search with no match; "No items yet" and "Add your first item." for an empty list.
- * - **Add new item** (Design Note 2.5-T2c) replaces the sheet with the empty Add new item form, with **Save to My
+ * - **Add new item** (Design Note 2.5-T2c) replaces the sheet with the empty New item form, with **Save to My
  *   Items** ticked on its card. After its Save the sheet comes back (the BA's answer of 2 Dec; Design Note 4.2-T2
  *   build, review fixes): the new item (the server's answer when the box is ticked, then also the toast "Saved to My
  *   Items."; the typed item when not) is the first row, right under Add new item, ticked as the last tap; the search
@@ -91,7 +91,7 @@ export class ItemPicker {
   protected readonly refusals = signal(0);
   /** A tap was refused at the limit; the next untick clears it. */
   protected readonly limitReached = computed(() => this.refusals() > 0);
-  /** The Add new item form shows in place of the sheet. */
+  /** The New item form shows in place of the sheet. */
   protected readonly adding = signal(false);
   /** A result was returned: any later one is ignored. */
   private readonly finished = signal(false);
@@ -180,7 +180,7 @@ export class ItemPicker {
   }
 
   /**
-   * Browser Back (Design Note 4.2-T3, decision D): closes the picker as ✕ does, or, in the Add new item form, as the
+   * Browser Back (Design Note 4.2-T3, decision D): closes the picker as ✕ does, or, in the New item form, as the
    * form's ✕ does (it asks "Discard changes?" only when something is typed, and Back again is Keep editing).
    */
   requestClose(): void {

@@ -89,5 +89,5 @@ part('app-choose-customer', () => {
     .join('');
   return `<style>app-banner{margin-block-end:var(--spacing-4)}</style><div class="panel"><app-back-header back="New job" heading="Choose customer"></app-back-header>
     <div class="page"><app-banner class="banner-warning">This customer is no longer available. Choose another one.</app-banner><app-search-field></app-search-field><div class="bar"><span class="counter">4 customers</span></div><ul class="rows">${rows}</ul></div>
-    <app-sticky-action-bar><button class="primary">New customer</button></app-sticky-action-bar></div>`;
+    <app-sticky-action-bar><button class="primary">Add customer</button></app-sticky-action-bar></div>`;
 });

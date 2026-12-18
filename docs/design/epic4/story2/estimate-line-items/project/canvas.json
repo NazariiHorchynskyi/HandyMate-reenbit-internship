@@ -25,14 +25,14 @@
     },
     "add_new_item.html": {
       "h": 882,
-      "title": "Add new item \u00b7 Save to My Items ticked (360 px)",
+      "title": "New item \u00b7 Save to My Items ticked (360 px)",
       "w": 360,
       "x": 0,
       "y": 1940
     },
     "add_new_item_unticked.html": {
       "h": 882,
-      "title": "Add new item \u00b7 Save to My Items unticked (360 px)",
+      "title": "New item \u00b7 Save to My Items unticked (360 px)",
       "w": 360,
       "x": 440,
       "y": 1940
@@ -52,8 +52,8 @@
       "y": 3880
     },
     "add_new_item_large_text.html": {
-      "h": 1364,
-      "title": "Add new item \u00b7 200% text (360 px)",
+      "h": 1307,
+      "title": "New item \u00b7 200% text (360 px)",
       "w": 360,
       "x": 440,
       "y": 3880

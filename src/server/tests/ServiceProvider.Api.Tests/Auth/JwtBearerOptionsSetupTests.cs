@@ -108,7 +108,7 @@ public sealed class JwtBearerOptionsSetupTests
     [Fact]
     public void AddPresentation_registers_the_setup()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
 
         var setups = factory.Services.GetServices<IConfigureOptions<JwtBearerOptions>>();
 

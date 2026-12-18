@@ -39,7 +39,7 @@ export { SEARCH_URL_DELAY_MS };
 
 /**
  * The Customers tab (Design Note 2.3-T4): the Provider's Customers A–Z from `GET /api/customers`, the search that
- * filters them in the browser as the Provider types, the counter, and **New customer** in the sticky action bar.
+ * filters them in the browser as the Provider types, the counter, and **Add customer** in the sticky action bar.
  * A row opens the card at `/customers/{id}`. The title "Customers" is in the shell's screen header.
  *
  * The list is loaded on every visit; nothing is cached. **Try again** in the error banner and **Refresh** in the
@@ -48,7 +48,7 @@ export { SEARCH_URL_DELAY_MS };
  * The search text lives in the URL as `?q=`, so ← Back from a card (history back) brings it back. The rows follow
  * each key at once; the URL is written `SEARCH_URL_DELAY_MS` after the last key, replacing the entry. A row tapped
  * before that writes the text first. The tab bar opens `/customers` with no `q`, which clears the search.
- * With no match, **Add 'Greg' as a new customer** opens the form with Name filled in.
+ * With no match, only "No one called '…'." shows: **Add customer** is always at the bottom.
  *
  * The counter row has the link **Archived (3)** to `/customers/archived` on the right, from `archivedCount` of the same
  * answer: "Archived (0)" when none is, and a plain "Archived" when the list failed to load (the count is unknown). With
@@ -129,8 +129,6 @@ export class CustomersPage {
   );
 
   protected readonly formOpen = signal(false);
-  /** The Name the open form starts with: the search text for "Add 'Greg'", empty for New customer. */
-  protected readonly formName = signal('');
 
   protected onSearch(value: string): void {
     this.urlSearch.type(value);
@@ -150,8 +148,7 @@ export class CustomersPage {
     this.customers.reload();
   }
 
-  protected openForm(name = ''): void {
-    this.formName.set(name);
+  protected openForm(): void {
     this.formOpen.set(true);
   }
 

@@ -338,7 +338,7 @@ public sealed partial class JobsControllerTests
     [InlineData("DELETE")]
     public async Task No_token_returns_401_on_edit_and_delete(string method)
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(new HttpMethod(method), "/api/jobs/00000000-0000-0000-0000-000000000001")
         {

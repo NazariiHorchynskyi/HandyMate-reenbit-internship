@@ -46,21 +46,21 @@
     },
     "ItemPicker-AddItem-Empty-Phone.dc.html": {
       "h": 910,
-      "title": "Add new item · empty form, Save to My Items checked (360 px)",
+      "title": "New item · empty form, Save to My Items checked (360 px)",
       "w": 360,
       "x": 0,
       "y": 1840
     },
     "ItemPicker-AddItem-Errors-Phone.dc.html": {
       "h": 980,
-      "title": "Add new item · errors under each field (360 px)",
+      "title": "New item · errors under each field (360 px)",
       "w": 360,
       "x": 440,
       "y": 1840
     },
     "ItemPicker-AddItem-SaveError-Phone.dc.html": {
       "h": 1120,
-      "title": "Add new item · Couldn’t save, Try again (360 px)",
+      "title": "New item · Couldn’t save, Try again (360 px)",
       "w": 360,
       "x": 880,
       "y": 1840

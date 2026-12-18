@@ -64,7 +64,7 @@ const EXPENSE_ERROR = {
   server: 'server',
 } as const;
 
-/** Empty for Add expense; the saved name and amount for Edit expense. */
+/** Empty for New expense; the saved name and amount for Edit expense. */
 function modelOf(expense: ExpenseResponse | null): ExpenseModel {
   return expense === null
     ? { name: '', amount: null }
@@ -98,7 +98,7 @@ interface SheetBanner {
 }
 
 /**
- * The Add expense sheet over the Job screen (Design Note 6.1-T2; layouts `layouts/add-expense/` add_expense_360,
+ * The New expense sheet over the Job screen (Design Note 6.1-T2; layouts `layouts/add-expense/` add_expense_360,
  * add_expense_errors_360, add_expense_errors_large_text_360, add_expense_save_error_360, add_expense_discard_360): the
  * shared `app-sheet`, **Expense name \*** and **Amount \*** (the shared money field), and Cancel / Save. It sends the
  * Expense itself through `JobService.addExpense`; the Job screen puts the answer into the Job (decisions 1 and 2).
@@ -131,7 +131,7 @@ export class ExpenseSheet {
   /** The Job the Expense is added to. */
   readonly jobId = input.required<string>();
 
-  /** The Expense open in the sheet (Design Note 6.2-T2); `null` for Add expense. */
+  /** The Expense open in the sheet (Design Note 6.2-T2); `null` for New expense. */
   readonly expense = input<ExpenseResponse | null>(null);
 
   /** The Expense was deleted: its id. The Job screen closes the sheet and removes the row. */
@@ -157,7 +157,7 @@ export class ExpenseSheet {
   protected readonly busy = computed(() => this.saving() || this.deleting());
   /** "Delete this expense?" shows over the sheet. */
   protected readonly confirmingDelete = signal(false);
-  /** Edit expense: the Expense is given; Add expense: `null`. */
+  /** Edit expense: the Expense is given; New expense: `null`. */
   protected readonly editing = computed(() => this.expense() !== null);
 
   private readonly model = linkedSignal<ExpenseModel>(() => modelOf(this.expense()));
@@ -204,7 +204,7 @@ export class ExpenseSheet {
   });
 
   /**
-   * Add expense: something is typed (spaces alone in the name are nothing). Edit expense: the cleaned name or the amount
+   * New expense: something is typed (spaces alone in the name are nothing). Edit expense: the cleaned name or the amount
    * in cents differs from the saved Expense.
    */
   protected readonly dirty = computed(() => {

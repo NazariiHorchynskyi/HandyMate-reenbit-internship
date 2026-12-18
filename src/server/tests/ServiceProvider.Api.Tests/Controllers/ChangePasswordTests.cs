@@ -33,7 +33,7 @@ public sealed class ChangePasswordTests
     [Fact]
     public async Task Without_a_token_returns_401_unauthorized()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(ChangeUrl, new { currentPassword = Password, newPassword = NewPassword });
@@ -44,7 +44,7 @@ public sealed class ChangePasswordTests
     [Fact]
     public async Task With_an_invalid_token_returns_401_unauthorized()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not-a-jwt");
 
@@ -56,7 +56,7 @@ public sealed class ChangePasswordTests
     [Fact]
     public async Task Empty_current_and_weak_new_password_return_every_field_error_at_once_without_a_database()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = SignedInClient(factory);
 
         using var response = await client.PostAsJsonAsync(ChangeUrl, new { currentPassword = "", newPassword = "abc" });
@@ -70,7 +70,7 @@ public sealed class ChangePasswordTests
     [Fact]
     public async Task Missing_body_values_are_field_errors_too()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = SignedInClient(factory);
 
         using var response = await client.PostAsJsonAsync(ChangeUrl, new { });
@@ -84,7 +84,7 @@ public sealed class ChangePasswordTests
     [Fact]
     public async Task New_password_equal_to_the_current_one_returns_password_unchanged_without_a_database()
     {
-        using var factory = new ApiFactory();
+        using var factory = ApiFactory.Shared();
         using var client = SignedInClient(factory);
 
         using var response = await client.PostAsJsonAsync(ChangeUrl, new { currentPassword = Password, newPassword = Password });

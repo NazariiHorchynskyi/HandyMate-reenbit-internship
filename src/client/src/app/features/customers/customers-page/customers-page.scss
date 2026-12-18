@@ -23,26 +23,6 @@
   @include text-action;
 }
 
-// A secondary button, under the no-match line (customers_list_no_findings_360): white with a blue border and blue text, as wide as its words.
-.add {
-  @include typography('button');
-
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--spacing-tap-target);
-  padding: var(--spacing-2) var(--spacing-4);
-  border: 2px solid var(--color-primary);
-  border-radius: var(--rounded-md);
-  color: var(--color-primary);
-  background-color: var(--color-surface-base);
-  overflow-wrap: anywhere;
-  cursor: pointer;
-
-  &:active {
-    background-color: var(--color-primary-tint);
-  }
-}
-
 .primary {
   @include button-primary;
 }

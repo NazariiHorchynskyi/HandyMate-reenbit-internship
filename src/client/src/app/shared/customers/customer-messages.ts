@@ -59,7 +59,7 @@ export const ARCHIVED_CARD_MESSAGE = 'This customer is archived.';
 export const ALL_ARCHIVED_MESSAGE = 'All your customers are archived.';
 
 /** The empty Archived customers screen: the title and the sentence under it. */
-export const NO_ARCHIVED_TITLE = 'No archived customers.';
+export const NO_ARCHIVED_TITLE = 'No archived customers yet.';
 export const NO_ARCHIVED_TEXT =
   'When you archive a customer, they show up here. You can restore them anytime.';
 

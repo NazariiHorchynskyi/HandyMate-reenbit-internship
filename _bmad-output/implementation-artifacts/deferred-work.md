@@ -703,3 +703,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t6-delete-a-customer-with-no-jobs.md`
   summary: Decide what the phone's Back does while Edit customer sends a Save, an Archive or a Delete. New job holds it through `requestClose()`; Edit customer does not.
   evidence: 2.3-T6 review: Back leaves the card, the request still goes on, and a failed or refused one is not reported. The same for Save and Archive before 2.3-T6.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-gh-637-speed-up-server-tests.md`
+  summary: Add a check that every RateLimiting policy is raised on the shared ApiFactory hosts (the test-project/filter check is done: TestInfrastructureSyncTests).
+  evidence: Both lists are kept by hand (a comment and a string list); a new test project or policy would be skipped or fail by order without a signal.

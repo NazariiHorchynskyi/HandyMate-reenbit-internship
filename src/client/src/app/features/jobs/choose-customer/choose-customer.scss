@@ -2,7 +2,7 @@
 @use 'fields' as *;
 
 // layouts/choose-customer/choose_customer_*_360.png (Design Note 3.2-T2a): a whole screen over the New Job sheet,
-// "‹ New job" and the title, the search, the rows, and New customer at the bottom. The New customer sheet opens over
+// "‹ New job" and the title, the search, the rows, and Add customer at the bottom. The New customer sheet opens over
 // it (same z-index as the sheet, later in the DOM). The search field is the shared `app-search-field`.
 :host {
   display: contents;
@@ -116,15 +116,6 @@
 .chevron-block {
   width: var(--spacing-icon);
   height: var(--spacing-icon);
-}
-
-// A secondary button as wide as its words. Under the shared no-match line (choose_customer_no_findings_360, right under
-// the search as on Customers) it adds the search text as a new Customer, without a "+" (BA decision, 25 Nov 2026).
-.add {
-  @include button-secondary;
-
-  width: auto;
-  overflow-wrap: anywhere;
 }
 
 .primary {

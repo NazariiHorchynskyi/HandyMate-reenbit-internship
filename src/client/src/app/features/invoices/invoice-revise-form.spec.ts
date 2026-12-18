@@ -18,6 +18,7 @@ import {
   SwaggerException,
 } from '../../api/generated/api-client';
 import { CurrentUserService } from '../../auth/current-user.service';
+import { AppHistoryService } from '../../layout/provider-shell/app-history.service';
 import { DocumentFormService } from '../../shared/documents/document-form.service';
 import { DocumentSheet } from '../../shared/documents/document-sheet/document-sheet';
 import {
@@ -37,6 +38,7 @@ import {
 import { APP_HISTORY } from '../../shared/history/app-history';
 import { CatalogItemService } from '../../shared/items/catalog-item.service';
 import { VISIT_NOW, VisitNow } from '../../shared/time/visit-now';
+import { Toast, ToastService } from '../../shared/ui/toast/toast.service';
 import { JobService } from '../jobs/job.service';
 import { JOBS_ROUTES } from '../jobs/jobs.routes';
 import { InvoiceService } from './invoice.service';
@@ -60,6 +62,8 @@ const EDIT_URL = `${INVOICE_URL}/edit`;
 const LIST_URL = '/invoices';
 const SAVE_ERROR = "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
 const CHANGED_ELSEWHERE = 'This was changed on another device. Reload to see the latest.';
+/** The toast of an Invoice that left the Rejected status while the form was open (#634, case 4). */
+const CANT_REVISE = { message: "This invoice can't be revised any more.", icon: false };
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 const COMMENT = 'Can you do $250?';
 
@@ -291,19 +295,25 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     return found!;
   }
 
+  /** The toast of the host, which stands in for the shell and outlives the form. */
+  function toast(): Toast | null {
+    const host = harness.fixture.debugElement.query(By.directive(InvoicesHost));
+    return host.injector.get(ToastService).toast();
+  }
+
   it('opens full screen with the saved lines, "Dana asked:" and the quoted comment on top, Cancel and an active Save, no Delete and no chip', async () => {
     await openRevise();
 
     expect(readInvoice).toHaveBeenCalledWith('i-1');
     expect(url()).toBe(REVISE_URL);
     expect(routeData()['fullScreen']).toBe(true);
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Invoice')).not.toBeNull();
     const whole = text(root());
     expect(whole).not.toContain('Dana Pryor asked:');
     expect(
       inOrder(whole, [
         'Dana asked:',
-        `“${COMMENT}”`,
+        `"${COMMENT}"`,
         ...ITEMS.map((item) => item.name as string),
         'Cancel',
         'Save',
@@ -317,17 +327,18 @@ describe('DocumentFormPage: the Revise invoice form', () => {
   });
 
   // The header of every edit form is the document's own number, as the Edit invoice form's (layout `revise_form`).
-  it('shows "Invoice I-0001" in the header, with "‹ Job" as its back', async () => {
+  it('shows "Invoice I-0001" in the header, with "‹ Invoice" as its back (BUG-030)', async () => {
     await openRevise();
 
     expect(headerTitle(root())).toBe('Invoice I-0001');
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Invoice')).not.toBeNull();
+    expect(headerBack(root(), 'Job')).toBeNull();
   });
 
-  it('opened from the Invoices list, the form still says "‹ Job"; Save and Cancel return to the Invoice screen, which keeps "‹ Invoices"', async () => {
+  it('opened from the Invoices list, the form still says "‹ Invoice"; Save and Cancel return to the Invoice screen, which keeps "‹ Invoices"', async () => {
     const fromList = { label: 'Invoices', url: LIST_URL };
     await openRevise(fromList);
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Invoice')).not.toBeNull();
 
     await tap(button('Cancel'), 'Cancel');
     await settleAfterBack();
@@ -397,10 +408,10 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     expect(revise).not.toHaveBeenCalled();
   });
 
-  it('"‹ Job" with no changes closes at once with no dialog', async () => {
+  it('"‹ Invoice" with no changes closes at once with no dialog', async () => {
     await openRevise();
 
-    await tap(headerBack(root(), 'Job'), '‹ Job');
+    await tap(headerBack(root(), 'Invoice'), '‹ Invoice');
     await settleAfterBack();
 
     expect(dialog('Discard changes?')).toBeNull();
@@ -489,7 +500,8 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     expect(revise).not.toHaveBeenCalled();
   });
 
-  it('invoice.not_revisable closes the form to the Invoice screen, which reads again, with no banner', async () => {
+  // Changed in #634 (case 4): the toast says why the form closed.
+  it('invoice.not_revisable closes the form to the Invoice screen, which reads again, with no banner and the toast "This invoice can\'t be revised any more."', async () => {
     revise.mockReturnValueOnce(throwError(() => notRevisable()));
     await openRevise();
     readInvoice.mockReturnValue(of(pending()));
@@ -501,6 +513,32 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     expect(text(root())).not.toContain("Couldn't save");
     expect(text(root())).toContain('Pending');
     expect(revise).toHaveBeenCalledOnce();
+    expect(toast()).toMatchObject(CANT_REVISE);
+  });
+
+  it('invoice.not_revisable shows no toast while the way back does not happen, and the form works again', async () => {
+    revise.mockReturnValueOnce(throwError(() => notRevisable()));
+    await openRevise();
+    const backTo = vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(InvoicesHost))
+          .injector.get(AppHistoryService),
+        'backTo',
+      )
+      .mockResolvedValue(false);
+
+    try {
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(REVISE_URL);
+      expect(toast()).toBeNull();
+      expect(isInactive(save())).toBe(false);
+    } finally {
+      backTo.mockRestore();
+    }
   });
 
   it('a 409 shows the conflict banner; Reload reads again, drops the typing and closes the banner', async () => {
@@ -527,25 +565,25 @@ describe('DocumentFormPage: the Revise invoice form', () => {
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
     );
     await openRevise();
-    expect(text(root())).toContain(`“${COMMENT}”`);
+    expect(text(root())).toContain(`"${COMMENT}"`);
     await tap(save(), 'Save');
     readInvoice.mockReturnValue(of(rejected({ customerComment: 'Start Monday?', version: 5 })));
 
     await tap(button('Reload'), 'Reload');
 
-    expect(text(root())).toContain('“Start Monday?”');
-    expect(text(root())).not.toContain(`“${COMMENT}”`);
+    expect(text(root())).toContain('"Start Monday?"');
+    expect(text(root())).not.toContain(`"${COMMENT}"`);
     expect(url()).toBe(REVISE_URL);
   });
 
-  it('a direct URL with no return target in the state has "‹ Job", and a 404 leaves to the Job', async () => {
+  it('a direct URL with no return target in the state has "‹ Invoice", and a 404 leaves to the Job', async () => {
     revise.mockReturnValueOnce(
       throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
     );
     await harness.navigateByUrl(REVISE_URL);
     await settle();
 
-    expect(headerBack(root(), 'Job')).not.toBeNull();
+    expect(headerBack(root(), 'Invoice')).not.toBeNull();
     await tap(save(), 'Save');
     await settleAfterBack();
 
@@ -582,7 +620,8 @@ describe('DocumentFormPage: the Revise invoice form', () => {
     },
   );
 
-  it('a 409 and Reload when the Invoice is no longer Rejected closes the form to the Invoice screen', async () => {
+  // Changed in #634 (case 4): Reload of an Invoice that left Rejected says why the form closed.
+  it('a 409 and Reload when the Invoice is no longer Rejected closes the form to the Invoice screen with the toast', async () => {
     revise.mockReturnValueOnce(
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
     );
@@ -595,6 +634,52 @@ describe('DocumentFormPage: the Revise invoice form', () => {
 
     expect(url()).toBe(INVOICE_URL);
     expect(button('Save')).toBeNull();
+    expect(toast()).toMatchObject(CANT_REVISE);
+  });
+
+  it('a 409 and Reload when the Invoice is no longer Rejected shows no toast while the way back does not happen, and the form stays', async () => {
+    revise.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openRevise();
+    await tap(save(), 'Save');
+    readInvoice.mockReturnValue(of(pending()));
+    const backTo = vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(InvoicesHost))
+          .injector.get(AppHistoryService),
+        'backTo',
+      )
+      .mockResolvedValue(false);
+
+    try {
+      await tap(button('Reload'), 'Reload');
+      await settleAfterBack();
+
+      expect(backTo).toHaveBeenCalled();
+      expect(url()).toBe(REVISE_URL);
+      expect(toast()).toBeNull();
+      expect(button('Reload')).not.toBeNull();
+    } finally {
+      backTo.mockRestore();
+    }
+  });
+
+  // #634: a change of status raises the version, so the server refuses the Save with a 409 before the status check.
+  it('a 409 when the Invoice is no longer Rejected goes straight to the Invoice screen with the toast, with no banner', async () => {
+    revise.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openRevise();
+    readInvoice.mockReturnValue(of(pending()));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(INVOICE_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(toast()).toMatchObject(CANT_REVISE);
   });
 
   it('a 404 (deleted elsewhere) leaves for where the Invoice was opened from, with no banner', async () => {
@@ -653,6 +738,8 @@ describe('DocumentFormPage: the Revise invoice form', () => {
 
       expect(url()).toBe(INVOICE_URL);
       expect(button('Save')).toBeNull();
+      // A stale URL is no change made meanwhile (#634): no toast.
+      expect(toast()).toBeNull();
     },
   );
 

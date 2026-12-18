@@ -188,7 +188,7 @@ describe('JobForm with the real Choose customer and Visit sheet', () => {
     await tap(ANA.name);
     await type('Job description *', 'Fix the leak');
     await tap('Add visit');
-    const sheet = dialogNamed('Add visit')!;
+    const sheet = dialogNamed('New visit')!;
     await pickDate(sheet, 'Date', '2026-11-26', settle);
     await pickTime(sheet, 'Start time', '09:00', settle);
     await pickTime(sheet, 'End time', '10:00', settle);
@@ -223,13 +223,13 @@ describe('JobForm with the real Choose customer and Visit sheet', () => {
 
   it('returns to the form on the ✕ of the real Visit sheet', async () => {
     await tap('Add visit');
-    expect(dialogNamed('Add visit')).not.toBeNull();
+    expect(dialogNamed('New visit')).not.toBeNull();
     expect(dialogNamed('New job')).toBeNull();
 
     button('Close').click();
     await settle();
 
-    expect(dialogNamed('Add visit')).toBeNull();
+    expect(dialogNamed('New visit')).toBeNull();
     expect(dialogNamed('New job')).not.toBeNull();
   });
 });

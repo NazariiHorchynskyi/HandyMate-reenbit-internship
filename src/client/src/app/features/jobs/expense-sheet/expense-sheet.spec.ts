@@ -14,7 +14,7 @@ import { accessibleName, text, textOfIds } from '../jobs.testing';
 import { ExpenseSheet } from './expense-sheet';
 
 /*
- * The Add expense sheet (Design Note 6.1-T2; layouts `add_expense`, `add_expense_errors`, `add_expense_save_error`,
+ * The New expense sheet (Design Note 6.1-T2; layouts `add_expense`, `add_expense_errors`, `add_expense_save_error`,
  * `add_expense_discard`), with the server stubbed at `JobService.addExpense`. Everything is found by role,
  * accessible name and visible text. The red border is `aria-invalid="true"` (the shared field style draws it; colours
  * are a manual check).
@@ -90,7 +90,7 @@ describe('ExpenseSheet', () => {
   function sheet(): HTMLElement {
     const found = root().querySelector<HTMLElement>('[role="dialog"]');
     if (found === null) {
-      throw new Error('The Add expense sheet is not drawn');
+      throw new Error('The New expense sheet is not drawn');
     }
     return found;
   }
@@ -205,11 +205,11 @@ describe('ExpenseSheet', () => {
   ];
 
   describe('opening', () => {
-    it('shows a sheet titled "Add expense" with ✕, Expense name and Amount with their hints, and Cancel and Save', async () => {
+    it('shows a sheet titled "New expense" with ✕, Expense name and Amount with their hints, and Cancel and Save', async () => {
       await create();
 
-      expect(accessibleName(sheet())).toBe('Add expense');
-      expect(text(sheet().querySelector('h2')!)).toBe('Add expense');
+      expect(accessibleName(sheet())).toBe('New expense');
+      expect(text(sheet().querySelector('h2')!)).toBe('New expense');
       expect(named(sheet(), 'Close')).not.toBeNull();
 
       expect(accessibleName(nameField())).toBe('Expense name *');
