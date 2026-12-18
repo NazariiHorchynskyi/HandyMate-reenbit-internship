@@ -34,10 +34,14 @@ public sealed class PublicInvoiceQueryHandler(IPublicInvoiceReader reader, TimeP
     /// </summary>
     public async Task<Guid?> FindWatchTargetAsync(PublicInvoiceQuery query, CancellationToken cancellationToken)
     {
-        // Stub (Story 6.7 part 1): the implementation reads the state through the version's checks.
-        ArgumentNullException.ThrowIfNull(query);
-        _ = reader;
-        return await Task.FromResult<Guid?>(null);
+        var result = await ReadAsync<PublicInvoiceState>(
+            query,
+            async token =>
+            {
+                var state = await reader.FindStateAsync(token, cancellationToken);
+                return state is null ? null : new Found<PublicInvoiceState>(state.Status, state.LinkExpiresAt, state);
+            });
+        return result.Outcome == PublicInvoiceOutcome.Found ? result.Value!.Id : null;
     }
 
     // The one flow of both routes: the clock once, the shape of the token (no database call), the lookup, then the checks.

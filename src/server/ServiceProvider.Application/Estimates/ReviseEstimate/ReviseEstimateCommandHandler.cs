@@ -12,7 +12,6 @@ namespace ServiceProvider.Application.Estimates.ReviseEstimate;
 /// The tax and the money come from the Provider's current Settings. The clock is read once, and that moment also decides the
 /// link in the read back.
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class ReviseEstimateCommandHandler(
     IEstimateRepository repository,
     IProviderRepository providerRepository,
@@ -74,7 +73,12 @@ public sealed class ReviseEstimateCommandHandler(
         var utcNow = timeProvider.GetUtcNow();
         estimate.Revise(provider, utcNow, [.. command.Items!.Select(EstimateChange.ToLineItem)]);
 
-        var (save, saved) = await EstimateChange.SaveAndReadBackAsync(repository, reader, estimate.Id, utcNow, cancellationToken);
+        // The saved version, sent once right after the save and before the read back (Story 6.7, live updates T1).
+        var (save, saved) = await EstimateChange.SaveAndReadBackAsync(
+            repository,
+            reader,
+            estimate.Id, utcNow, cancellationToken,
+            () => realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken));
 
         // No repeat: the client reads again, as for every other change.
         return save switch

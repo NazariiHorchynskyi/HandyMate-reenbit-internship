@@ -2,6 +2,7 @@
 using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Notifications;
 
 namespace ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 
@@ -11,8 +12,11 @@ namespace ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 /// then the comment of a rejection. An approval also makes the Job's Pending Invoice in the same save (Story 5.1, Design Note
 /// 5.1-T1, section 2), unless the Job already has one (decision 1).
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
-public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repository, IPublicEstimateReader reader, TimeProvider timeProvider, IRealtimePublisher realtime)
+public sealed class AnswerEstimateCommandHandler(
+    IPublicEstimateRepository repository,
+    IPublicEstimateReader reader,
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
 {
     /// <summary>
     /// How many times the answer is tried when another save got in between (review of PR #490). Only a save that lost to the
@@ -38,6 +42,7 @@ public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repos
         // event and the Invoice are never added twice.
         for (var attempt = 1; attempt <= MaxSaveAttempts; attempt++)
         {
+            Notification notification;
             var target = await repository.FindByTokenAsync(command.Token, cancellationToken);
             if (target is null)
             {
@@ -90,8 +95,8 @@ public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repos
 
                 // Inside the loop with the event (Story 6.7, Design Note 6.7-T1, risk 4): a lost save forgets it, so a retried
                 // save writes exactly one row.
-                repository.AddNotification(
-                    NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateApproved, target.JobTitle, now));
+                notification = NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateApproved, target.JobTitle, now);
+                repository.AddNotification(notification);
 
                 // One Invoice per Job: approved again after Cancel and Move to Active keeps the one it has (decision 1).
                 if (source.Job.Invoice is null)
@@ -102,14 +107,19 @@ public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repos
             else
             {
                 repository.AddEvent(estimate.Reject(command.Comment, now, target.TimeZoneId));
-                repository.AddNotification(
-                    NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateNotApproved, target.JobTitle, now));
+                notification = NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateNotApproved, target.JobTitle, now);
+                repository.AddNotification(notification);
             }
 
             if (await repository.SaveChangesAsync(cancellationToken) != EstimateSaveResult.Saved)
             {
                 continue;
             }
+
+            // Only the attempt that saved sends, once, and never the Invoice an approval made (Story 6.7, live updates T1). The
+            // Provider is the saved Estimate's, never a signed-in one.
+            await realtime.NotificationCreatedAsync(notification, estimate.JobId, cancellationToken);
+            await realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken);
 
             // The answer is saved. A read-back that finds nothing (the row went away in between) is not "changed elsewhere", which
             // would ask the Customer to answer again: it is the answer just saved, as the next tap would hear. A read-back that

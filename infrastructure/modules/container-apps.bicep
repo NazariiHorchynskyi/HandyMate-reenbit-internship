@@ -292,6 +292,8 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         }
       ]
       // Scale to zero: one always-on replica would use far more than the monthly free grant.
+      // One replica also carries the live updates (Story 6.7): the SignalR hubs keep their groups in memory, so more replicas
+      // need Azure SignalR Service or a Redis backplane, and the in-memory count of Customer hub connections per IP must move with it.
       scale: {
         minReplicas: 0
         maxReplicas: 1
@@ -361,6 +363,8 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = {
           ]
         }
       ]
+      // The live updates (Story 6.7) live in the API, not here, but the API's maxReplicas above stays 1 until the hubs have Azure
+      // SignalR Service or a Redis backplane, and the in-memory count of Customer hub connections per IP moves with it.
       scale: {
         minReplicas: 0
         maxReplicas: 1

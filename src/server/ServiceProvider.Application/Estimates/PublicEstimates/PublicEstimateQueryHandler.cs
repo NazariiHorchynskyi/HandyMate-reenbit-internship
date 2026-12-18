@@ -33,10 +33,14 @@ public sealed class PublicEstimateQueryHandler(IPublicEstimateReader reader, Tim
     /// </summary>
     public async Task<Guid?> FindWatchTargetAsync(PublicEstimateQuery query, CancellationToken cancellationToken)
     {
-        // Stub (Story 6.7 part 1): the implementation reads the state through the version's checks.
-        ArgumentNullException.ThrowIfNull(query);
-        _ = reader;
-        return await Task.FromResult<Guid?>(null);
+        var result = await ReadAsync<PublicEstimateState>(
+            query,
+            async token =>
+            {
+                var state = await reader.FindStateAsync(token, cancellationToken);
+                return state is null ? null : new Found<PublicEstimateState>(state.Status, state.LinkExpiresAt, state);
+            });
+        return result.Outcome == PublicEstimateOutcome.Found ? result.Value!.Id : null;
     }
 
     // The one flow of both routes: the clock once, the shape of the token (no database call), the lookup, then the checks.

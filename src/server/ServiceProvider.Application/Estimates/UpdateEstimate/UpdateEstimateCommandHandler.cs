@@ -10,7 +10,6 @@ namespace ServiceProvider.Application.Estimates.UpdateEstimate;
 /// <c>id</c>), a Job with an Invoice (<c>estimate.invoiced</c> on <c>id</c>, Design Note 5.1-T1), no Line items, too many, every Line item field, then a Taxable Line item with a tax rate of 0
 /// (<c>estimate.tax_rate_required</c>). The tax and the money come from the Provider's current Settings.
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class UpdateEstimateCommandHandler(
     IEstimateRepository repository,
     IProviderRepository providerRepository,
@@ -70,7 +69,12 @@ public sealed class UpdateEstimateCommandHandler(
 
         estimate.Update(provider, timeProvider.GetUtcNow(), [.. command.Items!.Select(EstimateChange.ToLineItem)]);
 
-        var (save, saved) = await EstimateChange.SaveAndReadBackAsync(repository, reader, estimate.Id, cancellationToken);
+        // The saved version, sent once right after the save and before the read back (Story 6.7, live updates T1).
+        var (save, saved) = await EstimateChange.SaveAndReadBackAsync(
+            repository,
+            reader,
+            estimate.Id, cancellationToken,
+            () => realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken));
 
         // No repeat: the client reads again, as for every other change.
         return save switch
