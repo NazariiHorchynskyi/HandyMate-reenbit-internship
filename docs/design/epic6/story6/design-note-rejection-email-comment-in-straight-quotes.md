@@ -67,7 +67,7 @@ Only how the comment is shown changes.
 - **Pros:**
   - The layouts and the app match, so QA doesn't report the difference again.
 - **Cons:**
-  - The email PNG has no HTML source, so the image itself is edited. The three Notifications mockups were approved by the client, so their look changes after the approval (only the quote character).
+  - The email PNG had no HTML source, so one is written for it first. The three Notifications mockups were approved by the client, so their look changes after the approval (only the quote character).
 
 #### Option C2: Leave the layouts
 - **Pros:**
@@ -83,7 +83,7 @@ Only how the comment is shown changes.
    **Reason:** The card and `document-comment` show the comment differently; they share only the quote character.
 
 3. **The layouts: Option C1.**  
-   **Reason:** BUG-030 also corrected its layouts. The three Notifications mockups are changed in their HTML and exported to PNG again; the email PNG is edited in place.
+   **Reason:** BUG-030 also corrected its layouts. The three Notifications mockups are changed in their HTML and exported to PNG again. The email PNG gets an HTML source, `docs/design/epic6/story6/provider-emails/project/emails_to_the_provider.html`, drawn to match the old PNG, and is exported from it (bmad-review finding: a pixel edit could not be repeated or reviewed).
 
 ## 5. Risks and impact
 1. **Security:** the comment comes from a public page. In the email it is still escaped before the quotes are added, and the quotes are in the text of a table cell, not in an attribute, so they can't break the HTML. On the card Angular escapes it as before. The existing tests for markup and links stay.
@@ -95,7 +95,7 @@ Only how the comment is shown changes.
 - .NET – 10, C#; xUnit – 2.9.3, Testcontainers – 4.16.0.
 - Angular – 22, TypeScript – 6; Vitest with jsdom.
 - Microsoft Edge headless (the same engine as Chrome) for the PNG export: 360 px wide at 1x, at each PNG's old height. The unchanged HTML exported this way matches the old PNGs to within 6 anti-aliased pixels.
-- Pillow for the email PNG: the four curly quotes are replaced by a 7 px Arial Bold straight quote, in the text's colour; nothing else in the image changes.
+- The email PNG is exported the same way at 1104 x 633 from its new HTML source; the board and phone positions match the old PNG, and the phone text uses Segoe UI, so a line can wrap one word apart.
 - No new package.
 
 ## 7. Questions for the BA/QA intern
