@@ -221,6 +221,7 @@ export class CustomerForm {
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   private readonly formMessage = viewChild<Banner>('formMessage');
   private readonly duplicateMessage = viewChild<Banner>('duplicateMessage');
@@ -687,6 +688,27 @@ export class CustomerForm {
     if (duplicate !== null && !this.busy()) {
       this.duplicateChosen.emit({ id: duplicate.id, name: duplicate.name });
     }
+  }
+
+  /**
+   * With `chooseDuplicate`: the Customer the duplicate banner names is gone (the host read it and the API answered
+   * `404 resource.not_found`, as when it was deleted on another device). The banner and the Save anyway flag go, so the
+   * next Save is that of a new Customer; what was typed stays. The focus goes to Save, as the banner's button went with
+   * it. A banner that names another Customer by now stays.
+   */
+  forgetDuplicate(id: string): void {
+    if (this.foundDuplicate()?.id !== id) {
+      return;
+    }
+    this.foundDuplicate.set(null);
+    this.confirmedAnyway.set(null);
+    afterNextRender(
+      () =>
+        this.host
+          .querySelector<HTMLButtonElement>('app-form-footer button[type="submit"]')
+          ?.focus(),
+      { injector: this.injector },
+    );
   }
 
   /** **Save anyway**: the same save, with the flag, for these phones. */
