@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Application.Notifications;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 
@@ -10,7 +11,8 @@ namespace ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 /// then the comment of a rejection. An approval also makes the Job's Pending Invoice in the same save (Story 5.1, Design Note
 /// 5.1-T1, section 2), unless the Job already has one (decision 1).
 /// </summary>
-public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repository, IPublicEstimateReader reader, TimeProvider timeProvider)
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
+public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repository, IPublicEstimateReader reader, TimeProvider timeProvider, IRealtimePublisher realtime)
 {
     /// <summary>
     /// How many times the answer is tried when another save got in between (review of PR #490). Only a save that lost to the

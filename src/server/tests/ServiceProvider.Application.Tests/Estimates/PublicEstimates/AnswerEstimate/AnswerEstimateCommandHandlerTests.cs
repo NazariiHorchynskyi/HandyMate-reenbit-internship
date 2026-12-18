@@ -5,6 +5,7 @@ using NSubstitute;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -32,11 +33,12 @@ public sealed partial class AnswerEstimateCommandHandlerTests
 
     private readonly IPublicEstimateRepository _repository = Substitute.For<IPublicEstimateRepository>();
     private readonly IPublicEstimateReader _reader = Substitute.For<IPublicEstimateReader>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly AnswerEstimateCommandHandler _handler;
 
     public AnswerEstimateCommandHandlerTests()
     {
-        _handler = new AnswerEstimateCommandHandler(_repository, _reader, new FixedClock(Now));
+        _handler = new AnswerEstimateCommandHandler(_repository, _reader, new FixedClock(Now), _realtime);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.Saved);
         _reader.FindAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateRecord(EstimateStatus.Approved, null, View()));
     }

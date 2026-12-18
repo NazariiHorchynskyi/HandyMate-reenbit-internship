@@ -1,5 +1,6 @@
 ﻿using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Notifications;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
@@ -12,11 +13,13 @@ namespace ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
 /// Canceled, already answered (Paid or Rejected, whatever the version and the link time), a Pending one needs a working link, a stale
 /// version. Then one save: <see cref="Invoice.Pay"/>, <see cref="Job.Complete"/> and the event.
 /// </summary>
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class PayInvoiceCommandHandler(
     IPublicInvoiceRepository repository,
     IJobRepository jobRepository,
     IPublicInvoiceReader reader,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
 {
     /// <summary>How many times the payment is tried when another save got in between, as the Estimate's answer.</summary>
     public const int MaxSaveAttempts = 3;

@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.UpdateEstimate;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -16,7 +17,7 @@ namespace ServiceProvider.Application.Tests.Estimates.UpdateEstimate;
 /// version, not a Draft, no items, too many items, every item field, then the tax rate. Each repository read gives a fresh
 /// Estimate, as a real one does after a failed save forgot what it tracked.
 /// </summary>
-public sealed class UpdateEstimateCommandHandlerTests
+public sealed partial class UpdateEstimateCommandHandlerTests
 {
     private static readonly DateTimeOffset UtcNow = new(2026, 12, 2, 5, 0, 0, TimeSpan.Zero);
     private static readonly EstimateItemInput Valve = new("Valve", 45m, CatalogItemType.Material, true, 2);
@@ -26,6 +27,7 @@ public sealed class UpdateEstimateCommandHandlerTests
     private readonly IProviderRepository _providerRepository = Substitute.For<IProviderRepository>();
     private readonly IEstimateReader _reader = Substitute.For<IEstimateReader>();
     private readonly ICurrentProvider _currentProvider = Substitute.For<ICurrentProvider>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly UpdateEstimateCommandHandler _handler;
     private readonly Guid _providerId = Guid.NewGuid();
     private Estimate _estimate = null!;
@@ -42,7 +44,7 @@ public sealed class UpdateEstimateCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => Details(call.Arg<Guid>()));
         _handler = new UpdateEstimateCommandHandler(
-            _repository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow));
+            _repository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow), _realtime);
     }
 
     [Fact]

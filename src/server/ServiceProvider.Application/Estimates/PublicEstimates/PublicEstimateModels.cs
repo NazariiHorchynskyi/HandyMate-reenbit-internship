@@ -3,8 +3,8 @@ using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Estimates.PublicEstimates;
 
-/// <summary>What the checks and the version poll need of an Estimate found by its token.</summary>
-public sealed record PublicEstimateState(EstimateStatus Status, DateTimeOffset? LinkExpiresAt, int Version);
+/// <summary>What the checks, the version poll and the Customer hub's Watch (Story 6.7) need of an Estimate found by its token.</summary>
+public sealed record PublicEstimateState(EstimateStatus Status, DateTimeOffset? LinkExpiresAt, int Version, Guid Id);
 
 /// <summary>An Estimate found by its token: its state for the checks and the Customer's view.</summary>
 public sealed record PublicEstimateRecord(EstimateStatus Status, DateTimeOffset? LinkExpiresAt, PublicEstimateView View);

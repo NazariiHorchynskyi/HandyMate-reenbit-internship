@@ -71,6 +71,7 @@ internal static class DependencyInjection
         services.AddForwardedHeaders(configuration);
         services.AddJwtAuthentication();
         services.AddRateLimiting(configuration);
+        services.AddRealtime(configuration);
         services.AddDocumentLinkTokenRedaction();
         return services;
     }
@@ -139,6 +140,7 @@ internal static class DependencyInjection
 
         app.MapControllers();
         app.MapHealthEndpoints();
+        app.MapRealtime();
         return app;
     }
 }

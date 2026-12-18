@@ -1,5 +1,6 @@
 ﻿using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Application.Invoices.ReviseInvoice;
@@ -10,12 +11,14 @@ namespace ServiceProvider.Application.Invoices.ReviseInvoice;
 /// elsewhere), not Rejected (<c>invoice.not_revisable</c> on <c>id</c>), then the Line items and the tax rate of an edit. The tax
 /// and the money come from the Provider's current Settings. A lost save is not repeated: the client reads again.
 /// </summary>
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class ReviseInvoiceCommandHandler(
     IInvoiceRepository repository,
     IProviderRepository providerRepository,
     IInvoiceReader reader,
     ICurrentProvider currentProvider,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
 {
     /// <summary>The Invoice named in the route.</summary>
     private const string IdField = "id";

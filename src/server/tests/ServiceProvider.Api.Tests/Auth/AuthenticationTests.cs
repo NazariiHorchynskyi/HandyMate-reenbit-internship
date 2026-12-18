@@ -268,6 +268,10 @@ public sealed class AuthenticationTests
                 "api/status",
                 "health/live",
                 "health/ready",
+
+                // The Customer's hub of live updates (Story 6.7): the page has no account; Watch checks the link's token.
+                "hubs/customer",
+                "hubs/customer/negotiate",
             ],
             anonymous);
     }

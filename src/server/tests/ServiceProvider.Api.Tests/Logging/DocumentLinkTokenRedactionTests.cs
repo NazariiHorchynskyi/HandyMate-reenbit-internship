@@ -12,7 +12,7 @@ using ServiceProvider.Domain.Estimates;
 namespace ServiceProvider.Api.Tests.Logging;
 
 /// <summary>The token of a document's link is hidden in log text (Story 4.7, Design Note 4.7-T1, decision 6).</summary>
-public sealed class DocumentLinkTokenRedactionTests
+public sealed partial class DocumentLinkTokenRedactionTests
 {
     [Fact]
     public void A_real_token_in_a_path_is_replaced_on_both_routes_and_the_rest_is_kept()

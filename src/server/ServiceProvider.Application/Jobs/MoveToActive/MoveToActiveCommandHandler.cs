@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Jobs;
+﻿using ServiceProvider.Application.Realtime;
+using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Jobs.MoveToActive;
 
@@ -7,7 +8,8 @@ namespace ServiceProvider.Application.Jobs.MoveToActive;
 /// found, an older version, then the Job rule (only a Canceled Job moves); one save, which raises the Job's version; the Job
 /// is then read back.
 /// </summary>
-public sealed class MoveToActiveCommandHandler(IJobRepository repository)
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
+public sealed class MoveToActiveCommandHandler(IJobRepository repository, IRealtimePublisher realtime)
 {
     public async Task<JobChangeResult> HandleAsync(MoveToActiveCommand command, CancellationToken cancellationToken)
     {

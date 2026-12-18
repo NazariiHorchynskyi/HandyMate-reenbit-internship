@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Estimates;
+﻿using ServiceProvider.Application.Realtime;
+using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Estimates.DeleteEstimate;
 
@@ -8,7 +9,8 @@ namespace ServiceProvider.Application.Estimates.DeleteEstimate;
 /// Job with an Invoice (<c>estimate.invoiced</c> on <c>id</c>, Design Note 5.1-T1);
 /// one save deletes the Estimate and its Line items; a save that lost a race is Deleted when the Estimate is gone by then, else changed elsewhere. The Provider's last number is not touched, so a number is never reused.
 /// </summary>
-public sealed class DeleteEstimateCommandHandler(IEstimateRepository repository)
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
+public sealed class DeleteEstimateCommandHandler(IEstimateRepository repository, IRealtimePublisher realtime)
 {
     public async Task<DeleteEstimateResult> HandleAsync(DeleteEstimateCommand command, CancellationToken cancellationToken)
     {

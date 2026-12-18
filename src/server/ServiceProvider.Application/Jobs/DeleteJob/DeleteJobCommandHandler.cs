@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Jobs;
+﻿using ServiceProvider.Application.Realtime;
+using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Jobs.DeleteJob;
 
@@ -7,7 +8,8 @@ namespace ServiceProvider.Application.Jobs.DeleteJob;
 /// found, then the Job rules (the status lock, then the delete guard); one save deletes the Job and its Visits. The Customer
 /// is not touched.
 /// </summary>
-public sealed class DeleteJobCommandHandler(IJobRepository repository)
+#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
+public sealed class DeleteJobCommandHandler(IJobRepository repository, IRealtimePublisher realtime)
 {
     public async Task<JobDeleteResult> HandleAsync(DeleteJobCommand command, CancellationToken cancellationToken)
     {

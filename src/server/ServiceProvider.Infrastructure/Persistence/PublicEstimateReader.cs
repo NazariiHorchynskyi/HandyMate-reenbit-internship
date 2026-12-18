@@ -91,6 +91,6 @@ internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage 
             .IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
             .AsNoTracking()
             .Where(estimate => estimate.LinkToken == token)
-            .Select(estimate => new PublicEstimateState(estimate.Status, estimate.LinkExpiresAt, estimate.Version))
+            .Select(estimate => new PublicEstimateState(estimate.Status, estimate.LinkExpiresAt, estimate.Version, estimate.Id))
             .SingleOrDefaultAsync(cancellationToken);
 }

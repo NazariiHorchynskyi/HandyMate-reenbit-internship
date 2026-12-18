@@ -2,6 +2,7 @@
 
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.MoveToActive;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Tests.Jobs.MoveToActive;
@@ -10,7 +11,7 @@ namespace ServiceProvider.Application.Tests.Jobs.MoveToActive;
 /// Moving a Canceled Job back to Active (Story 3.5, Design Note 3.5-T1a). The handler and the Job status methods are stubs, so
 /// these tests fail until 3.5-T1b.
 /// </summary>
-public sealed class MoveToActiveCommandHandlerTests
+public sealed partial class MoveToActiveCommandHandlerTests
 {
     private static readonly DateTimeOffset UtcNow = new(2026, 11, 25, 5, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly CanceledDay = new(2026, 11, 24);
@@ -18,13 +19,14 @@ public sealed class MoveToActiveCommandHandlerTests
     private static readonly VisitInput Nov27Visit = new(new DateOnly(2026, 11, 27), new TimeOnly(14, 30), new TimeOnly(16, 0), "Fit the new tap");
 
     private readonly IJobRepository _repository = Substitute.For<IJobRepository>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly MoveToActiveCommandHandler _handler;
     private Job _job = null!;
 
     public MoveToActiveCommandHandlerTests()
     {
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
-        _handler = new MoveToActiveCommandHandler(_repository);
+        _handler = new MoveToActiveCommandHandler(_repository, _realtime);
     }
 
     [Fact]

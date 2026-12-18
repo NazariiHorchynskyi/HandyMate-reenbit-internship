@@ -24,7 +24,7 @@ public sealed class PublicEstimateQueryHandlerTests
     private void Stored(EstimateStatus status, DateTimeOffset? expiresAt)
     {
         _reader.FindAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateRecord(status, expiresAt, View()));
-        _reader.FindStateAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateState(status, expiresAt, 3));
+        _reader.FindStateAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateState(status, expiresAt, 3, Guid.Empty));
     }
 
     [Theory]

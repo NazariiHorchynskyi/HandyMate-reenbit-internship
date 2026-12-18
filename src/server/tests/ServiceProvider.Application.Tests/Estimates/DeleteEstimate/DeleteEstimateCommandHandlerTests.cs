@@ -2,6 +2,7 @@
 
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.DeleteEstimate;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -14,11 +15,12 @@ namespace ServiceProvider.Application.Tests.Estimates.DeleteEstimate;
 /// Deleting a Draft Estimate (Story 4.4, Design Note 4.4-T1, section 2). The checks run in this order: not found, a stale
 /// version, not a Draft; then the Estimate is removed and saved once.
 /// </summary>
-public sealed class DeleteEstimateCommandHandlerTests
+public sealed partial class DeleteEstimateCommandHandlerTests
 {
     private static readonly DateTimeOffset UtcNow = new(2026, 12, 2, 5, 0, 0, TimeSpan.Zero);
 
     private readonly IEstimateRepository _repository = Substitute.For<IEstimateRepository>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly DeleteEstimateCommandHandler _handler;
     private Estimate _estimate = null!;
     private bool _canceled;
@@ -27,7 +29,7 @@ public sealed class DeleteEstimateCommandHandlerTests
     {
         _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => NewEstimate());
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.Saved);
-        _handler = new DeleteEstimateCommandHandler(_repository);
+        _handler = new DeleteEstimateCommandHandler(_repository, _realtime);
     }
 
     [Fact]

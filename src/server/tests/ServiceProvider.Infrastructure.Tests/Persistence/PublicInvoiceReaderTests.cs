@@ -33,7 +33,7 @@ public sealed class PublicInvoiceReaderTests
         Assert.NotNull(record.LinkExpiresAt);
 
         var state = (await PublicStateAsync(token))!;
-        Assert.Equal(new PublicInvoiceState(InvoiceStatus.Pending, record.LinkExpiresAt, 0), state);
+        Assert.Equal(new PublicInvoiceState(InvoiceStatus.Pending, record.LinkExpiresAt, 0, invoice.Id), state);
     }
 
     [Fact]

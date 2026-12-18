@@ -4,6 +4,7 @@ using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.ReviseInvoice;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -18,7 +19,7 @@ namespace ServiceProvider.Application.Tests.Invoices.ReviseInvoice;
 /// version, not Rejected, no items, too many items, every item field, then the tax rate; a lost save is not repeated. Each
 /// repository read gives a fresh Invoice, as a real one does after a failed save forgot what it tracked.
 /// </summary>
-public sealed class ReviseInvoiceCommandHandlerTests
+public sealed partial class ReviseInvoiceCommandHandlerTests
 {
     private const string Chicago = "America/Chicago";
     private static readonly DateTimeOffset UtcNow = new(2026, 12, 4, 5, 0, 0, TimeSpan.Zero);
@@ -29,6 +30,7 @@ public sealed class ReviseInvoiceCommandHandlerTests
     private readonly IProviderRepository _providerRepository = Substitute.For<IProviderRepository>();
     private readonly IInvoiceReader _reader = Substitute.For<IInvoiceReader>();
     private readonly ICurrentProvider _currentProvider = Substitute.For<ICurrentProvider>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly ReviseInvoiceCommandHandler _handler;
     private readonly Guid _providerId = Guid.NewGuid();
     private Invoice _invoice = null!;
@@ -45,7 +47,7 @@ public sealed class ReviseInvoiceCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => Details(call.Arg<Guid>()));
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(call => Details(call.Arg<Guid>()));
-        _handler = new ReviseInvoiceCommandHandler(_repository, _providerRepository, _reader, _currentProvider, new FixedClock(UtcNow));
+        _handler = new ReviseInvoiceCommandHandler(_repository, _providerRepository, _reader, _currentProvider, new FixedClock(UtcNow), _realtime);
     }
 
     [Fact]

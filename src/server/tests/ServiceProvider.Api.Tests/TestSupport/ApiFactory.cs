@@ -52,12 +52,15 @@ internal sealed class ApiFactory(
     public FakeFileStorage FileStorage { get; } = new();
 
     // Every test request has the same rate-limit partition ("unknown": TestServer gives no client IP), so a host that serves many tests
-    // must not meet a limit. The rate-limit tests build their own host with the real limits.
+    // must not meet a limit. The rate-limit tests build their own host with the real limits. The Customer hub's open connections per
+    // IP share that partition too (Story 6.7); its limit tests build their own host.
     private static readonly Dictionary<string, string?> RaisedRateLimits = new[]
     {
-        "ChangePassword", "ConfirmEmail", "ForgotPassword", "LogoUpload", "PublicEstimate",
-        "ResendConfirmation", "ResetPassword", "SignIn", "SignUp",
-    }.ToDictionary(name => $"RateLimiting:{name}:PermitLimit", _ => (string?)"1000000");
+        "RateLimiting:ChangePassword:PermitLimit", "RateLimiting:ConfirmEmail:PermitLimit", "RateLimiting:ForgotPassword:PermitLimit",
+        "RateLimiting:LogoUpload:PermitLimit", "RateLimiting:PublicEstimate:PermitLimit", "RateLimiting:ResendConfirmation:PermitLimit",
+        "RateLimiting:ResetPassword:PermitLimit", "RateLimiting:SignIn:PermitLimit", "RateLimiting:SignUp:PermitLimit",
+        "Realtime:Customer:MaxConnectionsPerIp",
+    }.ToDictionary(key => key, _ => (string?)"1000000");
 
     private static readonly Lazy<ApiFactory> SharedHost = new(() => new ApiFactory(settings: RaisedRateLimits) { isShared = true });
 
