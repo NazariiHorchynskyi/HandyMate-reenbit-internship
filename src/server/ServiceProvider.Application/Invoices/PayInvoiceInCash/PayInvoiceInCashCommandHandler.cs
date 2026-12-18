@@ -12,7 +12,6 @@ namespace ServiceProvider.Application.Invoices.PayInvoiceInCash;
 /// on <c>id</c>), a stale version. Then one save of <see cref="Invoice.PayInCash"/> and <see cref="Job.Complete"/> with the same day,
 /// with no event and no email. A lost save is changed elsewhere with no repeat (a Customer's Pay that won, or an edit).
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class PayInvoiceInCashCommandHandler(
     IInvoiceRepository repository,
     IJobRepository jobRepository,
@@ -70,6 +69,9 @@ public sealed class PayInvoiceInCashCommandHandler(
         {
             return PayInvoiceInCashResult.ChangedElsewhere();
         }
+
+        // The saved version, sent once after the save; no notification: the Provider did it (Story 6.7, live updates T1).
+        await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken);
 
         // A null read back means another device deleted the Invoice (with its Job) right after the save.
         var saved = await reader.GetAsync(invoice.Id, utcNow, cancellationToken);

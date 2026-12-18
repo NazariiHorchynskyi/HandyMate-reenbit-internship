@@ -13,7 +13,6 @@ namespace ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
 /// Canceled, already answered (Paid or Rejected, whatever the version and the link time), a Pending one needs a working link, a stale
 /// version. Then one save: <see cref="Invoice.Pay"/>, <see cref="Job.Complete"/> and the event.
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class PayInvoiceCommandHandler(
     IPublicInvoiceRepository repository,
     IJobRepository jobRepository,
@@ -71,13 +70,18 @@ public sealed class PayInvoiceCommandHandler(
 
             // Inside the loop with the event (Story 6.7, Design Note 6.7-T1, risk 4): a lost save forgets it, so a retried save
             // writes exactly one row.
-            repository.AddNotification(NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoicePaid, target.JobTitle, now));
+            var notification = NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoicePaid, target.JobTitle, now);
+            repository.AddNotification(notification);
             job.Complete(invoice.PaidOn!.Value);
 
             if (await repository.SaveChangesAsync(cancellationToken) != InvoiceSaveResult.Saved)
             {
                 continue;
             }
+
+            // Only the attempt that saved sends, once (Story 6.7, live updates T1); the Provider is the saved Invoice's.
+            await realtime.NotificationCreatedAsync(notification, invoice.JobId, cancellationToken);
+            await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken);
 
             // The payment is saved. A read-back that finds nothing is not "changed elsewhere", which would ask the Customer to pay
             // again: it is the answer just saved, as the next tap would hear.

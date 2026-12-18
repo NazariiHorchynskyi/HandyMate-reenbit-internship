@@ -8,7 +8,6 @@ namespace ServiceProvider.Application.Jobs.MoveToActive;
 /// found, an older version, then the Job rule (only a Canceled Job moves); one save, which raises the Job's version; the Job
 /// is then read back.
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class MoveToActiveCommandHandler(IJobRepository repository, IRealtimePublisher realtime)
 {
     public async Task<JobChangeResult> HandleAsync(MoveToActiveCommand command, CancellationToken cancellationToken)
@@ -28,6 +27,8 @@ public sealed class MoveToActiveCommandHandler(IJobRepository repository, IRealt
             return JobChangeResult.ChangedElsewhere();
         }
 
+        var before = JobDocumentVersions.Of(job);
+
         try
         {
             job.MoveToActive();
@@ -37,6 +38,11 @@ public sealed class MoveToActiveCommandHandler(IJobRepository repository, IRealt
             return JobChangeResult.Invalid([JobStatusRuleErrors.From(exception.Rule)]);
         }
 
-        return await JobChange.SaveAndReadBackAsync(repository, job.Id, cancellationToken);
+        // One VersionChanged per document whose version the change raised, only after a save that won (Story 6.7).
+        return await JobChange.SaveAndReadBackAsync(
+            repository,
+            job.Id,
+            cancellationToken,
+            () => before.PublishChangesAsync(job, realtime, cancellationToken));
     }
 }
