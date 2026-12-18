@@ -1,3 +1,4 @@
+@use 'card' as *;
 @use 'fields' as *;
 
 // Layouts: layouts/visits/new_job_visits_360, new_job_five_visits_360. The cards are `app-visit-card`.
@@ -14,8 +15,10 @@
   list-style: none;
 }
 
+// Its text 12 px under the last card, as on the other parts of the Job screen (_card.scss). The tap target then overlaps
+// the bottom 1 px of the last Visit card (manual check of BUG-033, 18 Dec 2026).
 .visits + .add {
-  margin-block-start: var(--spacing-2);
+  @include action-under-card;
 }
 
 .add {

@@ -1,3 +1,4 @@
+@use 'card' as *;
 @use 'fields' as *;
 
 // The Estimate and Invoice row of the Job screen: one button with the number and the date on the left, the Total over
@@ -6,6 +7,8 @@
 // invoice-part, so a change is made once.
 @mixin document-row {
   .row {
+    @include card-surface;
+
     box-sizing: border-box;
     display: flex;
     gap: var(--spacing-3);
@@ -14,10 +17,7 @@
     min-height: var(--spacing-row-min-height);
     margin: 0;
     padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--rounded-lg);
     color: var(--color-ink-primary);
-    background-color: var(--color-surface-base);
     font: inherit;
     text-align: start;
     cursor: pointer;

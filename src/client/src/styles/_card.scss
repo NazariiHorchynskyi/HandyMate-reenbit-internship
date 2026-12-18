@@ -1,0 +1,25 @@
+// The white card of the Job screen: the border, the radius and the background of the Estimate and Invoice rows, the
+// Expenses and Profit cards and the empty line of a part, in one place, so the empty cards never drift from the filled
+// ones again (Design Note BUG-032 and BUG-033, review fixes). Written as longhands, not the `border` and
+// `border-radius` shorthands: the specs' DOM (jsdom) drops a shorthand that holds a `var()`, so `drawnAsCard` in
+// jobs.testing.ts could not see the card. The browser draws both the same.
+@mixin card-surface {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--color-border-default);
+  border-top-left-radius: var(--rounded-lg);
+  border-top-right-radius: var(--rounded-lg);
+  border-bottom-right-radius: var(--rounded-lg);
+  border-bottom-left-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+// A text link (`text-action`) right under a card, as Add visit, Add estimate, Add invoice and Add expense: the gap from
+// the card to its text is 12 px, the same as from the part's heading to the card (manual check of BUG-033, 18 Dec 2026).
+// The link keeps its 48 px tap target with the text centred in it, so the target is pulled up by the room it has above
+// the text and overlaps the bottom edge of the card (about 1 px at normal text): not tappable under an empty line or the
+// Expenses Total row; under a Visit card a tap there goes to Add visit. With text so large that the line is taller than
+// the target, nothing is pulled up.
+@mixin action-under-card {
+  margin-block-start: calc(var(--spacing-3) - max(0px, (var(--spacing-tap-target) - 1lh) / 2));
+}

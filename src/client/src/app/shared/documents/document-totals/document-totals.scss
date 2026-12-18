@@ -1,7 +1,7 @@
 @use 'fields' as *;
-@use 'functions' as *;
 
-// The grey totals panel: Subtotal and the tax line in body text, Total larger and bold; the amounts on the right.
+// The grey totals panel: Subtotal and the tax line in body text, Total larger and bold (the amount in `title`, 22 px, as the
+// Profit amount; BUG-032); the amounts on the right.
 :host {
   display: block;
   // An amount never breaks inside: it moves under its label instead (the lines wrap).
@@ -51,17 +51,12 @@
     dd {
       @include typography('title');
 
-      font-size: rem(24px);
       font-variant-numeric: tabular-nums;
     }
   }
 
-  // "Approved on", "Paid" or "Paid in cash" and the date under Total, in the success colour, the date bold.
-  &.approved {
+  // "Approved", "Paid" or "Paid in cash" and the date under Total, both regular, in the success colour (BUG-032).
+  &.status-line {
     color: var(--color-success);
-
-    dd {
-      font-weight: 700;
-    }
   }
 }

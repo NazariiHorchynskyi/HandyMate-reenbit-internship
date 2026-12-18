@@ -60,7 +60,7 @@ src/client/
     ├── main.ts                       # Bootstrap; loads runtime config first
     ├── index.html
     ├── styles.scss                   # Global styles
-    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields (incl. `field-button`, the look of the date and time fields), _focus, _auth-card, _tab-page, _list-page, _document-row (the mixin of the Estimate and Invoice row of the Job screen), _see-all (the light blue "See all …" link: Home's See all jobs and Notifications' See all estimates & invoices), _functions,
+    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields (incl. `field-button`, the look of the date and time fields), _focus, _auth-card, _tab-page, _list-page, _document-row (the mixin of the Estimate and Invoice row of the Job screen), _card (`card-surface`: the white card of the Job screen, its border, radius and background as longhands so jsdom reads them; `action-under-card`: an Add link's text 12 px under a card), _empty-part (the empty line of a Job screen part as a white card), _see-all (the light blue "See all …" link: Home's See all jobs and Notifications' See all estimates & invoices), _functions,
     │                                 #   _search-field (the search field's look, used only by shared/ui/search-field/)
     ├── environments/                 # Build-time settings (environment.ts, environment.development.ts)
     │
@@ -121,17 +121,17 @@ src/client/
         │   │                         #   jobs.testing.ts (spec helpers); choose-customer/ (Choose customer,
         │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; Add customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›); estimate-part/ (the Job screen's Estimate part after
-        │   │                         #   Visits: "No estimate yet." with Add estimate when `canAdd` (from canAddEstimate), "No estimate." with no button when `invoiced`, or the Estimate's row;
+        │   │                         #   Visits: "No estimate yet." with Add estimate when `canAdd` (from canAddEstimate), "No estimate." with no button when `invoiced`, each in the white empty card, or the Estimate's row;
         │   │                         #   `add`, `opened`); invoice-part/ (the Invoice part after the Estimate part, always drawn: the row "Invoice I-0001", Created date, Total and status chip, ›,
-        │   │                         #   or "No invoice yet." with Add invoice when `canAdd` (from canAddInvoice with the Estimate's status); `add`, `opened`; job-page/ answers `add`:
+        │   │                         #   or "No invoice yet." in the white empty card with Add invoice when `canAdd` (from canAddInvoice with the Estimate's status); `add`, `opened`; job-page/ answers `add`:
         │   │                         #   `invoices/new` for a Job with no Estimate (5.2-T2), else `from-estimate` once and the new Invoice's screen with "‹ Job" (5.7/5.8-T2));
-        │   │                         #   expenses-part/ (the Expenses part after the Invoice part, in every status, 6.1-T2: grey "No expenses yet." with no card or a row per
+        │   │                         #   expenses-part/ (the Expenses part after the Invoice part, in every status, 6.1-T2: "No expenses yet." in the white empty card or a row per
         │   │                         #   expense (a button with ›, 6.2-T2) and the Total row under the list (not in it), then Add expense; with more than 3 expenses the 3 newest and "Show all N expenses" (6.3/6.4/6.5-T1: `expanded`, `toggled`; job-page/ keeps the state, folded for each Job and each opening), no Add expense at `MAX_EXPENSES` (20); `expenses`, `total`, `add`, `opened`, `focus()` (Add expense, else "Show all"), `focusRow(id)`), expense-sheet/ (New expense over the Job
         │   │                         #   screen: Expense name and Amount, sends `JobService.addExpense` itself; with the `expense` input it is Edit expense (6.2-T2): saved values, no hints, Save sends `updateExpense`, **Delete** with "Delete this expense?" sends `deleteExpense`; `jobId`, `expense`, `saved`, `deleted`, `closed`, `reloadRequested`,
         │   │                         #   `requestClose()`; the page merges the answer: the row at the end, the Total in whole cents, `version` + 1; after an edit or delete likewise),
         │   │                         #   expense-rules.ts (the Expense name and Amount rules in the server's order, `addAmount`, `subtractAmount` in whole cents, `sameExpense`, `MAX_EXPENSES`),
         │   │                         #   expense-errors.ts (toExpenseError: network, conflict, gone, tooMany, fields or banner),
-        │   │                         #   profit-part/ (the Profit part, the last one, 6.3/6.4/6.5-T1: takes `job`; the canceled or the no-Invoice hint as grey text with no card, or Invoice (before tax), Expenses, Profit or Loss and "Only you see the profit."),
+        │   │                         #   profit-part/ (the Profit part, the last one, 6.3/6.4/6.5-T1: takes `job`; the canceled or the no-Invoice hint in the white empty card, or one card of Invoice (before tax), Expenses and Profit or Loss, a divider between the rows, with the caption "Only you see the profit." under it),
         │   │                         #   job-profit.ts (jobProfit in whole cents and profitView, Canceled checked before the Invoice: pure, from `invoice.subtotal` and `expensesTotal`; the server never sends a profit),
         │   │                         #   job-page/job-page-expenses.testing.ts (JobScreen: the Job screen's fold and Profit specs)
         │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimates.routes.ts loads the shared document form
@@ -254,7 +254,7 @@ src/client/
             │                         #   document-footer/ (the link footer of the Estimate and Invoice screens: Generate link, or "works until" and Copy link),
             │                         #   document-link-field/ (after a refused copy: the hint and the read-only box with the link, right after the sheet, as tall as the link),
             │                         #   link-time.ts (worksUntilOf: the link's last day in the Provider's time zone), document-totals/ (Subtotal, the tax line only when
-            │                         #   there is tax, Total, "Approved on", "Paid" or "Paid in cash"), document-comment/ ("Dana asked:" and the quoted comment), document-money.ts (documentTotals: whole cents,
+            │                         #   there is tax, Total (the amount in `title`, 22 px), then "Approved", "Paid" or "Paid in cash" and the date, regular, in the `status-line` row), document-comment/ ("Dana asked:" and the quoted comment), document-money.ts (documentTotals: whole cents,
             │                         #   half-up as the server; formatRate), document-views.ts (DocumentKind, KIND_DATA_KEY with kindData and kindOf, DocumentLineItem and the row helpers, the form's texts, estimateUrlOf, invoiceUrlOf, REVISE_DATA_KEY),
             │                         #   document-draft.service.ts (DocumentDraftService: the form's Line items, and from the list the chosen Job, kept over the trip to Tax & Time zone, each draft
             │                         #   with its `kind` and its DRAFT_KEYS mark; provided by the shell), document-form.service.ts (the form's calls: create, get, update, revise and delete of

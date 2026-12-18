@@ -1,3 +1,5 @@
+@use 'card' as *;
+@use 'empty-part' as *;
 @use 'fields' as *;
 @use 'functions' as *;
 
@@ -12,25 +14,20 @@
 .label {
   @include typography('label');
 
-  margin: 0 0 var(--spacing-2);
+  // 12 px over the card, as the Add link's text under it (manual check of BUG-033, 18 Dec 2026).
+  margin: 0 0 var(--spacing-3);
   color: var(--color-ink-secondary);
 }
+
+// "No expenses yet." in its white card, as the other empty parts (_empty-part.scss).
+@include empty-part;
 
 // The white card: the list, "Show all N expenses" and the Total.
 .card {
+  @include card-surface;
+
   box-sizing: border-box;
   margin: 0;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--rounded-lg);
-  background-color: var(--color-surface-base);
-}
-
-// Grey text with no card, as "No invoice yet." in invoice-part.scss.
-.empty {
-  @include typography('body');
-
-  margin: 0;
-  color: var(--color-ink-secondary);
 }
 
 .list {
@@ -136,7 +133,8 @@
 .add {
   @include text-action;
 
-  // Left-aligned under the card, as a text link (Add visit).
-  margin-block-start: var(--spacing-2);
+  @include action-under-card;
+
+  // Left-aligned under the card, as a text link (Add visit), its text 12 px under the card (_card.scss).
   margin-inline-start: calc(var(--spacing-1) * -1);
 }

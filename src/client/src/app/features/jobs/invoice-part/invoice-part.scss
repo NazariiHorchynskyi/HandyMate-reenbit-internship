@@ -1,8 +1,10 @@
+@use 'card' as *;
 @use 'document-row' as *;
+@use 'empty-part' as *;
 @use 'fields' as *;
 
 // Layouts: layouts/invoice-part/job_with_invoice_360, layouts/invoice-form/job_no_invoice_360. The row is in
-// _document-row.scss, and the empty part looks as in estimate-part.scss.
+// _document-row.scss, the empty card in _empty-part.scss.
 
 :host {
   display: block;
@@ -12,22 +14,18 @@
 .label {
   @include typography('label');
 
-  margin: 0 0 var(--spacing-2);
+  // 12 px over the card, as the Add link's text under it (manual check of BUG-033, 18 Dec 2026).
+  margin: 0 0 var(--spacing-3);
   color: var(--color-ink-secondary);
 }
 
-.empty {
-  @include typography('body');
-
-  margin: 0;
-  color: var(--color-ink-secondary);
-}
-
+// Left-aligned under the empty card, its text 12 px under it (DESIGN.md "Empty part (Job screen)"; _card.scss).
 .add {
   @include text-action;
+  @include action-under-card;
 
-  margin-block-start: var(--spacing-1);
   margin-inline-start: calc(var(--spacing-1) * -1);
 }
 
 @include document-row;
+@include empty-part;
