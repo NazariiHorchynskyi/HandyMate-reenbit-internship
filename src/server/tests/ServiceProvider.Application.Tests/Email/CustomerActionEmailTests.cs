@@ -127,6 +127,15 @@ public sealed class CustomerActionEmailTests
         }
     }
 
+    [Fact]
+    public void A_comment_with_its_own_quotes_keeps_them_inside_the_straight_quotes()
+    {
+        var message = CustomerActionEmail.Create(Data(CustomerActionKind.EstimateRejected, "Use the \"small\" one"));
+
+        Assert.Contains(">\"Use the &quot;small&quot; one\"</td>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("Comment: \"Use the \"small\" one\"", message.PlainTextBody, StringComparison.Ordinal);
+    }
+
     [Theory]
     [MemberData(nameof(KindsWithAnswerLabel))]
     public void The_html_box_has_the_job_the_customer_the_total_and_the_answer_with_its_date(CustomerActionKind kind, string answerLabel)

@@ -79,14 +79,24 @@ describe('NotificationCard', () => {
     );
   });
 
+  it('keeps the quotes the Customer typed inside the straight quotes', () => {
+    const card = show(
+      notification({ type: NotificationType.EstimateRejected, comment: 'Use the "small" one' }),
+    );
+
+    expect(visibleLines(card).find((line) => line.startsWith('"'))).toBe('"Use the "small" one"');
+  });
+
   it.each([NotificationType.EstimateApproved, NotificationType.InvoicePaid])(
     'shows no quote line for %s, whatever the comment is',
     (type) => {
       const card = show(notification({ type, comment: undefined }));
       expect(card.querySelector('.comment')).toBeNull();
+      expect(visibleLines(card).some((line) => line.startsWith('"'))).toBe(false);
 
       const withComment = show(notification({ type, comment: 'Thanks' }));
       expect(visibleLines(withComment).some((line) => line.includes('Thanks'))).toBe(false);
+      expect(visibleLines(withComment).some((line) => line.startsWith('"'))).toBe(false);
     },
   );
 
@@ -96,6 +106,7 @@ describe('NotificationCard', () => {
       const card = show(notification({ type: NotificationType.EstimateRejected, comment }));
 
       expect(card.querySelector('.comment')).toBeNull();
+      expect(visibleLines(card).some((line) => line.startsWith('"'))).toBe(false);
     },
   );
 
