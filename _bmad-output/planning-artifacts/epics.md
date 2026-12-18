@@ -42,6 +42,7 @@ notes:
   - 'Updated 2026-12-13 per the Epic 6 user stories (stories/Epic6_Expenses_Profit_Notifications_User_Stories_2026.12.11.md, mockups stories/Epic6_Mockups_2026.12.11/), based on the plan reviewed with the client on 10 Dec 2026 and the BA decisions of 9–11 Dec 2026: Epic 6 replaced word for word (Stories 6.1–6.7; the weekly and monthly overview kept out of the MVP as Story 6.8); the Profit comes from the Invoice only; a Canceled Job has no Profit; Add expense disappears at 20 Expenses; emails to the Provider (with the job link) and in-app notifications (with the bell) moved to Epic 6; FR56–FR59, FR68, UX-DR7, UX-DR27, Stories 1.6, 3.4, 3.6, 3.7, 4.10, 5.10, 8.3 and 8.8 updated. The monthly Profit on Home is not part of this update.'
   - 'Updated 2026-12-18 per Job screen_Profit block_2026.12.18.pdf accepted by the BA: Totals block (UX-DR22) — the Total amount 22 px bold (title, was amount-large), the word Total 18 px bold, subtotal and tax rows regular; "Approved MM/DD/YYYY" instead of "Approved on" (UX-DR41, Story 4.6) and the date after Approved, Paid or Paid in cash regular, green; Profit figure (UX-DR27, Story 6.4) — Profit or Loss and the amount 22 px bold, Loss the same size in red; "Only you see the profit." a caption under the card, not a row in it.'
   - 'Updated 2026-12-18 per Job screen_Empty sections_2026.12.18.pdf accepted by the BA: on the Job screen the empty Estimate, Invoice, Expenses and Profit parts ("No estimate yet.", "No estimate." (a Job with an Invoice added with no Estimate), "No invoice yet.", "No expenses yet.", "The profit shows once this job has an invoice." and "Profit isn''t counted for a canceled job.") show their grey text in a white card like the other parts, vertically centred, with the Add link under the card (Stories 3.4, 5.2, 6.3, 6.4, 6.5; was: grey text with no card).'
+  - 'Updated 2026-12-18 per Customer history_Mockups_2026.12.18.pdf and the BA decision of 18 Dec 2026: on the Jobs tab, Active, the band of Jobs whose Visits have all passed is named **Visits done** (was: Not paid, which isn''t true for a Job with no Invoice) and is as wide as the Job cards, with their rounded corners, in the warning tint (FR24, Stories 3.5, 3.7).'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -167,7 +168,7 @@ FR22: A Provider can add, edit and delete Visits on a Job; a Job can have severa
 
 FR23: The Job screen shows the Customer, the Visits, the Estimate and the Invoice (T 1:57:01), the Expenses, and Profit (FR58). Comparing the Estimate and the Invoice is removed (BA decision, 7 Dec 2026).
 
-FR24: A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (M20 5:24–5:40; MVP Scope v1.1 Job list view). Each row shows the Job description, the Customer, the address (hidden when the Job has none), the visit date and the purpose of that Visit on its own line; about 5 Jobs fit on one phone screen (a layout target) and the rest are seen by scrolling. There are no filters or other sorting (MVP Scope v1.1 Job list view; M20 1:57). A Job always has at least one Visit; the Active tab groups Jobs by their next Visit into Today, Tomorrow, Later this week, Next week and Upcoming (after next week), the week starting on Monday; Jobs whose Visits have all passed and that aren't paid go under a Not paid band by their last Visit date, most recent first; the Completed tab is sorted by payment date and the Canceled tab by cancel date, newest first; search matches part of the Job description or of the Customer's name or phone, only in the open tab (BA decision, 24 Nov 2026).
+FR24: A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (M20 5:24–5:40; MVP Scope v1.1 Job list view). Each row shows the Job description, the Customer, the address (hidden when the Job has none), the visit date and the purpose of that Visit on its own line; about 5 Jobs fit on one phone screen (a layout target) and the rest are seen by scrolling. There are no filters or other sorting (MVP Scope v1.1 Job list view; M20 1:57). A Job always has at least one Visit; the Active tab groups Jobs by their next Visit into Today, Tomorrow, Later this week, Next week and Upcoming (after next week), the week starting on Monday; Jobs whose Visits have all passed and that aren't paid go under a Visits done band (BA decision, 18 Dec 2026; Customer history_Mockups_2026.12.18.pdf; was: Not paid) by their last Visit date, most recent first; the Completed tab is sorted by payment date and the Canceled tab by cancel date, newest first; search matches part of the Job description or of the Customer's name or phone, only in the open tab (BA decision, 24 Nov 2026).
 - The status of the linked Estimate and Invoice isn't shown on the Job row: Release 2 (MVP Scope v1.1 Postponed Functionality).
 
 FR25: A Provider can delete a Job only if its Estimate and Invoice, if any, are Pending (BA decision, 7 Dec 2026; was: Drafts; MVP Scope v1.1 Job actions; M20 1:57, 5:43). This deletes its Visits, draft Documents and Expenses, after a confirmation. Whether a Draft whose link was generated still counts `[OPEN — OQ-50]`.
@@ -1669,7 +1670,7 @@ So that my list reflects where each Job really is.
 **Given** a Canceled Job
 **When** I tap **Move to Active**
 **Then** at once, without a confirmation, the Job becomes **Active**, its Estimate becomes **Pending** and its Invoice **Pending**: the Customer's earlier approval no longer counts; the links show "This link has expired." until I tap **Generate link**, then the same link works 7 days again (D4 slide 11; BA decision, 7 Dec 2026) (BA decision, 24 Nov 2026)
-**And** it returns to the Active tab, in the group of its next Visit, or under **Not paid** if all its Visits have passed (Story 3.7)
+**And** it returns to the Active tab, in the group of its next Visit, or under **Visits done** if all its Visits have passed (Story 3.7) (BA decision, 18 Dec 2026; was: Not paid)
 **And** the cancel date is cleared; if the Job is canceled again, the new date is recorded (BA decision, 25 Nov 2026)
 
 **Given** I tap **Cancel job** in the dialog or **Move to Active**
@@ -1771,7 +1772,7 @@ So that my Jobs stay accurate.
 
 As a Provider,
 I want to see my Jobs grouped by the next visit date and find one quickly,
-So that I see what's on my plate this week and which Jobs are still not paid.
+So that I see what's on my plate this week and which Jobs have all their visits done but aren't paid yet.
 
 **Acceptance Criteria:**
 
@@ -1800,7 +1801,8 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 **Given** an Active Job whose Visits have all passed and which isn't paid yet, also a Job without an Invoice
 **When** the Active tab renders
-**Then** it is shown at the bottom of the Active tab under a **Not paid** band, with the date and purpose of its last Visit; the most recent date is at the top (BA decision, 24 Nov 2026)
+**Then** it is shown at the bottom of the Active tab under a **Visits done** band, with the date and purpose of its last Visit; the most recent date is at the top (BA decision, 24 Nov 2026; band name (BA decision, 18 Dec 2026; Customer history_Mockups_2026.12.18.pdf; was: Not paid))
+**And** the band is as wide as the Job cards, with the same rounded corners, in the warning tint, with "Visits done" in bold (BA decision, 18 Dec 2026; was: a strip across the whole column)
 
 **Given** the Completed tab
 **When** it renders
