@@ -55,7 +55,7 @@ export interface CustomerVersionSource {
   readonly found: (version: number) => void;
   /** A check answered `404` or `410` while a document showed: the page shows its card. */
   readonly ended: (error: unknown) => void;
-  /** The document for the Customer hub (live updates T4); without it, or with live updates off, the watch only polls. */
+  /** The document for the Customer hub (live updates T4); without it, or with no connection factory (specs), it only polls. */
   readonly live?: CustomerLiveSource;
 }
 
@@ -69,13 +69,15 @@ export interface CustomerVersionSource {
  * starts it again. Each check reports the version to `found`, a `404` or `410` to `ended`, and any other failure to no
  * one (the next check tries again). It keeps no version: the page does.
  *
- * **Live (Design Note live updates T4).** With a `live` source and live updates on, it also keeps a connection to T1's
+ * **Live (Design Note live updates T4).** With a `live` source and a connection factory, it also keeps a connection to T1's
  * Customer hub (`CustomerLiveConnection`) while a document shows, the tab is visible (or hidden for less than 30 s) and
  * the page is not idle; the library loads only then. Each `Watch` answer runs one check (true: a change may have come
  * before the hub joined; false: the page polls on, with no new connection). `VersionChanged` with `null`, or with a
  * version above the one shown and above the last one acted on, runs one check while the tab is visible; anything else
- * does nothing. While the hub watches, the timer runs every 10 minutes instead of 60 seconds, for a link that expires by
- * time. After a failed start or a closed connection, the return to the tab or a tap after idle connects again.
+ * does nothing; one that comes while a check is on its way runs one more check after it. While the hub watches, the
+ * timer checks every 10 minutes instead of 60 seconds, for a link that expires by time. The idle count goes on while the
+ * banner is up, so a tab left open with it also closes its connection after 60 minutes. After a failed start or a closed
+ * connection, the return to the tab or a tap after idle connects again.
  */
 @Injectable()
 export class CustomerVersionWatch {
@@ -97,19 +99,22 @@ export class CustomerVersionWatch {
   /** Timer time since the last activity on the page; at `IDLE_STOP_MS` the timer stops. */
   private readonly quietMs = signal(0);
 
+  /** Timer time since the last check started: a check runs once it reaches the interval of the moment. */
+  private sinceCheckMs = 0;
+
+  /** An event came while a check was on its way: one more check follows it. */
+  private recheck = false;
+
   /** No activity for `IDLE_STOP_MS`: the timer has stopped until the next one. */
   private readonly idle = signal(false);
 
-  /** The 60-second check runs: a document shows, the tab is in view, the source is not paused and the page not idle. */
+  /**
+   * The timer beats every 60 seconds: a document shows, the tab is in view and the page is not idle. It counts the idle
+   * time also while the banner is up (`paused`), when it checks nothing.
+   */
   private readonly polling = computed(() => {
     const source = this.source();
-    return (
-      source !== null &&
-      source.shown() !== null &&
-      this.visible() &&
-      !source.paused() &&
-      !this.idle()
-    );
+    return source !== null && source.shown() !== null && this.visible() && !this.idle();
   });
 
   /** The Customer hub's connection, when the source is live and live updates are on. */
@@ -145,9 +150,13 @@ export class CustomerVersionWatch {
         source.live.kind,
         source.live.token,
         {
-          connected: (connected) => this.liveConnected.set(connected),
-          // Either answer: one check (a change before the hub joined, or the page polls on).
-          watched: () => void this.check(),
+          watching: (watching) => this.liveConnected.set(watching),
+          // Either answer: one check (a change before the hub joined, or the page polls on). A new connection gets no
+          // replay, so the versions acted on before it no longer count.
+          watched: () => {
+            this.lastEventVersion = -1;
+            void this.check();
+          },
           changed: (version) => this.onVersionChanged(version),
         },
       );
@@ -178,14 +187,14 @@ export class CustomerVersionWatch {
       this.live?.destroy();
     });
 
-    // The timer runs only while `polling`, slower while the hub watches; it stops when that ends and on destroy.
+    // The timer beats only while `polling`; it stops when that ends and on destroy. A change of the connection does not
+    // start it over, so the idle count keeps going on a connection that drops and comes back.
     effect(
       (onCleanup) => {
         if (!this.polling()) {
           return;
         }
-        const interval = this.liveConnected() ? LIVE_CHECK_INTERVAL_MS : VERSION_CHECK_INTERVAL_MS;
-        const timer = setInterval(() => this.tick(interval), interval);
+        const timer = setInterval(() => this.tick(), VERSION_CHECK_INTERVAL_MS);
         onCleanup(() => clearInterval(timer));
       },
       { injector: this.injector },
@@ -226,6 +235,7 @@ export class CustomerVersionWatch {
       return;
     }
     this.checking.set(true);
+    this.sinceCheckMs = 0;
     try {
       const version = await firstValueFrom(source.read());
       if (this.destroyRef.destroyed) {
@@ -241,6 +251,10 @@ export class CustomerVersionWatch {
       }
     } finally {
       this.checking.set(false);
+      if (this.recheck && !this.destroyRef.destroyed) {
+        this.recheck = false;
+        void this.check();
+      }
     }
   }
 
@@ -259,13 +273,25 @@ export class CustomerVersionWatch {
       }
       this.lastEventVersion = version;
     }
+    if (this.checking()) {
+      // The read on its way may answer the version before this change.
+      this.recheck = true;
+      return;
+    }
     void this.check();
   }
 
-  /** One beat of the timer: a check, then idle once `IDLE_STOP_MS` of timer time has passed with no activity. */
-  private tick(interval: number): void {
-    void this.check();
-    this.quietMs.update((quiet) => quiet + interval);
+  /**
+   * One beat of the timer: a check once the interval has passed since the last one (60 seconds, or 10 minutes while the
+   * hub watches) unless the banner is up, then idle once `IDLE_STOP_MS` has passed with no activity.
+   */
+  private tick(): void {
+    this.sinceCheckMs += VERSION_CHECK_INTERVAL_MS;
+    const interval = this.liveConnected() ? LIVE_CHECK_INTERVAL_MS : VERSION_CHECK_INTERVAL_MS;
+    if (this.sinceCheckMs >= interval && !this.source()?.paused()) {
+      void this.check();
+    }
+    this.quietMs.update((quiet) => quiet + VERSION_CHECK_INTERVAL_MS);
     if (this.quietMs() >= IDLE_STOP_MS) {
       this.idle.set(true);
     }

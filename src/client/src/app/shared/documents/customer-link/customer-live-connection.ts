@@ -10,8 +10,8 @@ import {
 
 /** What the connection tells the watch that owns it. */
 export interface CustomerLiveEvents {
-  /** The hub watches the document now (true), or no longer (false: a drop, a stop, a close). */
-  readonly connected: (connected: boolean) => void;
+  /** The hub watches the document now (true: `Watch` said so), or no longer (false: a drop, a stop, a close). */
+  readonly watching: (watching: boolean) => void;
   /** `Watch` answered: true (the hub joined the document's group) or false (refused, no more connections). */
   readonly watched: (watching: boolean) => void;
   /** `VersionChanged` came while watching: the new version, or null after a delete. */
@@ -154,8 +154,18 @@ export class CustomerLiveConnection {
       return;
     }
     if (parseWatchResult(answer)) {
+      if (!this.shouldConnect()) {
+        // Not wanted any more (a card, idle, the hidden stop): `run` stops it; nothing is reported.
+        this.again = true;
+        void this.run();
+        return;
+      }
+      if (connection.state !== 'Connected') {
+        // It dropped meanwhile: its reconnect calls `Watch` again.
+        return;
+      }
       this.watching = true;
-      this.events.connected(true);
+      this.events.watching(true);
       this.events.watched(true);
       return;
     }
@@ -167,7 +177,7 @@ export class CustomerLiveConnection {
 
   private async stop(connection: RealtimeConnection): Promise<void> {
     this.watching = false;
-    this.events.connected(false);
+    this.events.watching(false);
     this.stopping = true;
     try {
       await connection.stop();
@@ -199,7 +209,7 @@ export class CustomerLiveConnection {
     });
     connection.onreconnecting(() => {
       this.watching = false;
-      this.events.connected(false);
+      this.events.watching(false);
     });
     connection.onreconnected(() => {
       if (this.shouldConnect()) {
@@ -208,7 +218,7 @@ export class CustomerLiveConnection {
     });
     connection.onclose(() => {
       this.watching = false;
-      this.events.connected(false);
+      this.events.watching(false);
       if (!this.stopping && this.shouldConnect()) {
         // The reconnect delays gave up, or the server closed it: the next nudge tries again.
         this.failed = true;

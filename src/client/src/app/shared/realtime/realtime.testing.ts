@@ -41,7 +41,10 @@ export class FakeRealtimeConnection implements RealtimeConnection {
   readonly tokens: (string | Error)[] = [];
   /** The hub methods called, in turn (the Customer hub's `Watch`). */
   readonly invokeCalls: { method: string; args: unknown[] }[] = [];
-  /** What the next calls answer, in turn; an `Error` rejects. With none left: `{ watching: true }`. */
+  /**
+   * What the next calls answer, in turn; an `Error` rejects, a function runs at the call (to drop the connection during
+   * it) and its result is the answer. With none left: `{ watching: true }`.
+   */
   readonly invokeAnswers: unknown[] = [];
 
   private readonly handlers = new Map<string, ((...args: unknown[]) => void)[]>();
@@ -134,7 +137,9 @@ export class FakeRealtimeConnection implements RealtimeConnection {
       throw new Error(`Cannot invoke on a connection that is ${this.state}.`);
     }
     this.invokeCalls.push({ method, args });
-    const answer = this.invokeAnswers.length > 0 ? this.invokeAnswers.shift() : { watching: true };
+    const next = this.invokeAnswers.length > 0 ? this.invokeAnswers.shift() : { watching: true };
+    const answer = typeof next === 'function' ? (next as () => unknown)() : next;
+    await Promise.resolve();
     if (answer instanceof Error) {
       throw answer;
     }
