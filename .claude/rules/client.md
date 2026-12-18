@@ -108,7 +108,7 @@ src/client/
         │   │                         #   `visitsOn`: VisitsClient.listVisits, the Visits of the day before, that day and the next day);
         │   │                         #   job-form/ (JobForm: the New job sheet, opened by Add job in the bar over the live screen with no route, and Edit job with `job`
         │   │                         #   (no Customer or Visits part; `saved`, `reloadRequested`; the Job screen renders it):
-        │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
+        │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, `customerGone` (2.3-T6: clears the Customer and opens Choose customer with its `notice`) or a
         │   │                         #   banner, and an edit failure to `conflict` or `reload`; job-form-validators.ts), job-delete-text.ts (the text of "Delete this job?"), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Job": "‹ Home" when opened from Home, else "‹ Jobs" to /jobs, **…** for an Active or Canceled Job, no bell; loading, error and not found states; "Loading the latest…" over the dimmed Job while a Reload reads it), job-card/ (its Job card; "Paid MM/DD/YYYY" under "Created" for a Completed Job) and job-customer-part/ (its Customer part), job-menu/ (the Job's … menu in a compact sheet: `editRequested`, `deleteRequested` (with `canBeDeleted`),
         │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Edit job, Delete job, Cancel job and Move to Active with the confirm dialogs and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
@@ -119,7 +119,7 @@ src/client/
         │   │                         #   conversions, `visitWindow`, `firstOverlap` and `overlapWarning` for the overlap warning),
         │   │                         #   one-line-text.ts (one-line Job description and Purpose), visit-view.ts (VisitView, what the card and sheet show),
         │   │                         #   jobs.testing.ts (spec helpers); choose-customer/ (Choose customer,
-        │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; Add customer opens the shared form) and
+        │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; `notice`: why it opened by itself, an amber banner above the search in every state of the list; Add customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›); estimate-part/ (the Job screen's Estimate part after
         │   │                         #   Visits: "No estimate yet." with Add estimate when `canAdd` (from canAddEstimate), "No estimate." with no button when `invoiced`, each in the white empty card, or the Estimate's row;
         │   │                         #   `add`, `opened`); invoice-part/ (the Invoice part after the Estimate part, always drawn: the row "Invoice I-0001", Created date, Total and status chip, ›,
@@ -192,7 +192,7 @@ src/client/
         │   │                         #   customer-invoice.service.ts (PublicInvoicesClient: get, version, pay, reject, with the 15-second time limit)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, Add customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
-        │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore; "‹ Archived" when opened from Archived customers, a return target, and "‹ Customers" once the Customer is active again: back to the Customers list two entries before, else the list in place of the card),
+        │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore; after Archive or Delete the Customers list in its place with no toast; "This customer no longer exists." whenever a request of the card or its Edit sheet finds the Customer gone; "‹ Archived" when opened from Archived customers, a return target, and "‹ Customers" once the Customer is active again: back to the Customers list two entries before, else the list in place of the card),
         │   │                         #   customers.routes.ts; the form, service and search are in shared/customers/
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
         │   │                         #   service, draft service (kept on "‹ More"), validators, errors, logo-image.ts (shrinks the logo)
@@ -234,7 +234,7 @@ src/client/
             │                         #   (one `?q=` for its Estimates and Invoices tabs)
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
-            │                         #   customer-messages.ts, customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs of both lists, the card and the form's "Open existing customer"), customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
+            │                         #   customer-messages.ts, customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs of both lists, the card and the form's "Open existing customer"), customer-form/ (New and Edit sheet; customer-actions.ts: Delete customer, only while `canBeDeleted`, and Archive customer; `archived`, `deleted`, `gone` (any `404`), `reread` (the Customer read again after a refused delete or by Reload); `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── estimates/            # estimate-statuses.ts (ESTIMATE_STATUSES, estimateStatusLook: the four Estimate statuses with their word
             │                         #   and chip family, and "Status unavailable" for any other value, for the Job screen and the Estimate screens; no API), estimate-rules.ts

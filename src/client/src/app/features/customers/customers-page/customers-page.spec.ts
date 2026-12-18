@@ -65,6 +65,7 @@ describe('CustomersPage', () => {
         privateNotes: undefined,
         version: 0,
         archivedAt: undefined,
+        canBeDeleted: true,
       } satisfies CustomerResponse),
     );
     TestBed.configureTestingModule({

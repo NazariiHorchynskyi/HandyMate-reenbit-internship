@@ -1,7 +1,7 @@
 <div class="page">
   @if (notFound()) {
     <!-- The header's back ("‹ Customers" or "‹ Archived") leads away; no second back here (BUG-019). -->
-    <p class="message" role="alert">{{ notFoundText }}</p>
+    <p #goneMessage class="message" role="alert" tabindex="-1">{{ notFoundText }}</p>
   } @else {
     <app-screen-state [state]="state()" errorLook="centered" (retry)="customer.reload()">
       <ng-template appScreenSkeleton>
@@ -28,6 +28,7 @@
           }
           @if (c.archivedAt) {
             <app-banner
+              #archivedMessage
               class="notice"
               variant="neutral"
               icon="archive"
@@ -94,5 +95,8 @@
     (saved)="onSaved($event)"
     (closed)="closeForm()"
     (archived)="onArchived($event)"
+    (deleted)="onDeleted()"
+    (gone)="showGone()"
+    (reread)="onReread($event)"
   />
 }

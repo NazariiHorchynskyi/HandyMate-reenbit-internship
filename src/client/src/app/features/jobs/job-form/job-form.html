@@ -1,7 +1,11 @@
 <!-- The form is drawn again when Choose customer or the Visit sheet closes; the page's signals keep every value. -->
 @switch (child()) {
   @case ('chooseCustomer') {
-    <app-choose-customer (chosen)="onChosen($event)" (closed)="closeChild()" />
+    <app-choose-customer
+      [notice]="chooseNotice()"
+      (chosen)="onChosen($event)"
+      (closed)="closeChild()"
+    />
   }
   @case ('visit') {
     <app-visit-sheet

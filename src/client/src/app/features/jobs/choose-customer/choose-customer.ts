@@ -7,6 +7,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -18,6 +19,7 @@ import {
   CustomerResponse,
   CustomersClient,
 } from '../../../api/generated/api-client';
+import { toCustomerError } from '../../../shared/customers/customer-errors';
 import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
 import {
   ALL_ARCHIVED_MESSAGE,
@@ -25,6 +27,7 @@ import {
 } from '../../../shared/customers/customer-messages';
 import { counterText, matchCustomers } from '../../../shared/customers/customer-search';
 import { NoMatch } from '../../../shared/ui/no-match/no-match';
+import { Banner } from '../../../shared/ui/banner/banner';
 import { BackHeader } from '../../../shared/ui/back-header/back-header';
 import {
   ScreenContent,
@@ -84,16 +87,20 @@ function chosenOfCustomer(customer: CustomerResponse): ChosenCustomer {
  *
  * - `chosen` returns a Customer from a row, from Save in the form (with no "Saved." toast: the New Job form shows the
  *   chosen Customer), or from **Choose {name}** in its duplicate banner (taken from the loaded list, else read with
- *   `GET /api/customers/{id}`).
+ *   `GET /api/customers/{id}`). When that read finds the Customer gone, the banner goes and the form stays as typed.
  * - `closed` is "‹ New job", or Esc on the screen (not on the form's sheet, which takes its own Esc).
  * - The list is loaded each time the screen opens; the search filters it in the browser (`matchCustomers`).
- * - Focus: the panel when it opens, so no keyboard pops up; the button that opened the form when it closes.
+ * - With `notice` the screen opened by itself, because the chosen Customer is gone (Design Note 2.3-T6,
+ *   choose_customer_gone_360): an amber banner above the search says so, whatever state the list is in, until the screen
+ *   closes.
+ * - Focus: the panel when it opens (the banner when there is one), so no keyboard pops up; the button that opened the form when it closes.
  */
 @Component({
   selector: 'app-choose-customer',
   imports: [
     NoMatch,
     BackHeader,
+    Banner,
     ChooseCustomerRow,
     CustomerForm,
     ScreenContent,
@@ -108,6 +115,9 @@ function chosenOfCustomer(customer: CustomerResponse): ChosenCustomer {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChooseCustomer {
+  /** Why the screen opened by itself, in a warning banner above the search; none when the Provider opened it. */
+  readonly notice = input<string | null>(null);
+
   readonly chosen = output<ChosenCustomer>();
   readonly closed = output<void>();
 
@@ -116,8 +126,10 @@ export class ChooseCustomer {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private readonly noticeBanner = viewChild(Banner);
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
   private readonly searchField = viewChild(SearchField);
+  private readonly form = viewChild(CustomerForm);
 
   protected readonly titleId = 'choose-customer-title';
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
@@ -161,7 +173,14 @@ export class ChooseCustomer {
   private readonly duplicateRead = signal<object | null>(null);
 
   constructor() {
-    afterNextRender(() => this.panel().nativeElement.focus());
+    afterNextRender(() => {
+      const banner = this.noticeBanner();
+      if (banner) {
+        banner.focus();
+      } else {
+        this.panel().nativeElement.focus();
+      }
+    });
   }
 
   protected onSearch(value: string): void {
@@ -209,9 +228,12 @@ export class ChooseCustomer {
 
   /**
    * **Choose {name}** in the duplicate banner: the 409 names only the id and the name, so the Customer comes from the
-   * loaded list, else from `GET /api/customers/{id}` (archived, or added on another device). A failed read keeps the
-   * form open with what was typed and says so in a toast. While the read is on its way a second tap sends nothing,
-   * and an answer that arrives after the form was closed, opened again or saved chooses nothing.
+   * loaded list, else from `GET /api/customers/{id}` (archived, or added on another device). A read that the API
+   * answers with `404 resource.not_found` (the Customer was deleted on another device meanwhile; a bare `404` with no
+   * body is not the API's answer) takes the duplicate banner away, so the next Save makes a new Customer, and keeps what
+   * was typed, with no toast. Any other failed read keeps the form open with what was typed and says so in a toast.
+   * While the read is on its way a second tap sends nothing, and an answer that arrives after the form was closed,
+   * opened again or saved chooses nothing.
    */
   protected async onDuplicateChosen(duplicate: { readonly id: string }): Promise<void> {
     if (this.duplicateRead() !== null) {
@@ -232,9 +254,13 @@ export class ChooseCustomer {
       if (current()) {
         this.chosen.emit(chosenOfCustomer(customer));
       }
-    } catch {
+    } catch (error) {
       if (current()) {
-        this.toast.show(CUSTOMER_LOAD_ERROR_MESSAGE, { icon: false });
+        if (toCustomerError(error).kind === 'notFound') {
+          this.form()?.forgetDuplicate(duplicate.id);
+        } else {
+          this.toast.show(CUSTOMER_LOAD_ERROR_MESSAGE, { icon: false });
+        }
       }
     } finally {
       if (this.duplicateRead() === read) {

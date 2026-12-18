@@ -1,0 +1,25 @@
+@use 'fields' as *;
+
+// Apart from the fields: a line above them.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-block-start: var(--spacing-5);
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+.delete-button {
+  @include button-danger;
+
+  // Another request is on its way (Save, Archive, Reload): grey, as Archive customer under it. While it deletes it keeps its colour.
+  &:disabled:not([aria-busy='true']) {
+    border-color: var(--color-border-strong);
+    color: var(--color-ink-disabled);
+    cursor: default;
+  }
+}
+
+.archive-button {
+  @include button-secondary;
+}

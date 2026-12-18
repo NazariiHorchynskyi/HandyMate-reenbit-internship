@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom, map } from 'rxjs';
 import {
   CreateCustomerRequest,
   CustomerResponse,
@@ -19,12 +19,17 @@ export type LoadResult =
   | { readonly kind: 'failed'; readonly error: CustomerError }
   | { readonly kind: 'busy' };
 
+export type DeleteResult =
+  | { readonly kind: 'deleted' }
+  | { readonly kind: 'failed'; readonly error: CustomerError }
+  | { readonly kind: 'busy' };
+
 /**
- * Saves, reads, archives and restores a Customer (Design Notes 2.1-T3, 2.3-T3). Provided by the component that uses
- * it (the form, the card, the Archived customers page), so there is one per visit.
+ * Saves, reads, archives, restores and deletes a Customer (Design Notes 2.1-T3, 2.3-T3, 2.3-T6). Provided by the
+ * component that uses it (the form, the card, the Archived customers page), so there is one per visit.
  *
- * One request at a time: while Save, Archive, Restore or Reload is on its way, another one is answered `busy` and
- * sends nothing, so a double tap never makes two Customers or sends a second archive. A failure is mapped to what the
+ * One request at a time: while Save, Archive, Restore, Delete or Reload is on its way, another one is answered `busy`
+ * and sends nothing, so a double tap never makes two Customers or sends a second archive. A failure is mapped to what the
  * screen shows (`toCustomerError`); nothing about the Customer (name, phone, email, Address, notes) is logged here
  * or in the mapping.
  */
@@ -35,7 +40,7 @@ export class CustomerService {
   private readonly sending = signal(false);
   private readonly reading = signal(false);
 
-  /** True while Save, Archive or Restore is on its way. */
+  /** True while Save, Archive, Restore or Delete is on its way. */
   readonly saving = this.sending.asReadonly();
   /** True while Reload is on its way. */
   readonly loading = this.reading.asReadonly();
@@ -62,7 +67,12 @@ export class CustomerService {
     return this.save(() => this.api.restoreCustomer(id));
   }
 
-  /** `GET /api/customers/{id}`: the latest Customer, for Reload after a conflict. */
+  /** `DELETE /api/customers/{id}`: for good; refused (`cannotBeDeleted`) when the Customer has a Job. */
+  delete(id: string): Promise<DeleteResult> {
+    return this.send(() => this.api.deleteCustomer(id).pipe(map(() => ({ kind: 'deleted' }))));
+  }
+
+  /** `GET /api/customers/{id}`: the latest Customer, for Reload after a conflict and after a refused delete. */
   async load(id: string): Promise<LoadResult> {
     if (this.working()) {
       return { kind: 'busy' };
@@ -77,13 +87,22 @@ export class CustomerService {
     }
   }
 
-  private async save(request: () => Observable<CustomerResponse>): Promise<SaveResult> {
+  private save(request: () => Observable<CustomerResponse>): Promise<SaveResult> {
+    return this.send(() => request().pipe(map((customer) => ({ kind: 'saved', customer }))));
+  }
+
+  /** The one-request rule of everything that changes a Customer. */
+  private async send<T extends SaveResult | DeleteResult>(
+    request: () => Observable<T>,
+  ): Promise<
+    T | { readonly kind: 'failed'; readonly error: CustomerError } | { readonly kind: 'busy' }
+  > {
     if (this.working()) {
       return { kind: 'busy' };
     }
     this.sending.set(true);
     try {
-      return { kind: 'saved', customer: await firstValueFrom(request()) };
+      return await firstValueFrom(request());
     } catch (error) {
       return { kind: 'failed', error: toCustomerError(error) };
     } finally {

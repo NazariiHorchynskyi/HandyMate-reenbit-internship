@@ -181,6 +181,36 @@ public sealed class CreateJobCommandHandlerTests
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
+    // Story 2.3 (Design Note 2.3-T6): the Customer is deleted on another device between the check and the save.
+    [Fact]
+    public async Task A_save_lost_with_the_Customer_deleted_meanwhile_is_customer_not_found()
+    {
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _repository.CustomerExistsAsync(CustomerId, Arg.Any<CancellationToken>()).Returns(false);
+            return false;
+        });
+        CreateJobResult? result = null;
+
+        Assert.Null(await Record.ExceptionAsync(async () =>
+            result = await _handler.HandleAsync(new CreateJobCommand(ValidInput()), CancellationToken.None)));
+
+        Assert.Equal(CreateJobStatus.Invalid, result!.Status);
+        Assert.Equal([new JobError(JobErrorCodes.CustomerNotFound, "customerId")], result.Errors);
+        await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _repository.DidNotReceiveWithAnyArgs().GetAsync(default, default);
+    }
+
+    // A save lost for another reason, with the Customer still there, is a server error, as before.
+    [Fact]
+    public async Task A_save_lost_with_the_Customer_still_there_throws()
+    {
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _handler.HandleAsync(new CreateJobCommand(ValidInput()), CancellationToken.None));
+    }
+
     private static JobInput ValidInput() => new(
         CustomerId,
         null,

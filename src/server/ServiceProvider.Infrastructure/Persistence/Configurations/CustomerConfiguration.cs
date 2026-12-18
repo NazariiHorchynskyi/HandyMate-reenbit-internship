@@ -23,7 +23,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.Id).ValueGeneratedNever();
 
         // Every Customer belongs to one Provider. No navigation, so the Domain entities stay independent. Cascade only
-        // matters if a Provider is ever removed (no such feature); Customers themselves are never deleted, only archived.
+        // matters if a Provider is ever removed (no such feature).
         builder.HasOne<Provider>()
             .WithMany()
             .HasForeignKey(c => c.ProviderId)

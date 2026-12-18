@@ -13,7 +13,7 @@ public sealed class GetCustomerQueryHandlerTests
     public async Task Returns_the_card_the_reader_finds_and_null_for_a_missing_or_another_Providers_id()
     {
         var card = new CustomerDetails(
-            Guid.NewGuid(), "Linda", "l@example.com", ["5552345678"], [], null, null, "Notes", 2, null);
+            Guid.NewGuid(), "Linda", "l@example.com", ["5552345678"], [], null, null, "Notes", 2, null, CanBeDeleted: true);
         _reader.FindAsync(card.Id, Arg.Any<CancellationToken>()).Returns(card);
         var handler = new GetCustomerQueryHandler(_reader);
 
@@ -35,7 +35,8 @@ public sealed class GetCustomerQueryHandlerTests
             "5553456789",
             "Gate code 1234",
             3,
-            null);
+            null,
+            CanBeDeleted: true);
 
         Assert.Equal($"CustomerDetails {{ Id = {id}, Version = 3 }}", card.ToString());
     }

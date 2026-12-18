@@ -7,6 +7,7 @@ import {
   CustomerListResponse,
   CustomerResponse,
   CustomersClient,
+  SwaggerException,
 } from '../../../api/generated/api-client';
 import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -38,6 +39,7 @@ const OLD: CustomerResponse = {
   privateNotes: undefined,
   version: 2,
   archivedAt: '2026-11-01T00:00:00Z',
+  canBeDeleted: false,
 };
 
 const DUPLICATE_OLD = {
@@ -51,11 +53,13 @@ const DUPLICATE_OLD = {
 describe('ChooseCustomer (3.2-T2c)', () => {
   let fixture: ComponentFixture<ChooseCustomer>;
   let getCustomer: ReturnType<typeof vi.fn>;
+  let createCustomer: ReturnType<typeof vi.fn>;
   let chosen: ChosenCustomer[];
   let closed: number;
 
   function create(list: Observable<CustomerListResponse>): void {
     getCustomer = vi.fn();
+    createCustomer = vi.fn(() => throwError(() => DUPLICATE_OLD));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -64,7 +68,7 @@ describe('ChooseCustomer (3.2-T2c)', () => {
           provide: CustomersClient,
           useValue: {
             listCustomers: () => list,
-            createCustomer: () => throwError(() => DUPLICATE_OLD),
+            createCustomer,
             getCustomer,
           },
         },
@@ -166,6 +170,72 @@ describe('ChooseCustomer (3.2-T2c)', () => {
       "Couldn't load. Check your signal and try again.",
     );
     expect(TestBed.inject(ToastService).toast()?.icon).toBe(false);
+  });
+
+  // Review of #683: the duplicate may have been deleted on another device since the save that named it.
+  it('takes the duplicate banner away when the read answers 404 resource.not_found, keeps what was typed and focuses Save, and the next Save makes a new Customer', async () => {
+    create(of({ items: [ANA], archivedCount: 1 }));
+    await settle();
+    getCustomer.mockReturnValue(
+      throwError(() => ({ type: 't', title: 'x', status: 404, code: 'resource.not_found' })),
+    );
+    await reachDuplicate();
+    // Save anyway that failed on no signal: the banner stays, and the flag waits for the next save of these phones.
+    createCustomer.mockReturnValueOnce(
+      throwError(() => new SwaggerException('Network', 0, '', {}, null)),
+    );
+    button('Save anyway').click();
+    await settle();
+    expect(createCustomer.mock.calls[1][0]).toMatchObject({ saveAnyway: true });
+
+    button(`Choose ${OLD.name}`).click();
+    await settle();
+
+    expect(getCustomer).toHaveBeenCalledExactlyOnceWith(OLD.id);
+    expect(chosen).toEqual([]);
+    expect(formShown()).toBe(true);
+    expect(root().textContent).not.toContain(`Choose ${OLD.name}`);
+    expect(root().textContent).not.toContain('Save anyway');
+    expect(TestBed.inject(ToastService).toast()).toBeNull();
+    expect(root().querySelector<HTMLInputElement>('#customer-name')?.value).toBe('Lin Tran');
+    expect(root().querySelector<HTMLInputElement>('#customer-email')?.value).toBe(
+      'lin@example.com',
+    );
+    expect(root().querySelector<HTMLInputElement>('#customer-phone-1')?.value).toBe(
+      '(555) 987-6543',
+    );
+    expect(document.activeElement).toBe(button('Save'));
+
+    createCustomer.mockReturnValueOnce(of({ ...OLD, id: 'id-lin', name: 'Lin Tran' }));
+    button('Save').click();
+    await settle();
+
+    expect(createCustomer).toHaveBeenCalledTimes(3);
+    expect(createCustomer.mock.calls[2][0]).toMatchObject({
+      name: 'Lin Tran',
+      phones: ['5559876543'],
+    });
+    expect(createCustomer.mock.calls[2][0].saveAnyway).toBeFalsy();
+    expect(chosen.map((customer) => customer.id)).toEqual(['id-lin']);
+  });
+
+  it('keeps the duplicate banner and shows the toast on a 404 with no body: not the answer of the API', async () => {
+    create(of({ items: [ANA], archivedCount: 1 }));
+    await settle();
+    getCustomer.mockReturnValue(
+      throwError(() => new SwaggerException('Not found', 404, '', {}, null)),
+    );
+    await reachDuplicate();
+
+    button(`Choose ${OLD.name}`).click();
+    await settle();
+
+    expect(chosen).toEqual([]);
+    expect(button(`Choose ${OLD.name}`)).toBeTruthy();
+    expect(button('Save anyway')).toBeTruthy();
+    expect(TestBed.inject(ToastService).toast()?.message).toBe(
+      "Couldn't load. Check your signal and try again.",
+    );
   });
 
   it('reads the duplicate when the list failed to load, instead of failing on the missing list', async () => {

@@ -54,6 +54,7 @@ function archivedCard(): CustomerResponse {
     privateNotes: undefined,
     version: 1,
     archivedAt: '2026-12-01T10:00:00Z',
+    canBeDeleted: false,
   };
 }
 

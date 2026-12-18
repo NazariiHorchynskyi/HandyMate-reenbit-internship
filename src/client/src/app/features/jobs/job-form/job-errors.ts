@@ -16,8 +16,9 @@ export interface JobFieldError {
 
 /**
  * Where a failed `JobService.create` or `JobService.update` (Edit job) is shown:
- * - `fields`: each text under its part (`job.customer_not_found` is the Customer's own error), in the order the server
- *   sent them, a text once per part;
+ * - `fields`: each text under its part, in the order the server sent them, a text once per part;
+ * - `customerGone` (New job only): the chosen Customer is gone (deleted on another device, Story 2.3), so Choose
+ *   customer opens to choose another one;
  * - `network`: the red banner "Couldn't save…" with Try again, for no connection and a server error alike;
  * - `banner`: the red banner with the text of the error code, no Try again (a `visit.*` code, `429`, anything unknown);
  * - `conflict` (Edit job only): the amber banner "This was changed on another device…" with Reload;
@@ -25,6 +26,7 @@ export interface JobFieldError {
  */
 export type JobError =
   | { readonly kind: 'fields'; readonly errors: readonly JobFieldError[] }
+  | { readonly kind: 'customerGone' }
   | { readonly kind: 'network' }
   | { readonly kind: 'banner'; readonly message: string }
   | { readonly kind: 'conflict' }
@@ -34,7 +36,8 @@ export type JobError =
  * Maps anything `JobService.create` (New job) or `JobService.update` (Edit job) fails with to what the Job form shows.
  * The generated client throws the problem body itself when there is one, else a `SwaggerException`; both have
  * `status`, and only the body has `code`, so this reads the two and never `instanceof` (as `toItemError` does).
- * - `validation.failed` (`400`) with errors of the four known parts: `fields`; with errors of other fields only (the
+ * - `validation.failed` (`400`) with `job.customer_not_found`: `customerGone`, whatever else it says (the next Save
+ *   says the rest again); with errors of the four known parts: `fields`; with errors of other fields only (the
  *   Visits' own, such as `visits[0].date`): the text of the first one's code as a banner; with no errors: the text of
  *   `validation.failed` as a banner;
  * - status 0 or 5xx (no connection, a proxy error, whatever the code) or `server.unexpected`: `network`;
@@ -83,6 +86,9 @@ function fromValidation(list: unknown): JobError {
     const code = read(item, 'code');
     if (typeof field !== 'string' || typeof code !== 'string') {
       continue;
+    }
+    if (code === ApiProblemDetailsCode.Job_customer_not_found) {
+      return { kind: 'customerGone' };
     }
     // The server sends the JSON names; compared without case in case that ever changes.
     const known = JOB_FIELDS.find((name) => name.toLowerCase() === field.toLowerCase());

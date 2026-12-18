@@ -25,7 +25,8 @@ export interface CustomerFieldError {
  * - `fields`: each text under its field, in the order the server sent them;
  * - `conflict`: the warning banner "changed on another device" with Reload;
  * - `duplicate`: the amber banner under Phone, naming the Customer that has the number;
- * - `notFound`: the banner "This customer no longer exists.";
+ * - `notFound`: the card says "This customer no longer exists.";
+ * - `cannotBeDeleted` (a delete only): the Customer has a Job now: the amber banner, and Delete customer goes;
  * - `network`: the danger banner "Couldn't save. Check your signal…" with Try again, for no connection and for a
  *   server error alike (as on the Company profile);
  * - `banner`: the danger banner with the text of the error code.
@@ -35,6 +36,7 @@ export type CustomerError =
   | { readonly kind: 'conflict' }
   | { readonly kind: 'duplicate'; readonly id: string; readonly name: string }
   | { readonly kind: 'notFound' }
+  | { readonly kind: 'cannotBeDeleted' }
   | { readonly kind: 'network' }
   | { readonly kind: 'banner'; readonly message: string };
 
@@ -46,11 +48,12 @@ interface Problem {
 }
 
 /**
- * Maps anything `createCustomer`, `updateCustomer`, `archiveCustomer`, `restoreCustomer` or `getCustomer` throws to
- * what the screen shows.
+ * Maps anything `createCustomer`, `updateCustomer`, `archiveCustomer`, `restoreCustomer`, `deleteCustomer` or
+ * `getCustomer` throws to what the screen shows.
  * - `customer.duplicate_phone` (`409`) with `duplicate { id, name }`: `duplicate`;
+ * - `customer.cannot_be_deleted` (`409`): `cannotBeDeleted`;
  * - `resource.changed_elsewhere` (`409`): `conflict`;
- * - `resource.not_found` (`404`): `notFound`;
+ * - `resource.not_found` (`404`): `notFound`; a `404` without the code is `network`;
  * - `validation.failed` (`400`) with errors of known fields: `fields`, the texts of their codes (`phones[1]`,
  *   `addresses[0].text`, …); without any: the code's text as a banner;
  * - `server.unexpected` (`500`), or no problem body with status 0 or 5xx (no connection, a proxy error): `network`;
@@ -65,6 +68,8 @@ export function toCustomerError(error: unknown): CustomerError {
           ? { kind: 'banner', message: errorMessageFor(error.code) }
           : { kind: 'duplicate', ...duplicate };
       }
+      case ApiProblemDetailsCode.Customer_cannot_be_deleted:
+        return { kind: 'cannotBeDeleted' };
       case ApiProblemDetailsCode.Resource_changed_elsewhere:
         return { kind: 'conflict' };
       case ApiProblemDetailsCode.Resource_not_found:
@@ -83,12 +88,12 @@ export function toCustomerError(error: unknown): CustomerError {
   }
 
   if (error instanceof SwaggerException) {
-    if (error.status === 0 || error.status >= 500) {
+    // A 404 with no body is not the API's answer (a proxy, a stopped app): it does not say that the Customer is gone, and
+    // the form must not drop what was typed for it.
+    if (error.status === 0 || error.status === 404 || error.status >= 500) {
       return { kind: 'network' };
     }
     switch (error.status) {
-      case 404:
-        return { kind: 'notFound' };
       case 409:
         return { kind: 'conflict' };
       case 429:
