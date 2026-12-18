@@ -11,7 +11,13 @@ internal sealed class CustomerHubOptions
     /// <summary>Open connections allowed from one client IP; the next one is closed at once. Default: 20.</summary>
     public int MaxConnectionsPerIp { get; init; } = 20;
 
-    /// <summary>How long a connection may stay open without calling <c>Watch</c>. Default: 10 seconds.</summary>
+    /// <summary>The largest <see cref="WatchTimeout"/> allowed: a larger value is refused at start.</summary>
+    public static readonly TimeSpan MaxWatchTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// How long a connection may stay open without calling <c>Watch</c>, and how long <c>Watch</c> may read the document. Default:
+    /// 10 seconds, at most <see cref="MaxWatchTimeout"/>.
+    /// </summary>
     public TimeSpan WatchTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
     /// <summary>The largest message the hub reads, in bytes; a larger one closes the connection. Default: 1 KB.</summary>

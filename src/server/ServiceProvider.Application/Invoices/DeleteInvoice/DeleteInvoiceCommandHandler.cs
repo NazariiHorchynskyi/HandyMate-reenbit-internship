@@ -11,7 +11,6 @@ namespace ServiceProvider.Application.Invoices.DeleteInvoice;
 /// touched, so a number is never used again. The Job is not loaded: it reads its Invoice live, so it then has none, and the
 /// Estimate's lock (<c>estimate.invoiced</c>) lets go by itself.
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository, IRealtimePublisher realtime)
 {
     /// <summary>The Invoice named in the route.</summary>
@@ -47,6 +46,8 @@ public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository, I
         // The DELETE keeps the Version and the LinkToken of the load: a change on another device between the load and this save is caught.
         if (await repository.SaveChangesAsync(cancellationToken) == InvoiceSaveResult.Saved)
         {
+            // Only this save sends; a lost save that finds the Invoice gone sends nothing: the winner sent it (Story 6.7).
+            await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, null, cancellationToken);
             return DeleteInvoiceResult.Deleted();
         }
 

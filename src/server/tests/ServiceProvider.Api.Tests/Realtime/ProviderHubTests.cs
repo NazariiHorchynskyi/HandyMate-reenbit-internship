@@ -1,14 +1,18 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
 using System.Text.Json;
 
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using ServiceProvider.Api.Realtime;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Infrastructure.Auth;
+using ServiceProvider.Tests.Shared;
 
 using static ServiceProvider.Api.Tests.TestSupport.RealtimeTestSupport;
 
@@ -62,6 +66,105 @@ public sealed class ProviderHubTests
         using var negotiate = await NegotiateAsync(client, RealtimeContract.ProviderHubPath, accessToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, negotiate.StatusCode);
+    }
+
+    // The check at connect time passes for an open connection; the periodic check closes it after the sign-out.
+    [Fact]
+    public async Task An_open_connection_is_closed_after_its_session_is_signed_out()
+    {
+        using var factory = new ApiFactory(
+            connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
+            settings: new Dictionary<string, string?> { ["Realtime:Provider:SessionCheckInterval"] = "00:00:01" });
+        using var client = factory.CreateClient();
+        var (accessToken, refreshToken) = await SignUpAsync(client);
+        await using var connection = ProviderConnection(factory, accessToken);
+        await connection.StartAsync();
+        var closed = ClosedAsync(connection);
+
+        await CallAsync(client, null, HttpMethod.Post, "/api/auth/sign-out", new { refreshToken });
+
+        await closed.WaitAsync(WaitTimeout);
+        Assert.Equal(HubConnectionState.Disconnected, connection.State);
+    }
+
+    [Fact]
+    public async Task An_open_connection_of_an_active_session_stays_open_over_several_checks()
+    {
+        using var factory = new ApiFactory(
+            connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
+            settings: new Dictionary<string, string?> { ["Realtime:Provider:SessionCheckInterval"] = "00:00:01" });
+        using var client = factory.CreateClient();
+        var (accessToken, _) = await SignUpAsync(client);
+        await using var connection = ProviderConnection(factory, accessToken);
+        await connection.StartAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(3));
+
+        Assert.Equal(HubConnectionState.Connected, connection.State);
+    }
+
+    [Fact]
+    public async Task Session_checks_that_fail_fewer_times_in_a_row_than_the_limit_keep_the_connection_and_log_a_warning_each()
+    {
+        var script = new SessionCheckScript();
+        var recorder = new RecordingLoggerProvider();
+        using var factory = ScriptedSessionHost(script, recorder);
+        await using var connection = ProviderConnection(factory, IssueToken(factory));
+        await connection.StartAsync();
+
+        script.FailNext(2);
+        await Task.Delay(TimeSpan.FromSeconds(4));
+
+        Assert.Equal(HubConnectionState.Connected, connection.State);
+        Assert.Equal(2, HubLogLines(recorder, "Warning").Count);
+        Assert.Empty(HubLogLines(recorder, "Error"));
+    }
+
+    [Fact]
+    public async Task Session_checks_that_keep_failing_close_the_connection_and_log_an_error()
+    {
+        var script = new SessionCheckScript();
+        var recorder = new RecordingLoggerProvider();
+        using var factory = ScriptedSessionHost(script, recorder);
+        await using var connection = ProviderConnection(factory, IssueToken(factory));
+        await connection.StartAsync();
+        var closed = ClosedAsync(connection);
+
+        script.FailNext(int.MaxValue);
+
+        await closed.WaitAsync(WaitTimeout);
+        Assert.Equal(HubConnectionState.Disconnected, connection.State);
+        Assert.Single(HubLogLines(recorder, "Error"));
+    }
+
+    // A database that never answers must not stop the checks: the check times out after the interval and counts as failed.
+    [Fact]
+    public async Task A_session_check_that_gets_no_answer_counts_as_failed()
+    {
+        var script = new SessionCheckScript();
+        var recorder = new RecordingLoggerProvider();
+        using var factory = ScriptedSessionHost(script, recorder, maxFailedChecks: 1);
+        await using var connection = ProviderConnection(factory, IssueToken(factory));
+        await connection.StartAsync();
+        var closed = ClosedAsync(connection);
+
+        script.Hang();
+
+        await closed.WaitAsync(WaitTimeout);
+        Assert.Single(HubLogLines(recorder, "Error"));
+    }
+
+    [Theory]
+    [InlineData("SessionCheckInterval", "00:00:00")]
+    [InlineData("SessionCheckInterval", "01:00:01")]
+    [InlineData("MaxFailedSessionChecks", "0")]
+    public void An_invalid_Provider_hub_setting_stops_the_start(string name, string value)
+    {
+        using var factory = new ApiFactory(settings: new Dictionary<string, string?> { [$"Realtime:Provider:{name}"] = value });
+
+        var refused = Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+
+        Assert.Contains(ProviderHubOptions.SectionName, refused.Message, StringComparison.Ordinal);
     }
 
     // WebSockets cannot send a header from a browser, so the token comes in the query, but only for the hubs (decision 2 of section 2).
@@ -164,5 +267,61 @@ public sealed class ProviderHubTests
         var first = await inbox.NextAsync();
 
         Assert.Equal(estimate.DocumentId, first.GetProperty("documentId").GetGuid());
+    }
+
+    private const string HubCategory = "ServiceProvider.Api.Realtime.ProviderHub";
+
+    // A host without a database whose session store follows the script; the session is checked every second.
+    private static ApiFactory ScriptedSessionHost(SessionCheckScript script, RecordingLoggerProvider recorder, int maxFailedChecks = 3) => new(
+        settings: new Dictionary<string, string?>
+        {
+            ["Realtime:Provider:SessionCheckInterval"] = "00:00:01",
+            ["Realtime:Provider:MaxFailedSessionChecks"] = maxFailedChecks.ToString(CultureInfo.InvariantCulture),
+        },
+        configureServices: services =>
+        {
+            services.AddSingleton<ILoggerProvider>(recorder);
+            services.AddScoped<IRefreshTokenStore>(_ => new ScriptedSessionStore(script));
+        });
+
+    private static string IssueToken(ApiFactory factory) =>
+        factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()).Token;
+
+    private static List<string> HubLogLines(RecordingLoggerProvider recorder, string level) =>
+        [.. recorder.Text.Split('\n').Where(line => line.StartsWith($"{level} {HubCategory}:", StringComparison.Ordinal))];
+
+    /// <summary>What the hub's next session checks answer: active, an error for the next few, or no answer at all.</summary>
+    private sealed class SessionCheckScript
+    {
+        private int _failuresLeft;
+        private volatile bool _hangs;
+
+        public void FailNext(int times) => Volatile.Write(ref _failuresLeft, times);
+
+        public void Hang() => _hangs = true;
+
+        public async Task<bool> NextAsync(CancellationToken cancellationToken)
+        {
+            if (_hangs)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            if (Interlocked.Decrement(ref _failuresLeft) >= 0)
+            {
+                throw new InvalidOperationException("The database is down.");
+            }
+
+            Volatile.Write(ref _failuresLeft, 0);
+            return true;
+        }
+    }
+
+    // The token check of each request passes CancellationToken.None and always passes here, so only the hub's periodic check (a
+    // token with a timeout) follows the script, and a failing check never turns a long poll into a 401.
+    private sealed class ScriptedSessionStore(SessionCheckScript script) : ActiveSessionStore
+    {
+        public override Task<bool> IsSessionActiveAsync(Guid userId, Guid familyId, CancellationToken cancellationToken) =>
+            cancellationToken.CanBeCanceled ? script.NextAsync(cancellationToken) : Task.FromResult(true);
     }
 }

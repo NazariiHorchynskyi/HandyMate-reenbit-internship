@@ -11,6 +11,9 @@ namespace ServiceProvider.Api.Extensions;
 
 internal static class JwtAuthenticationExtensions
 {
+    private const string HubsPath = "/hubs";
+    private const string AccessTokenQueryKey = "access_token";
+
     public static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
     {
         // Incoming access tokens are validated with the same settings (JwtSettings) they are issued with.
@@ -33,6 +36,20 @@ internal static class JwtAuthenticationExtensions
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure(options =>
             options.Events = new JwtBearerEvents
             {
+                // A browser's WebSocket cannot send a header, so the hubs (Story 6.7, live updates T1) take the access token from
+                // the query, and only the hubs: an API route still needs the header. The token is then checked as any other.
+                OnMessageReceived = context =>
+                {
+                    if (string.IsNullOrEmpty(context.Token)
+                        && context.HttpContext.Request.Path.StartsWithSegments(HubsPath, StringComparison.OrdinalIgnoreCase)
+                        && context.Request.Query.TryGetValue(AccessTokenQueryKey, out var token)
+                        && !string.IsNullOrEmpty(token))
+                    {
+                        context.Token = token.ToString();
+                    }
+
+                    return Task.CompletedTask;
+                },
                 // A correctly signed token without a valid provider_id is an invalid
                 // token. Fails before any controller runs, so ICurrentProvider can trust the claim; the client
                 // recovers like from an expired token (refresh issues a correct one).

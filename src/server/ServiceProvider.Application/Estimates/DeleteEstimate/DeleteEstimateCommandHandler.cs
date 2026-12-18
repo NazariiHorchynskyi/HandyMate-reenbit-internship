@@ -9,7 +9,6 @@ namespace ServiceProvider.Application.Estimates.DeleteEstimate;
 /// Job with an Invoice (<c>estimate.invoiced</c> on <c>id</c>, Design Note 5.1-T1);
 /// one save deletes the Estimate and its Line items; a save that lost a race is Deleted when the Estimate is gone by then, else changed elsewhere. The Provider's last number is not touched, so a number is never reused.
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class DeleteEstimateCommandHandler(IEstimateRepository repository, IRealtimePublisher realtime)
 {
     public async Task<DeleteEstimateResult> HandleAsync(DeleteEstimateCommand command, CancellationToken cancellationToken)
@@ -45,6 +44,8 @@ public sealed class DeleteEstimateCommandHandler(IEstimateRepository repository,
         // The DELETE keeps the Version of the load: a change on another device between the load and this save is caught.
         if (await repository.SaveChangesAsync(cancellationToken) == EstimateSaveResult.Saved)
         {
+            // Only this save sends; a lost save that finds the Estimate gone sends nothing: the winner sent it (Story 6.7).
+            await realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, null, cancellationToken);
             return DeleteEstimateResult.Deleted();
         }
 

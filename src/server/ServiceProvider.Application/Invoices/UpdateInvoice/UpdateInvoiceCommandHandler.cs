@@ -12,7 +12,6 @@ namespace ServiceProvider.Application.Invoices.UpdateInvoice;
 /// Line item with a tax rate of 0 (<c>estimate.tax_rate_required</c>). The tax and the money come from the Provider's current
 /// Settings. A lost save is not repeated: the client reads again.
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class UpdateInvoiceCommandHandler(
     IInvoiceRepository repository,
     IProviderRepository providerRepository,
@@ -78,6 +77,9 @@ public sealed class UpdateInvoiceCommandHandler(
         {
             return UpdateInvoiceResult.ChangedElsewhere();
         }
+
+        // The saved version, sent once after the save (Story 6.7, live updates T1).
+        await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken);
 
         // A null read back means another device deleted the Invoice (with its Job) right after the save.
         var saved = await reader.GetAsync(invoice.Id, cancellationToken);

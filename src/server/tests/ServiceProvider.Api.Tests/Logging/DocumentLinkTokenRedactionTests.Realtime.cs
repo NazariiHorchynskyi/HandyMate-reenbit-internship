@@ -29,6 +29,18 @@ public sealed partial class DocumentLinkTokenRedactionTests
         Assert.Equal(expected, DocumentLinkTokenRedactor.Redact(string.Format(System.Globalization.CultureInfo.InvariantCulture, format, AccessToken)));
 
     [Theory]
+    [InlineData("GET /hubs/provider?access%5Ftoken={0}&id=abc", "GET /hubs/provider?access%5Ftoken={redacted}&id=abc")]
+    [InlineData("GET /hubs/provider?id=abc&access%5ftoken={0} - -", "GET /hubs/provider?id=abc&access%5ftoken={redacted} - -")]
+    [InlineData("GET /hubs/provider?%61ccess%5Ftoken={0}", "GET /hubs/provider?%61ccess%5Ftoken={redacted}")]
+    public void The_value_of_a_percent_encoded_access_token_key_is_replaced_and_the_rest_is_kept(string format, string expected) =>
+        Assert.Equal(expected, DocumentLinkTokenRedactor.Redact(string.Format(System.Globalization.CultureInfo.InvariantCulture, format, AccessToken)));
+
+    [Theory]
+    [InlineData("GET /hubs/provider?id=a%20b&other=1")]
+    [InlineData("GET /hubs/provider?my%5Ftoken=abc")]
+    public void A_percent_encoded_key_that_is_not_access_token_is_not_changed(string text) => Assert.Equal(text, DocumentLinkTokenRedactor.Redact(text));
+
+    [Theory]
     [InlineData("GET /hubs/provider?id=abc")]
     [InlineData("access_token")]
     [InlineData("The access_token query is read only under /hubs/")]

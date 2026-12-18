@@ -9,7 +9,6 @@ namespace ServiceProvider.Application.Jobs.CancelJob;
 /// zone. The order is: Job not found, an older version, then the Job rule (a Completed or Canceled Job is refused); one save,
 /// which raises the Job's version; the Job is then read back. Nothing is sent to the Customer.
 /// </summary>
-#pragma warning disable CS9113 // Stub of part 1 (Story 6.7): the handler publishes in part 2.
 public sealed class CancelJobCommandHandler(
     IJobRepository repository,
     IProviderRepository providerRepository,
@@ -45,6 +44,8 @@ public sealed class CancelJobCommandHandler(
             return JobChangeResult.ChangedElsewhere();
         }
 
+        var before = JobDocumentVersions.Of(job);
+
         try
         {
             job.Cancel(today);
@@ -54,6 +55,11 @@ public sealed class CancelJobCommandHandler(
             return JobChangeResult.Invalid([JobStatusRuleErrors.From(exception.Rule)]);
         }
 
-        return await JobChange.SaveAndReadBackAsync(repository, job.Id, cancellationToken);
+        // One VersionChanged per document whose version the change raised, only after a save that won (Story 6.7).
+        return await JobChange.SaveAndReadBackAsync(
+            repository,
+            job.Id,
+            cancellationToken,
+            () => before.PublishChangesAsync(job, realtime, cancellationToken));
     }
 }
