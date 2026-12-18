@@ -61,7 +61,7 @@ public sealed class InvoiceAnswerEmailOutboxTests(InvoiceAnswerEmailOutboxTests.
         var rejection = Assert.Single(_sender.Sent, message => message.To == rejected.AccountEmail);
         Assert.Equal("Linda Brown rejected invoice I-0001", rejection.Subject);
         Assert.Contains("Linda Brown rejected invoice I-0001 and asked for a change.", rejection.PlainTextBody, StringComparison.Ordinal);
-        Assert.Contains($"Comment: “{Comment}”", rejection.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains($"Comment: \"{Comment}\"", rejection.PlainTextBody, StringComparison.Ordinal);
         Assert.DoesNotContain(_sender.Sent, message => message.To == paid.ProfileEmail || message.To == rejected.ProfileEmail);
         Assert.Equal(new EmailState(1, true, false), await StateAsync(paid.EventId));
         AssertLogHasIdsOnly(paid);

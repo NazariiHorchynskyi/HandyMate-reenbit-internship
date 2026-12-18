@@ -13,21 +13,21 @@ Versions are the installed ones from `package-lock.json`, not the ranges in `pac
 | --- | --- | --- |
 | Node.js | 24 | `.nvmrc`, `engines: >=24` |
 | npm | 12.2.1 | `packageManager` |
-| Angular (core, common, compiler, forms, platform-browser, router) | 22.2.4 | |
-| Angular CLI / @angular/build | 22.2.5 | |
-| @angular/compiler-cli | 22.2.4 | |
+| Angular (core, common, compiler, forms, platform-browser, router) | 22.3.3 | |
+| Angular CLI / @angular/build | 22.3.1 | |
+| @angular/compiler-cli | 22.3.3 | |
 | TypeScript | 6.0.3 | |
-| @angular/service-worker | 22.2.4 | Production builds only; caches the app's own files, no data groups (`ngsw-config.json`) |
+| @angular/service-worker | 22.3.3 | Production builds only; caches the app's own files, no data groups (`ngsw-config.json`) |
 | RxJS | 7.8.2 | |
 | tslib | 2.9.1 | |
 | Cally | 0.10.1 | Calendar web component (`<calendar-date>`, with atomico 1.79.2) inside the date dialog; imported only by `shared/ui/date-field/` |
 | NSwag | 14.7.1 | Generates `src/app/api/generated/api-client.ts` from `openapi.json` |
 | Vitest | 5.0.5 | Unit tests |
 | jsdom | 30.1.3 | Test DOM |
-| ESLint | 10.14.0 | |
+| ESLint | 10.16.0 | |
 | @eslint/js | 10.0.1 | |
-| angular-eslint | 22.6.0 | |
-| typescript-eslint | 8.71.0 | |
+| angular-eslint | 22.8.0 | |
+| typescript-eslint | 8.75.0 | Every `@typescript-eslint/*` part is pinned to the same version by `overrides` in `package.json` (`angular-eslint` asks for them with `^8.0.0`) |
 | Prettier | 3.9.10 | |
 | eslint-config-prettier | 10.1.8 | |
 | SCSS | — | Styles and design tokens (`src/styles/`) |

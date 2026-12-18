@@ -31,7 +31,7 @@ context:
 - Generate link: one request; `generating` → button `aria-disabled="true"` + `aria-busy`, taps ignored; answer → `estimate.set(answer)`, no new `GET`. `400 validation.failed` with `estimate.not_draft`, `409`, `404` → `estimate.reload()`, no banner. Anything else → danger banner `"Couldn't save. Check your signal and try again."`, `announce="alert"`, focused, **Try again** re-sends; the banner goes on success.
 - Copy link: `ClipboardService.copy(link)`; `true` → `ToastService.show('Link copied.')`; `false` → `copyFailed` true until the screen is left: hint "Press and hold the link to copy it." then a read-only `textarea` with the full link, above the "works until" line; Copy link stays. No HTTP call.
 - Revise → `ToastService.show('Coming soon', { icon: false })`; nothing else.
-- `EstimateComment`: "{first word of trimmed name} asked:" then `“{comment}”` as text (interpolation, never `innerHTML`).
+- `EstimateComment`: "{first word of trimmed name} asked:" then `"{comment}"` as text (straight quotes since BUG-030; was curly) (interpolation, never `innerHTML`).
 - Approved: `approvedOn` row in `EstimateTotals` under Total ("Approved on" / `MM/DD/YYYY`, success colour, date bold), passed through the sheet.
 - New shared `Icon` names `link` and `copy`. Signals, `firstValueFrom`, OnPush, tokens and `rem()`, existing shared components.
 
