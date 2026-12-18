@@ -14,11 +14,12 @@
 .label {
   @include typography('label');
 
-  margin: 0 0 var(--spacing-2);
+  // 12 px over the card, as the Add link's text under it (manual check of BUG-033, 18 Dec 2026).
+  margin: 0 0 var(--spacing-3);
   color: var(--color-ink-secondary);
 }
 
-// Left-aligned under the empty card, its text 8 px under it (DESIGN.md "Empty part (Job screen)"; _card.scss).
+// Left-aligned under the empty card, its text 12 px under it (DESIGN.md "Empty part (Job screen)"; _card.scss).
 .add {
   @include text-action;
   @include action-under-card;

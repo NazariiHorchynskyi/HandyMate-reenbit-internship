@@ -15,8 +15,8 @@
   list-style: none;
 }
 
-// Its text 8 px under the last card, as on the other parts of the Job screen (_card.scss). The tap target then overlaps
-// the bottom 5 px of the last Visit card, which a tap there no longer opens (manual check of BUG-033, 18 Dec 2026).
+// Its text 12 px under the last card, as on the other parts of the Job screen (_card.scss). The tap target then overlaps
+// the bottom 1 px of the last Visit card (manual check of BUG-033, 18 Dec 2026).
 .visits + .add {
   @include action-under-card;
 }

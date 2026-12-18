@@ -47,7 +47,8 @@
 .label {
   @include typography('label');
 
-  margin: 0 0 var(--spacing-2);
+  // 12 px over the card, as the Add link's text under it (manual check of BUG-033, 18 Dec 2026).
+  margin: 0 0 var(--spacing-3);
   color: var(--color-ink-secondary);
 }
 

@@ -14,7 +14,8 @@
 .label {
   @include typography('label');
 
-  margin: 0 0 var(--spacing-2);
+  // 12 px over the card, as the Add link's text under it (manual check of BUG-033, 18 Dec 2026).
+  margin: 0 0 var(--spacing-3);
   color: var(--color-ink-secondary);
 }
 
@@ -134,6 +135,6 @@
 
   @include action-under-card;
 
-  // Left-aligned under the card, as a text link (Add visit), its text 8 px under the card (_card.scss).
+  // Left-aligned under the card, as a text link (Add visit), its text 12 px under the card (_card.scss).
   margin-inline-start: calc(var(--spacing-1) * -1);
 }
