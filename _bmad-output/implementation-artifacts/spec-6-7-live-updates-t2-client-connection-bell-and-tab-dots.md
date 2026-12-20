@@ -85,7 +85,7 @@ context:
 ## Implementation Notes
 
 - `@microsoft/signalr` installed with the pinned npm 12.2.1 (`npx npm@12.2.1`): the local npm 11.5.2 rewrote unrelated lockfile entries (dropped `libc` fields and `@emnapi/*`); with 12.2.1 the lockfile only gains the new packages.
-- `REALTIME_CONNECTION` is `RealtimeConnectionFactory | null`; the factory is async (`Promise<RealtimeConnection>`) because of the dynamic `import()`. Logging is `LogLevel.None` so a WebSocket URL with the token never reaches the console.
+- `REALTIME_CONNECTION` is `RealtimeConnectionFactory | null`; the factory is async (`Promise<RealtimeConnection>`) because of the dynamic `import()`. Logging is `LogLevel.None` so SignalR never prints a WebSocket URL with the token; the browser itself still prints the full URL when a WebSocket fails (design note, risk 4).
 - Specs: instead of editing every spec that runs the real shell, `angular.json` `test.options.providersFile` (`src/test-providers.ts`) gives every spec `REALTIME_CONNECTION: null` (no `import()`, the app polls as before); live updates specs override it with `realtime.testing.ts`.
 - `tokenAfterRefresh` moved to `auth/access-token.ts` (with `validOrRefreshedToken`), imported by the interceptor and `RealtimeService`; behaviour unchanged.
 - Estimates & Invoices: the `news` read after a reconnect treats a tab with news like an event (dot, out of `shown`, kept rows dropped), so an answer missed during the gap shows its dot also on a tab already shown.
@@ -146,3 +146,4 @@ context:
 **Manual checks:**
 - Staging, a Customer approves an estimate: the bell's dot appears within seconds; with Notifications open, the card appears on top.
 - Staging, service worker active, WebSocket blocked in the browser: negotiate and the long polls are not served by the worker, and an event still arrives.
+- Staging, the app kept open past the access token lifetime: the hub closes the connection, the app reconnects with a fresh token, and the next answer's dot still appears within seconds.
