@@ -168,7 +168,7 @@ FR22: A Provider can add, edit and delete Visits on a Job; a Job can have severa
 
 FR23: The Job screen shows the Customer, the Visits, the Estimate and the Invoice (T 1:57:01), the Expenses, and Profit (FR58). Comparing the Estimate and the Invoice is removed (BA decision, 7 Dec 2026).
 
-FR24: A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (M20 5:24–5:40; MVP Scope v1.1 Job list view). Each row shows the Job description, the Customer, the address (hidden when the Job has none), the visit date and the purpose of that Visit on its own line; about 5 Jobs fit on one phone screen (a layout target) and the rest are seen by scrolling. There are no filters or other sorting (MVP Scope v1.1 Job list view; M20 1:57). A Job always has at least one Visit; the Active tab groups Jobs by their next Visit into Today, Tomorrow, Later this week, Next week and Upcoming (after next week), the week starting on Monday; Jobs whose Visits have all passed and that aren't paid go under a Visits done band (BA decision, 18 Dec 2026; Customer history_Mockups_2026.12.18.pdf; was: Not paid) by their last Visit date, most recent first; the Completed tab is sorted by payment date and the Canceled tab by cancel date, newest first; search matches part of the Job description or of the Customer's name or phone, only in the open tab (BA decision, 24 Nov 2026).
+FR24: A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (M20 5:24–5:40; MVP Scope v1.1 Job list view). Each row shows the Job description, the Customer, the address (hidden when the Job has none), the visit date and the purpose of that Visit on its own line; about 5 Jobs fit on one phone screen (a layout target) and the rest are seen by scrolling. There are no filters or other sorting (MVP Scope v1.1 Job list view; M20 1:57). A Job always has at least one Visit; the Active tab groups Jobs by their next Visit into Today, Tomorrow, Later this week, Next week and Upcoming (after next week), the week starting on Monday; Jobs whose Visits have all passed and that aren't paid go under a Visits done band (BA decision, 18 Dec 2026; Customer history_Mockups_2026.12.18.pdf; was: Not paid) by their last Visit date, most recent first; the Completed tab is sorted by payment date and the Canceled tab by cancel date, newest first; search matches the words typed, in any order, in the Job description, the Customer's name or the Job address, only in the open tab, the same as Choose job (BA decision, 20 Dec 2026; was: part of the Job description or of the Customer's name or phone, BA decision, 24 Nov 2026).
 - The status of the linked Estimate and Invoice isn't shown on the Job row: Release 2 (MVP Scope v1.1 Postponed Functionality).
 
 FR25: A Provider can delete a Job only if its Estimate and Invoice, if any, are Pending (BA decision, 7 Dec 2026; was: Drafts; MVP Scope v1.1 Job actions; M20 1:57, 5:43). This deletes its Visits, draft Documents and Expenses, after a confirmation. Whether a Draft whose link was generated still counts `[OPEN — OQ-50]`.
@@ -1778,7 +1778,7 @@ So that I see what's on my plate this week and which Jobs have all their visits 
 
 **Given** I tap **Jobs** in the bottom bar
 **When** P-03 opens
-**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field labelled "Search jobs" with the hint "Job, customer or phone" (BA decision, 16 Dec 2026); there is no New Job button; there is no notification bell until Story 6.7 (Story 1.6) (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
+**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field labelled "Search jobs" with the hint "Job, customer or address" (BA decision, 20 Dec 2026; was: "Job, customer or phone"); there is no New Job button; there is no notification bell until Story 6.7 (Story 1.6) (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
 **And** the **Active** tab is selected (BA decision, 24 Nov 2026)
 **And** there is no button to the screen with all Estimates and Invoices (client decision, 24 Nov 2026); it is in More → **Estimates & Invoices** (E4S 4.13; closes OQ-79)
 **And** Home, not the Jobs list, is the first screen after opening the app (Story 3.8; MVP Scope v1.1 Main page)
@@ -1817,8 +1817,8 @@ So that I see what's on my plate this week and which Jobs have all their visits 
 **Then** about 5 Jobs fit on one screen and the rest are seen by scrolling; this is a layout target (MVP Scope v1.1 Job list view; BA decision, 24 Nov 2026)
 
 **Given** the search field
-**When** I type part of the Job description, or of the Customer's name or phone
-**Then** the list of the open tab updates as I type, from the first character; the search looks only in the open tab (Active, Completed or Canceled) (FR12, FR24; MI19 2.4 §2.2; MVP Scope v1.1 Job list view; fields and tab: BA decision, 24 Nov 2026)
+**When** I type words from the Job description, the Customer's name or the Job address, in any order
+**Then** the list of the open tab updates as I type, from the first character; the same rule as in Choose job (Story 4.14); the search looks only in the open tab (Active, Completed or Canceled) (FR12, FR24; MI19 2.4 §2.2; MVP Scope v1.1 Job list view; tab: BA decision, 24 Nov 2026; fields and word order: BA decision, 20 Dec 2026; was: the Job description or the Customer's name or phone)
 **And** clearing the field shows the full list of that tab again
 **And** under the search field a counter shows how many Jobs the open tab has, for example "8 jobs", and during a search how many are found, for example "1 job found" or "0 jobs found", as on the Estimates tab (Story 4.13) (BA decision, 16 Dec 2026)
 
@@ -2104,7 +2104,7 @@ As a Provider, I want to add an Estimate from the Estimates list and choose its 
 - Given the Job field, when the Provider taps it, then **Choose job** opens as a bottom sheet over the form, with a "Search jobs" field and the jobs as cards.
 - Given Choose job, then it lists only the Provider's **Active** jobs that have **no Estimate and no Invoice**, by created date, newest first.
 - Given a job card, then it shows the Job title in bold, the Customer's name, the address, and "Next visit MM/DD/YYYY · purpose" when the Job has a visit.
-- Given the Provider types in the search, then the list shows jobs whose title, Customer's name or address contains the words typed.
+- Given the Provider types in the search, then the list shows jobs whose title, Customer's name or address contains the words typed (the same rule as the Jobs search, Story 3.7; BA decision, 20 Dec 2026).
 - Given Choose job, then under the search field a counter shows how many jobs there are and how many are found, for example "5 jobs", "1 job found" or "0 jobs found", as on the Estimates tab (BA decision, 16 Dec 2026).
 - Given the search finds nothing, then the sheet shows "No jobs found for 'gutter'." and "Jobs that already have an estimate or an invoice aren't shown." (BA decision, 2 Dec 2026)
 - Given Choose job, when the Provider taps a job, then the sheet closes, the Job field shows only the Job title, the Job title appears under "Estimate" in bold, and the For card fills with that Job's Customer: name, address and phone.
