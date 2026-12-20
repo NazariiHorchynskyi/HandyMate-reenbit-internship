@@ -747,8 +747,8 @@ So that I can get back into my account if I forget it.
 
 **Given** I received a reset link
 **When** I open it within 60 minutes and set a new password of at least 8 characters, with at least one capital letter and one digit, and enter it again in **Confirm password** (M30 D2; M12 D2)
-**Then** my password is changed and I am signed in on this device (FR1; M12 slide 2)
-**And** all my other devices are signed out immediately, my email is marked verified, and a "password changed" email is sent (FR1; M12 slide 2; MVP Scope v1.1 Sign in, sign out and staying signed in; M20 0:51–1:09)
+**Then** my password is changed, I am signed in on this device and **Home** opens (FR1; M12 slide 2; FR66; BA decision, 20 Dec 2026)
+**And** all my other devices are signed out immediately, my email is marked verified, and a "password changed" email is sent (FR1; M12 slide 2; MVP Scope v1.1 Sign in, sign out and staying signed in; M20 0:51–1:09); on its next action, another device shows P-01 with "Please sign in again. Your drafts are saved." and, after signing in, returns to the screen it was on, as in Story 1.3 (BA decision, 20 Dec 2026)
 **And** both password fields have a show/hide toggle (an eye icon on the right) (M05 D6)
 
 **Given** the two new password entries differ
@@ -961,7 +961,7 @@ So that I keep control of my account.
 **Given** the change succeeds
 **When** it is saved
 **Then** "Saved." appears and I stay signed in on this device (FR1; M05 slide 11)
-**And** all my other devices are signed out immediately (FR1; MVP Scope v1.1 Sign in, sign out and staying signed in; M20 0:51–1:09)
+**And** all my other devices are signed out immediately (FR1; MVP Scope v1.1 Sign in, sign out and staying signed in; M20 0:51–1:09); on its next action, another device shows P-01 with "Please sign in again. Your drafts are saved." and, after signing in, returns to the screen it was on, as in Story 1.3 (BA decision, 20 Dec 2026)
 **And** whether a "Your password was changed" email is also sent after this change `[OPEN — OQ-58]` (MVP Scope v1.1 Forgotten and changed password)
 
 **Given** P-26 Account
