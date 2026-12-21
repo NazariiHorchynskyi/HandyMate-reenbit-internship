@@ -8,15 +8,20 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom, map } from 'rxjs';
-import { readsAgainAfterGenerate } from '../../../api/api-errors';
+import { EMPTY, firstValueFrom, map, switchMap } from 'rxjs';
+import { isNotFound, readsAgainAfterGenerate } from '../../../api/api-errors';
 import { JOB_STATUS_SAVE_ERROR_MESSAGE } from '../../../api/error-messages';
-import { ApiFieldErrorCode, EstimateStatus } from '../../../api/generated/api-client';
+import {
+  ApiFieldErrorCode,
+  EstimateResponse,
+  EstimateStatus,
+} from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
@@ -26,6 +31,9 @@ import { openingStateOf } from '../../../shared/history/opening-state';
 import { returnStateOf, originOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
 import { jobUrlOf } from '../../../shared/jobs/job-url';
+import { liveRefresh } from '../../../shared/realtime/live-refresh';
+import { DocumentChangedEvent } from '../../../shared/realtime/realtime-contract';
+import { RealtimeService } from '../../../shared/realtime/realtime.service';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
@@ -57,6 +65,10 @@ import { estimateEditUrlOf, estimateReviseUrlOf } from '../estimate-views';
 const LINK_COPIED_MESSAGE = 'Link copied.';
 /** Under the status chip while the Job has an Invoice (Story 5.4, Design Note 5.4-T1). */
 const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
+/** The info banner of a change made elsewhere (Story 6.7, live updates T3, decision 10). */
+const UPDATED_MESSAGE = 'This estimate was just updated.';
+/** In place of the content once the Estimate is deleted or a read answers `404` (live updates T3, decision 9). */
+const GONE_MESSAGE = 'This estimate no longer exists.';
 
 /**
  * The saved Estimate at `/jobs/:jobId/estimates/:id` (Design Notes 4.1-T2 build and 4.6-T2 build; layouts
@@ -78,7 +90,15 @@ const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
  * (4.11-T2) at `…/revise` as a new entry, with the return target this screen was opened with. The link is never logged.
  *
  * States: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with **Try again**, which reads
- * the Estimate again.
+ * the Estimate again; a read that answers `404` shows "This estimate no longer exists." in place of the content, the
+ * header's back kept.
+ *
+ * Live updates (Story 6.7, live updates T3): a `DocumentChanged` of this Estimate, gathered for 300 ms and held while
+ * the screen's own request (Generate link, a read) is on its way, shows the info banner "This estimate was just
+ * updated." with **Refresh** (one read; the banner goes with the Estimate it was about), unless the screen already
+ * shows that version or above (a `LinkGenerated`, which keeps the version, counts only while no link shows); a
+ * `Deleted` shows "This estimate no longer exists.". After each (re)connect the Estimate is read once, quietly: the
+ * banner when its version is higher, the not-found state on a `404`. With no connection the screen works as before.
  */
 @Component({
   selector: 'app-estimate-page',
@@ -97,58 +117,73 @@ const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
   ],
   template: `
     <div class="page">
-      <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="estimate.reload()">
-        <ng-template appScreenSkeleton>
-          <app-skeleton class="sheet-skeleton" />
-        </ng-template>
-        <ng-template appScreenContent>
-          @if (view(); as v) {
-            @if (failed() && v.status === draft && !v.link) {
-              <app-banner
-                #failureBanner
-                class="banner"
-                variant="danger"
-                announce="alert"
-                actionLabel="Try again"
-                [busy]="generating()"
-                (action)="generate()"
-                >{{ saveErrorText }}</app-banner
-              >
-            }
-            <div class="status">
-              <app-status-chip [word]="v.look.word" [family]="v.look.family" />
-            </div>
-            @if (v.invoiced) {
-              <p class="invoiced">
-                <app-icon class="invoiced-icon" name="lock" />
-                <span>{{ invoicedText }}</span>
-              </p>
-            }
-            @if (v.comment; as comment) {
-              <app-document-comment
-                class="comment"
-                [customerName]="v.customer.name"
-                [comment]="comment"
+      @if (notFound()) {
+        <p class="message" role="alert">{{ goneText }}</p>
+      } @else {
+        <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="estimate.reload()">
+          <ng-template appScreenSkeleton>
+            <app-skeleton class="sheet-skeleton" />
+          </ng-template>
+          <ng-template appScreenContent>
+            @if (view(); as v) {
+              @if (updated()) {
+                <app-banner
+                  class="banner"
+                  variant="info"
+                  announce="status"
+                  actionLabel="Refresh"
+                  [busy]="estimate.isLoading()"
+                  (action)="refresh()"
+                  >{{ updatedText }}</app-banner
+                >
+              }
+              @if (failed() && v.status === draft && !v.link) {
+                <app-banner
+                  #failureBanner
+                  class="banner"
+                  variant="danger"
+                  announce="alert"
+                  actionLabel="Try again"
+                  [busy]="generating()"
+                  (action)="generate()"
+                  >{{ saveErrorText }}</app-banner
+                >
+              }
+              <div class="status">
+                <app-status-chip [word]="v.look.word" [family]="v.look.family" />
+              </div>
+              @if (v.invoiced) {
+                <p class="invoiced">
+                  <app-icon class="invoiced-icon" name="lock" />
+                  <span>{{ invoicedText }}</span>
+                </p>
+              }
+              @if (v.comment; as comment) {
+                <app-document-comment
+                  class="comment"
+                  [customerName]="v.customer.name"
+                  [comment]="comment"
+                />
+              }
+              <app-document-sheet
+                [company]="v.company"
+                [heading]="v.heading"
+                [title]="v.title"
+                [customer]="v.customer"
+                [items]="v.items"
+                [stored]="v.stored"
+                [approvedOn]="v.approvedOn"
               />
+              <!-- After a refused copy: under the sheet, so it scrolls with the page (QA fixes, R3). -->
+              @if (copyFailed() && v.status === draft && v.link; as link) {
+                <app-document-link-field class="link-field" [link]="link" />
+              }
             }
-            <app-document-sheet
-              [company]="v.company"
-              [heading]="v.heading"
-              [title]="v.title"
-              [customer]="v.customer"
-              [items]="v.items"
-              [stored]="v.stored"
-              [approvedOn]="v.approvedOn"
-            />
-            <!-- After a refused copy: under the sheet, so it scrolls with the page (QA fixes, R3). -->
-            @if (copyFailed() && v.status === draft && v.link; as link) {
-              <app-document-link-field class="link-field" [link]="link" />
-            }
-          }
-        </ng-template>
-      </app-screen-state>
+          </ng-template>
+        </app-screen-state>
+      }
     </div>
-    @if (view(); as v) {
+    @if (!notFound() && view(); as v) {
       <app-estimate-footer
         [status]="v.status"
         [link]="v.link"
@@ -188,6 +223,11 @@ export class EstimatePage {
   protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
   protected readonly invoicedText = INVOICED_MESSAGE;
+  protected readonly updatedText = UPDATED_MESSAGE;
+  protected readonly goneText = GONE_MESSAGE;
+
+  /** The shell's live updates; none outside the shell (some tests), where the screen works as before. */
+  private readonly realtime = inject(RealtimeService, { optional: true });
 
   /** Generate link is on its way. */
   private readonly generatingState = signal(false);
@@ -213,6 +253,27 @@ export class EstimatePage {
   });
 
   protected readonly state = computed<ScreenLoadState>(() => screenStateOf(this.estimate));
+
+  /** A live `Deleted`, or a quiet read after a (re)connect that answered `404`; for the Estimate of the route. */
+  private readonly goneState = linkedSignal({ source: this.id, computation: () => false });
+  /** The Estimate is gone: "This estimate no longer exists." in place of the content (decision 9). */
+  protected readonly notFound = computed(
+    () =>
+      this.goneState() || (this.estimate.status() === 'error' && isNotFound(this.estimate.error())),
+  );
+  /**
+   * The Estimate on screen when a newer one was heard of: the banner shows while it is still the one shown, so it goes
+   * with any answer that replaces it (Refresh, Generate link) and with a failed read.
+   */
+  private readonly staleState = linkedSignal<string, EstimateResponse | null>({
+    source: this.id,
+    computation: () => null,
+  });
+  /** The info banner "This estimate was just updated." with **Refresh**. */
+  protected readonly updated = computed(() => {
+    const shown = this.current();
+    return shown !== undefined && this.staleState() === shown;
+  });
 
   /** What the screen shows, from the answer. */
   protected readonly view = computed(() => {
@@ -271,6 +332,18 @@ export class EstimatePage {
   });
 
   constructor() {
+    if (this.realtime) {
+      const realtime = this.realtime;
+      liveRefresh<DocumentChangedEvent>({
+        events: toObservable(this.id).pipe(
+          switchMap((id) => (id ? realtime.documentChanges('estimate', id) : EMPTY)),
+        ),
+        catchUp: realtime.catchUp$,
+        held: () => this.generatingState() || this.estimate.isLoading(),
+        counts: (event) => this.counts(event),
+        run: ({ events, catchUp }) => this.applyLive(events, catchUp),
+      });
+    }
     this.header.setBell(false);
     // Any return target but the Job puts the worded back on a row of its own, and from Estimates & Invoices the tab bar
     // shows More, the list's tab (layout `estimate_from_list`; the shared rule of Design Note 5.5-T2, decision 4).
@@ -280,7 +353,7 @@ export class EstimatePage {
       this.header.setActiveTab(activeTab);
     }
     effect(() => {
-      const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
+      const estimate = this.notFound() ? undefined : this.current();
       this.header.set(
         estimate ? `Estimate ${estimate.number}` : null,
         estimate?.status === EstimateStatus.Draft && !this.view()?.invoiced
@@ -325,6 +398,81 @@ export class EstimatePage {
     } finally {
       this.generatingState.set(false);
     }
+  }
+
+  /** **Refresh** of the "just updated" banner: reads the Estimate once; the banner goes when the answer shows. */
+  protected refresh(): void {
+    if (!this.estimate.isLoading()) {
+      this.estimate.reload();
+    }
+  }
+
+  /**
+   * The own-change rule, once the hold has ended: an event counts only for an Estimate on screen, and not when the
+   * screen already shows it (that version or above; for `LinkGenerated`, which keeps the version, a link).
+   */
+  private counts(event: DocumentChangedEvent): boolean {
+    const shown = this.current();
+    if (!shown || this.notFound()) {
+      return false;
+    }
+    switch (event.change) {
+      case 'Deleted':
+        return true;
+      case 'LinkGenerated':
+        return !shown.link;
+      default:
+        return event.version !== null && event.version > shown.version;
+    }
+  }
+
+  /** What the gathered events and a (re)connect do: the not-found state, the banner, or one quiet read. */
+  private async applyLive(
+    events: readonly DocumentChangedEvent[],
+    catchUp: boolean,
+  ): Promise<void> {
+    if (events.some((event) => event.change === 'Deleted')) {
+      this.goneState.set(true);
+      return;
+    }
+    const shown = this.current();
+    if (!shown) {
+      return;
+    }
+    if (events.length > 0) {
+      this.staleState.set(shown);
+      return;
+    }
+    if (catchUp) {
+      await this.checkLatest(shown);
+    }
+  }
+
+  /**
+   * After a (re)connect nothing is replayed: the Estimate is read once, quietly (the shown one stays), and the banner
+   * shows when the server has a newer one; `404` → the not-found state; any other failure changes nothing.
+   */
+  private async checkLatest(shown: EstimateResponse): Promise<void> {
+    let latest: EstimateResponse;
+    try {
+      latest = await firstValueFrom(this.estimates.get(shown.id));
+    } catch (error) {
+      if (!this.destroyRef.destroyed && isNotFound(error)) {
+        this.goneState.set(true);
+      }
+      return;
+    }
+    if (this.destroyRef.destroyed || this.current() !== shown) {
+      return;
+    }
+    if (latest.version > shown.version || (latest.link && !shown.link)) {
+      this.staleState.set(shown);
+    }
+  }
+
+  /** The Estimate on screen, or `undefined` while none is. */
+  private current(): EstimateResponse | undefined {
+    return this.estimate.hasValue() ? this.estimate.value() : undefined;
   }
 
   /** **Copy link**: the toast, or the link in a read-only field when the browser refuses. Nothing is sent. */

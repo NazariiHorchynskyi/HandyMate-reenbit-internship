@@ -1,4 +1,4 @@
-import { Injector, inject } from '@angular/core';
+import { DestroyRef, Injector, effect, inject, untracked } from '@angular/core';
 import { Observable } from 'rxjs';
 
 /** How long a screen gathers live events before it acts once: a Cancel job (two events) makes one read. */
@@ -12,15 +12,118 @@ export interface LiveBatch<E> {
 }
 
 export interface LiveRefreshOptions<E> {
+  /** The screen's events: `documentChanges(kind, id)`, `jobChanges(jobId)` or `documentChanges$`. */
   readonly events: Observable<E>;
+  /** `catchUp$`, when the screen reads once after each (re)connect. */
   readonly catchUp?: Observable<void>;
+  /**
+   * True while the screen's own request is on its way, or a sheet, menu or confirm the action must not close is open; it
+   * reads signals, so the gathered events are acted on as soon as it turns false. An open sheet is never closed.
+   */
   readonly held?: () => boolean;
+  /**
+   * Decided once the hold has ended, against what the screen shows then (the own-change rule): false skips the event,
+   * for example one whose version the screen already shows.
+   */
   readonly counts?: (event: E) => boolean;
+  /** The one action; a second batch waits for it to end (one follow-up for everything that came meanwhile). */
   readonly run: (batch: LiveBatch<E>) => Promise<unknown> | void;
 }
 
-/** The live refresh of one screen (live updates T3). Step 2: a stub that never acts until the build. */
+/**
+ * The live refresh of one screen (Story 6.7, live updates T3, decisions 11 and B1): the events are gathered for
+ * `LIVE_GATHER_MS`, held while the screen's own request or an open sheet holds them, filtered by the own-change rule once
+ * the hold has ended, then acted on once; one action at a time, with one follow-up for the events that came during it.
+ * Call it in an injection context (a constructor); it stops when the screen is destroyed. With no events (no
+ * connection) it never acts, and the screen works as before.
+ */
 export function liveRefresh<E>(options: LiveRefreshOptions<E>, injector = inject(Injector)): void {
-  void options;
-  void injector;
+  new LiveRefresh(options, injector);
+}
+
+class LiveRefresh<E> {
+  private pending: E[] = [];
+  private pendingCatchUp = false;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  /** The gathering time has passed: the batch waits only for the hold or the action on its way. */
+  private due = false;
+  private running = false;
+  private destroyed = false;
+
+  constructor(
+    private readonly options: LiveRefreshOptions<E>,
+    injector: Injector,
+  ) {
+    const events = options.events.subscribe((event) => {
+      this.pending.push(event);
+      this.schedule();
+    });
+    const catchUp = options.catchUp?.subscribe(() => {
+      this.pendingCatchUp = true;
+      this.schedule();
+    });
+    // The hold ending is a signal change: the waiting batch goes then.
+    effect(
+      () => {
+        if (!(options.held?.() ?? false)) {
+          untracked(() => this.flush());
+        }
+      },
+      { injector },
+    );
+    injector.get(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      events.unsubscribe();
+      catchUp?.unsubscribe();
+      if (this.timer !== null) {
+        clearTimeout(this.timer);
+        this.timer = null;
+      }
+    });
+  }
+
+  private schedule(): void {
+    if (this.timer !== null || this.due) {
+      return;
+    }
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.due = true;
+      this.flush();
+    }, LIVE_GATHER_MS);
+  }
+
+  private flush(): void {
+    if (!this.due || this.running || this.destroyed) {
+      return;
+    }
+    untracked(() => {
+      if (this.options.held?.() ?? false) {
+        return;
+      }
+      this.due = false;
+      const counts = this.options.counts;
+      const events = counts ? this.pending.filter((event) => counts(event)) : this.pending;
+      const catchUp = this.pendingCatchUp;
+      this.pending = [];
+      this.pendingCatchUp = false;
+      if (events.length === 0 && !catchUp) {
+        return;
+      }
+      this.running = true;
+      let result: Promise<unknown> | void;
+      try {
+        result = this.options.run({ events, catchUp });
+      } catch {
+        result = undefined;
+      }
+      void Promise.resolve(result)
+        .catch(() => undefined)
+        .finally(() => {
+          this.running = false;
+          // What came during the action: one follow-up, once its own gathering time has passed.
+          this.flush();
+        });
+    });
+  }
 }

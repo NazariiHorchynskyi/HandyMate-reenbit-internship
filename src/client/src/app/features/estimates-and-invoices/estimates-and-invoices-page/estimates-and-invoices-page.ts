@@ -38,6 +38,11 @@ import {
   FROM_NOTIFICATIONS_STATE,
   isFromNotifications,
 } from '../../../shared/notifications/notifications-origin';
+import { LiveBatch, liveRefresh } from '../../../shared/realtime/live-refresh';
+import {
+  CustomerDocumentKind,
+  DocumentChangedEvent,
+} from '../../../shared/realtime/realtime-contract';
 import { RealtimeService } from '../../../shared/realtime/realtime.service';
 import { provideVisitNow } from '../../../shared/time/visit-now';
 import { Banner } from '../../../shared/ui/banner/banner';
@@ -99,6 +104,12 @@ const NO_JOB = {
   action: 'OK',
 } as const;
 
+/** The tab that lists each kind of a live `DocumentChanged` (live updates T3). */
+const TAB_OF_KIND: Readonly<Record<CustomerDocumentKind, DocumentTab>> = {
+  estimate: 'estimates',
+  invoice: 'invoices',
+};
+
 /** The key of the no-Job message's history entry (`OverlayHistory`). */
 const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
 
@@ -146,7 +157,12 @@ const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
  * again. The rows on the screen stay (live lists are not part of it), and **no `seen` is sent on an event**: the dot is
  * the only sign that the list is old, and it goes as before when the list is read again (Try again, a switch, a new
  * visit). Each time the hub connects the page reads `news` once more, as nothing is replayed; a tab with news then
- * gets its dot and loses its kept rows in the same way. Opened from Notifications
+ * gets its dot and loses its kept rows in the same way.
+ *
+ * **Live lists** (Design Note live updates T3, decisions 1 and 3): a `DocumentChanged` of the open tab's kind, gathered
+ * for 300 ms (`liveRefresh`), re-reads that tab quietly, with no skeleton, and that read sends `seen` and takes the dot
+ * away as any read that shows rows; one of the other kind only drops that tab's kept rows; each (re)connect re-reads
+ * the open tab quietly once (see `refreshLive`). With no connection nothing of this runs. Opened from Notifications
  * (the router state `{ from: 'notifications' }`), the back is "‹ More" to `/more` (`alwaysUrl`), never back through the
  * history to a Notifications entry that is no longer there; otherwise it is the shell's own.
  *
@@ -174,6 +190,8 @@ export class EstimatesAndInvoicesPage {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly jobsBanner = viewChild('jobsBanner', { read: ElementRef<HTMLElement> });
+  /** The open tab's list, for its quiet read on a live update (T3). */
+  private readonly listTab = viewChild(DocumentListTab);
 
   protected readonly jobsErrorText = JOBS_LOAD_ERROR_MESSAGE;
   protected readonly noJobText = NO_JOB;
@@ -367,7 +385,35 @@ export class EstimatesAndInvoicesPage {
     this.realtime?.catchUp$
       .pipe(takeUntilDestroyed())
       .subscribe(() => void this.readNews({ afterGap: true }));
+    if (this.realtime) {
+      liveRefresh({
+        events: this.realtime.documentChanges$,
+        catchUp: this.realtime.catchUp$,
+        run: (batch) => this.refreshLive(batch),
+      });
+    }
     void this.readNews({ afterGap: false });
+  }
+
+  /**
+   * Live updates T3 (decisions 1 and 3), once per gathered batch: an event of another tab's kind drops that tab's kept
+   * rows, so a switch to it reads it fresh, with no request now; an event of the open tab's kind, or a (re)connect,
+   * re-reads the open tab quietly (`DocumentListTab.refresh`: the rows stay until the new ones come, the search, the
+   * groups and the scroll stay). That read goes through the tab's `load`, so it counts as a read: its rows mark the tab
+   * seen and take its dot away, as Try again does. A (re)connect also drops the other tab's kept rows, as nothing is
+   * replayed. A failed quiet read leaves the rows and says nothing. An open message or banner is never closed by it.
+   */
+  private async refreshLive({ events, catchUp }: LiveBatch<DocumentChangedEvent>): Promise<void> {
+    const open = this.tab();
+    const changed = new Set<DocumentTab>(
+      catchUp ? ['estimates', 'invoices'] : events.map((event) => TAB_OF_KIND[event.kind]),
+    );
+    for (const tab of changed) {
+      this.kept.delete(tab);
+    }
+    if (changed.has(open)) {
+      await this.listTab()?.refresh();
+    }
   }
 
   /**

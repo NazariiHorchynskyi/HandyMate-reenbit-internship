@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { Observable, firstValueFrom, map, switchMap } from 'rxjs';
 import { isBadRequest, isNotFound } from '../../../api/api-errors';
 import {
   ERROR_MESSAGES,
@@ -39,6 +39,9 @@ import { canAddInvoice } from '../../../shared/invoices/invoice-rules';
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
+import { liveRefresh } from '../../../shared/realtime/live-refresh';
+import { DocumentChangedEvent } from '../../../shared/realtime/realtime-contract';
+import { RealtimeService } from '../../../shared/realtime/realtime.service';
 import { ReturnTarget, returnStateOf } from '../../../shared/history/return-target';
 import { JOB_NOT_FOUND_MESSAGE } from '../../../shared/jobs/job-messages';
 import {
@@ -215,6 +218,8 @@ export class JobPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  /** The live updates connection of the shell; `null` (no connection) leaves the screen as it was before. */
+  private readonly realtime = inject(RealtimeService, { optional: true });
   private readonly visitSheet = viewChild(VisitSheet);
   private readonly visitsPart = viewChild(VisitsPart);
   private readonly expenseSheet = viewChild(ExpenseSheet);
@@ -382,6 +387,8 @@ export class JobPage {
     });
     this.destroyRef.onDestroy(() => this.header.clear());
 
+    this.listenLive();
+
     // After a sheet closed for a new read: a failed read is the screen's load error, which keeps the focus itself.
     effect(() => {
       const status = this.job.status();
@@ -394,6 +401,77 @@ export class JobPage {
         afterNextRender(() => this.refocus(part), { injector: this.injector });
       }
     });
+  }
+
+  /**
+   * Live updates (Story 6.7, live updates T3, decision 6): a change of one of this Job's documents, or a (re)connect,
+   * reads the Job again quietly. The events wait while the screen's own request is on its way (`busy`) or a menu,
+   * confirm or sheet is open, which is never closed; then an event whose document the Job shows at that version or above
+   * is skipped (`Deleted`: once the Job no longer shows it).
+   */
+  private listenLive(): void {
+    const realtime = this.realtime;
+    if (realtime === null) {
+      return;
+    }
+    liveRefresh<DocumentChangedEvent>({
+      events: this.route.paramMap.pipe(
+        switchMap((params) => realtime.jobChanges(params.get('id') ?? '')),
+      ),
+      catchUp: realtime.catchUp$,
+      held: () =>
+        this.busy() ||
+        this.menuOpen() ||
+        this.confirming() ||
+        this.confirmingDelete() ||
+        this.sheetOpen() ||
+        this.editOpen() ||
+        this.expenseOpen() !== null,
+      counts: (event) => this.counts(event),
+      run: () => this.readQuietly(),
+    });
+  }
+
+  /** The Job on screen, if any (`value()` throws after a failed read). */
+  private shownJob(): JobResponse | undefined {
+    return this.job.hasValue() ? this.job.value() : undefined;
+  }
+
+  /** The own-change rule: the event tells of a document change the Job on screen does not show yet. */
+  private counts(event: DocumentChangedEvent): boolean {
+    const job = this.shownJob();
+    if (job === undefined || event.jobId !== job.id) {
+      return false;
+    }
+    const shown = event.kind === 'estimate' ? job.estimate : job.invoice;
+    if (shown?.id !== event.documentId) {
+      // A document the Job does not show: a new one counts, a delete of one it no longer shows does not.
+      return event.change !== 'Deleted';
+    }
+    return event.change === 'Deleted' || event.version === null || event.version > shown.version;
+  }
+
+  /**
+   * Reads the Job again with no "Loading the latest…" and puts it in place, as an action's answer is. A `404` says the Job
+   * no longer exists; any other failure leaves the screen as it is. An answer is dropped when the Job on screen changed
+   * meanwhile (an own action's answer, which is newer) or the page moved on.
+   */
+  private async readQuietly(): Promise<void> {
+    const jobId = this.id();
+    const before = this.shownJob();
+    if (before === undefined || this.gone()) {
+      return;
+    }
+    try {
+      const job = await firstValueFrom(this.jobs.get(jobId));
+      if (this.isCurrent(jobId) && !this.gone() && this.shownJob() === before) {
+        this.job.set(job);
+      }
+    } catch (error: unknown) {
+      if (this.isCurrent(jobId) && isNotFound(error)) {
+        this.gone.set(true);
+      }
+    }
   }
 
   /**

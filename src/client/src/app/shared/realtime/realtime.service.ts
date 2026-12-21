@@ -9,10 +9,12 @@ import { AuthService } from '../../auth/auth.service';
 import { REALTIME_CONNECTION, RealtimeConnection } from './realtime-connection';
 import {
   CustomerDocumentKind,
+  DOCUMENT_CHANGED_EVENT,
   DocumentChangedEvent,
   NOTIFICATION_CREATED_EVENT,
   NotificationCreatedEvent,
   PROVIDER_HUB_PATH,
+  parseDocumentChanged,
   parseNotificationCreated,
 } from './realtime-contract';
 
@@ -67,7 +69,6 @@ export class RealtimeService {
   /** Each new `NotificationCreated`, once. */
   readonly notifications$: Observable<NotificationCreatedEvent> = this.events.asObservable();
 
-  // Live updates T3, step 2: a stub that never emits until the build.
   private readonly documentEvents = new Subject<DocumentChangedEvent>();
   /** Each new `DocumentChanged` of the Provider's Estimates and Invoices, once. */
   readonly documentChanges$: Observable<DocumentChangedEvent> = this.documentEvents.asObservable();
@@ -94,6 +95,7 @@ export class RealtimeService {
   private unavailable = false;
   private hiddenTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly seenIds: string[] = [];
+  private readonly seenChanges: string[] = [];
 
   /** The token the connection was last given. */
   private sentToken: string | null = null;
@@ -310,6 +312,7 @@ export class RealtimeService {
     }
 
     connection.on(NOTIFICATION_CREATED_EVENT, (payload: unknown) => this.onNotification(payload));
+    connection.on(DOCUMENT_CHANGED_EVENT, (payload: unknown) => this.onDocumentChanged(payload));
     connection.onreconnecting(() => this.isConnected.set(false));
     connection.onreconnected(() => this.onConnected());
     connection.onclose(() => {
@@ -329,6 +332,22 @@ export class RealtimeService {
       this.seenIds.shift();
     }
     this.events.next(event);
+  }
+
+  private onDocumentChanged(payload: unknown): void {
+    const event = parseDocumentChanged(payload);
+    if (event === null) {
+      return;
+    }
+    const key = `${event.kind}:${event.documentId}:${event.change}:${event.version}`;
+    if (this.seenChanges.includes(key)) {
+      return;
+    }
+    this.seenChanges.push(key);
+    if (this.seenChanges.length > REALTIME_SEEN_IDS) {
+      this.seenChanges.shift();
+    }
+    this.documentEvents.next(event);
   }
 
   /** Sign out (the shell is destroyed): the connection stops and nothing starts it again. */
