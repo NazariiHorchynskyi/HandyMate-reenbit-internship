@@ -297,12 +297,14 @@ describe('InvoicePage', () => {
     expect(text(root())).toContain('Invoice I-0001');
   });
 
-  it("another Provider's Invoice (404) shows the load error, not an empty sheet", async () => {
+  // Changed in live updates T3 (decision 9): a 404 read shows "This invoice no longer exists.", not the load error.
+  it('another Provider\'s Invoice (404) shows "This invoice no longer exists.", not an empty sheet', async () => {
     get.mockReturnValue(throwError(() => new SwaggerException('x', 404, '', {}, null)));
 
     await open();
 
-    expect(text(root())).toContain(LOAD_ERROR);
+    expect(text(root())).toContain('This invoice no longer exists.');
+    expect(text(root())).not.toContain(LOAD_ERROR);
     expect(root().querySelector('app-document-sheet')).toBeNull();
   });
 

@@ -406,8 +406,9 @@ describe('EstimatePage', () => {
     );
   });
 
-  // Added in the 4.6-T2 build (Design Note 4.6-T2 build, B1).
-  it('after a 404 on Generate link shows the load error, with no Generate link or Copy link left', async () => {
+  // Added in the 4.6-T2 build (Design Note 4.6-T2 build, B1). Changed in live updates T3 (decision 9): a 404 read
+  // shows "This estimate no longer exists.", not the load error.
+  it('after a 404 on Generate link shows "This estimate no longer exists.", with no Generate link or Copy link left', async () => {
     generateLink.mockReturnValue(
       throwError(() => ({
         type: 't',
@@ -421,7 +422,8 @@ describe('EstimatePage', () => {
 
     await tap(controlsNamed(root(), 'Generate link')[0], 'Generate link');
 
-    expect(text(root())).toContain(LOAD_ERROR);
+    expect(text(root())).toContain('This estimate no longer exists.');
+    expect(text(root())).not.toContain(LOAD_ERROR);
     expect(controlsNamed(root(), 'Generate link')).toHaveLength(0);
     expect(controlsNamed(root(), 'Copy link')).toHaveLength(0);
   });

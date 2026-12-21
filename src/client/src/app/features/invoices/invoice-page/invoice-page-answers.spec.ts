@@ -590,7 +590,9 @@ describe('InvoicePage with the answers and Paid in cash', () => {
       await tap(button('Yes, paid', dialog()!), 'Yes, paid');
 
       expect(dialog()).toBeNull();
-      expect(text(root())).toContain(LOAD_ERROR);
+      // Changed in live updates T3 (decision 9): the not-found state is "This invoice no longer exists.".
+      expect(text(root())).toContain('This invoice no longer exists.');
+      expect(text(root())).not.toContain(LOAD_ERROR);
       expect(root().querySelector('app-document-sheet')).toBeNull();
       expect(screen()).not.toContain(SAVE_ERROR);
     });
