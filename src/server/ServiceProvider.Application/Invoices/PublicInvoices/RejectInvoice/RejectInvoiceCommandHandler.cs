@@ -77,7 +77,7 @@ public sealed class RejectInvoiceCommandHandler(
             // Sent together, so a stalled send delays the answer once.
             await Task.WhenAll(
                 realtime.NotificationCreatedAsync(notification, invoice.JobId, cancellationToken),
-                realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken));
+                realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(invoice, DocumentChange.Rejected), cancellationToken));
 
             // The rejection is saved. A read-back that finds nothing is not "changed elsewhere": it is the answer just saved, as the
             // next tap would hear.

@@ -47,7 +47,8 @@ public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository, I
         if (await repository.SaveChangesAsync(cancellationToken) == InvoiceSaveResult.Saved)
         {
             // Only this save sends; a lost save that finds the Invoice gone sends nothing: the winner sent it (Story 6.7).
-            await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, null, cancellationToken);
+            await realtime.DocumentChangedAsync(
+                RealtimeDocumentChange.Deleted(RealtimeDocumentKind.Invoice, invoice.Id, invoice.JobId, invoice.ProviderId), cancellationToken);
             return DeleteInvoiceResult.Deleted();
         }
 

@@ -78,7 +78,7 @@ public sealed class ReviseEstimateCommandHandler(
             repository,
             reader,
             estimate.Id, utcNow, cancellationToken,
-            () => realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken));
+            () => realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(estimate, DocumentChange.Revised), cancellationToken));
 
         // No repeat: the client reads again, as for every other change.
         return save switch

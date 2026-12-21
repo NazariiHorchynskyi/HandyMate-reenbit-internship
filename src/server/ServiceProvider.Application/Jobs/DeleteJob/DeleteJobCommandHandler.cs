@@ -43,16 +43,22 @@ public sealed class DeleteJobCommandHandler(IJobRepository repository, IRealtime
             return JobDeleteResult.ChangedElsewhere();
         }
 
-        // A Customer page open on a document of the Job learns it is gone: a VersionChanged with no version.
+        // One Deleted for each document that went with the Job (live updates T3): the Provider's other screens and a Customer
+        // page open on it learn it is gone. Started together, so a stalled send delays the answer once.
+        var hints = new List<Task>(2);
         if (estimateId is { } deletedEstimate)
         {
-            await realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, deletedEstimate, null, cancellationToken);
+            hints.Add(realtime.DocumentChangedAsync(
+                RealtimeDocumentChange.Deleted(RealtimeDocumentKind.Estimate, deletedEstimate, job.Id, job.ProviderId), cancellationToken));
         }
 
         if (invoiceId is { } deletedInvoice)
         {
-            await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, deletedInvoice, null, cancellationToken);
+            hints.Add(realtime.DocumentChangedAsync(
+                RealtimeDocumentChange.Deleted(RealtimeDocumentKind.Invoice, deletedInvoice, job.Id, job.ProviderId), cancellationToken));
         }
+
+        await Task.WhenAll(hints);
 
         return JobDeleteResult.Deleted();
     }

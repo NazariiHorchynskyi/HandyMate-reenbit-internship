@@ -37,8 +37,9 @@ internal static class JobChange
 }
 
 /// <summary>
-/// The versions of a Job's Estimate and Invoice taken before a Job action (Story 6.7, live updates T1, section 2), so after the
-/// save one <c>VersionChanged</c> goes for each document whose version the action raised, and none for one it kept (a Paid Invoice).
+/// The versions of a Job's Estimate and Invoice taken before a Job action (Story 6.7, live updates T1 and T3, section 2), so after
+/// the save one <c>DocumentChanged</c> with the action's change (<c>Canceled</c>, <c>MovedToActive</c>) goes for each document whose
+/// version the action raised, and none for one it kept (a Paid Invoice).
 /// </summary>
 internal sealed record JobDocumentVersions(int? EstimateVersion, int? InvoiceVersion)
 {
@@ -50,8 +51,6 @@ internal sealed record JobDocumentVersions(int? EstimateVersion, int? InvoiceVer
 
     public async Task PublishChangesAsync(Job job, DocumentChange change, IRealtimePublisher realtime, CancellationToken cancellationToken)
     {
-        // Live updates T3, step 2: the change is not sent yet; the build sends it.
-        _ = change;
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(realtime);
 
@@ -60,12 +59,12 @@ internal sealed record JobDocumentVersions(int? EstimateVersion, int? InvoiceVer
 
         if (job.Estimate is { } estimate && estimate.Version != EstimateVersion)
         {
-            hints.Add(realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken));
+            hints.Add(realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(estimate, change), cancellationToken));
         }
 
         if (job.Invoice is { } invoice && invoice.Version != InvoiceVersion)
         {
-            hints.Add(realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken));
+            hints.Add(realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(invoice, change), cancellationToken));
         }
 
         await Task.WhenAll(hints);

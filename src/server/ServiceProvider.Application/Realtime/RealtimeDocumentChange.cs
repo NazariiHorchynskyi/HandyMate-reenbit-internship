@@ -26,7 +26,7 @@ public sealed record RealtimeDocumentChange(
     /// Whether the change raised the version, so the Customer's page hears about it (<c>VersionChanged</c>, as in T1): every change but
     /// <see cref="DocumentChange.Created"/> (no page has the link yet) and <see cref="DocumentChange.LinkGenerated"/> (the version stays).
     /// </summary>
-    public bool RaisesVersion => Version is not null || Change == DocumentChange.Deleted; // Live updates T3, step 2: a stub.
+    public bool RaisesVersion => Change is not (DocumentChange.Created or DocumentChange.LinkGenerated);
 
     /// <summary>The change of a saved Estimate, with its saved version.</summary>
     /// <exception cref="ArgumentException"><paramref name="change"/> is <see cref="DocumentChange.Deleted"/>: use <see cref="Deleted"/>.</exception>

@@ -78,8 +78,8 @@ public sealed class ReviseInvoiceCommandHandler(
             return ReviseInvoiceResult.ChangedElsewhere();
         }
 
-        // The saved version, sent once after the save (Story 6.7, live updates T1).
-        await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken);
+        // The saved version, sent once after the save (Story 6.7, live updates T1 and T3).
+        await realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(invoice, DocumentChange.Revised), cancellationToken);
 
         // A null read back means another device deleted the Invoice (with its Job) right after the save.
         var saved = await reader.GetAsync(invoice.Id, cancellationToken);

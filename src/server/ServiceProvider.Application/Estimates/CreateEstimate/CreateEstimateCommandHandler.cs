@@ -15,7 +15,6 @@ namespace ServiceProvider.Application.Estimates.CreateEstimate;
 /// Design Note 4.2-T1), then every Line item field at once, then a Taxable Line item with a tax rate of 0
 /// (<c>estimate.tax_rate_required</c>, Design Note 4.3-T1). The Estimate stores the Provider's tax and the money.
 /// </summary>
-#pragma warning disable CS9113 // Live updates T3, step 2: the stub does not send yet; the build sends.
 public sealed class CreateEstimateCommandHandler(
     IJobRepository jobRepository,
     IEstimateRepository repository,
@@ -25,7 +24,6 @@ public sealed class CreateEstimateCommandHandler(
     ICurrentProvider currentProvider,
     TimeProvider timeProvider,
     IRealtimePublisher realtime)
-#pragma warning restore CS9113
 {
     public async Task<CreateEstimateResult> HandleAsync(CreateEstimateCommand command, CancellationToken cancellationToken)
     {
@@ -95,7 +93,13 @@ public sealed class CreateEstimateCommandHandler(
         jobRepository.GuardVersion(job);
 
         // The Estimate and the Provider's new number are saved together: a failed save does not use the number.
-        var (save, saved) = await EstimateChange.SaveAndReadBackAsync(repository, reader, estimate.Id, cancellationToken);
+        // A saved Estimate is announced once, before the read back (live updates T3): the Provider's other screens read it.
+        var (save, saved) = await EstimateChange.SaveAndReadBackAsync(
+            repository,
+            reader,
+            estimate.Id,
+            cancellationToken,
+            () => realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(estimate, DocumentChange.Created), cancellationToken));
         switch (save)
         {
             case EstimateSaveResult.Saved:

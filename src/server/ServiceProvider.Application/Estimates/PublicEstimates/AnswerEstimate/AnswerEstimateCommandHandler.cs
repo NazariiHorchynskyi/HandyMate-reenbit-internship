@@ -43,6 +43,7 @@ public sealed class AnswerEstimateCommandHandler(
         for (var attempt = 1; attempt <= MaxSaveAttempts; attempt++)
         {
             Notification notification;
+            Invoice? invoice = null;
             var target = await repository.FindByTokenAsync(command.Token, cancellationToken);
             if (target is null)
             {
@@ -101,7 +102,8 @@ public sealed class AnswerEstimateCommandHandler(
                 // One Invoice per Job: approved again after Cancel and Move to Active keeps the one it has (decision 1).
                 if (source.Job.Invoice is null)
                 {
-                    repository.AddInvoice(Invoice.CreateFromEstimate(source.Provider, source.Job, estimate, now));
+                    invoice = Invoice.CreateFromEstimate(source.Provider, source.Job, estimate, now);
+                    repository.AddInvoice(invoice);
                 }
             }
             else
@@ -116,12 +118,21 @@ public sealed class AnswerEstimateCommandHandler(
                 continue;
             }
 
-            // Only the attempt that saved sends, once, and never the Invoice an approval made (Story 6.7, live updates T1). The
-            // Provider is the saved Estimate's, never a signed-in one.
-            // Sent together, so a stalled send delays the answer once.
-            await Task.WhenAll(
+            // Only the attempt that saved sends, once (Story 6.7, live updates T1 and T3): the notification, the Estimate's answer
+            // and the Created of the Invoice an approval made (no Customer page has its link yet, so no VersionChanged for it). The
+            // Provider is the saved documents', never a signed-in one. Sent together, so a stalled send delays the answer once.
+            var change = command.Answer == EstimateAnswer.Approve ? DocumentChange.Approved : DocumentChange.Rejected;
+            List<Task> hints =
+            [
                 realtime.NotificationCreatedAsync(notification, estimate.JobId, cancellationToken),
-                realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, cancellationToken));
+                realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(estimate, change), cancellationToken),
+            ];
+            if (invoice is not null)
+            {
+                hints.Add(realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(invoice, DocumentChange.Created), cancellationToken));
+            }
+
+            await Task.WhenAll(hints);
 
             // The answer is saved. A read-back that finds nothing (the row went away in between) is not "changed elsewhere", which
             // would ask the Customer to answer again: it is the answer just saved, as the next tap would hear. A read-back that

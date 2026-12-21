@@ -19,7 +19,6 @@ namespace ServiceProvider.Application.Invoices.CreateInvoiceFromEstimate;
 /// lost save is not repeated: the Job is read again, so the second of two parallel calls is <c>409 invoice.already_exists</c>.
 /// The Estimate stays Approved.
 /// </summary>
-#pragma warning disable CS9113 // Live updates T3, step 2: the stub does not send yet; the build sends.
 public sealed class CreateInvoiceFromEstimateCommandHandler(
     IJobRepository jobRepository,
     IInvoiceRepository repository,
@@ -28,7 +27,6 @@ public sealed class CreateInvoiceFromEstimateCommandHandler(
     ICurrentProvider currentProvider,
     TimeProvider timeProvider,
     IRealtimePublisher realtime)
-#pragma warning restore CS9113
 {
     public async Task<CreateInvoiceResult> HandleAsync(CreateInvoiceFromEstimateCommand command, CancellationToken cancellationToken)
     {
@@ -64,6 +62,9 @@ public sealed class CreateInvoiceFromEstimateCommandHandler(
         switch (await repository.SaveChangesAsync(cancellationToken))
         {
             case InvoiceSaveResult.Saved:
+                // A saved Invoice is announced once, before the read back (live updates T3): the Provider's other screens read it.
+                await realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(invoice, DocumentChange.Created), cancellationToken);
+
                 // The answer is the saved Invoice read back, as for GET /api/invoices/{id}.
                 return CreateInvoiceResult.Created(
                     await reader.GetAsync(invoice.Id, cancellationToken)
