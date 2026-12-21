@@ -22,7 +22,8 @@ import { Sheet } from '../../ui/sheet/sheet';
 import { Skeleton } from '../../ui/skeleton/skeleton';
 import { ChooseJobCard } from '../choose-job-card/choose-job-card';
 import { DocumentKind } from '../document-views';
-import { JobChoice, jobChoiceOf, jobsToChoose, searchJobs } from '../job-choice';
+import { JobChoice, jobChoiceOf, jobsToChoose } from '../job-choice';
+import { searchJobs } from '../../jobs/job-search';
 import { NoMatch } from '../../ui/no-match/no-match';
 import { SearchField } from '../../ui/search-field/search-field';
 

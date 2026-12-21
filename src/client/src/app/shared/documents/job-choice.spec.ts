@@ -1,7 +1,7 @@
 import { JobStatus } from '../../api/generated/api-client';
 import { jobListItem, jobListVisit } from '../jobs/jobs.testing';
 import { estimateJob } from './documents.testing';
-import { jobChoiceFromJob, jobChoiceOf, jobsToChoose, searchJobs } from './job-choice';
+import { jobChoiceFromJob, jobChoiceOf, jobsToChoose } from './job-choice';
 
 /*
  * Which Jobs Choose job lists and how its search finds them (Design Note 4.14-T1, data flow 3 and 4): Active Jobs with
@@ -93,41 +93,6 @@ describe('jobsToChoose', () => {
     const items = [{ ...DUCTS, hasEstimate: true, hasInvoice: false }, DECK];
 
     expect(jobsToChoose(items, 'invoice').map((job) => job.id)).toEqual(['j-deck']);
-  });
-});
-
-describe('searchJobs', () => {
-  const all = [DUCTS, DECK, FAN, GATE];
-
-  it('keeps every Job for an empty or blank text', () => {
-    expect(searchJobs(all, '')).toEqual(all);
-    expect(searchJobs(all, '   ')).toEqual(all);
-  });
-
-  it('finds every word in any order across the title and the name ("duct dana")', () => {
-    expect(searchJobs(all, 'duct dana').map((job) => job.id)).toEqual(['j-ducts']);
-    expect(searchJobs(all, 'DANA   Duct').map((job) => job.id)).toEqual(['j-ducts']);
-  });
-
-  it('searches the address too', () => {
-    expect(searchJobs(all, 'pflugerville').map((job) => job.id)).toEqual(['j-deck']);
-    expect(searchJobs(all, 'austin').map((job) => job.id)).toEqual(['j-ducts', 'j-gate']);
-  });
-
-  it('ignores case and accents', () => {
-    expect(searchJobs(all, 'pena').map((job) => job.id)).toEqual(['j-gate']);
-    expect(searchJobs(all, 'PEÑA').map((job) => job.id)).toEqual(['j-gate']);
-  });
-
-  it('finds nothing when one word is missing ("faucet", "duct marcus")', () => {
-    expect(searchJobs(all, 'faucet')).toEqual([]);
-    expect(searchJobs(all, 'duct marcus')).toEqual([]);
-  });
-
-  it('does not search the Visit purpose or the phone', () => {
-    // "Clean the ducts" is the Visit purpose; the title says "Duct cleaning".
-    expect(searchJobs(all, 'ducts')).toEqual([]);
-    expect(searchJobs(all, '5125550187')).toEqual([]);
   });
 });
 
