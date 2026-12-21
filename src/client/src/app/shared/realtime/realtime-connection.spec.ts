@@ -146,7 +146,7 @@ describe('createSignalRConnection', () => {
     expect(answer).toEqual({ watching: true });
   });
 
-  it('connects to an anonymous hub with no token factory, and a 401 there reports to no one (live updates T4)', async () => {
+  it('connects to an anonymous hub with no token factory, and passes a 401 on with no callback to call (live updates T4)', async () => {
     await createSignalRConnection('https://api.test/hubs/customer?ngsw-bypass=true', {});
     const [url, options] = argsOf('withUrl') as [string, Record<string, unknown>];
     const { httpClient } = options as { httpClient: { send(request: unknown): Promise<unknown> } };

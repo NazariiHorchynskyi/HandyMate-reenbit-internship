@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { API_BASE_URL } from '../../../api/generated/api-client';
+import { API_BASE_URL, SwaggerException } from '../../../api/generated/api-client';
 import { VERSION_CHANGED_EVENT } from '../../realtime/realtime-contract';
 import {
   FakeRealtime,
@@ -35,6 +35,11 @@ class WatchingPage {
 
 const API = 'http://api.test';
 const TOKEN = 'link-token-1';
+
+/** A failed version check as the generated client throws it (status 0: no network). */
+function failure(status: number): SwaggerException {
+  return new SwaggerException('x', status, '', {}, null);
+}
 
 describe('CustomerVersionWatch, live', () => {
   let fake: FakeRealtime;
@@ -176,6 +181,72 @@ describe('CustomerVersionWatch, live', () => {
       expect(watchCalls()).toEqual([['estimate', TOKEN]]);
     });
 
+    it('the page goes during the start: the start is stopped and Watch never called', async () => {
+      fake.holdStarts = true;
+      await begin();
+
+      fixture.destroy();
+      await settle();
+
+      expect(connection().stopCalls).toBe(1);
+      expect(watchCalls()).toEqual([]);
+    });
+
+    it.each([[{ watching: true }], [{ watching: false }]])(
+      'the page goes while Watch waits for its answer: the connection stops at once, and the late %o reports nothing',
+      async (late) => {
+        let answer: (value: unknown) => void = () => undefined;
+        fake.invokeAnswers.push(() => new Promise((resolve) => (answer = resolve)));
+        await begin();
+        expect(watchCalls()).toHaveLength(1);
+
+        fixture.destroy();
+        await settle();
+        expect(connection().stopCalls).toBe(1);
+
+        answer(late);
+        await settle();
+
+        expect(read).not.toHaveBeenCalled();
+        expect(starts()).toBe(1);
+        expect(connection().stopCalls).toBe(1);
+      },
+    );
+
+    it('a card during the start stops it; the document shown again connects again with no nudge', async () => {
+      fake.holdStarts = true;
+      await begin();
+
+      shown.set(null);
+      await settle();
+      expect(connection().stopCalls).toBe(1);
+
+      shown.set(3);
+      await settle();
+      connection().finishStart();
+      await settle();
+
+      expect(starts()).toBe(2);
+      expect(watchCalls()).toEqual([['estimate', TOKEN]]);
+    });
+
+    it('a drop during Watch is no refusal: the reconnect calls Watch again and the connection stays', async () => {
+      fake.invokeAnswers.push(() => {
+        fake.connection.drop();
+        return new Error('Connection lost.');
+      });
+      await begin();
+      expect(watchCalls()).toHaveLength(1);
+      read.mockClear();
+
+      connection().reconnect();
+      await settle();
+
+      expect(watchCalls()).toHaveLength(2);
+      expect(read).toHaveBeenCalledOnce();
+      expect(connection().stopCalls).toBe(0);
+    });
+
     it('calls Watch only once on one connection, whatever comes after', async () => {
       await begin();
 
@@ -284,6 +355,17 @@ describe('CustomerVersionWatch, live', () => {
       expect(read).toHaveBeenCalledOnce();
     });
 
+    it('the same version again after its check failed: it checks again', async () => {
+      read.mockReturnValueOnce(throwError(() => failure(503))).mockReturnValue(of(4));
+
+      await versionChanged({ version: 4 });
+      expect(read).toHaveBeenCalledOnce();
+      await versionChanged({ version: 4 });
+
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(found).toHaveBeenCalledExactlyOnceWith(4);
+    });
+
     it('null (the document was deleted): one check, and its 404 ends the page', async () => {
       const notFound = { status: 404 };
       read.mockReturnValue(throwError(() => notFound));
@@ -336,18 +418,58 @@ describe('CustomerVersionWatch, live', () => {
       expect(connection().stopCalls).toBe(0);
     });
 
-    it('one check at a time: an event while a check is on its way adds none', async () => {
+    it('one check at a time: events while a check is on its way add one follow-up after it, not more', async () => {
       const answer = new Subject<number>();
-      read.mockReturnValueOnce(answer);
+      read.mockReturnValueOnce(answer).mockReturnValue(of(6));
 
       await versionChanged({ version: 4 });
       await versionChanged({ version: 5 });
+      await versionChanged({ version: 6 });
 
       expect(read).toHaveBeenCalledOnce();
       answer.next(5);
       answer.complete();
       await settle();
-      expect(found).toHaveBeenCalledExactlyOnceWith(5);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(found.mock.calls).toEqual([[5], [6]]);
+    });
+
+    it.each([
+      ['a higher version', 4, of(4), 'found'],
+      ['null', null, throwError(() => ({ status: 404 })), 'ended'],
+    ] as const)(
+      '%s while a check is on its way that answers the old version: one more check after it',
+      async (_name, version, then, reported) => {
+        const answer = new Subject<number>();
+        read.mockReturnValueOnce(answer).mockReturnValue(then);
+        void watch.check();
+
+        await versionChanged({ version });
+        expect(read).toHaveBeenCalledOnce();
+
+        answer.next(3);
+        answer.complete();
+        await settle();
+
+        expect(read).toHaveBeenCalledTimes(2);
+        expect(reported === 'found' ? found : ended).toHaveBeenCalled();
+        if (reported === 'found') {
+          expect(found).toHaveBeenLastCalledWith(4);
+        }
+      },
+    );
+
+    it('after a reconnect the same version checks again: nothing is replayed, so nothing counts as seen', async () => {
+      await versionChanged({ version: 5 });
+      expect(read).toHaveBeenCalledOnce();
+
+      connection().drop();
+      connection().reconnect();
+      await settle();
+      read.mockClear();
+      await versionChanged({ version: 5 });
+
+      expect(read).toHaveBeenCalledOnce();
     });
 
     it('an event while the tab is hidden: nothing, and the return to the tab checks at once', async () => {
@@ -361,7 +483,100 @@ describe('CustomerVersionWatch, live', () => {
     });
   });
 
+  describe('a check on its way', () => {
+    /** The next read waits for `answer`; every read after it finds version 4. */
+    function holdNextRead(): Subject<number> {
+      const answer = new Subject<number>();
+      read.mockReturnValueOnce(answer).mockReturnValue(of(4));
+      return answer;
+    }
+
+    async function answerOld(answer: Subject<number>): Promise<void> {
+      answer.next(3);
+      answer.complete();
+      await settle();
+    }
+
+    it('the Watch answer while another check is on its way: one more check after it', async () => {
+      fake.holdStarts = true;
+      await begin();
+      const answer = holdNextRead();
+      void watch.check();
+
+      connection().finishStart();
+      await settle();
+      expect(watchCalls()).toHaveLength(1);
+      expect(read).toHaveBeenCalledOnce();
+
+      await answerOld(answer);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(found).toHaveBeenLastCalledWith(4);
+    });
+
+    it('the return to the tab while another check is on its way: one more check after it', async () => {
+      await begin();
+      read.mockClear();
+      const answer = holdNextRead();
+      void watch.check();
+
+      await setVisibility('hidden');
+      await setVisibility('visible');
+      expect(read).toHaveBeenCalledOnce();
+
+      await answerOld(answer);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(found).toHaveBeenLastCalledWith(4);
+    });
+
+    it('a tap after idle while another check is on its way: one more check after it, not more', async () => {
+      await begin();
+      await wait(IDLE_STOP_MS);
+      read.mockClear();
+      const answer = holdNextRead();
+      void watch.check();
+
+      watch.wake();
+      await settle();
+      expect(watchCalls()).toHaveLength(2);
+      expect(read).toHaveBeenCalledOnce();
+
+      await answerOld(answer);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(found).toHaveBeenLastCalledWith(4);
+    });
+  });
+
   describe('timers', () => {
+    it.each([
+      ['429', 429],
+      ['a 5xx', 503],
+      ['no network', 0],
+    ])(
+      'a check that fails with %s while connected: the next in 60 seconds until one works, then every 10 minutes',
+      async (_name, status) => {
+        await begin();
+        read.mockClear();
+        read
+          .mockReturnValueOnce(throwError(() => failure(status)))
+          .mockReturnValueOnce(throwError(() => failure(status)))
+          .mockReturnValue(of(3));
+
+        await wait(LIVE_CHECK_INTERVAL_MS);
+        expect(read).toHaveBeenCalledOnce();
+        await wait(VERSION_CHECK_INTERVAL_MS);
+        expect(read).toHaveBeenCalledTimes(2);
+        await wait(VERSION_CHECK_INTERVAL_MS);
+        expect(read).toHaveBeenCalledTimes(3);
+
+        await wait(LIVE_CHECK_INTERVAL_MS - VERSION_CHECK_INTERVAL_MS);
+        expect(read).toHaveBeenCalledTimes(3);
+        await wait(VERSION_CHECK_INTERVAL_MS);
+        expect(read).toHaveBeenCalledTimes(4);
+        expect(ended).not.toHaveBeenCalled();
+        expect(connection().stopCalls).toBe(0);
+      },
+    );
+
     it('while connected: a check every 10 minutes, not every 60 seconds', async () => {
       expect(LIVE_CHECK_INTERVAL_MS).toBe(10 * 60_000);
       await begin();
@@ -416,6 +631,61 @@ describe('CustomerVersionWatch, live', () => {
         ['estimate', TOKEN],
       ]);
       expect(read).toHaveBeenCalledOnce();
+    });
+
+    it('Watch refused after an automatic reconnect: the connection stops, the page polls every 60 seconds and never connects again', async () => {
+      await begin();
+      connection().invokeAnswers.push({ watching: false });
+
+      connection().drop();
+      connection().reconnect();
+      await settle();
+      expect(watchCalls()).toHaveLength(2);
+      expect(connection().stopCalls).toBe(1);
+      read.mockClear();
+
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(read).toHaveBeenCalledOnce();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(read).toHaveBeenCalledTimes(2);
+
+      await setVisibility('hidden');
+      await wait(LIVE_HIDDEN_STOP_MS);
+      await setVisibility('visible');
+      await wait(IDLE_STOP_MS);
+      watch.wake();
+      await settle();
+      expect(starts()).toBe(1);
+    });
+
+    it.each([
+      [
+        'a start that failed',
+        async () => {
+          fake.startErrors.push(new Error('No network.'));
+          await begin();
+        },
+      ],
+      [
+        'a connection closed after the delays gave up',
+        async () => {
+          await begin();
+          connection().drop();
+          connection().giveUp();
+          await settle();
+        },
+      ],
+    ])('%s, then 60 idle minutes: a tap connects again, with Watch', async (_name, fail) => {
+      await fail();
+      await wait(IDLE_STOP_MS);
+      expect(starts()).toBe(1);
+      const watchesBefore = watchCalls().length;
+
+      watch.wake();
+      await settle();
+
+      expect(starts()).toBe(2);
+      expect(watchCalls()).toHaveLength(watchesBefore + 1);
     });
 
     it('after the delays gave up: the next return to the tab connects again, with Watch', async () => {
@@ -488,6 +758,34 @@ describe('CustomerVersionWatch, live', () => {
       expect(starts()).toBe(2);
       expect(watchCalls()).toHaveLength(2);
       expect(read.mock.calls.length).toBeGreaterThan(before);
+    });
+
+    it('60 idle minutes with the banner up: the connection stops too; a tap connects again', async () => {
+      await begin();
+      paused.set(true);
+      await settle();
+
+      await wait(IDLE_STOP_MS);
+      expect(connection().stopCalls).toBe(1);
+
+      watch.wake();
+      await settle();
+      expect(starts()).toBe(2);
+    });
+
+    it('a connection that drops and comes back does not start the idle count over', async () => {
+      await begin();
+
+      for (let i = 0; i < 11; i++) {
+        await wait(5 * 60_000);
+        connection().drop();
+        connection().reconnect();
+        await settle();
+      }
+      expect(connection().stopCalls).toBe(0);
+      await wait(5 * 60_000);
+
+      expect(connection().stopCalls).toBe(1);
     });
 
     it('a tap while active keeps the connection past 60 minutes', async () => {
