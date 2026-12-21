@@ -105,7 +105,8 @@
   }
 }
 
-// compact (Design Note 2.4-T4c, the item menu): as high as its content, a centred title, ✕ at the end, no grab handle.
+// compact (Design Note 2.4-T4c, the item menu and the Job … menu): as high as its content, the title on the left in
+// 18 px bold (BUG-036, DESIGN.md "Title alignment"), ✕ at the end, no grab handle.
 // The line under the title stays, as on every other sheet (BUG-024).
 // The dialog follows the finger while `dragging` and slides back with a transition after.
 :host(.compact) {
@@ -129,17 +130,21 @@
     }
   }
 
+  // The title on the left; at the end, room for all of ✕'s 48 px target and its 8 px from the edge, so a long title
+  // wraps before ✕ and never under it.
   .header {
     position: relative;
-    justify-content: center;
+    justify-content: flex-start;
     min-height: var(--spacing-tap-target);
-    padding-inline: var(--spacing-7);
+    padding-inline: var(--spacing-4) calc(var(--spacing-tap-target) + var(--spacing-2));
   }
 
+  // 18 px as before, bold: `body-strong` is semi-bold, so the weight is set as on the Estimate sheet's headings.
   .title {
     @include typography('body-strong');
 
-    text-align: center;
+    font-weight: 700;
+    text-align: start;
   }
 
   .close {
@@ -148,18 +153,8 @@
     inset-inline-end: var(--spacing-2);
   }
 
-  // titleAtStart: the title on the left, with room for ✕ at the end.
-  &.title-at-start {
-    .header {
-      justify-content: flex-start;
-      padding-inline: var(--spacing-4) var(--spacing-7);
-    }
-
-    // The larger title of the layouts (22 px, bold), not the centred menu title.
-    .title {
-      @include typography('title');
-
-      text-align: start;
-    }
+  // titleAtStart: the larger title of the Reject sheet's layouts (22 px, bold), on the left as every compact title.
+  &.title-at-start .title {
+    @include typography('title');
   }
 }
