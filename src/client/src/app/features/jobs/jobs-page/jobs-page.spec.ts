@@ -245,8 +245,8 @@ describe('JobsPage', () => {
       expect(row.querySelector('a')?.getAttribute('href')).toBe('/jobs/id-Fix%20the%20faucet');
     });
 
-    it('has a labelled search field with the placeholder Job, customer or phone and no clear button until there is text', () => {
-      expect(field().placeholder).toBe('Job, customer or phone');
+    it('has a labelled search field with the placeholder Job, customer or address and no clear button until there is text', () => {
+      expect(field().placeholder).toBe('Job, customer or address');
       expect(field().labels?.[0].textContent?.trim()).toBe('Search jobs');
       expect(field().labels?.[0].classList).not.toContain('visually-hidden');
       expect(root().querySelector('button[aria-label="Clear search"]')).toBeNull();
@@ -391,16 +391,27 @@ describe('JobsPage', () => {
       expect(descriptions()).toEqual(['Clean the gutters']);
     });
 
-    it('finds by the digits of a phone, typed in any format', async () => {
-      await type('(555) 010');
-      expect(descriptions()).toEqual([
-        'Fix the faucet',
-        'Clean the gutters',
-        'Install gutter guards',
-      ]);
+    it('finds by the address', async () => {
+      await type('willowbrook');
 
-      await type('555-0100103');
-      expect(descriptions()).toEqual(['Clean the gutters']);
+      expect(descriptions()).toEqual(['Fix the faucet']);
+    });
+
+    it('finds every word typed, in any order, across the description, the Customer and the address', async () => {
+      await type('dental faucet');
+      expect(descriptions()).toEqual(['Fix the faucet']);
+
+      await type('boulevard maple');
+      expect(descriptions()).toEqual(['Fix the faucet']);
+
+      await type('faucet bakery');
+      expect(descriptions()).toEqual([]);
+    });
+
+    it('does not search the phone', async () => {
+      await type('5550100103');
+
+      expect(descriptions()).toEqual([]);
     });
 
     it('does not look at the other tabs', async () => {

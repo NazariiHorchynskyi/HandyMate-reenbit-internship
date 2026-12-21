@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
+import { searchJobs } from '../../../shared/jobs/job-search';
 import { JOB_NOUN, counterText } from '../../../shared/customers/customer-search';
 import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import {
@@ -13,7 +14,7 @@ import {
 } from '../../../shared/ui/screen-state/screen-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { injectUrlSearch } from '../../../shared/url-search/url-search';
-import { JobTab, groupJobs, matchJobs, tabOf } from '../job-groups';
+import { JobTab, groupJobs, tabOf } from '../job-groups';
 import { JobRow } from '../job-row/job-row';
 import { JobTabs } from '../job-tabs/job-tabs';
 import { JobService } from '../job.service';
@@ -76,7 +77,7 @@ export class JobsPage {
   /** The bands of the open tab for the search text; the server's date, never the phone's, decides the groups. */
   protected readonly groups = computed(() => {
     const list = this.jobs.value();
-    return list ? groupJobs(matchJobs(list.items, this.text()), this.tab(), list.today) : [];
+    return list ? groupJobs(searchJobs(list.items, this.text()), this.tab(), list.today) : [];
   });
 
   /**

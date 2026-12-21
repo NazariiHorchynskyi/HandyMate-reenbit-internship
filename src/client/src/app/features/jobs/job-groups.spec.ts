@@ -3,7 +3,7 @@ import {
   JobListVisitResponse,
   JobStatus,
 } from '../../api/generated/api-client';
-import { JOB_TABS, groupJobs, matchJobs, tabOf } from './job-groups';
+import { JOB_TABS, groupJobs, tabOf } from './job-groups';
 
 function visit(date: string, startTime = '08:00:00'): JobListVisitResponse {
   return { date, startTime, endTime: '09:00:00', purpose: 'Look at it' };
@@ -221,54 +221,6 @@ describe('groupJobs, Completed and Canceled', () => {
     ];
 
     expect(names(groupJobs(items, 'completed', MONDAY))).toEqual([[undefined, ['dated', 'none']]]);
-  });
-});
-
-describe('matchJobs', () => {
-  const ITEMS = [
-    job('Install gutter guards', {
-      customerName: 'Cedar Point Fitness',
-      customerPhones: ['5550101111'],
-      address: '9 Elm Street',
-      nextVisit: { ...visit('2026-12-03'), purpose: 'Measure the porch' },
-    }),
-    job('Fix the sink', {
-      customerName: 'Café Rosé',
-      customerPhones: ['5550104417', '5552345678'],
-    }),
-    job('Paint fence, Apt 2', { customerName: 'Oakridge Apartments', customerPhones: [] }),
-  ];
-
-  const found = (text: string) => matchJobs(ITEMS, text).map((j) => j.description);
-
-  it('keeps every Job, in the server order, for an empty or blank text', () => {
-    expect(found('')).toEqual(['Install gutter guards', 'Fix the sink', 'Paint fence, Apt 2']);
-    expect(found('   ')).toEqual(found(''));
-  });
-
-  it('finds by the description and by the Customer name, ignoring case and accents', () => {
-    expect(found('GUTTER')).toEqual(['Install gutter guards']);
-    expect(found('cafe rose')).toEqual(['Fix the sink']);
-    expect(found(' oakridge ')).toEqual(['Paint fence, Apt 2']);
-    expect(found('Fitness')).toEqual(['Install gutter guards']);
-  });
-
-  it('finds the digits of a phone anywhere in any phone, typed in any format', () => {
-    expect(found('(555) 010')).toEqual(['Install gutter guards', 'Fix the sink']);
-    expect(found('555-01')).toEqual(['Install gutter guards', 'Fix the sink']);
-    expect(found('234-5678')).toEqual(['Fix the sink']);
-    expect(found('5550104417')).toEqual(['Fix the sink']);
-  });
-
-  it('does not search phones when the text has a letter, and never the address or the purpose', () => {
-    expect(found('Apt 2')).toEqual(['Paint fence, Apt 2']);
-    expect(found('555a')).toEqual([]);
-    expect(found('Elm')).toEqual([]);
-    expect(found('porch')).toEqual([]);
-  });
-
-  it('finds nothing when nothing matches', () => {
-    expect(found('zzz')).toEqual([]);
   });
 });
 

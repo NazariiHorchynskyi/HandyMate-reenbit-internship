@@ -1,6 +1,5 @@
 import { JobListItemResponse, JobStatus } from '../../api/generated/api-client';
 import { dayNumberOf, mondayWeekday } from '../../shared/formatting/date';
-import { fold, phoneDigits } from '../../shared/formatting/fold';
 
 /** The three tabs of the Jobs screen, by the Job status they show (Story 3.7). */
 export type JobTab = 'active' | 'completed' | 'canceled';
@@ -145,32 +144,4 @@ export function groupJobs(
           );
     return [{ key, title, jobs: rows }];
   });
-}
-
-/**
- * The Jobs that match the search text, in the server's order (Design Note 3.7-T2, data flow 3). Nothing is sent to the
- * server: the list is filtered in the browser, as for Customers.
- *
- * - The text is trimmed; an empty text keeps every Job.
- * - Description and Customer name: contain the text, ignoring case and accents.
- * - Phone: only for a text with a digit and no letter (`phoneDigits`); its digits are found anywhere in any of the
- *   Customer's phones, so "(555) 010" and "555-01" work and "Apt 2" never matches a phone.
- *
- * The address and the purpose are not searched.
- */
-export function matchJobs(
-  items: readonly JobListItemResponse[],
-  text: string,
-): JobListItemResponse[] {
-  const search = fold(text.trim());
-  if (!search) {
-    return [...items];
-  }
-  const digits = phoneDigits(text);
-  return items.filter(
-    (job) =>
-      fold(job.description).includes(search) ||
-      fold(job.customerName).includes(search) ||
-      (digits !== '' && job.customerPhones.some((phone) => phone.includes(digits))),
-  );
 }
