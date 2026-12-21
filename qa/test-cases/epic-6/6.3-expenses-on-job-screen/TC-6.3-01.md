@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-6.3-01 |
 | **Title** | The Expenses part comes after the Invoice part and before Profit; with no expenses it shows "No expenses yet." and Add expense |
-| **User story** | #[ ] · 6.3 Expenses on the Job screen |
+| **User story** | #570 · 6.3 Expenses on the Job screen |
 | **Covers** | AC1, AC2 |
 | **Priority** | High |
 | **Pre-conditions** | Signed in as Provider A. Job `Install ceiling fan` (Active) with the standard Invoice added in the Job and no expenses |

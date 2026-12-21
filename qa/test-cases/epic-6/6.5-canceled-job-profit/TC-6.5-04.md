@@ -16,7 +16,7 @@
 |---|---|---|
 | 1 | Open the Estimate | "To change this estimate, delete the invoice first." |
 | 2 | Open the Invoice; tap **Edit**, **Delete**, then **Delete**; go back to the Job | The Profit part shows "The profit shows once this job has an invoice." |
-| 3 | Open the Estimate; copy its link (**Generate link** if needed); in a private tab tap **Approve**, then **Approve** in the pop-up | The Customer's page says the Estimate was approved |
+| 3 | Open the Estimate; tap **Generate link**, then **Copy link** (after Move to Active the old link shows "This link has expired."); in a private tab tap **Approve**, then **Yes, approve** in the pop-up | The Customer's page says the Estimate was approved |
 | 4 | In the app open the Job | A new Invoice with a new number, not the deleted one's; "Profit $124.98", counted from the new Invoice |
 
 **Test run**

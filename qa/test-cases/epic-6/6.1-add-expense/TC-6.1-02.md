@@ -8,13 +8,13 @@
 | **Covers** | AC5, AC10 |
 | **Priority** | High |
 | **Pre-conditions** | Job `Replace thermostat` is open; it has no expenses |
-| **Test data** | Expense name `  Copper fittings  ` (two spaces before and after), Amount `25.50`; then `Fuel`, `15` |
+| **Test data** | Expense name `  Copper fittings  ` (two spaces before and after), pasted from the Notes app (on iPhone two typed spaces turn into ". "), Amount `25.50`; then `Fuel`, `15` |
 
 **Steps**
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Tap **Add expense**, type the first name and amount, tap **Save** | The sheet closes; no toast or other message; the Expenses card shows "Copper fittings" (no spaces around it) with "$25.50", and **Total** $25.50 |
+| 1 | Tap **Add expense**, paste the first name, type the amount, tap **Save** | The sheet closes; no toast or other message; the Expenses card shows "Copper fittings" (no spaces around it) with "$25.50", and **Total** $25.50 |
 | 2 | Add `Fuel`, `15` the same way | "Fuel $15.00" is added under "Copper fittings"; **Total** $40.50 |
 | 3 | Reload the page | The same two rows in the same order; **Total** $40.50 |
 

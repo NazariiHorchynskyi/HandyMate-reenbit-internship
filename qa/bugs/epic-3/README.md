@@ -9,5 +9,11 @@
 | [BUG-013](3.2-choose-or-add-customer/BUG-013.md) | #394 | Duplicate phone warning: the two actions are shifted to the right instead of on the left | 3.2 | Minor | Low | New |
 | [BUG-014](3.3-visits-on-a-job/BUG-014.md) | #396 | Visit form on iPhone: Date and times show the phone's region format, and past days can be chosen in the calendar | 3.3 | Major | Medium | Closed |
 | [BUG-028](3.4-job-screen/BUG-028.md) | #644 | "This job no longer exists." shows a second back, "Back to jobs" | 3.4 | Minor | Low | New |
+| [BUG-033](3.4-job-screen/BUG-033.md) | #678 | Empty parts of the Job screen show grey text with no card, not in a white card like the other parts | 3.4 | Minor | Medium | Closed |
+| [BUG-034](3.7-jobs-list/BUG-034.md) | #680 | Jobs tab, Active: the band of Jobs with all Visits over says "Not paid" and runs edge to edge | 3.7 | Minor | Medium | Closed |
+
+BUG-033: retested on staging on 21 Dec 2026 ([run](../../test-runs/epic-6-new-cases-2026-12-21/README.md)): "No estimate yet.", "No estimate.", "No invoice yet.", "No expenses yet." and both Profit lines are grey text in a white card; the Add links are under the card.
+
+BUG-034: Closed on the GitHub board (21 Dec 2026).
 
 See [how to add a bug](../README.md#how-to-add-a-bug).

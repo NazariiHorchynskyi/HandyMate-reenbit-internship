@@ -15,7 +15,7 @@
 | # | Step | Expected result |
 |---|---|---|
 | 1 | In the private tab tap **Pay $187.36**, then **Pay** | The Customer's page shows the Invoice as paid |
-| 2 | Open the new email in the mailbox of Provider A | Subject "QA Customer A paid invoice I-NNNN"; "QA Customer A paid invoice I-NNNN. The job is now Completed."; the box has Job `Install water filter`, Customer, Total $187.36 and "Paid MM/DD/YYYY"; **Open the job in HandyMate** |
+| 2 | Open the new email in the mailbox of Provider A | Subject "QA Customer A paid invoice I-NNNN"; "QA Customer A paid invoice I-NNNN. The job is now Completed."; the box has Job `Install water filter`, Customer, Total $187.36 and "Paid MM/DD/YYYY"; then "See the job and its profit:" and **Open the job in HandyMate**; at the end "Thanks," and "The HandyMate team" |
 
 **Test run**
 

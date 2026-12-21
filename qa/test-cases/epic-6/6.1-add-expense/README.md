@@ -6,7 +6,7 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 - AC numbers follow the order of the criteria in `epics.md`: AC1 the sheet opens; AC2 two required fields, Cancel and Save; AC3 the name hint; AC4 the amount hint; AC5 one line, up to 100 characters, trimmed; AC6 the limit checked on Save; AC7 Amount; AC8 the errors on Save; AC9 the errors update while typing; AC10 Save adds the expense; AC11 "Discard changes?"; AC12 any Job status; AC13 saving fails; AC14 no expense on the Customer's pages; AC15 another Provider's Job.
 - **Test data, accounts and the Customer side:** see [Epic 6 test data](../README.md#test-data).
 - **Jobs:** `Replace thermostat` (Active, no Estimate, no Invoice, no expenses) for TC-6.1-01…03 and 07; `Fix porch light` (the same) for TC-6.1-04…06 and 09; `Clean AC filters` (the standard Invoice added in the Job, then **Paid in cash**, so the Job is Completed) and `Check water heater` (Canceled) for TC-6.1-08.
-- **The sheet title is "New expense"** (BUG-029, agreed with the client, 17 Dec 2026). The 6.1-T2 build said "Add expense"; BUG-029 was fixed on `main` on 18 Dec 2026 (PR #679). Until the fix is on staging, "Add expense" is a known failure, not a new bug.
+- **The sheet title is "New expense"** (BUG-029, agreed with the client, 17 Dec 2026). The 6.1-T2 build said "Add expense"; BUG-029 was fixed on 18 Dec 2026 (PR #679) and checked on staging the same day: the sheet is "New expense".
 - **AC14** (no expense on the Customer's pages) is checked in [TC-6.4-07](../6.4-job-profit/TC-6.4-07.md), together with the Profit.
 
 | ID | Title | Covers | Priority |

@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-6.3-05 |
 | **Title** | At 20 expenses Add expense disappears; edit and delete still work; after a Delete it is back |
-| **User story** | #[ ] · 6.3 Expenses on the Job screen |
+| **User story** | #570 · 6.3 Expenses on the Job screen |
 | **Covers** | AC6 |
 | **Priority** | Medium |
 | **Pre-conditions** | Job `Install ceiling fan` with 4 expenses (TC-6.3-03) |

@@ -14,17 +14,19 @@ Story 6.8 (the Profit overview for this week and this month) is out of the MVP a
 
 The cases are written from the Epic 6 stories in `_bmad-output/planning-artifacts/epics.md` and checked against EXPERIENCE.md, DESIGN.md, the PRD and the design notes in `docs/design/epic6/`. Stories 6.1–6.7 are on `main` (PR #662, 17 Dec 2026).
 
+**Updated 18 Dec 2026** after comparing the app with the docs: five new cases, not run yet: TC-6.2-09 (Save in Edit with no signal), TC-6.4-08 (Profit after an online payment), TC-6.4-09 ("Profit $0.00"), TC-6.5-05 (a Canceled Job with no Invoice) and TC-6.7-10 (the bell only on the tab screens, Back to Customers and More). Steps were also fixed in TC-6.1-02, 6.1-06, 6.3-02, 6.4-07, 6.5-04, 6.6-01…04, 6.6-06, 6.7-02 and 6.7-03. Epic 6 now has 55 cases.
+
 Add a folder for each story as its test cases are written, and link it here. See [how to add test cases](../README.md#how-to-add-test-cases).
 
 ## Decisions the cases follow
 
 Made after the Epic 6 stories of 11 Dec 2026 and written into `epics.md` on 17 and 18 Dec 2026:
 
-- **The empty parts of the Job screen** ("No expenses yet." and the two Profit lines) are grey text in a white card, as "No estimate yet." (Job screen_Empty sections_2026.12.18.pdf, BA decision, 18 Dec 2026; was: no card, 15 Dec 2026). The build still shows them with no card, so TC-6.3-01, TC-6.4-01, TC-6.4-06 and TC-6.5-01 fail until BUG-033 is fixed.
-- **"Only you see the profit."** is a caption under the Profit card, not a row in it (Job screen_Profit block_2026.12.18.pdf, BA decision, 18 Dec 2026). The build still has it as the last row, so TC-6.4-02 fails until BUG-032 is fixed.
-- **The comment on a notification card** is in straight quotes, as everywhere in the app (EXPERIENCE.md "Quotes"; BUG-035, 18 Dec 2026). Fixed and checked on staging on 18 Dec 2026. The email still shows curly quotes until BUG-031 (in review) is fixed; the cases of 6.6 don't check the quotes.
+- **The empty parts of the Job screen** ("No expenses yet." and the two Profit lines) are grey text in a white card, as "No estimate yet." (Job screen_Empty sections_2026.12.18.pdf, BA decision, 18 Dec 2026; was: no card, 15 Dec 2026). BUG-033 was fixed and checked on staging on 21 Dec 2026: TC-6.3-01, TC-6.4-01, TC-6.4-06 and TC-6.5-01 passed.
+- **"Only you see the profit."** is a caption under the Profit card, not a row in it (Job screen_Profit block_2026.12.18.pdf, BA decision, 18 Dec 2026). BUG-032 was fixed and checked on staging on 21 Dec 2026: TC-6.4-02 passed.
+- **The comment on a notification card** is in straight quotes, as everywhere in the app (EXPERIENCE.md "Quotes"; BUG-035, 18 Dec 2026). Fixed and checked on staging on 18 Dec 2026. The rejection email got straight quotes too (BUG-031, fixed 18 Dec 2026).
 - **The email** has no line after the sign-off, and the Customer's name is the one saved on the document (BA decisions, 15 Dec 2026).
-- **The sheet title is "New expense"** (BUG-029, agreed with the client, 17 Dec 2026). Fixed on `main` on 18 Dec 2026 (PR #679); TC-6.1-01 fails on staging only until that fix is deployed.
+- **The sheet title is "New expense"** (BUG-029, agreed with the client, 17 Dec 2026). Fixed on 18 Dec 2026 (PR #679) and checked on staging on 18 Dec 2026.
 
 ## Test data
 

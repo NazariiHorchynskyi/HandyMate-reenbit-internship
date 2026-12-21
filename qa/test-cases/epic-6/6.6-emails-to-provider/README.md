@@ -17,5 +17,5 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 | [TC-6.6-03](TC-6.6-03.md) | A rejected Invoice sends an email with the Customer's comment | AC1, AC4 | Medium |
 | [TC-6.6-04](TC-6.6-04.md) | An Invoice paid through the link sends an email that the Job is Completed | AC1, AC4 | High |
 | [TC-6.6-05](TC-6.6-05.md) | The link opens the Job, after the sign-in screen when signed out; it holds no sign-in token | AC5 | High |
-| [TC-6.6-06](TC-6.6-06.md) | The link of a deleted Job shows "This job no longer exists." | AC5 | Medium |
+| [TC-6.6-06](TC-6.6-06.md) | The link of a deleted Job shows "This job no longer exists." | AC5, AC7 | Medium |
 | [TC-6.6-07](TC-6.6-07.md) | The Provider's own actions send no email, and the Customer never gets one | AC7, AC8 | Medium |

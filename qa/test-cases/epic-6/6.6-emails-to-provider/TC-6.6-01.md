@@ -14,7 +14,7 @@
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | In the private tab tap **Approve**, then **Approve** in the pop-up | The Customer's page says the Estimate was approved |
+| 1 | In the private tab tap **Approve**, then **Yes, approve** in the pop-up | The Customer's page says the Estimate was approved |
 | 2 | Open the mailbox of Provider A | One new email from "HandyMate", to the account email, subject "QA Customer A approved estimate E-NNNN" |
 | 3 | Open the email | "Hello,"; "QA Customer A approved estimate E-NNNN. The invoice is ready in the app."; a box with Job `Service furnace`, Customer `QA Customer A`, Total $187.36 and "Approved MM/DD/YYYY" with today's date; a line with the next step and under it **Open the job in HandyMate**; "Thanks," and "The HandyMate team" |
 | 4 | Look at the end of the email and at the link | No line "You get this email because …"; **Open the job in HandyMate** is plain text styled as a link, not a button, and it is the only link in the email |

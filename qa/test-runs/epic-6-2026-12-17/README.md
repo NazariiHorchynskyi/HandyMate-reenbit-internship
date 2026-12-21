@@ -18,14 +18,15 @@
 
 ## Results
 
-Passed **49** · Failed **1** · Blocked **0** · Not run **0** · Total **50**.
+Passed **50** · Failed **0** · Blocked **0** · Not run **0** · Total **50**.
 
 - **First pass** (device mode, QA-2, the emails checked by the user): Passed 44 · Failed 1 · Not run 5.
 - **Phone pass** (both phones, the user): all 50 run; Passed 49 · Failed 1 (TC-6.1-01, BUG-029, the same as in device mode). The notes in the table are from the first pass.
+- **Retest** (18 Dec 2026, the user, staging): TC-6.1-01 Passed, the sheet is "New expense" after the BUG-029 fix.
 
-The one failure is the known BUG-029 (a create button is "Add …" and the form it opens is "New …", 17 Dec 2026; on GitHub, not in `qa/bugs/`): the expense sheet is still titled "Add expense". One new bug was found outside what the cases check: [BUG-035](../../bugs/epic-6/6.7-notifications/BUG-035.md), the curly quotes on the notification card (see [Observations](#observations)).
+The one failure of 17 Dec was the known BUG-029 (a create button is "Add …" and the form it opens is "New …", 17 Dec 2026; on GitHub, not in `qa/bugs/`): the expense sheet was titled "Add expense". BUG-029 was fixed on 18 Dec 2026 (PR #679); the user retested TC-6.1-01 on staging on 18 Dec 2026: the sheet is "New expense", so the case Passed. One new bug was found outside what the cases check: [BUG-035](../../bugs/epic-6/6.7-notifications/BUG-035.md), the curly quotes on the notification card (see [Observations](#observations)).
 
-**The docs changed after this run** (18 Dec 2026): the empty parts of the Job screen are now in a white card (BUG-033) and "Only you see the profit." is a caption under the Profit card (BUG-032). TC-6.3-01, TC-6.4-01, TC-6.4-02, TC-6.4-06 and TC-6.5-01 were updated and passed here against the cases as they were on 17 Dec; on the current build they fail until those bugs are fixed. TC-6.7-03 now also checks the straight quotes (BUG-035, fixed and checked on staging on 18 Dec 2026).
+**The docs changed after this run** (18 Dec 2026): the empty parts of the Job screen are now in a white card (BUG-033) and "Only you see the profit." is a caption under the Profit card (BUG-032). TC-6.3-01, TC-6.4-01, TC-6.4-02, TC-6.4-06 and TC-6.5-01 were updated and passed here against the cases as they were on 17 Dec; they were run again on 21 Dec 2026 after the fixes and passed ([run of 21 Dec](../epic-6-new-cases-2026-12-21/README.md)); BUG-032 and BUG-033 are Closed. TC-6.7-03 now also checks the straight quotes (BUG-035, fixed and checked on staging on 18 Dec 2026).
 
 **Run on the phones only.** These couldn't be run in device mode; the user ran them on both phones, and they passed:
 
@@ -35,7 +36,7 @@ The one failure is the known BUG-029 (a create button is "Add …" and the form 
 
 | ID | Title | Status | Bug ID | Note |
 |---|---|---|---|---|
-| TC-6.1-01 | Add expense opens the "New expense" sheet with two required fields, their hints, Cancel and Save | Failed | BUG-029 | `Replace thermostat`. The title reads **"Add expense"**, not "New expense". Everything else matches: ✕ on the right, no grab bar, a line under the title, **Expense name \*** and **Amount \*** with the hints of the case, **Cancel** and **Save**. Amount has `inputmode="decimal"` (the keypad itself can't be seen in device mode). ✕ with nothing typed closes the sheet at once |
+| TC-6.1-01 | Add expense opens the "New expense" sheet with two required fields, their hints, Cancel and Save | Passed | BUG-029 | Retest on staging, 18 Dec 2026, by the user: the title reads **"New expense"** (BUG-029 fixed, PR #679). First run, 17 Dec: `Replace thermostat`, the title read "Add expense"; everything else matched: ✕ on the right, no grab bar, a line under the title, **Expense name \*** and **Amount \*** with the hints of the case, **Cancel** and **Save**. Amount has `inputmode="decimal"` (the keypad itself can't be seen in device mode). ✕ with nothing typed closes the sheet at once |
 | TC-6.1-02 | Save adds the expense at the bottom of the list and changes the Total at once, with no message | Passed | — | `  Copper fittings  ` saved as "Copper fittings, $25.50" (the spaces trimmed); `Fuel` $15.00 under it; **Total** $40.50 after each **Save**; no toast. The same after a reload |
 | TC-6.1-03 | Save with wrong fields shows the errors in place of the hints; they update while typing; nothing is saved | Passed | — | Empty **Save**: "Add an expense name." and "Enter an amount more than $0." in place of the hints, red border (rgb(180, 35, 24)), `aria-invalid="true"`; **Save** stays active. Three spaces and `0` (shown "0.00"): the same errors. Typing takes each error away and the hint comes back. ✕ › **Discard**: still 2 rows, $40.50 |
 | TC-6.1-04 | An Expense name over 100 characters isn't cut off and shows "This is too long. Please shorten it." on Save; 100 characters save | Passed | — | `Fix porch light`. 101 characters pasted, all kept; **Save**: "This is too long. Please shorten it." One **Backspace** (100 characters): the error goes; saved with $1.00 |
@@ -88,7 +89,7 @@ The one failure is the known BUG-029 (a create button is "Add …" and the form 
 
 ## Observations
 
-- **The notification card shows the comment in curly quotes** (TC-6.7-03, the cards of TC-6.7-01's first opening): “Can you do $170?”. EXPERIENCE.md "Quotes" says on-screen texts use straight quotes, never curly ones (BUG-030 made the comment on the Estimate and Invoice screens straight). The quotes are in `notification-card.ts:20`. TC-6.7-03 doesn't check the quote style, so the case passed. The Estimate and Invoice screens on staging still showed “…” too (TC-6.6-06): the BUG-030 fix wasn't on staging yet. It is now on `main` (`document-comment.ts`), but it doesn't change this card. Filed as [BUG-035](../../bugs/epic-6/6.7-notifications/BUG-035.md); the email is BUG-031. QA saw straight quotes on the card on staging on 18 Dec 2026, so BUG-035 is Closed; BUG-031 (the email) is still in review.
+- **The notification card shows the comment in curly quotes** (TC-6.7-03, the cards of TC-6.7-01's first opening): “Can you do $170?”. EXPERIENCE.md "Quotes" says on-screen texts use straight quotes, never curly ones (BUG-030 made the comment on the Estimate and Invoice screens straight). The quotes are in `notification-card.ts:20`. TC-6.7-03 doesn't check the quote style, so the case passed. The Estimate and Invoice screens on staging still showed “…” too (TC-6.6-06): the BUG-030 fix wasn't on staging yet. It is now on `main` (`document-comment.ts`), but it doesn't change this card. Filed as [BUG-035](../../bugs/epic-6/6.7-notifications/BUG-035.md); the email is BUG-031. QA saw straight quotes on the card on staging on 18 Dec 2026, so BUG-035 is Closed; BUG-031 (the email) was fixed on 18 Dec 2026 too.
 
 ## Deviations between the cases and the stories
 

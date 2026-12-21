@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-6.3-04 |
 | **Title** | "Show all" opens the whole list in place; "Show fewer" folds it back |
-| **User story** | #[ ] · 6.3 Expenses on the Job screen |
+| **User story** | #570 · 6.3 Expenses on the Job screen |
 | **Covers** | AC5 |
 | **Priority** | Medium |
 | **Pre-conditions** | Job `Install ceiling fan` with 4 expenses (TC-6.3-03) |

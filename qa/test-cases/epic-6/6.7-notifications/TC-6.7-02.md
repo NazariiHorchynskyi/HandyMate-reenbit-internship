@@ -14,8 +14,8 @@
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | In the private tab tap **Approve**, then **Approve** in the pop-up | The Customer's page says the Estimate was approved |
-| 2 | In the app go to Home (reload it if it was open) | A red dot on the bell, with no number |
+| 1 | In the private tab tap **Approve**, then **Yes, approve** in the pop-up | The Customer's page says the Estimate was approved |
+| 2 | In the app go to Home | A red dot on the bell, with no number |
 | 3 | Open Jobs, Customers and More | The same red dot on the bell of each |
 
 **Test run**

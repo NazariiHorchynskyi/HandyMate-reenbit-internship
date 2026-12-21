@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-6.3-03 |
 | **Title** | Over 3 expenses only the 3 newest are shown with "Show all N expenses ⌄"; the Total counts them all |
-| **User story** | #[ ] · 6.3 Expenses on the Job screen |
+| **User story** | #570 · 6.3 Expenses on the Job screen |
 | **Covers** | AC4 |
 | **Priority** | High |
 | **Pre-conditions** | Job `Install ceiling fan` with `Fan kit`, `Wire` and `Fuel` (TC-6.3-02) |

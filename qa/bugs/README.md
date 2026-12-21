@@ -19,3 +19,13 @@ Bug reports for the MVP, one folder per epic and inside it one folder per story,
 | [epic-4](epic-4/) | Estimates |
 | [epic-5](epic-5/) | Invoices |
 | [epic-6](epic-6/) | Expenses, Job Profit and notifications |
+
+## Bugs filed on GitHub only
+
+These bugs were filed straight on GitHub, with no file in this folder. Their status is kept here.
+
+| ID | GitHub | Summary | Where | Status |
+|---|---|---|---|---|
+| BUG-029 | #659 | Create buttons and the forms they open are named differently ("Add …" and "New …") | Across the app: Customers, My Items, Jobs, Visits, Expenses | Closed: fixed on 18 Dec 2026 (PR #679); QA checked the "New expense" sheet on staging the same day |
+| BUG-030 | #660 | Screens differ from the rest of the app: monospace text fields, "‹ Job" on Edit forms, empty Archived customers, curly quotes | 1.6 (also the Estimate and Invoice forms, Archived customers) | Closed: fixed on 18 Dec 2026 |
+| BUG-031 | #663 | The rejection email shows the Customer's comment in curly quotes | 6.6 (also 4.10, 5.10, 6.7) | Closed: fixed on 18 Dec 2026, together with BUG-035 |

@@ -15,7 +15,7 @@
 | # | Step | Expected result |
 |---|---|---|
 | 1 | In the private tab tap **Reject**, type the comment, tap **Send** | The Customer's page says the Estimate was rejected |
-| 2 | Open the new email in the mailbox of Provider A | Subject "QA Customer A rejected estimate E-NNNN"; the box has Job `Fix leaking tap`, Customer, Total $187.36, "Rejected MM/DD/YYYY" and the comment "Can you do $150?"; then "Revise the estimate in the job:" and **Open the job in HandyMate** |
+| 2 | Open the new email in the mailbox of Provider A | Subject "QA Customer A rejected estimate E-NNNN"; the box has Job `Fix leaking tap`, Customer, Total $187.36, "Rejected MM/DD/YYYY" and the comment "Can you do $150?"; then "Revise the estimate in the job:" and **Open the job in HandyMate**; at the end "Thanks," and "The HandyMate team" |
 
 **Test run**
 

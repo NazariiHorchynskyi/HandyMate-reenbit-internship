@@ -18,7 +18,8 @@
 | 2 | In the app open Jobs and tap the bell | Notifications with "‹ Jobs"; 4 cards, newest first: paid, rejected invoice, rejected estimate, approved estimate |
 | 3 | Look at the approved card | "QA Customer A approved estimate E-NNNN · $187.36"; under it "Tune up AC"; the time "Today, h:mm AM" (or PM) in the Provider's time zone (the one in Tax & Time zone) |
 | 4 | Look at the rejected estimate card | The sentence with the amount; `Fix dryer vent`; the start of the long comment in straight quotes ("Can you do $150? Also…), on one line, cut with "…" |
-| 5 | Look at the paid card | "QA Customer A paid invoice I-NNNN · $187.36"; `Replace outlet`; no comment line |
+| 5 | Look at the rejected invoice card | The sentence with the amount; `Seal window`; the whole comment in straight quotes, "Can you do $170?", with no "…" |
+| 6 | Look at the paid card | "QA Customer A paid invoice I-NNNN · $187.36"; `Replace outlet`; no comment line |
 
 **Test run**
 

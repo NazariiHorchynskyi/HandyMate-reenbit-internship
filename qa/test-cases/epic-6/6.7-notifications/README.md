@@ -22,3 +22,4 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 | [TC-6.7-07](TC-6.7-07.md) | The Provider's own actions create no notification | AC13 | Medium |
 | [TC-6.7-08](TC-6.7-08.md) | Another Provider never sees Provider A's notifications | AC14 | Medium |
 | [TC-6.7-09](TC-6.7-09.md) | If built: a red dot on the Invoices tab after a status change; it goes away when the tab is opened | AC12 | Low |
+| [TC-6.7-10](TC-6.7-10.md) | The bell is only on the tab screens, and Back on Notifications returns to the screen it came from | AC2, AC3 | Medium |
