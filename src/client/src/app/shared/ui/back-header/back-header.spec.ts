@@ -35,6 +35,16 @@ describe('BackHeader', () => {
     expect(backs).toBe(1);
   });
 
+  // BUG-036: with "‹ <previous screen>" on the left the title is centred, on its own row under the back, as the shell's
+  // header does it (DESIGN.md "Title alignment"). jsdom draws nothing, so this reads the declared styles.
+  it('centres the title on its own row under the back (BUG-036)', () => {
+    create({ backLabel: 'New job', heading: 'Choose customer' });
+
+    const title = getComputedStyle(root().querySelector('h2')!);
+    expect(title.textAlign).toBe('center');
+    expect(title.alignSelf, 'as wide as its row').toBe('stretch');
+  });
+
   it('with a link shows a link to it and no button', () => {
     create({ backLabel: 'Jobs', backLink: '/jobs', heading: 'Job' });
 

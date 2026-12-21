@@ -217,7 +217,7 @@ describe('Sheet', () => {
   });
 
   describe('titleAtStart (Design Note 4.8-T2)', () => {
-    it('marks a compact sheet for a left-aligned title, and leaves the centred title otherwise', async () => {
+    it('marks only a compact sheet for the larger title', async () => {
       await openSheet((host) => {
         host.compact.set(true);
         host.titleAtStart.set(true);
@@ -285,12 +285,24 @@ describe('Sheet', () => {
       return el('[role="dialog"]').style.transform;
     }
 
-    it('has a centred title and the content height only when asked for, and no grab handle', async () => {
+    it('has the content height only when asked for, and no grab handle', async () => {
       await openCompact();
       expect(el('app-sheet').classList.contains('compact')).toBe(true);
       expect(el('.handle')).toBeNull();
       expect(el('.top .header h2')?.textContent?.trim()).toBe('New thing');
       expect(el('.top').firstElementChild).toBe(el('.header'));
+    });
+
+    // BUG-036: one rule for every title, on the left and bold (DESIGN.md "Title alignment"). jsdom draws nothing, so
+    // this reads the declared styles; where the title sits beside ✕ is checked by hand.
+    it('has its title on the left and bold, as every other sheet (BUG-036)', async () => {
+      await openCompact();
+
+      const title = getComputedStyle(el('.header h2'));
+      expect(title.textAlign, 'not centred').not.toBe('center');
+      expect(title.fontWeight, 'bold').toBe('700');
+      const header = getComputedStyle(el('.header'));
+      expect(header.justifyContent, 'the header starts at the start').not.toBe('center');
     });
 
     it('is unchanged by default: no gesture', async () => {
