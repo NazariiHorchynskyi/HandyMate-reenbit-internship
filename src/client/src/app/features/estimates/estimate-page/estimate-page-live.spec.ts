@@ -364,6 +364,23 @@ describe('EstimatePage, live', () => {
 
       expect(screen()).toContain(GONE);
     });
+
+    it('a read that answers 404 once the screen shows its own answer instead changes nothing', async () => {
+      await open();
+      const read = new Subject<EstimateResponse>();
+      get.mockReturnValue(read);
+      realtime.catchUp$.next();
+      await gathered();
+      expect(get).toHaveBeenCalledTimes(2);
+
+      await tap(button('Generate link'), 'Generate link');
+      expect(button('Copy link'), 'the own answer shows').not.toBeNull();
+      read.error(notFound());
+      await wait(0);
+
+      expect(screen()).not.toContain(GONE);
+      expect(button('Copy link')).not.toBeNull();
+    });
   });
 
   describe('with no connection', () => {

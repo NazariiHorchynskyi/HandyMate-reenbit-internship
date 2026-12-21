@@ -152,7 +152,7 @@ const GONE_MESSAGE = 'This invoice no longer exists.';
                   variant="info"
                   announce="status"
                   actionLabel="Refresh"
-                  [busy]="invoice.isLoading()"
+                  [busy]="invoice.isLoading() || paying()"
                   (action)="refresh()"
                   >{{ updatedText }}</app-banner
                 >
@@ -527,7 +527,7 @@ export class InvoicePage {
     try {
       latest = await firstValueFrom(this.invoices.get(shown.id));
     } catch (error) {
-      if (!this.destroyRef.destroyed && isNotFound(error)) {
+      if (!this.destroyRef.destroyed && this.current() === shown && isNotFound(error)) {
         this.goneState.set(true);
       }
       return;

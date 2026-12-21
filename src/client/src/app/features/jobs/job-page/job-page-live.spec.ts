@@ -18,7 +18,7 @@ import {
   realtimeStub,
 } from '../../../shared/realtime/realtime.testing';
 import { JobService } from '../job.service';
-import { findDialogIn, text } from '../jobs.testing';
+import { accessibleName, findDialogIn, text } from '../jobs.testing';
 import { JOB_ID, JobScreen, jobWith, problem, provideJobScreen } from './job-page-expenses.testing';
 
 /*
@@ -123,6 +123,20 @@ describe('JobPage: live updates', () => {
 
   function menu(): HTMLElement | null {
     return findDialogIn(document, DESCRIPTION);
+  }
+
+  /** The Edit job sheet, or `null` when it is closed. */
+  function editSheet(): HTMLElement | null {
+    return findDialogIn(document, 'Edit job');
+  }
+
+  /** "Delete this job?", or `null` when it is closed. */
+  function deleteConfirm(): HTMLElement | null {
+    return (
+      [...document.querySelectorAll<HTMLElement>('[role="alertdialog"]')].find(
+        (candidate) => accessibleName(candidate) === 'Delete this job?',
+      ) ?? null
+    );
   }
 
   beforeEach(() => {
@@ -243,6 +257,47 @@ describe('JobPage: live updates', () => {
     expect(menu()).not.toBeNull();
 
     await screen.tap('Back to job', menu()!);
+    await screen.settle();
+
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('with Edit job open the read waits until the sheet closes; the sheet stays open', async () => {
+    get.mockReturnValueOnce(of(shownJob())).mockReturnValueOnce(of(canceledJob()));
+    await open();
+    await screen.tap('More actions', document);
+    await screen.tap('Edit', menu()!);
+    expect(editSheet()).not.toBeNull();
+
+    send(...cancelEvents());
+    await gathered(screen);
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(editSheet()).not.toBeNull();
+
+    await screen.tap('Close', editSheet()!);
+    expect(editSheet()).toBeNull();
+    await screen.settle();
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(text(screen.part('Profit'))).toContain(CANCELED_PROFIT);
+  });
+
+  it('with "Delete this job?" open the read waits until it closes; the confirm stays open', async () => {
+    get.mockReturnValueOnce(of(shownJob())).mockReturnValueOnce(of(canceledJob()));
+    await open();
+    await screen.tap('More actions', document);
+    await screen.tap('Delete job', menu()!);
+    expect(deleteConfirm()).not.toBeNull();
+
+    send(...cancelEvents());
+    await gathered(screen);
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(deleteConfirm()).not.toBeNull();
+
+    await screen.tap('Keep job', deleteConfirm()!);
+    expect(deleteConfirm()).toBeNull();
     await screen.settle();
 
     expect(get).toHaveBeenCalledTimes(2);

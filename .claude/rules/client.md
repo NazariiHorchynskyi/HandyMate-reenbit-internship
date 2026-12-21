@@ -293,11 +293,11 @@ src/client/
             │                         #   Customer hub); `invoke` for a hub method), realtime.service.ts (RealtimeService, provided by ProviderShell:
             │                         #   `{apiBaseUrl}/hubs/provider?ngsw-bypass=true` while the app is visible, stopped 30 s after hidden, started again on return, on a
             │                         #   pageshow from the bfcache and, after a failed start or the delays gave up, on the next navigation to another screen; `notifications$`
-            │                         #   (deduped, last 50 ids), `documentChanges$` (T3: deduped by kind, id, change and version, last 50), `documentChanges(kind, id)`, `jobChanges(jobId)`,
+            │                         #   (deduped, last 50 ids), `documentChanges$` (T3: deduped by kind, id, change and version, last 50; a `LinkGenerated` is never dropped), `documentChanges(kind, id)`, `jobChanges(jobId)`,
             │                         #   `connected`, `catchUp$` (each time the hub connects, the first too); a 401, seen by the wrapped HTTP client, gets one refresh; no library: nothing shown, the app polls),
             │                         #   live-refresh.ts (T3: `liveRefresh({ events, catchUp, held, counts, run })`, called in a screen's constructor: gathers LIVE_GATHER_MS (300 ms), waits while
             │                         #   `held()` (the screen's own request, an open sheet, menu or confirm, which is never closed), then skips by `counts` what the screen already shows (the
-            │                         #   own-change rule: that version or above), then acts once; one action at a time with one follow-up; used by the Estimate and Invoice screens (the
+            │                         #   own-change rule: that version or above), then acts once; one action at a time with one follow-up, an action that never ends let go after LIVE_RUN_TIMEOUT_MS (15 s); used by the Estimate and Invoice screens (the
             │                         #   "just updated" banner with Refresh, "This estimate/invoice no longer exists."), the Estimates & Invoices tabs and the Jobs list (quiet re-reads),
             │                         #   the Job screen (a quiet re-read once nothing is open) and the document form (#634 at once, or the amber banner over typed changes)),
             │                         #   realtime.testing.ts (FakeRealtime, the stand-in; `invokeAnswers` for the Customer hub's `Watch`; `realtimeStub()` with the document streams,

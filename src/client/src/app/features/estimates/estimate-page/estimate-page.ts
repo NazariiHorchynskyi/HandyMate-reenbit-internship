@@ -457,7 +457,7 @@ export class EstimatePage {
     try {
       latest = await firstValueFrom(this.estimates.get(shown.id));
     } catch (error) {
-      if (!this.destroyRef.destroyed && isNotFound(error)) {
+      if (!this.destroyRef.destroyed && this.current() === shown && isNotFound(error)) {
         this.goneState.set(true);
       }
       return;

@@ -1,7 +1,7 @@
 import { DestroyRef, Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
-import { LIVE_GATHER_MS, LiveBatch, liveRefresh } from './live-refresh';
+import { LIVE_GATHER_MS, LIVE_RUN_TIMEOUT_MS, LiveBatch, liveRefresh } from './live-refresh';
 
 /*
  * The live refresh of a screen (live updates T3, decisions 11 and B1): gather for 300 ms, act once, hold during the
@@ -18,7 +18,9 @@ interface Harness {
   destroy: () => void;
 }
 
-function setUp(options: { slow?: boolean } = {}): Harness {
+function setUp(
+  options: { slow?: boolean; run?: (batch: LiveBatch<number>) => Promise<void> | void } = {},
+): Harness {
   const events = new Subject<number>();
   const catchUp = new Subject<void>();
   const held = signal(false);
@@ -38,6 +40,9 @@ function setUp(options: { slow?: boolean } = {}): Harness {
       counts: (version) => version > shown(),
       run: (batch) => {
         runs.push(batch);
+        if (options.run) {
+          return options.run(batch);
+        }
         if (!options.slow) {
           return;
         }
@@ -143,6 +148,71 @@ describe('liveRefresh', () => {
       { events: [1], catchUp: false },
       { events: [2, 3], catchUp: false },
     ]);
+  });
+
+  it('acts on events and a catch-up together in one batch', () => {
+    const harness = setUp();
+
+    harness.events.next(1);
+    harness.catchUp.next();
+    vi.advanceTimersByTime(LIVE_GATHER_MS);
+
+    expect(harness.runs).toEqual([{ events: [1], catchUp: true }]);
+  });
+
+  it('calls nothing for a follow-up whose events the screen already shows', async () => {
+    const harness = setUp({ slow: true });
+
+    harness.events.next(1);
+    vi.advanceTimersByTime(LIVE_GATHER_MS);
+    harness.events.next(2);
+    vi.advanceTimersByTime(LIVE_GATHER_MS);
+    // The first action answered with version 2.
+    harness.shown.set(2);
+    harness.finish();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(harness.runs).toEqual([{ events: [1], catchUp: false }]);
+  });
+
+  it.each([
+    [
+      'throws',
+      () => {
+        throw new Error('Broken.');
+      },
+    ],
+    ['rejects', () => Promise.reject(new Error('Broken.'))],
+  ])('keeps working after an action that %s', async (_, broken: () => Promise<void> | void) => {
+    let first = true;
+    const harness = setUp({
+      run: () => {
+        if (first) {
+          first = false;
+          return broken();
+        }
+      },
+    });
+
+    harness.events.next(1);
+    await vi.advanceTimersByTimeAsync(LIVE_GATHER_MS);
+    harness.events.next(2);
+    await vi.advanceTimersByTimeAsync(LIVE_GATHER_MS);
+
+    expect(harness.runs.map((batch) => batch.events)).toEqual([[1], [2]]);
+  });
+
+  it(`lets the next batch run ${LIVE_RUN_TIMEOUT_MS / 1000} s after an action that never ends`, async () => {
+    const harness = setUp({ run: () => new Promise<void>(() => undefined) });
+
+    harness.events.next(1);
+    await vi.advanceTimersByTimeAsync(LIVE_GATHER_MS);
+    harness.events.next(2);
+    await vi.advanceTimersByTimeAsync(LIVE_GATHER_MS);
+    expect(harness.runs).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(LIVE_RUN_TIMEOUT_MS);
+
+    expect(harness.runs.map((batch) => batch.events)).toEqual([[1], [2]]);
   });
 
   it('does nothing after the screen is destroyed', () => {

@@ -683,3 +683,13 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-637-speed-up-server-tests.md`
   summary: Add a check that every RateLimiting policy is raised on the shared ApiFactory hosts (the test-project/filter check is done: TestInfrastructureSyncTests).
   evidence: Both lists are kept by hand (a comment and a string list); a new test project or policy would be skipped or fail by order without a signal.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-7-live-updates-t3-document-screens-lists-job-and-edit-forms.md`
+  summary: Live updates T3 holds without a test: the Job screen's Visit sheet and Cancel confirm, the form's Choose job and "Set up tax rate" prompt, and an event held while the form leaves (`leavingNow`).
+  evidence: review of live updates T3 (verification-gap 4); the tested holds (expense sheet, menu, own Cancel, Item picker, own Save, Edit job, Delete confirms) use the same `held` predicate, so dropping one of these untested terms fails no spec.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-7-live-updates-t3-document-screens-lists-job-and-edit-forms.md`
+  summary: `npm audit --audit-level=high` reports 2 critical advisories in `vite` 8.3.0–8.3.6 from the existing client lock file.
+  evidence: seen while verifying live updates T3 (21 Dec 2026); `package.json` and `package-lock.json` are unchanged by that task.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-7-live-updates-t3-document-screens-lists-job-and-edit-forms.md`
+  summary: `realtime-unauthorized.spec.ts` (live updates T2, real SignalR) fails under load: "refreshes once and starts once more with the new token" waits with `vi.waitFor`'s 1 s default.
+  evidence: failed once in a full `npm run check` run while the server tests ran beside it (21 Dec 2026), passed 3 of 3 alone and in a later full run; a longer `vi.waitFor` timeout would settle it.

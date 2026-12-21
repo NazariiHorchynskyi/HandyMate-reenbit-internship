@@ -49,7 +49,8 @@ function hubUrlOf(apiBaseUrl: string): string {
  *   for no other refresh until the hub connects or the next trigger; a failed refresh opens sign-in. No loop.
  * - **Events:** `notifications$` gives each parsed `NotificationCreated` once (the last 50 ids are remembered), a
  *   payload that is not the contract is dropped. `documentChanges$` (live updates T3) gives each parsed `DocumentChanged`
- *   once (the last 50 kind, id, change and version are remembered); `documentChanges(kind, id)` and `jobChanges(jobId)`
+ *   once (the last 50 kind, id, change and version are remembered; a `LinkGenerated` is never dropped, since a link
+ *   generated again keeps the version); `documentChanges(kind, id)` and `jobChanges(jobId)`
  *   are its events of one document or of one Job's documents. `connected` says whether the hub is connected now (the bell's 60 s
  *   timer runs only while it is not); `catchUp$` fires each time the hub connects, the first time too, so the listeners
  *   read what came while it was not connected (nothing is replayed).
@@ -339,13 +340,16 @@ export class RealtimeService {
     if (event === null) {
       return;
     }
-    const key = `${event.kind}:${event.documentId}:${event.change}:${event.version}`;
-    if (this.seenChanges.includes(key)) {
-      return;
-    }
-    this.seenChanges.push(key);
-    if (this.seenChanges.length > REALTIME_SEEN_IDS) {
-      this.seenChanges.shift();
+    // A link generated again after it expired keeps the version, so its event repeats the earlier one: never dropped.
+    if (event.change !== 'LinkGenerated') {
+      const key = `${event.kind}:${event.documentId}:${event.change}:${event.version}`;
+      if (this.seenChanges.includes(key)) {
+        return;
+      }
+      this.seenChanges.push(key);
+      if (this.seenChanges.length > REALTIME_SEEN_IDS) {
+        this.seenChanges.shift();
+      }
     }
     this.documentEvents.next(event);
   }

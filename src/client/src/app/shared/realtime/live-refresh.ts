@@ -4,6 +4,12 @@ import { Observable } from 'rxjs';
 /** How long a screen gathers live events before it acts once: a Cancel job (two events) makes one read. */
 export const LIVE_GATHER_MS = 300;
 
+/**
+ * How long the helper waits for an action that does not end (a read with no answer, the list read's limit): then the
+ * next batch may run, so one stuck read never stops the screen's live updates.
+ */
+export const LIVE_RUN_TIMEOUT_MS = 15_000;
+
 /** What a screen acts on: the events that counted, in the order they came, and whether a (re)connect asked for a read. */
 export interface LiveBatch<E> {
   readonly events: readonly E[];
@@ -26,7 +32,10 @@ export interface LiveRefreshOptions<E> {
    * for example one whose version the screen already shows.
    */
   readonly counts?: (event: E) => boolean;
-  /** The one action; a second batch waits for it to end (one follow-up for everything that came meanwhile). */
+  /**
+   * The one action; a second batch waits for it to end (one follow-up for everything that came meanwhile), or for
+   * `LIVE_RUN_TIMEOUT_MS` when it does not end.
+   */
   readonly run: (batch: LiveBatch<E>) => Promise<unknown> | void;
 }
 
@@ -117,13 +126,21 @@ class LiveRefresh<E> {
       } catch {
         result = undefined;
       }
+      let ended = false;
+      const end = () => {
+        if (ended) {
+          return;
+        }
+        ended = true;
+        clearTimeout(limit);
+        this.running = false;
+        // What came during the action: one follow-up, once its own gathering time has passed.
+        this.flush();
+      };
+      const limit = setTimeout(end, LIVE_RUN_TIMEOUT_MS);
       void Promise.resolve(result)
         .catch(() => undefined)
-        .finally(() => {
-          this.running = false;
-          // What came during the action: one follow-up, once its own gathering time has passed.
-          this.flush();
-        });
+        .finally(end);
     });
   }
 }

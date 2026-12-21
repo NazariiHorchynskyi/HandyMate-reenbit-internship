@@ -2,7 +2,7 @@ import { provideLocationMocks } from '@angular/common/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router, Routes, provideRouter } from '@angular/router';
+import { Route, Router, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import {
@@ -10,11 +10,13 @@ import {
   CatalogItemType,
   InvoiceResponse,
   InvoiceStatus,
+  JobListResponse,
   JobResponse,
   LineItemRequest,
   ProviderProfileResponse,
 } from '../../api/generated/api-client';
 import { CurrentUserService } from '../../auth/current-user.service';
+import { PROVIDER_ROUTES } from '../../layout/provider-shell/provider-routes';
 import { DocumentFormService } from '../../shared/documents/document-form.service';
 import { DocumentSheet } from '../../shared/documents/document-sheet/document-sheet';
 import {
@@ -24,6 +26,7 @@ import {
   LINE_ITEMS,
   ME,
   OtherScreen,
+  accessibleName,
   companyProfile,
   controlsNamed,
   estimateJob,
@@ -32,7 +35,9 @@ import {
   text,
 } from '../../shared/documents/documents.testing';
 import { APP_HISTORY } from '../../shared/history/app-history';
+import { returnStateOf } from '../../shared/history/return-target';
 import { CatalogItemService } from '../../shared/items/catalog-item.service';
+import { JobListService } from '../../shared/jobs/job-list.service';
 import { LIVE_GATHER_MS } from '../../shared/realtime/live-refresh';
 import { DocumentChangedEvent } from '../../shared/realtime/realtime-contract';
 import { RealtimeService } from '../../shared/realtime/realtime.service';
@@ -45,6 +50,7 @@ import { VISIT_NOW, VisitNow } from '../../shared/time/visit-now';
 import { Toast, ToastService } from '../../shared/ui/toast/toast.service';
 import { JobService } from '../jobs/job.service';
 import { JOBS_ROUTES } from '../jobs/jobs.routes';
+import { jobListItem } from '../jobs/jobs.testing';
 import { InvoiceService } from './invoice.service';
 import { INVOICES_ROUTES } from './invoices.routes';
 import { InvoicesHost } from './invoices.testing';
@@ -387,6 +393,42 @@ describe('DocumentFormPage: live updates of the Invoice forms', () => {
       expect(url()).toBe(INVOICE_URL);
       expect(toast()).toBeNull();
     });
+
+    it('with nothing typed when the re-read starts, a change typed while it is on its way is kept: the newer version shows the amber banner instead', async () => {
+      await openSaved();
+      const answer = new Subject<InvoiceResponse>();
+      readInvoice.mockReturnValue(answer);
+      await hubSends(invoiceChanged({ version: 4 }));
+      await changeQuantity();
+      const typed = sheet().items();
+
+      answer.next(editedElsewhere());
+      answer.complete();
+      await settleAfterBack();
+
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+      expect(text(root())).not.toContain(ADDED_ROW);
+      expect(toast()).toBeNull();
+    });
+
+    it('with nothing typed when the re-read starts, a change typed while it is on its way is kept: a 404 (deleted) shows the amber banner and stays', async () => {
+      await openSaved();
+      const answer = new Subject<InvoiceResponse>();
+      readInvoice.mockReturnValue(answer);
+      await hubSends(invoiceChanged({ change: 'Deleted', version: null }));
+      await changeQuantity();
+      const typed = sheet().items();
+
+      answer.error(problem(404, ApiProblemDetailsCode.Resource_not_found));
+      await settleAfterBack();
+
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+      expect(toast()).toBeNull();
+    });
   });
 
   describe('the Revise invoice form', () => {
@@ -445,5 +487,174 @@ describe('DocumentFormPage: live updates of the Invoice forms', () => {
       expect(url()).toBe(NEW_URL);
       expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
     });
+  });
+});
+
+describe('DocumentFormPage: live updates of the New invoice form from the Invoices list', () => {
+  const LIST_URL = '/more/estimates-and-invoices';
+  const FORM_URL = `${LIST_URL}/new-invoice`;
+  const DUCTS = jobListItem('Duct cleaning, upstairs unit', { id: 'j-ducts' });
+  const DECK = jobListItem('Deck board repair', { id: 'j-deck' });
+  const formRoute = PROVIDER_ROUTES.find((route) => route.path === FORM_URL.slice(1)) as Route;
+
+  let harness: RouterTestingHarness;
+  let realtime: RealtimeStub;
+  let readProfile: ReturnType<typeof vi.fn<(id: string) => Observable<ProviderProfileResponse>>>;
+
+  beforeEach(async () => {
+    realtime = realtimeStub();
+    readProfile = vi.fn(() => of(companyProfile()));
+    TestBed.configureTestingModule({
+      providers: [
+        provideLocationMocks(),
+        provideRouter([
+          {
+            path: '',
+            component: InvoicesHost,
+            children: [
+              formRoute,
+              { path: LIST_URL.slice(1), title: 'Estimates & Invoices', component: OtherScreen },
+            ],
+          },
+        ]),
+        {
+          provide: DocumentFormService,
+          useValue: {
+            create: vi.fn(),
+            createInvoice: vi.fn(),
+            job: vi.fn(),
+            profile: readProfile,
+            get: vi.fn(),
+          },
+        },
+        {
+          provide: JobListService,
+          useValue: {
+            list: (): Observable<JobListResponse> =>
+              of({ today: '2026-11-30', items: [DUCTS, DECK] }),
+          },
+        },
+        {
+          provide: CatalogItemService,
+          useValue: { list: () => of([...CATALOG_ITEMS]), create: vi.fn(), update: vi.fn() },
+        },
+        {
+          provide: CurrentUserService,
+          useValue: {
+            user: signal(ME).asReadonly(),
+            loaded: signal(true).asReadonly(),
+            timeZoneId: signal(ME.timeZoneId).asReadonly(),
+            reload: () => Promise.resolve(),
+          },
+        },
+        // The shell's live updates connection.
+        { provide: RealtimeService, useValue: realtime },
+      ],
+    });
+    TestBed.inject(Router).setUpLocationChangeListener();
+    harness = await RouterTestingHarness.create();
+  });
+
+  function root(): HTMLElement {
+    return harness.fixture.nativeElement as HTMLElement;
+  }
+
+  function url(): string {
+    return TestBed.inject(Router).url;
+  }
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+    }
+  }
+
+  async function hubSends(...events: DocumentChangedEvent[]): Promise<void> {
+    events.forEach((event) => realtime.documentChanges$.next(event));
+    await new Promise((resolve) => setTimeout(resolve, LIVE_GATHER_MS + 50));
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    await settle();
+  }
+
+  async function tap(control: HTMLElement | null | undefined, name: string): Promise<void> {
+    expect(control, name).toBeTruthy();
+    control!.click();
+    await settle();
+  }
+
+  /** The list, then the form over it, as Add invoice does. */
+  async function openForm(): Promise<void> {
+    await harness.navigateByUrl(LIST_URL);
+    await settle();
+    await TestBed.inject(Router).navigateByUrl(FORM_URL, {
+      state: returnStateOf({ label: 'Invoices', url: LIST_URL }),
+    });
+    await settle();
+  }
+
+  /** The Job field: the button named by "Job". */
+  function jobField(): HTMLButtonElement | null {
+    return (
+      [...root().querySelectorAll<HTMLButtonElement>('button')].find((candidate) =>
+        /^Job\b/.test(accessibleName(candidate)),
+      ) ?? null
+    );
+  }
+
+  /** Opens Choose job from the Job field and taps the card of `title`. */
+  async function choose(title: string): Promise<void> {
+    await tap(jobField(), 'the Job field');
+    const sheet = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+      (candidate) => accessibleName(candidate) === 'Choose job',
+    );
+    const card = [...(sheet?.querySelectorAll<HTMLButtonElement>('li button') ?? [])].find(
+      (candidate) => text(candidate).startsWith(title),
+    );
+    await tap(card, title);
+  }
+
+  it('with a Job chosen (a change), a Created Invoice of that Job shows the amber banner and keeps the form and the Job', async () => {
+    await openForm();
+    await choose(DUCTS.description);
+    expect(text(jobField()!)).toContain(DUCTS.description);
+
+    await hubSends(
+      documentChanged({ kind: 'invoice', change: 'Created', documentId: 'i-9', jobId: DUCTS.id }),
+    );
+
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).toContain(CHANGED_ELSEWHERE);
+    expect(text(jobField()!)).toContain(DUCTS.description);
+  });
+
+  it('with a Job chosen, a Created Invoice of another Job or a Created Estimate of that Job changes nothing', async () => {
+    await openForm();
+    await choose(DUCTS.description);
+
+    await hubSends(
+      documentChanged({ kind: 'invoice', change: 'Created', documentId: 'i-8', jobId: DECK.id }),
+      documentChanged({ kind: 'estimate', change: 'Created', documentId: 'e-9', jobId: DUCTS.id }),
+    );
+
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+  });
+
+  it('with no Job chosen, a Created Invoice changes nothing', async () => {
+    await openForm();
+    const reads = readProfile.mock.calls.length;
+
+    await hubSends(
+      documentChanged({ kind: 'invoice', change: 'Created', documentId: 'i-9', jobId: DUCTS.id }),
+      documentChanged({ kind: 'invoice', change: 'Created', documentId: 'i-8', jobId: JOB_ID }),
+    );
+
+    expect(readProfile.mock.calls.length).toBe(reads);
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(text(jobField()!)).toContain('Choose job');
   });
 });

@@ -592,6 +592,21 @@ describe('RealtimeService', () => {
       expect(changes).toHaveLength(4);
     });
 
+    it('never drops a LinkGenerated: a link generated again keeps the version', async () => {
+      const { changes } = await listen();
+
+      emitDocumentChanged(
+        fake.connection,
+        documentChanged({ change: 'LinkGenerated', version: 0 }),
+      );
+      emitDocumentChanged(
+        fake.connection,
+        documentChanged({ change: 'LinkGenerated', version: 0 }),
+      );
+
+      expect(changes).toHaveLength(2);
+    });
+
     it(`keeps the last ${REALTIME_SEEN_IDS} changes only`, async () => {
       const { changes } = await listen();
 

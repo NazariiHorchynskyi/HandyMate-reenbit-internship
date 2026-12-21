@@ -334,6 +334,30 @@ describe('EstimatesAndInvoicesPage live updates (T3)', () => {
       expect(numbers()).toEqual(['I-0003', 'I-0002', 'I-0001']);
     });
 
+    it('a quiet read that replaces the first read and fails ends in "Couldn\'t load." with Try again, as that read would', async () => {
+      invoiceAnswers = [new Subject<InvoiceListResponse>(), offline(), invoicesAnswer()];
+      await open(INVOICES_URL);
+      expect(cards(), 'the first read is on its way').toEqual([]);
+
+      await changed({ kind: 'invoice', change: 'Paid', version: 2 });
+      await wait(LIVE_GATHER_MS);
+
+      expect(invoices).toHaveBeenCalledTimes(2);
+      expect(text(page())).toContain("Couldn't load.");
+      const retry = [...page().querySelectorAll<HTMLButtonElement>('button')].find(
+        (button) => text(button) === 'Try again',
+      );
+      expect(retry, 'Try again').toBeTruthy();
+      expect(seen).not.toHaveBeenCalled();
+
+      retry!.click();
+      await wait(0);
+
+      expect(invoices).toHaveBeenCalledTimes(3);
+      expect(numbers()).toEqual(['I-0003', 'I-0002', 'I-0001']);
+      expect(seen.mock.calls).toEqual([['invoices']]);
+    });
+
     it('never closes the open no-Job message: the rows are read behind it', async () => {
       estimateAnswers = [
         of({ items: [...ROWS] }),
