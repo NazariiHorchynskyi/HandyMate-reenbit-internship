@@ -1,0 +1,24 @@
+@use 'card' as *;
+@use 'fields' as *;
+
+// The empty line of a Job screen part: "No estimate yet.", "No estimate.", "No invoice yet.", "No expenses yet." and the
+// two Profit hints (DESIGN.md "Empty part (Job screen)"; Job screen_Empty sections_2026.12.18.pdf; Design Note BUG-032
+// and BUG-033, decisions 1-3). Grey body text in the white card of the other cards of the Job screen (_card.scss), with
+// their side padding; as tall as its text, which the equal padding keeps centred at any text size, and it wraps inside
+// the card. The part's Add link is under the card, not in it. Included by estimate-part, invoice-part, expenses-part and
+// profit-part, so a change is made once. The padding is in longhands for the reason given in _card.scss.
+@mixin empty-part {
+  .empty {
+    @include typography('body');
+    @include card-surface;
+
+    box-sizing: border-box;
+    margin: 0;
+    padding-top: var(--spacing-3);
+    padding-right: var(--spacing-4);
+    padding-bottom: var(--spacing-3);
+    padding-left: var(--spacing-4);
+    color: var(--color-ink-secondary);
+    overflow-wrap: break-word;
+  }
+}

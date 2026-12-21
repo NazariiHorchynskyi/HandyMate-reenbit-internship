@@ -5,6 +5,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Customers.ArchiveCustomer;
 using ServiceProvider.Application.Customers.CreateCustomer;
+using ServiceProvider.Application.Customers.DeleteCustomer;
 using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Customers.RestoreCustomer;
@@ -14,7 +15,8 @@ namespace ServiceProvider.Api.Controllers;
 
 /// <summary>
 /// The Customer card (Story 2.1, P-10, Design Note 2.1-T2). The owner is always the signed-in Provider, from the access
-/// token: no route or body names a Provider. There is no delete: a Customer is archived and restored (Story 2.3).
+/// token: no route or body names a Provider. A Customer is archived and restored, or deleted while they have no Jobs
+/// (Story 2.3).
 /// </summary>
 [ApiController]
 [Route("api/customers")]
@@ -24,7 +26,8 @@ public sealed class CustomersController(
     ListCustomersQueryHandler listCustomersHandler,
     UpdateCustomerCommandHandler updateCustomerHandler,
     ArchiveCustomerCommandHandler archiveCustomerHandler,
-    RestoreCustomerCommandHandler restoreCustomerHandler) : ControllerBase
+    RestoreCustomerCommandHandler restoreCustomerHandler,
+    DeleteCustomerCommandHandler deleteCustomerHandler) : ControllerBase
 {
     private const string GetCustomerRoute = "GetCustomer";
 
@@ -173,6 +176,28 @@ public sealed class CustomersController(
         Response.Headers.CacheControl = "no-store";
 
         return ToActionResult(await restoreCustomerHandler.HandleAsync(new RestoreCustomerCommand(id), cancellationToken));
+    }
+
+    /// <summary>Deletes a Customer who has no Jobs, for good (Story 2.3).</summary>
+    /// <remarks>No body and no <c>version</c>: only a Job stops the delete, never a change of the details. The answer is <c>204</c>; the phones and Addresses go with the Customer. A Customer with a Job, in any status, is <c>409 customer.cannot_be_deleted</c>, also when the Job was added at the same moment: nothing is deleted, and they can only be archived. An archived Customer with no Jobs is deleted, although <c>canBeDeleted</c> on the card is false and the client does not offer it. A Customer that does not exist, was already deleted, or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
+    [HttpDelete("{id:guid}", Name = "DeleteCustomer")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // The same on every answer, as on the other Customer endpoints.
+        Response.Headers.CacheControl = "no-store";
+
+        return await deleteCustomerHandler.HandleAsync(new DeleteCustomerCommand(id), cancellationToken) switch
+        {
+            CustomerDeleteStatus.Deleted => NoContent(),
+            CustomerDeleteStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            CustomerDeleteStatus.CannotBeDeleted => ApiProblems.ToResult(ApiProblems.CustomerCannotBeDeleted()),
+            var status => throw new InvalidOperationException($"Unknown {nameof(CustomerDeleteStatus)}: {status}."),
+        };
     }
 
     private static CustomerCardInput ToCard(

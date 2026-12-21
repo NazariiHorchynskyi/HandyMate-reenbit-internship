@@ -45,6 +45,9 @@ public sealed class UpdateCustomerCommandHandler(ICustomerRepository repository)
             return CustomerChangeResult.DuplicatePhone(duplicate);
         }
 
+        // Read before the save, so a failure here leaves the Customer unchanged.
+        var hasJobs = await repository.HasJobsAsync(customer.Id, cancellationToken);
+
         customer.Update(
             card.Name!,
             card.Email!,
@@ -56,7 +59,7 @@ public sealed class UpdateCustomerCommandHandler(ICustomerRepository repository)
 
         // A save that got in between the version check above and this one is caught by the database.
         return await repository.SaveChangesAsync(cancellationToken)
-            ? CustomerChangeResult.Saved(CustomerDetails.From(customer))
+            ? CustomerChangeResult.Saved(CustomerDetails.From(customer, hasJobs))
             : CustomerChangeResult.ChangedElsewhere();
     }
 }

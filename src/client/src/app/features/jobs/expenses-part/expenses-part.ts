@@ -20,14 +20,15 @@ const FOLDED_ROWS = 3;
  * The Expenses part of the Job screen, after the Invoice part, in every Job status (Design Note 6.1-T2; layouts
  * `layouts/add-expense/` job_no_expenses_360, job_with_expenses_360 and job_with_expenses_large_text_360):
  * - the grey heading "Expenses", as the other parts;
- * - no expenses: "No expenses yet." as grey text with no card, as "No invoice yet." in the Invoice part;
+ * - no expenses: "No expenses yet." as grey text in the white card of an empty part, as "No invoice yet." in the
+ *   Invoice part (DESIGN.md "Empty part (Job screen)"; Design Note BUG-032 and BUG-033);
  * - with expenses: one card with a row per expense (the name on the left, the amount on the right, in the order given)
  *   and the Total row in bold, under the list and not in it, the Total of all of them as the server sent it, never worked
  *   out again here;
  * - with more than 3 expenses only the 3 newest, then "Show all N expenses ⌄" (`toggled`); with `expanded` all of them,
  *   then "Show fewer ⌃" (Design Note 6.3/6.4/6.5-T1; mockups of Story 6.3). It is one button in both states, so it keeps
  *   the focus; the Job screen keeps the state;
- * - **Add expense** under the card or the text, a text link on the left as **Add visit**; it emits `add`. With
+ * - **Add expense** under the card, a text link on the left as **Add visit**; it emits `add`. With
  *   `MAX_EXPENSES` it is not there, with no message.
  *
  * A row wraps, so at large text the amount goes under the name, on the right. Each expense row is one button with › that

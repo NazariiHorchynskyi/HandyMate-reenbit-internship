@@ -95,6 +95,7 @@ const ANA_SAVED: CustomerResponse = {
   privateNotes: undefined,
   version: 3,
   archivedAt: undefined,
+  canBeDeleted: true,
 };
 
 /** The answer of `POST /api/customers` for the Customer made with New customer. */
@@ -116,6 +117,7 @@ const LIN: CustomerResponse = {
   privateNotes: undefined,
   version: 0,
   archivedAt: undefined,
+  canBeDeleted: true,
 };
 
 /** The Visit the host's Add visit adds. */
@@ -156,13 +158,14 @@ const VISIT_LINE = 'Dec 1, 2030, 8:00 AM – 9:00 AM';
       <button type="button" (click)="discard()">Discard</button>
     </div>
     @if (choosing()) {
-      <app-choose-customer (chosen)="onChosen($event)" (closed)="onClosed()" />
+      <app-choose-customer [notice]="notice()" (chosen)="onChosen($event)" (closed)="onClosed()" />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class NewJobHost {
   readonly choosing = signal(false);
+  readonly notice = signal<string | null>(null);
   readonly customer = signal<ChosenCustomer | null>(null);
   readonly address = signal('');
   readonly description = signal('');
@@ -587,6 +590,75 @@ describe('ChooseCustomer', () => {
     await fillNewCustomer();
     await saveNewCustomer();
   }
+
+  describe('opened by the form because the Customer is gone (2.3-T6)', () => {
+    const GONE = 'This customer is no longer available. Choose another one.';
+
+    function banner(): HTMLElement | null {
+      return root().querySelector('app-choose-customer app-banner');
+    }
+
+    function expectBanner(): void {
+      expect(banner()?.textContent?.trim()).toBe(GONE);
+      expect(banner()!.classList).toContain('banner-warning');
+      expect(banner()!.getAttribute('role')).toBe('alert');
+      expect(banner()!.querySelector('button, a')).toBeNull();
+    }
+
+    beforeEach(() => host().notice.set(GONE));
+
+    // A check that fails while the list loads must not leave its request to the next test.
+    afterEach(() => void listRequests());
+
+    it('shows why in an amber banner above the search, with the focus on it, while the list loads and after', async () => {
+      await tapCustomerRow();
+
+      expectBanner();
+      expect(document.activeElement).toBe(banner());
+
+      expect(await answerList()).toBe(1);
+
+      expectBanner();
+      expect(
+        banner()!.compareDocumentPosition(field('Search customers')) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      await search('Ana');
+      expectBanner();
+      expect(rowNames()).toEqual([ANA.name]);
+    });
+
+    it('keeps the banner over an empty list', async () => {
+      await openChooser([]);
+
+      expect(shownText()).toContain('No customers yet.');
+      expectBanner();
+    });
+
+    it('keeps the banner over a list that failed to load, and after Try again', async () => {
+      await tapCustomerRow();
+      for (const request of listRequests()) {
+        request.flush(json(problem(500, 'server.unexpected')), { status: 500, statusText: 'x' });
+      }
+      await settle();
+
+      expect(shownText()).toContain("Couldn't load.");
+      expectBanner();
+
+      await tap('Try again');
+      await answerList();
+      expectBanner();
+      expect(rowNames()).toHaveLength(ITEMS.length);
+    });
+
+    it('has no banner when the Provider opened it', async () => {
+      host().notice.set(null);
+
+      await openChooser();
+
+      expect(banner()).toBeNull();
+    });
+  });
 
   describe('opening and back', () => {
     it('opens on a tap on the Customer row with "‹ New job", the title, Search customers and Add customer, the form hidden', async () => {

@@ -9,7 +9,7 @@ import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 /**
  * One Job of the Jobs list (layouts/jobs-list/, Design Note 3.7-T2, data flow 6): the description in bold, the
  * Customer, the address (left out when there is none), then the date of the Visit with a calendar icon and its
- * purpose on one line ending with "…", and › on the right. A Job whose Visits are over (Not paid) shows its last Visit.
+ * purpose on one line ending with "…", and › on the right. A Job whose Visits are over (Visits done) shows its last Visit.
  * A Completed or Canceled Job shows a chip with the word and the date instead of the date and the purpose. At least
  * 64 px high and highlighted while pressed; only the purpose is cut, everything else wraps.
  *

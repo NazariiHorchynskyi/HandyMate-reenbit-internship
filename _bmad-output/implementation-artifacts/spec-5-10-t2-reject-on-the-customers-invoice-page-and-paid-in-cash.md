@@ -38,7 +38,7 @@ context:
 | Gone | 404 / 410 | Only "This link has expired." / "This invoice was canceled." | N/A |
 | Field | 400 `invoice.comment_*` on `comment` | Message under the field | N/A |
 | No signal | status 0, 429, 5xx, timeout with no answer | Sheet stays: "Couldn't send. Check your signal and try again." + **Try again**; comment kept | Try again sends again |
-| Rejected (Provider) | `status` Rejected | Rejected chip; "Dana asked:" + "“comment”" above the sheet; **Revise** bar → "Coming soon"; no Edit, footer link buttons or Paid in cash | N/A |
+| Rejected (Provider) | `status` Rejected | Rejected chip; "Dana asked:" + `"comment"` (straight quotes since BUG-030; was curly) above the sheet; **Revise** bar → "Coming soon"; no Edit, footer link buttons or Paid in cash | N/A |
 | Paid (Provider) | `paidOn`, `paymentMethod` Online / Cash | Paid chip; "Paid MM/DD/YYYY" / "Paid in cash MM/DD/YYYY" row under Total; no buttons, no Edit | N/A |
 | Paid in cash | Pending (with or without link) | Dialog "Paid in cash?", "Invoice I-0001 for **Total $187.43**", **Yes, paid** / **Cancel** (focus on Cancel); Cancel/Esc/scrim send nothing | N/A |
 | Yes, paid | 200 | `POST /api/invoices/{id}/paid-in-cash` `{ version }` once; body shown: Paid, "Paid in cash …" row, no buttons | N/A |

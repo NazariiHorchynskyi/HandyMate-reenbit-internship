@@ -5,12 +5,14 @@ import {
   JobResponse,
   JobStatus,
 } from '../../../api/generated/api-client';
-import { text } from '../jobs.testing';
+import { drawnAsCard, hasDivider, plainLine, text } from '../jobs.testing';
 import { ProfitPart } from './profit-part';
 
 /*
  * The Profit part of the Job screen (Design Note 6.3/6.4/6.5-T1, decisions 4, 7 and 8; mockups of Stories 6.4 and 6.5,
- * 11 Dec 2026): one of the two grey hints with no numbers, or the rows, the result and "Only you see the profit.".
+ * 11 Dec 2026; BUG-032 and BUG-033, Job screen_Profit block and Job screen_Empty sections, 18 Dec 2026): one of the
+ * two hints with no numbers, in the white card of an empty part, or the card of the rows and the result, with "Only you
+ * see the profit." as a caption under it, not a row in it.
  */
 
 type ProfitJob = Pick<JobResponse, 'status' | 'invoice' | 'expensesTotal'>;
@@ -48,6 +50,15 @@ describe('ProfitPart', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  /** The text line of the part that reads `words`. */
+  function lineOf(words: string): HTMLElement {
+    const found = [...root().querySelectorAll<HTMLElement>('p')].find(
+      (line) => text(line) === words,
+    );
+    expect(found, words).toBeDefined();
+    return found!;
+  }
+
   /** The row (the word and its amount) whose word is `words`, e.g. "Profit". */
   function rowOf(words: string): HTMLElement {
     const word = [...root().querySelectorAll<HTMLElement>('dt')].find(
@@ -66,14 +77,15 @@ describe('ProfitPart', () => {
   it.each([
     ['nothing', {}],
     ['only expenses', { expensesTotal: 75 }],
-  ])('with no Invoice and %s shows only the hint, with no card', async (_, job) => {
+  ])('with no Invoice and %s shows only the hint, in a card, with no figures', async (_, job) => {
     await show(job);
 
     expect(text(root())).toBe(`Profit ${NO_INVOICE}`);
     expect(root().querySelector('.card, dl, app-icon')).toBeNull();
+    expect(drawnAsCard(lineOf(NO_INVOICE)), 'a card').toBe(true);
   });
 
-  it('for a Canceled Job shows only the canceled hint, with no card, whatever its Invoice and expenses', async () => {
+  it('for a Canceled Job shows only the canceled hint, in a card, whatever its Invoice and expenses', async () => {
     await show({
       status: JobStatus.Canceled,
       invoice: { ...INVOICE, status: InvoiceStatus.Canceled },
@@ -82,6 +94,7 @@ describe('ProfitPart', () => {
 
     expect(text(root())).toBe(`Profit ${CANCELED}`);
     expect(root().querySelector('.card, dl, app-icon')).toBeNull();
+    expect(drawnAsCard(lineOf(CANCELED)), 'a card').toBe(true);
   });
 
   it('with an Invoice shows it before tax, the expenses, the Profit in green and who sees it', async () => {
@@ -124,6 +137,35 @@ describe('ProfitPart', () => {
     expect(rowOf('Profit').classList).toContain('row');
     expect(rowOf('Profit').classList).toContain('result');
   });
+
+  it('shows "Only you see the profit." under the card of figures, not in it', async () => {
+    await show({ invoice: INVOICE, expensesTotal: 75 });
+
+    const card = root().querySelector('dl')!.parentElement!;
+    const caption = lineOf('Only you see the profit.');
+    expect(card.contains(caption), 'not in the card').toBe(false);
+    expect(card.nextElementSibling, 'right after the card').toBe(caption);
+    expect(plainLine(caption), 'no padding and no border').toBe(true);
+    expect(getComputedStyle(caption).marginTop, 'a gap under the card').not.toMatch(/^(0(px)?)?$/);
+  });
+
+  // BUG-032: a divider between the rows and none under the last one, so it never doubles the card's border.
+  it.each([
+    ['Profit', 75],
+    ['Loss', 200],
+  ])(
+    'draws a divider between the rows and none under the %s row',
+    async (result, expensesTotal) => {
+      await show({ invoice: INVOICE, expensesTotal });
+
+      expect(hasDivider(rowOf('Invoice (before tax)'), 'top'), 'over the first row').toBe(false);
+      expect(hasDivider(rowOf('Expenses'), 'top'), 'between the rows').toBe(true);
+      expect(hasDivider(rowOf(result), 'top'), `over ${result}`).toBe(true);
+      for (const words of ['Invoice (before tax)', 'Expenses', result]) {
+        expect(hasDivider(rowOf(words), 'bottom'), `under ${words}`).toBe(false);
+      }
+    },
+  );
 
   it('hides the lock from a screen reader', async () => {
     await show({ invoice: INVOICE });

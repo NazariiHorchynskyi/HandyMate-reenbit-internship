@@ -37,7 +37,7 @@ const ACTIVE_GROUPS = [
   { key: 'later-this-week', title: 'Later this week' },
   { key: 'next-week', title: 'Next week' },
   { key: 'upcoming', title: 'Upcoming' },
-  { key: 'not-paid', title: 'Not paid' },
+  { key: 'visits-done', title: 'Visits done' },
 ] as const;
 
 type ActiveGroupKey = (typeof ACTIVE_GROUPS)[number]['key'];
@@ -101,7 +101,7 @@ function oldestFirst(a: string, b: string): number {
  * Only the Jobs whose status belongs to the tab are shown, and a band with no Job is left out.
  *
  * - **Active:** by `nextVisit.date` into Today, Tomorrow, Later this week, Next week and Upcoming; inside a band by
- *   date, then start time, then the server's order. A Job with no `nextVisit` goes under **Not paid**, by `lastVisit`,
+ *   date, then start time, then the server's order. A Job with no `nextVisit` goes under **Visits done**, by `lastVisit`,
  *   most recent first (a Job with no Visit at all goes last).
  * - **Completed:** one band by `paidOn`, newest first. **Canceled:** one band by `canceledOn`, newest first.
  */
@@ -123,7 +123,7 @@ export function groupJobs(
 
   const bands = new Map<ActiveGroupKey, JobListItemResponse[]>();
   for (const job of jobs) {
-    const key = job.nextVisit ? dateGroupOf(job.nextVisit.date, today) : 'not-paid';
+    const key = job.nextVisit ? dateGroupOf(job.nextVisit.date, today) : 'visits-done';
     bands.set(key, [...(bands.get(key) ?? []), job]);
   }
   return ACTIVE_GROUPS.flatMap(({ key, title }) => {
@@ -132,7 +132,7 @@ export function groupJobs(
       return [];
     }
     const rows =
-      key === 'not-paid'
+      key === 'visits-done'
         ? sorted(band, (a, b) => {
             const byDay = newestFirst(a.lastVisit?.date, b.lastVisit?.date);
             return byDay || newestFirst(a.lastVisit?.startTime, b.lastVisit?.startTime);

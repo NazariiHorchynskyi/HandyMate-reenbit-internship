@@ -113,6 +113,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // server sent (Story 2.1-T3), so this plain text is only the fallback.
   [ApiProblemDetailsCode.Customer_duplicate_phone]:
     'Another customer already has this phone number.',
+  // A delete met a Job added meanwhile (Story 2.3, Design Note 2.3-T6): the amber banner of the Edit customer sheet.
+  [ApiProblemDetailsCode.Customer_cannot_be_deleted]:
+    "This customer has a job now and can't be deleted. You can archive instead.",
   // My Items (Story 2.4, Design Note 2.4-T1b). name_invalid is seen only with pasted text: the form stops Enter.
   [ApiProblemDetailsCode.Catalog_item_name_required]: 'Add an item name.',
   [ApiProblemDetailsCode.Catalog_item_name_too_long]: 'Use 100 characters or fewer.',

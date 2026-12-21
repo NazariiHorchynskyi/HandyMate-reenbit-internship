@@ -90,6 +90,12 @@ describe('toCustomerError', () => {
     });
   });
 
+  it('409 customer.cannot_be_deleted is a Customer with a Job now, not a conflict', () => {
+    expect(toCustomerError(problem(409, 'customer.cannot_be_deleted'))).toEqual({
+      kind: 'cannotBeDeleted',
+    });
+  });
+
   it('409 customer.duplicate_phone is the duplicate with the id and name of the existing Customer; without a usable `duplicate` it is a danger banner, never an empty warning', () => {
     expect(
       toCustomerError(
@@ -134,7 +140,8 @@ describe('toCustomerError', () => {
     for (const status of [0, 500, 502, 503]) {
       expect(toCustomerError(swagger(status))).toEqual({ kind: 'network' });
     }
-    expect(toCustomerError(swagger(404))).toEqual({ kind: 'notFound' });
+    // Not the API's answer (a proxy, a stopped app), so not a Customer who is gone.
+    expect(toCustomerError(swagger(404))).toEqual({ kind: 'network' });
     expect(toCustomerError(swagger(409))).toEqual({ kind: 'conflict' });
     expect(toCustomerError(swagger(429))).toEqual(RATE_LIMIT);
 

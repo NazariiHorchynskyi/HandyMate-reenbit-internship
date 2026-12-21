@@ -75,7 +75,7 @@ export type CustomerEstimateState =
 /**
  * The Customer's page of an Estimate link at `/e/:token` (Design Note 4.7-T2; layouts `layouts/customer-estimate/`):
  * public, with no header, no tab bar and no sign-in. It reads the Estimate by the token and draws it with the shared
- * `DocumentSheet` (each company phone a call link; never "Approved on" under Total). On top: "This estimate was just
+ * `DocumentSheet` (each company phone a call link; never "Approved" under Total). On top: "This estimate was just
  * updated." with **Refresh** after a change, and "You approved this estimate on MM/DD/YYYY." once approved. With no
  * answer yet, the sticky bar has **Reject** and **Approve** (Design Note 4.8-T2); after any answer it has none.
  *

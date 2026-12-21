@@ -5,8 +5,8 @@ namespace ServiceProvider.Domain.Customers;
 /// <summary>
 /// A customer of one Provider (Story 2.1, Design Note 2.1-T2): the Customer card with its name, email, phones,
 /// Addresses, On-site contact, private notes and the edit-conflict version. It belongs to exactly one Provider for its
-/// whole life: <see cref="ProviderId"/> is set once, by <see cref="Create"/>, and no method changes it. Customers are
-/// never deleted; they are archived and restored (<see cref="Archive"/>, <see cref="Restore"/>).
+/// whole life: <see cref="ProviderId"/> is set once, by <see cref="Create"/>, and no method changes it. A Customer
+/// is archived and restored (<see cref="Archive"/>, <see cref="Restore"/>); only one with no Jobs can be deleted (Story 2.3).
 /// </summary>
 public sealed class Customer : IProviderOwned
 {

@@ -34,6 +34,7 @@ function customer(version = 0): CustomerResponse {
     privateNotes: undefined,
     version,
     archivedAt: undefined,
+    canBeDeleted: true,
   };
 }
 
@@ -51,6 +52,7 @@ describe('CustomerService', () => {
   let getCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<CustomerResponse>>>;
   let archiveCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<CustomerResponse>>>;
   let restoreCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<CustomerResponse>>>;
+  let deleteCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<void>>>;
   let service: CustomerService;
 
   beforeEach(() => {
@@ -59,6 +61,7 @@ describe('CustomerService', () => {
     getCustomer = vi.fn();
     archiveCustomer = vi.fn();
     restoreCustomer = vi.fn();
+    deleteCustomer = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         CustomerService,
@@ -70,6 +73,7 @@ describe('CustomerService', () => {
             getCustomer,
             archiveCustomer,
             restoreCustomer,
+            deleteCustomer,
           },
         },
       ],
@@ -123,7 +127,48 @@ describe('CustomerService', () => {
     expect(createCustomer).toHaveBeenCalledTimes(4);
   });
 
+  it('delete sends the id and is free again, after an answer and after a failure', async () => {
+    deleteCustomer
+      .mockReturnValueOnce(of(undefined))
+      .mockReturnValueOnce(throwError(() => problem(409, 'customer.cannot_be_deleted')))
+      .mockReturnValueOnce(throwError(() => problem(404, 'resource.not_found')));
+
+    expect(await service.delete(ID)).toEqual({ kind: 'deleted' });
+    expect(deleteCustomer).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(service.saving()).toBe(false);
+
+    expect(await service.delete(ID)).toEqual({
+      kind: 'failed',
+      error: { kind: 'cannotBeDeleted' },
+    });
+    expect(await service.delete(ID)).toEqual({ kind: 'failed', error: { kind: 'notFound' } });
+    expect(service.saving()).toBe(false);
+  });
+
   describe('one request at a time', () => {
+    it('answers a second delete, a save and a reload busy while a delete is on its way, and a delete busy while archiving', async () => {
+      const pending = new Subject<void>();
+      deleteCustomer.mockReturnValue(pending);
+
+      const first = service.delete(ID);
+      expect(service.saving()).toBe(true);
+      expect(await service.delete(ID)).toEqual({ kind: 'busy' });
+      expect(await service.update(ID, { ...REQUEST, version: 0 })).toEqual({ kind: 'busy' });
+      expect(await service.load(ID)).toEqual({ kind: 'busy' });
+      expect(deleteCustomer).toHaveBeenCalledTimes(1);
+      expect(updateCustomer).not.toHaveBeenCalled();
+      expect(getCustomer).not.toHaveBeenCalled();
+
+      pending.next();
+      pending.complete();
+      expect(await first).toEqual({ kind: 'deleted' });
+
+      archiveCustomer.mockReturnValue(new Subject<CustomerResponse>());
+      void service.archive(ID);
+      expect(await service.delete(ID)).toEqual({ kind: 'busy' });
+      expect(deleteCustomer).toHaveBeenCalledTimes(1);
+    });
+
     it('answers a second save busy and sends nothing, while the first is on its way', async () => {
       const pending = new Subject<CustomerResponse>();
       createCustomer.mockReturnValue(pending);

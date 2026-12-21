@@ -44,7 +44,7 @@ public sealed partial class PublicInvoicesControllerTests
         // through the same sender: only the invoice answers to these accounts count.
         var rejection = Assert.Single(sender.Sent, message => IsInvoiceAnswerTo(message, rejectedOwner));
         Assert.Equal("Test Customer rejected invoice I-0001", rejection.Subject);
-        Assert.Contains("Comment: “Can you do $150?”", rejection.PlainTextBody, StringComparison.Ordinal);
+        Assert.Contains("Comment: \"Can you do $150?\"", rejection.PlainTextBody, StringComparison.Ordinal);
         Assert.Matches(@"Revise the invoice in the job:\r\nhttps://app\.example\.com/jobs/[0-9a-f-]{36}\r\n", rejection.PlainTextBody);
         var payment = Assert.Single(sender.Sent, message => IsInvoiceAnswerTo(message, paidOwner));
         Assert.Equal("Test Customer paid invoice I-0001", payment.Subject);

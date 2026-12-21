@@ -109,19 +109,38 @@ describe('DocumentTotals', () => {
     expect(whole).not.toMatch(TAX_LINE);
   });
 
-  // Added in the 4.6-T2 build (Design Note 4.6-T2 build, A1; layout `estimate_approved`).
-  it('shows "Approved on" and the date under Total when it is given, and nothing of it otherwise', async () => {
+  // Added in the 4.6-T2 build (Design Note 4.6-T2 build, A1; layout `estimate_approved`); "Approved", not "Approved on",
+  // since BUG-032.
+  it('shows "Approved" and the date under Total when it is given, and nothing of it otherwise', async () => {
     await show(SALES_TAX);
-    expect(text(root())).not.toContain('Approved on');
+    expect(text(root())).not.toContain('Approved');
 
     fixture.componentInstance.approvedOn.set('11/21/2026');
     await show(SALES_TAX);
 
-    expect(text(root())).toMatch(/Total\s*\$282\.43\s*Approved on\s*11\/21\/2026/);
+    expect(text(root())).toMatch(/Total\s*\$282\.43\s*Approved\s*11\/21\/2026$/);
+  });
+
+  // BUG-032 (Job screen_Profit block_2026.12.18.pdf): the date after "Approved", "Paid" or "Paid in cash" is regular,
+  // not bold. Only "not bold" is compared, so it holds in jsdom and in a browser alike.
+  it.each<[string, { approvedOn?: string; paidOn?: string; paidLabel?: string }]>([
+    ['Approved', { approvedOn: '11/21/2026' }],
+    ['Paid', { paidOn: '11/24/2026' }],
+    ['Paid in cash', { paidOn: '11/24/2026', paidLabel: 'Paid in cash' }],
+  ])('shows the date after "%s" in regular, not bold', async (words, row) => {
+    const host = fixture.componentInstance;
+    host.approvedOn.set(row.approvedOn ?? null);
+    host.paidOn.set(row.paidOn ?? null);
+    host.paidLabel.set(row.paidLabel ?? 'Paid');
+    await show(SALES_TAX);
+
+    const line = root().querySelector('.total-line.status-line')!;
+    expect(text(line.querySelector('dt')!)).toBe(words);
+    expect(['700', 'bold']).not.toContain(getComputedStyle(line.querySelector('dd')!).fontWeight);
   });
 
   // Added in 5.10-T2 (Design Note 5.10-T2, decision 3; layouts `provider_paid`, `provider_paid_in_cash`).
-  it('shows "Paid" and the date under Total for a Paid Invoice, as the "Approved on" row, and nothing of it otherwise', async () => {
+  it('shows "Paid" and the date under Total for a Paid Invoice, as the "Approved" row, and nothing of it otherwise', async () => {
     await show(SALES_TAX);
     expect(text(root())).not.toContain('Paid');
 
@@ -130,7 +149,7 @@ describe('DocumentTotals', () => {
 
     expect(text(root())).toMatch(/Total\s*\$282\.43\s*Paid\s*11\/24\/2026$/);
     expect(text(root())).not.toContain('Paid in cash');
-    expect(root().querySelector('.total-line.approved')).not.toBeNull();
+    expect(root().querySelector('.total-line.status-line')).not.toBeNull();
   });
 
   it('shows the label it is given ("Paid in cash") and the date under Total', async () => {

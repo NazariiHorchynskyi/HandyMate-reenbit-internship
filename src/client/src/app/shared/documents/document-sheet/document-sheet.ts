@@ -85,7 +85,7 @@ let nextId = 1;
  * MM/DD/YYYY"; no status chip: the Estimate screen shows it above the sheet, Design Note 4.6-T2 build, decision 1),
  * the Job title (none for an empty title), the For card (no
  * input look; `emptyCustomerText` in place of the Customer before a Job is chosen),
- * "Items", the Line items, and the totals (with "Approved on" under Total for `approvedOn`, "Paid" or "Paid in cash"
+ * "Items", the Line items, and the totals (with "Approved" under Total for `approvedOn`, "Paid" or "Paid in cash"
  * for `paidOn`): worked out live from
  * `items` and `taxSettings` by `documentTotals` (the form), or the `stored` ones of a saved document as they are (the
  * Estimate screen; Design Note 4.3-T2 build, decision 2). The new Estimate and Invoice forms, the Estimate screen and
@@ -141,12 +141,12 @@ export class DocumentSheet {
   /** The totals a saved document stored: shown as they are, in place of working them out. */
   readonly stored = input<DocumentStoredTotals | null>(null);
   /**
-   * `YYYY-MM-DD` of an Approved Estimate: "Approved on MM/DD/YYYY" under Total (Design Note 4.6-T2 tests, decision 4;
+   * `YYYY-MM-DD` of an Approved Estimate: "Approved MM/DD/YYYY" under Total (Design Note 4.6-T2 tests, decision 4;
    * layout `estimate_approved`); `null` for none.
    */
   readonly approvedOn = input<string | null>(null);
   /**
-   * `YYYY-MM-DD` of a Paid Invoice: "Paid MM/DD/YYYY" under Total, as "Approved on" (Design Note 5.10-T2, decision 3;
+   * `YYYY-MM-DD` of a Paid Invoice: "Paid MM/DD/YYYY" under Total, as "Approved" (Design Note 5.10-T2, decision 3;
    * layout `provider_paid`); `null` for none.
    */
   readonly paidOn = input<string | null>(null);

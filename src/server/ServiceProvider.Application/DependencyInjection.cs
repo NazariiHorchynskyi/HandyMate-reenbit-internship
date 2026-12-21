@@ -20,6 +20,7 @@ using ServiceProvider.Application.CatalogItems.ListCatalogItems;
 using ServiceProvider.Application.CatalogItems.UpdateCatalogItem;
 using ServiceProvider.Application.Customers.ArchiveCustomer;
 using ServiceProvider.Application.Customers.CreateCustomer;
+using ServiceProvider.Application.Customers.DeleteCustomer;
 using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Customers.RestoreCustomer;
@@ -108,6 +109,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateCustomerCommandHandler>();
         services.AddScoped<ArchiveCustomerCommandHandler>();
         services.AddScoped<RestoreCustomerCommandHandler>();
+        services.AddScoped<DeleteCustomerCommandHandler>();
         services.AddScoped<CreateCatalogItemCommandHandler>();
         services.AddScoped<GetCatalogItemQueryHandler>();
         services.AddScoped<ListCatalogItemsQueryHandler>();

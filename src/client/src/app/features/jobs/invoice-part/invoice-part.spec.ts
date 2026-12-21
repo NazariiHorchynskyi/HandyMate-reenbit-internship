@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { InvoiceStatus, InvoiceSummaryResponse } from '../../../api/generated/api-client';
-import { accessibleName, text } from '../jobs.testing';
+import { accessibleName, drawnAsCard, text } from '../jobs.testing';
 import { InvoicePart } from './invoice-part';
 
 /*
@@ -103,6 +103,22 @@ describe('InvoicePart', () => {
 
     expect(fixture.componentInstance.adds).toBe(1);
     expect(fixture.componentInstance.opens).toBe(0);
+  });
+
+  // BUG-033: the empty line is a white card, and Add invoice is under the card, not in it.
+  it('with no Invoice draws "No invoice yet." as a card, with Add invoice after the card', async () => {
+    fixture.componentInstance.canAdd.set(true);
+    await show(undefined);
+
+    const empty = [...root().querySelectorAll<HTMLElement>('p')].find(
+      (line) => text(line) === 'No invoice yet.',
+    );
+    expect(empty, '"No invoice yet."').toBeDefined();
+    expect(drawnAsCard(empty!), 'a card').toBe(true);
+    expect(empty!.contains(addInvoice()[0])).toBe(false);
+    expect(
+      empty!.compareDocumentPosition(addInvoice()[0]) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('with an Invoice shows its row and no Add invoice, even with canAdd', async () => {

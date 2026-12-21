@@ -13,21 +13,21 @@ Versions are the installed ones from `package-lock.json`, not the ranges in `pac
 | --- | --- | --- |
 | Node.js | 24 | `.nvmrc`, `engines: >=24` |
 | npm | 12.2.1 | `packageManager` |
-| Angular (core, common, compiler, forms, platform-browser, router) | 22.2.4 | |
-| Angular CLI / @angular/build | 22.2.5 | |
-| @angular/compiler-cli | 22.2.4 | |
+| Angular (core, common, compiler, forms, platform-browser, router) | 22.3.3 | |
+| Angular CLI / @angular/build | 22.3.1 | |
+| @angular/compiler-cli | 22.3.3 | |
 | TypeScript | 6.0.3 | |
-| @angular/service-worker | 22.2.4 | Production builds only; caches the app's own files, no data groups (`ngsw-config.json`) |
+| @angular/service-worker | 22.3.3 | Production builds only; caches the app's own files, no data groups (`ngsw-config.json`) |
 | RxJS | 7.8.2 | |
 | tslib | 2.9.1 | |
 | Cally | 0.10.1 | Calendar web component (`<calendar-date>`, with atomico 1.79.2) inside the date dialog; imported only by `shared/ui/date-field/` |
 | NSwag | 14.7.1 | Generates `src/app/api/generated/api-client.ts` from `openapi.json` |
 | Vitest | 5.0.5 | Unit tests |
 | jsdom | 30.1.3 | Test DOM |
-| ESLint | 10.14.0 | |
+| ESLint | 10.16.0 | |
 | @eslint/js | 10.0.1 | |
-| angular-eslint | 22.6.0 | |
-| typescript-eslint | 8.71.0 | |
+| angular-eslint | 22.8.0 | |
+| typescript-eslint | 8.75.0 | Every `@typescript-eslint/*` part is pinned to the same version by `overrides` in `package.json` (`angular-eslint` asks for them with `^8.0.0`) |
 | Prettier | 3.9.10 | |
 | eslint-config-prettier | 10.1.8 | |
 | SCSS | — | Styles and design tokens (`src/styles/`) |
@@ -60,7 +60,7 @@ src/client/
     ├── main.ts                       # Bootstrap; loads runtime config first
     ├── index.html
     ├── styles.scss                   # Global styles
-    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields (incl. `field-button`, the look of the date and time fields), _focus, _auth-card, _tab-page, _list-page, _document-row (the mixin of the Estimate and Invoice row of the Job screen), _see-all (the light blue "See all …" link: Home's See all jobs and Notifications' See all estimates & invoices), _functions,
+    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields (incl. `field-button`, the look of the date and time fields), _focus, _auth-card, _tab-page, _list-page, _document-row (the mixin of the Estimate and Invoice row of the Job screen), _card (`card-surface`: the white card of the Job screen, its border, radius and background as longhands so jsdom reads them; `action-under-card`: an Add link's text 12 px under a card), _empty-part (the empty line of a Job screen part as a white card), _see-all (the light blue "See all …" link: Home's See all jobs and Notifications' See all estimates & invoices), _functions,
     │                                 #   _search-field (the search field's look, used only by shared/ui/search-field/)
     ├── environments/                 # Build-time settings (environment.ts, environment.development.ts)
     │
@@ -108,7 +108,7 @@ src/client/
         │   │                         #   `visitsOn`: VisitsClient.listVisits, the Visits of the day before, that day and the next day);
         │   │                         #   job-form/ (JobForm: the New job sheet, opened by Add job in the bar over the live screen with no route, and Edit job with `job`
         │   │                         #   (no Customer or Visits part; `saved`, `reloadRequested`; the Job screen renders it):
-        │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
+        │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, `customerGone` (2.3-T6: clears the Customer and opens Choose customer with its `notice`) or a
         │   │                         #   banner, and an edit failure to `conflict` or `reload`; job-form-validators.ts), job-delete-text.ts (the text of "Delete this job?"), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Job": "‹ Home" when opened from Home, else "‹ Jobs" to /jobs, **…** for an Active or Canceled Job, no bell; loading, error and not found states; "Loading the latest…" over the dimmed Job while a Reload reads it), job-card/ (its Job card; "Paid MM/DD/YYYY" under "Created" for a Completed Job) and job-customer-part/ (its Customer part), job-menu/ (the Job's … menu in a compact sheet: `editRequested`, `deleteRequested` (with `canBeDeleted`),
         │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Edit job, Delete job, Cancel job and Move to Active with the confirm dialogs and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
@@ -119,19 +119,19 @@ src/client/
         │   │                         #   conversions, `visitWindow`, `firstOverlap` and `overlapWarning` for the overlap warning),
         │   │                         #   one-line-text.ts (one-line Job description and Purpose), visit-view.ts (VisitView, what the card and sheet show),
         │   │                         #   jobs.testing.ts (spec helpers); choose-customer/ (Choose customer,
-        │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; Add customer opens the shared form) and
+        │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; `notice`: why it opened by itself, an amber banner above the search in every state of the list; Add customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›); estimate-part/ (the Job screen's Estimate part after
-        │   │                         #   Visits: "No estimate yet." with Add estimate when `canAdd` (from canAddEstimate), "No estimate." with no button when `invoiced`, or the Estimate's row;
+        │   │                         #   Visits: "No estimate yet." with Add estimate when `canAdd` (from canAddEstimate), "No estimate." with no button when `invoiced`, each in the white empty card, or the Estimate's row;
         │   │                         #   `add`, `opened`); invoice-part/ (the Invoice part after the Estimate part, always drawn: the row "Invoice I-0001", Created date, Total and status chip, ›,
-        │   │                         #   or "No invoice yet." with Add invoice when `canAdd` (from canAddInvoice with the Estimate's status); `add`, `opened`; job-page/ answers `add`:
+        │   │                         #   or "No invoice yet." in the white empty card with Add invoice when `canAdd` (from canAddInvoice with the Estimate's status); `add`, `opened`; job-page/ answers `add`:
         │   │                         #   `invoices/new` for a Job with no Estimate (5.2-T2), else `from-estimate` once and the new Invoice's screen with "‹ Job" (5.7/5.8-T2));
-        │   │                         #   expenses-part/ (the Expenses part after the Invoice part, in every status, 6.1-T2: grey "No expenses yet." with no card or a row per
+        │   │                         #   expenses-part/ (the Expenses part after the Invoice part, in every status, 6.1-T2: "No expenses yet." in the white empty card or a row per
         │   │                         #   expense (a button with ›, 6.2-T2) and the Total row under the list (not in it), then Add expense; with more than 3 expenses the 3 newest and "Show all N expenses" (6.3/6.4/6.5-T1: `expanded`, `toggled`; job-page/ keeps the state, folded for each Job and each opening), no Add expense at `MAX_EXPENSES` (20); `expenses`, `total`, `add`, `opened`, `focus()` (Add expense, else "Show all"), `focusRow(id)`), expense-sheet/ (New expense over the Job
         │   │                         #   screen: Expense name and Amount, sends `JobService.addExpense` itself; with the `expense` input it is Edit expense (6.2-T2): saved values, no hints, Save sends `updateExpense`, **Delete** with "Delete this expense?" sends `deleteExpense`; `jobId`, `expense`, `saved`, `deleted`, `closed`, `reloadRequested`,
         │   │                         #   `requestClose()`; the page merges the answer: the row at the end, the Total in whole cents, `version` + 1; after an edit or delete likewise),
         │   │                         #   expense-rules.ts (the Expense name and Amount rules in the server's order, `addAmount`, `subtractAmount` in whole cents, `sameExpense`, `MAX_EXPENSES`),
         │   │                         #   expense-errors.ts (toExpenseError: network, conflict, gone, tooMany, fields or banner),
-        │   │                         #   profit-part/ (the Profit part, the last one, 6.3/6.4/6.5-T1: takes `job`; the canceled or the no-Invoice hint as grey text with no card, or Invoice (before tax), Expenses, Profit or Loss and "Only you see the profit."),
+        │   │                         #   profit-part/ (the Profit part, the last one, 6.3/6.4/6.5-T1: takes `job`; the canceled or the no-Invoice hint in the white empty card, or one card of Invoice (before tax), Expenses and Profit or Loss, a divider between the rows, with the caption "Only you see the profit." under it),
         │   │                         #   job-profit.ts (jobProfit in whole cents and profitView, Canceled checked before the Invoice: pure, from `invoice.subtotal` and `expensesTotal`; the server never sends a profit),
         │   │                         #   job-page/job-page-expenses.testing.ts (JobScreen: the Job screen's fold and Profit specs)
         │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimates.routes.ts loads the shared document form
@@ -192,7 +192,7 @@ src/client/
         │   │                         #   customer-invoice.service.ts (PublicInvoicesClient: get, version, pay, reject, with the 15-second time limit)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, Add customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
-        │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore; "‹ Archived" when opened from Archived customers, a return target, and "‹ Customers" once the Customer is active again: back to the Customers list two entries before, else the list in place of the card),
+        │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore; after Archive or Delete the Customers list in its place with no toast; "This customer no longer exists." whenever a request of the card or its Edit sheet finds the Customer gone; "‹ Archived" when opened from Archived customers, a return target, and "‹ Customers" once the Customer is active again: back to the Customers list two entries before, else the list in place of the card),
         │   │                         #   customers.routes.ts; the form, service and search are in shared/customers/
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
         │   │                         #   service, draft service (kept on "‹ More"), validators, errors, logo-image.ts (shrinks the logo)
@@ -234,7 +234,7 @@ src/client/
             │                         #   (one `?q=` for its Estimates and Invoices tabs)
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
-            │                         #   customer-messages.ts, customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs of both lists, the card and the form's "Open existing customer"), customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
+            │                         #   customer-messages.ts, customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs of both lists, the card and the form's "Open existing customer"), customer-form/ (New and Edit sheet; customer-actions.ts: Delete customer, only while `canBeDeleted`, and Archive customer; `archived`, `deleted`, `gone` (any `404`), `reread` (the Customer read again after a refused delete or by Reload); `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── estimates/            # estimate-statuses.ts (ESTIMATE_STATUSES, estimateStatusLook: the four Estimate statuses with their word
             │                         #   and chip family, and "Status unavailable" for any other value, for the Job screen and the Estimate screens; no API), estimate-rules.ts
@@ -254,7 +254,7 @@ src/client/
             │                         #   document-footer/ (the link footer of the Estimate and Invoice screens: Generate link, or "works until" and Copy link),
             │                         #   document-link-field/ (after a refused copy: the hint and the read-only box with the link, right after the sheet, as tall as the link),
             │                         #   link-time.ts (worksUntilOf: the link's last day in the Provider's time zone), document-totals/ (Subtotal, the tax line only when
-            │                         #   there is tax, Total, "Approved on", "Paid" or "Paid in cash"), document-comment/ ("Dana asked:" and the quoted comment), document-money.ts (documentTotals: whole cents,
+            │                         #   there is tax, Total (the amount in `title`, 22 px), then "Approved", "Paid" or "Paid in cash" and the date, regular, in the `status-line` row), document-comment/ ("Dana asked:" and the quoted comment), document-money.ts (documentTotals: whole cents,
             │                         #   half-up as the server; formatRate), document-views.ts (DocumentKind, KIND_DATA_KEY with kindData and kindOf, DocumentLineItem and the row helpers, the form's texts, estimateUrlOf, invoiceUrlOf, REVISE_DATA_KEY),
             │                         #   document-draft.service.ts (DocumentDraftService: the form's Line items, and from the list the chosen Job, kept over the trip to Tax & Time zone, each draft
             │                         #   with its `kind` and its DRAFT_KEYS mark; provided by the shell), document-form.service.ts (the form's calls: create, get, update, revise and delete of
