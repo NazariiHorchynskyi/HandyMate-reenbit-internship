@@ -216,6 +216,48 @@ describe('JobsPage live updates (T3)', () => {
     expect(descriptions()).toEqual(['Clean the gutters']);
   });
 
+  it('an event during the first load waits for it: the quiet read starts only once the first one answered', async () => {
+    const first = new Subject<JobListResponse>();
+    await open('/jobs', [first, answer(AFTER_PAYMENT)]);
+
+    await changed({ kind: 'invoice', jobId: 'j-faucet', change: 'Paid', version: 2 });
+    await wait(LIVE_GATHER_MS * 3);
+    expect(list, 'held while the first read is on its way').toHaveBeenCalledOnce();
+
+    first.next({ today: TODAY, items: ITEMS });
+    first.complete();
+    await wait(0);
+    await wait(0);
+
+    expect(list).toHaveBeenCalledTimes(2);
+    quiet();
+    expect(descriptions()).toEqual(['Clean the gutters']);
+  });
+
+  it('a quiet read that answers after Try again answered leaves the newer rows of Try again', async () => {
+    const quietRead = new Subject<JobListResponse>();
+    await open('/jobs', [throwError(() => new Error('offline')), quietRead, answer(AFTER_PAYMENT)]);
+
+    await changed({ kind: 'invoice', jobId: 'j-faucet', change: 'Paid', version: 2 });
+    await wait(LIVE_GATHER_MS);
+    expect(list, 'the quiet read is on its way').toHaveBeenCalledTimes(2);
+
+    const tryAgain = [...root().querySelectorAll<HTMLElement>('button')].find(
+      (button) => text(button) === 'Try again',
+    );
+    expect(tryAgain, 'Try again').toBeTruthy();
+    tryAgain!.click();
+    await wait(0);
+    expect(list).toHaveBeenCalledTimes(3);
+    expect(descriptions()).toEqual(['Clean the gutters']);
+
+    quietRead.next({ today: TODAY, items: ITEMS });
+    quietRead.complete();
+    await wait(0);
+
+    expect(descriptions(), "Try again's answer stays").toEqual(['Clean the gutters']);
+  });
+
   it('with no live updates service, the list reads once as before', async () => {
     await open('/jobs', [answer()], []);
 

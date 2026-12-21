@@ -43,6 +43,6 @@ public sealed class MoveToActiveCommandHandler(IJobRepository repository, IRealt
             repository,
             job.Id,
             cancellationToken,
-            () => before.PublishChangesAsync(job, DocumentChange.MovedToActive, realtime, cancellationToken));
+            () => before.PublishMovedToActiveAsync(job, realtime, cancellationToken));
     }
 }

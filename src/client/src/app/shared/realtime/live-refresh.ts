@@ -111,11 +111,12 @@ class LiveRefresh<E> {
         return;
       }
       this.due = false;
-      const counts = this.options.counts;
-      const events = counts ? this.pending.filter((event) => counts(event)) : this.pending;
+      // Taken before the check: a check that throws must not leave the batch behind to throw again on every next one.
+      const gathered = this.pending;
       const catchUp = this.pendingCatchUp;
       this.pending = [];
       this.pendingCatchUp = false;
+      const events = gathered.filter((event) => this.counts(event));
       if (events.length === 0 && !catchUp) {
         return;
       }
@@ -142,5 +143,14 @@ class LiveRefresh<E> {
         .catch(() => undefined)
         .finally(end);
     });
+  }
+
+  /** The screen's own-change rule for one event; one that throws skips that event only (live updates T3). */
+  private counts(event: E): boolean {
+    try {
+      return this.options.counts?.(event) ?? true;
+    } catch {
+      return false;
+    }
   }
 }

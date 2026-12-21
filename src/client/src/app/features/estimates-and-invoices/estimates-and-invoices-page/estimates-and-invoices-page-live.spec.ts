@@ -380,6 +380,42 @@ describe('EstimatesAndInvoicesPage live updates (T3)', () => {
     });
   });
 
+  describe('while the app is hidden (the hub stays connected 30 s)', () => {
+    afterEach(() => {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+    });
+
+    function setVisibility(state: DocumentVisibilityState): void {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    it('reads nothing and sends no seen, so the dot stays; visible again, one quiet read sends seen', async () => {
+      await open(INVOICES_URL);
+      expect(seen.mock.calls).toEqual([['invoices']]);
+      setVisibility('hidden');
+      realtime.notifications$.next(
+        notificationCreated({ notificationId: 'n-hidden', tab: 'invoices' }),
+      );
+      await changed({ kind: 'invoice', change: 'Paid', version: 2 });
+
+      await wait(LIVE_GATHER_MS * 3);
+
+      expect(invoices, 'no read while hidden').toHaveBeenCalledTimes(1);
+      expect(seen.mock.calls, 'no seen while hidden').toEqual([['invoices']]);
+      expect(dots()).toEqual(['Invoices']);
+
+      setVisibility('visible');
+      await wait(0);
+      await wait(SKELETON_DELAY_MS);
+
+      quiet();
+      expect(invoices).toHaveBeenCalledTimes(2);
+      expect(seen.mock.calls).toEqual([['invoices'], ['invoices']]);
+      expect(dots()).toEqual([]);
+    });
+  });
+
   describe('an event of the other tab', () => {
     it("drops the Estimates' kept rows on an estimate event while Invoices is open, with no request; a switch reads them", async () => {
       await open();

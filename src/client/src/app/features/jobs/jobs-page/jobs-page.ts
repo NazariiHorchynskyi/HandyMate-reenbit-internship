@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
+import { JobListResponse } from '../../../api/generated/api-client';
 import { JOB_NOUN, counterText } from '../../../shared/customers/customer-search';
 import { liveRefresh } from '../../../shared/realtime/live-refresh';
 import { RealtimeService } from '../../../shared/realtime/realtime.service';
@@ -42,7 +43,8 @@ const EMPTY_TEXTS: Readonly<Record<JobTab, { title: string; text: string }>> = {
  * **Live updates** (Design Note live updates T3, decision 1): any `DocumentChanged` (a payment moves a Job to Completed,
  * a new Estimate or Invoice changes `hasEstimate` or `hasInvoice`), gathered for 300 ms (`liveRefresh`), and each
  * (re)connect re-read the list quietly once: no skeleton, the rows stay until the new ones come, and `?tab=`, `?q=` and
- * the scroll stay. A failed quiet read leaves the rows and says nothing. With no connection the list works as before.
+ * the scroll stay. An event during the first read or Try again waits for it, and a quiet answer that comes after the
+ * list on screen changed is dropped. A failed quiet read leaves the rows and says nothing. With no connection the list works as before.
  */
 @Component({
   selector: 'app-jobs-page',
@@ -132,6 +134,8 @@ export class JobsPage {
       liveRefresh({
         events: this.realtime.documentChanges$,
         catchUp: this.realtime.catchUp$,
+        // An event during the first read or Try again waits for its answer, which may already hold the change.
+        held: () => this.jobs.isLoading(),
         run: () => this.readQuietly(),
       });
     }
@@ -143,13 +147,23 @@ export class JobsPage {
 
   /**
    * The quiet read of a live update: `GET /api/jobs` beside the resource, whose rows are swapped in when it answers
-   * (the resource's own `reload()` would turn a failure into the error state). A failure changes nothing.
+   * (the resource's own `reload()` would turn a failure into the error state). A failure changes nothing, and so does an
+   * answer that comes after the list on screen changed (Try again answered meanwhile, or is on its way): that one is newer.
    */
   private async readQuietly(): Promise<void> {
+    const before = this.shown();
     try {
-      this.jobs.set(await firstValueFrom(this.service.list()));
+      const fresh = await firstValueFrom(this.service.list());
+      if (!this.jobs.isLoading() && this.shown() === before) {
+        this.jobs.set(fresh);
+      }
     } catch {
       // The rows on the screen stay; the next event or reconnect reads again.
     }
+  }
+
+  /** The list on screen, or `undefined` while none is (loading, or the error state). */
+  private shown(): JobListResponse | undefined {
+    return this.jobs.hasValue() ? this.jobs.value() : undefined;
   }
 }

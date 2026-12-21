@@ -49,7 +49,16 @@ internal sealed record JobDocumentVersions(int? EstimateVersion, int? InvoiceVer
         return new JobDocumentVersions(job.Estimate?.Version, job.Invoice?.Version);
     }
 
-    public async Task PublishChangesAsync(Job job, DocumentChange change, IRealtimePublisher realtime, CancellationToken cancellationToken)
+    /// <summary>After a saved Cancel job: <c>Canceled</c> for each document whose version rose.</summary>
+    public Task PublishCanceledAsync(Job job, IRealtimePublisher realtime, CancellationToken cancellationToken) =>
+        PublishChangesAsync(job, DocumentChange.Canceled, realtime, cancellationToken);
+
+    /// <summary>After a saved Move to Active: <c>MovedToActive</c> for each document whose version rose.</summary>
+    public Task PublishMovedToActiveAsync(Job job, IRealtimePublisher realtime, CancellationToken cancellationToken) =>
+        PublishChangesAsync(job, DocumentChange.MovedToActive, realtime, cancellationToken);
+
+    // Private, so only the two Job status changes it is for can reach it: no other change runs after a Job's save.
+    private async Task PublishChangesAsync(Job job, DocumentChange change, IRealtimePublisher realtime, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(realtime);

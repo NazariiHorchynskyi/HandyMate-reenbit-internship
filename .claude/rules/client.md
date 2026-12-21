@@ -297,9 +297,11 @@ src/client/
             │                         #   `connected`, `catchUp$` (each time the hub connects, the first too); a 401, seen by the wrapped HTTP client, gets one refresh; no library: nothing shown, the app polls),
             │                         #   live-refresh.ts (T3: `liveRefresh({ events, catchUp, held, counts, run })`, called in a screen's constructor: gathers LIVE_GATHER_MS (300 ms), waits while
             │                         #   `held()` (the screen's own request, an open sheet, menu or confirm, which is never closed), then skips by `counts` what the screen already shows (the
-            │                         #   own-change rule: that version or above), then acts once; one action at a time with one follow-up, an action that never ends let go after LIVE_RUN_TIMEOUT_MS (15 s); used by the Estimate and Invoice screens (the
-            │                         #   "just updated" banner with Refresh, "This estimate/invoice no longer exists."), the Estimates & Invoices tabs and the Jobs list (quiet re-reads),
-            │                         #   the Job screen (a quiet re-read once nothing is open) and the document form (#634 at once, or the amber banner over typed changes)),
+            │                         #   own-change rule: that version or above; a `counts` that throws skips that event only), then acts once; one action at a time with one follow-up, an action that never ends let go after LIVE_RUN_TIMEOUT_MS (15 s); used by the Estimate and Invoice screens (the
+            │                         #   "just updated" banner with Refresh, "This estimate/invoice no longer exists."; only events of the document shown, and the Estimate screen also hears its Job's
+            │                         #   Invoice `Created`/`Deleted` that change its lock), the Estimates & Invoices tabs (quiet re-reads, held while the app is hidden, so no `seen` clears a dot nobody saw) and the Jobs list (quiet re-reads,
+            │                         #   held during its own read, an answer overtaken by Try again dropped), the Job screen (a quiet re-read once nothing is open) and the document form (#634 at once, or the amber banner over typed changes;
+            │                         #   after a (re)connect over typed changes one quiet read that only decides the banner)),
             │                         #   realtime.testing.ts (FakeRealtime, the stand-in; `invokeAnswers` for the Customer hub's `Watch`; `realtimeStub()` with the document streams,
             │                         #   `documentChanged()`, `emitDocumentChanged()`); the Customer's page uses the factory through shared/documents/customer-link/
             ├── screen-header/        # screen-header.ts (SCREEN_HEADER, ScreenHeaderControl: the header calls of the shared document form; ProviderShell provides its

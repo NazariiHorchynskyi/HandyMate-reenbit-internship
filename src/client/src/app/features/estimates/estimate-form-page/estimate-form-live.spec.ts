@@ -262,6 +262,13 @@ describe('DocumentFormPage: live updates of the Estimate forms', () => {
     await settleAfterBack();
   }
 
+  /** The hub (re)connects (`catchUp$`, nothing replayed); the form has gathered it and acted. */
+  async function reconnects(): Promise<void> {
+    realtime.catchUp$.next();
+    await new Promise((resolve) => setTimeout(resolve, LIVE_GATHER_MS + 50));
+    await settleAfterBack();
+  }
+
   /** The toast of the host, which stands in for the shell and outlives the form. */
   function toast(): Toast | null {
     return harness.fixture.debugElement
@@ -540,6 +547,79 @@ describe('DocumentFormPage: live updates of the Estimate forms', () => {
     });
   });
 
+  describe('the edit form after a (re)connect (nothing is replayed)', () => {
+    it('with nothing typed, reads the Estimate again at once and shows the newer version, with no banner', async () => {
+      await openSaved();
+      const reads = getEstimate.mock.calls.length;
+      getEstimate.mockReturnValue(of(editedElsewhere()));
+
+      await reconnects();
+
+      expect(getEstimate.mock.calls.length).toBeGreaterThan(reads);
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain(ADDED_ROW);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    });
+
+    it('with nothing typed, an Estimate no longer a Draft leaves for its screen with the toast, as #634 does', async () => {
+      await openSaved();
+      getEstimate.mockReturnValue(of(draft({ status: EstimateStatus.Approved, version: 4 })));
+
+      await reconnects();
+
+      expect(url()).toBe(ESTIMATE_URL);
+      expect(toast()).toMatchObject(CANT_CHANGE);
+    });
+
+    it('with typed changes and a newer saved version, shows the amber banner, keeps what was typed and stays', async () => {
+      await openSaved();
+      await changeQuantity();
+      const typed = sheet().items();
+      const reads = getEstimate.mock.calls.length;
+      getEstimate.mockReturnValue(of(editedElsewhere({ status: EstimateStatus.Approved })));
+
+      await reconnects();
+
+      expect(getEstimate.mock.calls.length).toBe(reads + 1);
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+      expect(text(root())).not.toContain(ADDED_ROW);
+      expect(toast()).toBeNull();
+    });
+
+    it('with typed changes and the Estimate deleted (404), shows the amber banner and stays', async () => {
+      await openSaved();
+      await changeQuantity();
+      const typed = sheet().items();
+      getEstimate.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+
+      await reconnects();
+
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+    });
+
+    it('with typed changes and the same saved version, or a failed read, changes nothing', async () => {
+      await openSaved();
+      await changeQuantity();
+      const typed = sheet().items();
+      const reads = getEstimate.mock.calls.length;
+
+      await reconnects();
+      getEstimate.mockReturnValue(throwError(() => new Error('offline')));
+      await reconnects();
+
+      expect(getEstimate.mock.calls.length).toBe(reads + 2);
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+    });
+  });
+
   describe('the revise form', () => {
     beforeEach(() => getEstimate.mockReturnValue(of(rejected())));
 
@@ -594,6 +674,79 @@ describe('DocumentFormPage: live updates of the Estimate forms', () => {
       expect(sheet().items()).toEqual(LINE_ITEMS);
       expect(text(root())).toContain(ITEMS[0].name as string);
       expect(toast()).toBeNull();
+    });
+
+    it('with nothing typed when the Job read starts, an item typed while it is on its way is kept: a Job that now has an Estimate shows the amber banner', async () => {
+      await openNew();
+      const answer = new Subject<JobResponse>();
+      readJob.mockReturnValue(answer);
+      await hubSends(estimateChanged({ change: 'Created', documentId: 'e-9', version: 0 }));
+      sheet().items.set(LINE_ITEMS);
+      await settle();
+
+      answer.next(JOB_WITH_ESTIMATE);
+      answer.complete();
+      await settleAfterBack();
+
+      expect(url()).toBe(NEW_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(LINE_ITEMS);
+      expect(toast()).toBeNull();
+    });
+
+    it('with nothing typed when the Job read starts, an item typed while it is on its way is kept: a 404 (Job deleted) shows the amber banner', async () => {
+      await openNew();
+      const answer = new Subject<JobResponse>();
+      readJob.mockReturnValue(answer);
+      await hubSends(estimateChanged({ change: 'Created', documentId: 'e-9', version: 0 }));
+      sheet().items.set(LINE_ITEMS);
+      await settle();
+
+      answer.error(problem(404, ApiProblemDetailsCode.Resource_not_found));
+      await settleAfterBack();
+
+      expect(url()).toBe(NEW_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(LINE_ITEMS);
+      expect(toast()).toBeNull();
+    });
+
+    it('after a (re)connect with typed changes, a Job that now has an Estimate shows the amber banner, keeps the items and stays', async () => {
+      await openNew();
+      sheet().items.set(LINE_ITEMS);
+      await settle();
+      const reads = readJob.mock.calls.length;
+      readJob.mockReturnValue(of(JOB_WITH_ESTIMATE));
+
+      await reconnects();
+
+      expect(readJob.mock.calls.length).toBe(reads + 1);
+      expect(url()).toBe(NEW_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(LINE_ITEMS);
+      expect(toast()).toBeNull();
+    });
+
+    it('after a (re)connect with typed changes, a Job that still takes an Estimate changes nothing', async () => {
+      await openNew();
+      sheet().items.set(LINE_ITEMS);
+      await settle();
+
+      await reconnects();
+
+      expect(url()).toBe(NEW_URL);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(LINE_ITEMS);
+    });
+
+    it('after a (re)connect with nothing typed, a Job that now has an Estimate goes back to the Job with the toast', async () => {
+      await openNew();
+      readJob.mockReturnValue(of(JOB_WITH_ESTIMATE));
+
+      await reconnects();
+
+      expect(url()).toBe(JOB_URL);
+      expect(toast()).toMatchObject(ALREADY_HAS_ESTIMATE);
     });
 
     it('a Created Invoice of its Job, a Created Estimate of another Job, or another change of its Job changes nothing', async () => {

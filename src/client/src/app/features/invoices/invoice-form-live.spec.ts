@@ -250,6 +250,13 @@ describe('DocumentFormPage: live updates of the Invoice forms', () => {
     await settleAfterBack();
   }
 
+  /** The hub (re)connects (`catchUp$`, nothing replayed); the form has gathered it and acted. */
+  async function reconnects(): Promise<void> {
+    realtime.catchUp$.next();
+    await new Promise((resolve) => setTimeout(resolve, LIVE_GATHER_MS + 50));
+    await settleAfterBack();
+  }
+
   /** The toast of the host, which stands in for the shell and outlives the form. */
   function toast(): Toast | null {
     return harness.fixture.debugElement
@@ -431,6 +438,50 @@ describe('DocumentFormPage: live updates of the Invoice forms', () => {
     });
   });
 
+  describe('the Edit invoice form after a (re)connect (nothing is replayed)', () => {
+    it('with nothing typed, reads the Invoice again at once and shows the newer version, with no banner', async () => {
+      await openSaved();
+      const reads = readInvoice.mock.calls.length;
+      readInvoice.mockReturnValue(of(editedElsewhere()));
+
+      await reconnects();
+
+      expect(readInvoice.mock.calls.length).toBeGreaterThan(reads);
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain(ADDED_ROW);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    });
+
+    it('with typed changes and a newer saved version, shows the amber banner, keeps what was typed and stays', async () => {
+      await openSaved();
+      await changeQuantity();
+      const typed = sheet().items();
+      readInvoice.mockReturnValue(of(editedElsewhere()));
+
+      await reconnects();
+
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+      expect(text(root())).not.toContain(ADDED_ROW);
+      expect(toast()).toBeNull();
+    });
+
+    it('with typed changes and the same saved version changes nothing', async () => {
+      await openSaved();
+      await changeQuantity();
+      const typed = sheet().items();
+      const reads = readInvoice.mock.calls.length;
+
+      await reconnects();
+
+      expect(readInvoice.mock.calls.length).toBe(reads + 1);
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+    });
+  });
+
   describe('the Revise invoice form', () => {
     beforeEach(() => readInvoice.mockReturnValue(of(rejected())));
 
@@ -472,6 +523,67 @@ describe('DocumentFormPage: live updates of the Invoice forms', () => {
       expect(sheet().items()).toEqual(LINE_ITEMS);
       expect(text(root())).toContain(ITEMS[0].name as string);
       expect(toast()).toBeNull();
+    });
+
+    it('with nothing typed when the Job read starts, an item typed while it is on its way is kept: a Job that now has an Invoice shows the amber banner', async () => {
+      await openNew();
+      const answer = new Subject<JobResponse>();
+      readJob.mockReturnValue(answer);
+      await hubSends(invoiceChanged({ change: 'Created', documentId: 'i-9', version: 0 }));
+      sheet().items.set(LINE_ITEMS);
+      await settle();
+
+      answer.next(JOB_WITH_INVOICE);
+      answer.complete();
+      await settleAfterBack();
+
+      expect(url()).toBe(NEW_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(LINE_ITEMS);
+      expect(toast()).toBeNull();
+    });
+
+    it('with nothing typed when the Job read starts, an item typed while it is on its way is kept: a 404 (Job deleted) shows the amber banner', async () => {
+      await openNew();
+      const answer = new Subject<JobResponse>();
+      readJob.mockReturnValue(answer);
+      await hubSends(invoiceChanged({ change: 'Created', documentId: 'i-9', version: 0 }));
+      sheet().items.set(LINE_ITEMS);
+      await settle();
+
+      answer.error(problem(404, ApiProblemDetailsCode.Resource_not_found));
+      await settleAfterBack();
+
+      expect(url()).toBe(NEW_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(LINE_ITEMS);
+      expect(toast()).toBeNull();
+    });
+
+    it('after a (re)connect with typed changes, a Job that now has an Invoice shows the amber banner, keeps the items and stays', async () => {
+      await openNew();
+      sheet().items.set(LINE_ITEMS);
+      await settle();
+      readJob.mockReturnValue(of(JOB_WITH_INVOICE));
+
+      await reconnects();
+
+      expect(url()).toBe(NEW_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(LINE_ITEMS);
+      expect(toast()).toBeNull();
+    });
+
+    it('after a (re)connect with typed changes, a Job that still takes an Invoice changes nothing', async () => {
+      await openNew();
+      sheet().items.set(LINE_ITEMS);
+      await settle();
+
+      await reconnects();
+
+      expect(url()).toBe(NEW_URL);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(LINE_ITEMS);
     });
 
     it('a Created Estimate of its Job, or a Created Invoice of another Job, changes nothing', async () => {

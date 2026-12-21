@@ -115,7 +115,8 @@ const GONE_MESSAGE = 'This invoice no longer exists.';
  * screen's own request (Generate link, Paid in cash, a read) is on its way, shows the info banner "This invoice was
  * just updated." with **Refresh** (one read; the banner goes with the Invoice it was about), unless the screen already
  * shows that version or above (a `LinkGenerated`, which keeps the version, counts only while no link shows); a
- * `Deleted` shows "This invoice no longer exists.". An open "Paid in cash?" confirm stays: the banner shows with it.
+ * `Deleted` shows "This invoice no longer exists."; events of an Invoice shown before (the screen is reused for another
+ * id) count for nothing. An open "Paid in cash?" confirm stays: the banner shows with it.
  * After each (re)connect the Invoice is read once, quietly: the banner when its version is higher, the not-found state
  * on a `404`. With no connection the screen works as before.
  */
@@ -483,7 +484,8 @@ export class InvoicePage {
    */
   private counts(event: DocumentChangedEvent): boolean {
     const shown = this.current();
-    if (!shown || this.notFound()) {
+    // Not an Invoice shown before: the screen is reused for another id, and its events may still be gathered.
+    if (!shown || this.notFound() || event.documentId !== shown.id) {
       return false;
     }
     switch (event.change) {
@@ -501,12 +503,13 @@ export class InvoicePage {
     events: readonly DocumentChangedEvent[],
     catchUp: boolean,
   ): Promise<void> {
-    if (events.some((event) => event.change === 'Deleted')) {
-      this.goneState.set(true);
-      return;
-    }
     const shown = this.current();
     if (!shown) {
+      return;
+    }
+    // Only the delete of the Invoice on screen, not of one shown before in this reused screen.
+    if (events.some((event) => event.change === 'Deleted' && event.documentId === shown.id)) {
+      this.goneState.set(true);
       return;
     }
     if (events.length > 0) {

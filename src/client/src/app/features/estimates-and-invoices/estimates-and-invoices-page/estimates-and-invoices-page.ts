@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,6 +19,7 @@ import {
   distinctUntilChanged,
   finalize,
   firstValueFrom,
+  fromEvent,
   map,
   of,
   skip,
@@ -162,7 +163,8 @@ const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
  * **Live lists** (Design Note live updates T3, decisions 1 and 3): a `DocumentChanged` of the open tab's kind, gathered
  * for 300 ms (`liveRefresh`), re-reads that tab quietly, with no skeleton, and that read sends `seen` and takes the dot
  * away as any read that shows rows; one of the other kind only drops that tab's kept rows; each (re)connect re-reads
- * the open tab quietly once (see `refreshLive`). With no connection nothing of this runs. Opened from Notifications
+ * the open tab quietly once (see `refreshLive`); in a hidden app all of it waits until the app is visible again, so
+ * no `seen` takes away a dot nobody saw. With no connection nothing of this runs. Opened from Notifications
  * (the router state `{ from: 'notifications' }`), the back is "‹ More" to `/more` (`alwaysUrl`), never back through the
  * history to a Notifications entry that is no longer there; otherwise it is the shell's own.
  *
@@ -189,6 +191,15 @@ export class EstimatesAndInvoicesPage {
   private readonly realtime = inject(RealtimeService, { optional: true });
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  /**
+   * The app is visible. The hub stays connected 30 s after the app is hidden: a quiet read then would send `seen` and
+   * take away a dot nobody saw, so the live batch waits for the app to be visible again (live updates T3).
+   */
+  private readonly visible = toSignal(
+    fromEvent(this.document, 'visibilitychange').pipe(map(() => this.isVisible())),
+    { initialValue: this.isVisible() },
+  );
   private readonly jobsBanner = viewChild('jobsBanner', { read: ElementRef<HTMLElement> });
   /** The open tab's list, for its quiet read on a live update (T3). */
   private readonly listTab = viewChild(DocumentListTab);
@@ -389,6 +400,7 @@ export class EstimatesAndInvoicesPage {
       liveRefresh({
         events: this.realtime.documentChanges$,
         catchUp: this.realtime.catchUp$,
+        held: () => !this.visible(),
         run: (batch) => this.refreshLive(batch),
       });
     }
@@ -403,6 +415,10 @@ export class EstimatesAndInvoicesPage {
    * seen and take its dot away, as Try again does. A (re)connect also drops the other tab's kept rows, as nothing is
    * replayed. A failed quiet read leaves the rows and says nothing. An open message or banner is never closed by it.
    */
+  private isVisible(): boolean {
+    return this.document.visibilityState === 'visible';
+  }
+
   private async refreshLive({ events, catchUp }: LiveBatch<DocumentChangedEvent>): Promise<void> {
     const open = this.tab();
     const changed = new Set<DocumentTab>(

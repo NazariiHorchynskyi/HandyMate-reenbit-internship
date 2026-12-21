@@ -547,7 +547,8 @@ function unhandledMode(mode: never): never {
  * Job of a new form runs #634's flow at once when nothing is typed (the Reload of the conflict banner, so the form
  * leaves with the mode's toast, leaves because it is gone, goes back to the Job with its toast, or shows the document as
  * read now), and shows the amber conflict banner over typed changes, which are kept; an event never takes away a form
- * with typed changes. It waits while the form's own request is on its way or something is open over the form.
+ * with typed changes. After each (re)connect the form reads once: with nothing typed the same flow, with typed changes
+ * one quiet read that only shows the banner when it finds such a change. It waits while the form's own request is on its way or something is open over the form.
  */
 @Component({
   selector: 'app-document-form-page',
@@ -970,8 +971,10 @@ export class DocumentFormPage {
    * Live updates (Story 6.7, live updates T3, decision 8): an edit or revise form follows its saved document (any change
    * of a version above the one it holds, or `Deleted`; `LinkGenerated` keeps the version, so it never counts), a new
    * document's form the `Created` of its own kind for its Job (the URL's or the chosen one). With nothing typed it runs
-   * #634's re-read at once (`followLiveChange`); with typed changes it shows the amber banner. It waits while the form's
-   * own request is on its way (so its own Save is never taken for a change elsewhere) or something is open over it.
+   * #634's re-read at once (`followLiveChange`); with typed changes it shows the amber banner. After each (re)connect,
+   * when nothing is replayed, it does the same once it knows of a change: with nothing typed #634's re-read, with typed
+   * changes one quiet read that only decides the banner (`changedWhileAway`). It waits while the form's own request is on
+   * its way (so its own Save is never taken for a change elsewhere) or something is open over it.
    */
   private followLiveChanges(): void {
     const realtime = this.realtime;
@@ -993,8 +996,9 @@ export class DocumentFormPage {
         this.choosingJob() ||
         this.deleteOpen() ||
         this.taxPrompt(),
+      catchUp: realtime.catchUp$,
       counts: (event) => this.liveChangeCounts(event),
-      run: () => this.followLiveChange(),
+      run: ({ events }) => this.followLiveChange(events.length > 0),
     });
   }
 
@@ -1029,17 +1033,44 @@ export class DocumentFormPage {
    * re-read at once (`reload` keeping typed changes): an edit or revise form leaves for the document's screen with the
    * mode's toast when it left the status the form needs, leaves as after a Delete when it is gone, else shows it as read
    * now (Save then sends the new version); a new document's form goes back to its Job with the toast when the Job takes
-   * no new document now.
+   * no new document now. After a (re)connect with no event (`heard` false) a change is not known: with nothing typed the
+   * same re-read finds it; with typed changes only the banner may show (`changedWhileAway`).
    */
-  private async followLiveChange(): Promise<void> {
-    if (this.leaving || this.destroyRef.destroyed) {
+  private async followLiveChange(heard: boolean): Promise<void> {
+    if (this.leaving || this.destroyRef.destroyed || (!heard && this.state() !== 'content')) {
       return;
     }
-    if (this.dirty()) {
+    if (!this.dirty()) {
+      await this.reload(true);
+      return;
+    }
+    if (heard || (await this.changedWhileAway())) {
       this.failure.set('conflict');
-      return;
     }
-    await this.reload(true);
+  }
+
+  /**
+   * After a (re)connect over typed changes (live updates T3): one quiet read that is never shown, so nothing typed is
+   * dropped and the form never leaves. True when the change it finds is one the banner tells of: the saved document is
+   * gone or above the version the form holds, or the Job of a new form takes no new document of its kind now (or is
+   * gone). Any other failed read, or a read overtaken by the form's own Save or a way back, is false.
+   */
+  private async changedWhileAway(): Promise<boolean> {
+    let changed: boolean;
+    try {
+      if (this.editsSaved()) {
+        const saved = this.saved();
+        changed = !!saved && (await firstValueFrom(this.readSaved())).version > saved.version;
+      } else {
+        const jobId = this.jobId();
+        changed =
+          jobId !== '' &&
+          awayTargetOf(await firstValueFrom(this.documents.job(jobId)), this.kind) !== null;
+      }
+    } catch (failure: unknown) {
+      changed = isResourceNotFound(failure);
+    }
+    return changed && !this.sending && !this.leaving && !this.destroyRef.destroyed;
   }
 
   /**

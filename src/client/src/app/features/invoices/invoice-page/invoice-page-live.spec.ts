@@ -77,7 +77,9 @@ describe('InvoicePage, live', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     realtime = realtimeStub(true);
-    get = vi.fn(() => of(invoice(2)));
+    get = vi.fn((id: string) =>
+      of(id === 'i-1' ? invoice(2) : { ...savedInvoice(id), version: 2 }),
+    );
     generateLink = vi.fn(() => of(invoice(2, { link: LINK })));
     payInCash = vi.fn(() => of(paidInCash(3)));
   });
@@ -407,6 +409,18 @@ describe('InvoicePage, live', () => {
       expect(updatedBanner()).toBeNull();
     });
 
+    it('shows the banner when the read has the same version with a link the screen does not show', async () => {
+      await open();
+      get.mockReturnValue(of(invoice(2, { link: LINK, linkExpiresAt: '2031-01-01T00:00:00Z' })));
+
+      realtime.catchUp$.next();
+      await gathered();
+
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(updatedBanner()).not.toBeNull();
+      expect(button('Generate link'), 'the shown Invoice stays').not.toBeNull();
+    });
+
     it('a read that answers 404 shows "This invoice no longer exists."', async () => {
       await open();
       get.mockReturnValue(throwError(notFound));
@@ -433,6 +447,27 @@ describe('InvoicePage, live', () => {
       expect(screen()).not.toContain(GONE);
       expect(button('Copy link')).not.toBeNull();
     });
+  });
+
+  describe('another Invoice opened in the same screen within the gathering time', () => {
+    it.each([
+      { change: 'Edited' as const, version: 9 },
+      { change: 'Deleted' as const, version: null },
+    ])(
+      'a $change of the Invoice shown before shows nothing on the new one',
+      async ({ change, version }) => {
+        await open();
+
+        send({ change, version });
+        await harness.navigateByUrl(`/jobs/${JOB_ID}/invoices/i-2`);
+        await gathered();
+
+        expect(get).toHaveBeenLastCalledWith('i-2');
+        expect(chip()).toBe('Pending');
+        expect(updatedBanner()).toBeNull();
+        expect(screen()).not.toContain(GONE);
+      },
+    );
   });
 
   describe('with no connection', () => {

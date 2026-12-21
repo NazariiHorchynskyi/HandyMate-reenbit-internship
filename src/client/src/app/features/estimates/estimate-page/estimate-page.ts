@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, firstValueFrom, map, switchMap } from 'rxjs';
+import { EMPTY, filter, firstValueFrom, map, merge, switchMap } from 'rxjs';
 import { isNotFound, readsAgainAfterGenerate } from '../../../api/api-errors';
 import { JOB_STATUS_SAVE_ERROR_MESSAGE } from '../../../api/error-messages';
 import {
@@ -97,7 +97,9 @@ const GONE_MESSAGE = 'This estimate no longer exists.';
  * the screen's own request (Generate link, a read) is on its way, shows the info banner "This estimate was just
  * updated." with **Refresh** (one read; the banner goes with the Estimate it was about), unless the screen already
  * shows that version or above (a `LinkGenerated`, which keeps the version, counts only while no link shows); a
- * `Deleted` shows "This estimate no longer exists.". After each (re)connect the Estimate is read once, quietly: the
+ * `Deleted` shows "This estimate no longer exists.". The Job's Invoice made or deleted elsewhere changes the lock
+ * (`hasInvoice`) with no event of the Estimate: an Invoice `Created` while no Invoice shows, or `Deleted` while one does,
+ * shows the same banner. Events of an Estimate shown before (the screen is reused for another id) count for nothing. After each (re)connect the Estimate is read once, quietly: the
  * banner when its version is higher, the not-found state on a `404`. With no connection the screen works as before.
  */
 @Component({
@@ -335,8 +337,20 @@ export class EstimatePage {
     if (this.realtime) {
       const realtime = this.realtime;
       liveRefresh<DocumentChangedEvent>({
-        events: toObservable(this.id).pipe(
-          switchMap((id) => (id ? realtime.documentChanges('estimate', id) : EMPTY)),
+        events: merge(
+          toObservable(this.id).pipe(
+            switchMap((id) => (id ? realtime.documentChanges('estimate', id) : EMPTY)),
+          ),
+          // Making or deleting the Job's Invoice sends only the Invoice's event, yet it locks or unlocks this Estimate.
+          realtime
+            .jobChanges(this.jobId)
+            .pipe(
+              filter(
+                (event) =>
+                  event.kind === 'invoice' &&
+                  (event.change === 'Created' || event.change === 'Deleted'),
+              ),
+            ),
         ),
         catchUp: realtime.catchUp$,
         held: () => this.generatingState() || this.estimate.isLoading(),
@@ -408,12 +422,24 @@ export class EstimatePage {
   }
 
   /**
-   * The own-change rule, once the hold has ended: an event counts only for an Estimate on screen, and not when the
-   * screen already shows it (that version or above; for `LinkGenerated`, which keeps the version, a link).
+   * The own-change rule, once the hold has ended: an event counts only for the Estimate on screen (not one shown before
+   * in this reused screen), and not when the screen already shows it (that version or above; for `LinkGenerated`, which
+   * keeps the version, a link). An Invoice event of the Job counts only when it changes the lock the screen shows.
    */
   private counts(event: DocumentChangedEvent): boolean {
     const shown = this.current();
     if (!shown || this.notFound()) {
+      return false;
+    }
+    if (event.kind === 'invoice') {
+      return (
+        event.jobId === shown.jobId &&
+        (event.change === 'Created'
+          ? !shown.hasInvoice
+          : event.change === 'Deleted' && shown.hasInvoice)
+      );
+    }
+    if (event.documentId !== shown.id) {
       return false;
     }
     switch (event.change) {
@@ -431,12 +457,13 @@ export class EstimatePage {
     events: readonly DocumentChangedEvent[],
     catchUp: boolean,
   ): Promise<void> {
-    if (events.some((event) => event.change === 'Deleted')) {
-      this.goneState.set(true);
-      return;
-    }
     const shown = this.current();
     if (!shown) {
+      return;
+    }
+    // Only this Estimate's own delete: not the Job's Invoice, not an Estimate shown before in this reused screen.
+    if (events.some((event) => this.deletes(event, shown))) {
+      this.goneState.set(true);
       return;
     }
     if (events.length > 0) {
@@ -465,9 +492,19 @@ export class EstimatePage {
     if (this.destroyRef.destroyed || this.current() !== shown) {
       return;
     }
-    if (latest.version > shown.version || (latest.link && !shown.link)) {
+    // The Invoice made or deleted while away changes the lock with no version of its own (live updates T3).
+    if (
+      latest.version > shown.version ||
+      (latest.link && !shown.link) ||
+      latest.hasInvoice !== shown.hasInvoice
+    ) {
       this.staleState.set(shown);
     }
+  }
+
+  /** `event` deletes the Estimate on screen. */
+  private deletes(event: DocumentChangedEvent, shown: EstimateResponse): boolean {
+    return event.kind === 'estimate' && event.change === 'Deleted' && event.documentId === shown.id;
   }
 
   /** The Estimate on screen, or `undefined` while none is. */

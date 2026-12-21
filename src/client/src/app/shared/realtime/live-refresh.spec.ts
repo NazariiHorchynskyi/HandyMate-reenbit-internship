@@ -19,7 +19,11 @@ interface Harness {
 }
 
 function setUp(
-  options: { slow?: boolean; run?: (batch: LiveBatch<number>) => Promise<void> | void } = {},
+  options: {
+    slow?: boolean;
+    run?: (batch: LiveBatch<number>) => Promise<void> | void;
+    counts?: (version: number) => boolean;
+  } = {},
 ): Harness {
   const events = new Subject<number>();
   const catchUp = new Subject<void>();
@@ -37,7 +41,7 @@ function setUp(
       events,
       catchUp,
       held: () => held(),
-      counts: (version) => version > shown(),
+      counts: options.counts ?? ((version) => version > shown()),
       run: (batch) => {
         runs.push(batch);
         if (options.run) {
@@ -213,6 +217,27 @@ describe('liveRefresh', () => {
     await vi.advanceTimersByTimeAsync(LIVE_RUN_TIMEOUT_MS);
 
     expect(harness.runs.map((batch) => batch.events)).toEqual([[1], [2]]);
+  });
+
+  it('a counts that throws skips that event only, and a later batch still runs', async () => {
+    let throws = true;
+    const harness = setUp({
+      counts: (version) => {
+        if (version === 1 && throws) {
+          throws = false;
+          throw new Error('A broken own-change check.');
+        }
+        return true;
+      },
+    });
+
+    harness.events.next(1);
+    harness.events.next(2);
+    await vi.advanceTimersByTimeAsync(LIVE_GATHER_MS);
+    harness.events.next(3);
+    await vi.advanceTimersByTimeAsync(LIVE_GATHER_MS);
+
+    expect(harness.runs.map((batch) => batch.events)).toEqual([[2], [3]]);
   });
 
   it('does nothing after the screen is destroyed', () => {

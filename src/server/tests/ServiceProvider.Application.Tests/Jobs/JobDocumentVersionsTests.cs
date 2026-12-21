@@ -23,10 +23,24 @@ public sealed class JobDocumentVersionsTests
         var (job, estimate, invoice) = JobWithDocuments.CompletedWithPaidInvoice(Created);
         var before = new JobDocumentVersions(estimate.Version - 1, invoice.Version);
 
-        await before.PublishChangesAsync(job, DocumentChange.Canceled, _realtime, CancellationToken.None);
+        await before.PublishCanceledAsync(job, _realtime, CancellationToken.None);
 
         await _realtime.Received(1).DocumentChangedAsync(
             new RealtimeDocumentChange(RealtimeDocumentKind.Estimate, estimate.Id, estimate.JobId, estimate.ProviderId, DocumentChange.Canceled, estimate.Version),
+            Arg.Any<CancellationToken>());
+        Assert.Single(_realtime.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task Move_to_Active_sends_MovedToActive_for_a_document_whose_version_rose()
+    {
+        var (job, estimate, invoice) = JobWithDocuments.CompletedWithPaidInvoice(Created);
+        var before = new JobDocumentVersions(estimate.Version - 1, invoice.Version);
+
+        await before.PublishMovedToActiveAsync(job, _realtime, CancellationToken.None);
+
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Estimate, estimate.Id, estimate.JobId, estimate.ProviderId, DocumentChange.MovedToActive, estimate.Version),
             Arg.Any<CancellationToken>());
         Assert.Single(_realtime.ReceivedCalls());
     }
@@ -36,7 +50,8 @@ public sealed class JobDocumentVersionsTests
     {
         var (job, _, _) = JobWithDocuments.CompletedWithPaidInvoice(Created);
 
-        await JobDocumentVersions.Of(job).PublishChangesAsync(job, DocumentChange.Canceled, _realtime, CancellationToken.None);
+        await JobDocumentVersions.Of(job).PublishCanceledAsync(job, _realtime, CancellationToken.None);
+        await JobDocumentVersions.Of(job).PublishMovedToActiveAsync(job, _realtime, CancellationToken.None);
 
         Assert.Empty(_realtime.ReceivedCalls());
     }

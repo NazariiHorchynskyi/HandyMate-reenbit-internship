@@ -45,6 +45,11 @@ function estimate(version: number, more: Partial<EstimateResponse> = {}): Estima
   return { ...savedEstimate('e-1'), version, ...more };
 }
 
+/** Another Estimate of the same Job at `version`, opened in the same screen (the component is reused). */
+function otherEstimate(id: string, version: number): EstimateResponse {
+  return { ...savedEstimate(id), version };
+}
+
 function offline(): unknown {
   return new SwaggerException('x', 0, '', {}, null);
 }
@@ -62,7 +67,7 @@ describe('EstimatePage, live', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     realtime = realtimeStub(true);
-    get = vi.fn(() => of(estimate(2)));
+    get = vi.fn((id: string) => of(id === 'e-1' ? estimate(2) : otherEstimate(id, 2)));
     generateLink = vi.fn(() => of(estimate(2, { link: LINK })));
   });
 
@@ -144,6 +149,13 @@ describe('EstimatePage, live', () => {
   function send(more: Parameters<typeof documentChanged>[0]): void {
     realtime.documentChanges$.next(
       documentChanged({ kind: 'estimate', documentId: 'e-1', jobId: JOB_ID, ...more }),
+    );
+  }
+
+  /** An Invoice event of a Job, as the hub sends it after the Job's Invoice is made or deleted elsewhere. */
+  function sendInvoice(more: Parameters<typeof documentChanged>[0]): void {
+    realtime.documentChanges$.next(
+      documentChanged({ kind: 'invoice', documentId: 'i-1', jobId: JOB_ID, ...more }),
     );
   }
 
@@ -355,6 +367,29 @@ describe('EstimatePage, live', () => {
       expect(updatedBanner()).toBeNull();
     });
 
+    it('shows the banner when the read has the same version with a link the screen does not show', async () => {
+      await open();
+      get.mockReturnValue(of(estimate(2, { link: LINK, linkExpiresAt: '2031-01-01T00:00:00Z' })));
+
+      realtime.catchUp$.next();
+      await gathered();
+
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(updatedBanner()).not.toBeNull();
+      expect(button('Generate link'), 'the shown Estimate stays').not.toBeNull();
+    });
+
+    it('shows the banner when the read has the same version and an Invoice made while it was away', async () => {
+      await open();
+      get.mockReturnValue(of(estimate(2, { hasInvoice: true })));
+
+      realtime.catchUp$.next();
+      await gathered();
+
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(updatedBanner()).not.toBeNull();
+    });
+
     it('a read that answers 404 shows "This estimate no longer exists."', async () => {
       await open();
       get.mockReturnValue(throwError(notFound));
@@ -381,6 +416,96 @@ describe('EstimatePage, live', () => {
       expect(screen()).not.toContain(GONE);
       expect(button('Copy link')).not.toBeNull();
     });
+  });
+
+  describe("the Job's Invoice is made or deleted elsewhere (the lock of an invoiced Estimate)", () => {
+    it('an Invoice Created for its Job shows the banner while the Estimate shows no Invoice', async () => {
+      await open();
+
+      sendInvoice({ change: 'Created', version: 0 });
+      await gathered();
+
+      expect(updatedBanner()).not.toBeNull();
+      expect(screen()).not.toContain(GONE);
+      expect(get).toHaveBeenCalledOnce();
+    });
+
+    it('an Invoice Deleted while the Estimate shows its Invoice shows the banner, never the not-found state', async () => {
+      get.mockReturnValue(of(estimate(2, { hasInvoice: true })));
+      await open();
+
+      sendInvoice({ change: 'Deleted', version: null });
+      await gathered();
+
+      expect(updatedBanner()).not.toBeNull();
+      expect(screen()).not.toContain(GONE);
+      expect(root().querySelector('app-document-sheet')).not.toBeNull();
+    });
+
+    it('Refresh reads the Estimate once and shows the lock', async () => {
+      await open();
+      sendInvoice({ change: 'Created', version: 0 });
+      await gathered();
+      get.mockReturnValue(of(estimate(2, { hasInvoice: true })));
+
+      await tap(refreshButton(), 'Refresh');
+      await wait(0);
+
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(updatedBanner()).toBeNull();
+      expect(screen()).toContain('To change this estimate, delete the invoice first.');
+    });
+
+    it('an Invoice event of another Job shows nothing', async () => {
+      await open();
+
+      sendInvoice({ jobId: 'job-2', change: 'Created', version: 0 });
+      sendInvoice({ jobId: 'job-2', change: 'Deleted', version: null });
+      await gathered();
+
+      expect(updatedBanner()).toBeNull();
+      expect(screen()).not.toContain(GONE);
+    });
+
+    it.each([
+      { hasInvoice: true, change: 'Created' as const, version: 0 },
+      { hasInvoice: false, change: 'Deleted' as const, version: null },
+      { hasInvoice: false, change: 'Edited' as const, version: 5 },
+      { hasInvoice: true, change: 'Paid' as const, version: 5 },
+    ])(
+      'an Invoice $change while the Estimate shows hasInvoice $hasInvoice shows nothing',
+      async ({ hasInvoice, change, version }) => {
+        get.mockReturnValue(of(estimate(2, { hasInvoice })));
+        await open();
+
+        sendInvoice({ change, version });
+        await gathered();
+
+        expect(updatedBanner()).toBeNull();
+        expect(screen()).not.toContain(GONE);
+      },
+    );
+  });
+
+  describe('another Estimate opened in the same screen within the gathering time', () => {
+    it.each([
+      { change: 'Edited' as const, version: 9 },
+      { change: 'Deleted' as const, version: null },
+    ])(
+      'a $change of the Estimate shown before shows nothing on the new one',
+      async ({ change, version }) => {
+        await open();
+
+        send({ change, version });
+        await harness.navigateByUrl(`/jobs/${JOB_ID}/estimates/e-2`);
+        await gathered();
+
+        expect(get).toHaveBeenLastCalledWith('e-2');
+        expect(screen()).toMatch(/Total/);
+        expect(updatedBanner()).toBeNull();
+        expect(screen()).not.toContain(GONE);
+      },
+    );
   });
 
   describe('with no connection', () => {

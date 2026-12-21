@@ -60,6 +60,6 @@ public sealed class CancelJobCommandHandler(
             repository,
             job.Id,
             cancellationToken,
-            () => before.PublishChangesAsync(job, DocumentChange.Canceled, realtime, cancellationToken));
+            () => before.PublishCanceledAsync(job, realtime, cancellationToken));
     }
 }
