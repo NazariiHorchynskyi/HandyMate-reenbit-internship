@@ -13,7 +13,7 @@ Versions are the ones in use today. NuGet versions come from `Directory.Packages
 | --- | --- | --- |
 | .NET SDK | 10.0.403 | `global.json`, `rollForward: latestFeature`; target framework `net10.0` |
 | C# | latest | Nullable and implicit usings on |
-| ASP.NET Core Web API | 10.0 | Controllers |
+| ASP.NET Core Web API | 10.0 | Controllers; SignalR hubs for live updates (`ServiceProvider.Api/Realtime/`, the shared framework, no package) |
 | Microsoft.AspNetCore.OpenApi | 10.0.14 | OpenAPI 3.0 document |
 | Microsoft.Extensions.ApiDescription.Server | 10.0.14 | Writes `ServiceProvider.Api/openapi.json` on build |
 | Swashbuckle.AspNetCore.SwaggerUI | 10.2.3 | Swagger UI only |
@@ -42,6 +42,7 @@ Versions are the ones in use today. NuGet versions come from `Directory.Packages
 | xunit.runner.visualstudio | 3.1.5 |
 | Microsoft.NET.Test.Sdk | 17.14.1 |
 | Microsoft.AspNetCore.Mvc.Testing | 10.0.14 |
+| Microsoft.AspNetCore.SignalR.Client | 10.0.16 (Api.Tests only: the hub tests) |
 | NSubstitute | 6.2.0 |
 | Testcontainers.MsSql | 4.16.0 |
 | coverlet.collector | 6.0.4 |
@@ -223,6 +224,8 @@ src/server/
 │   │                                 #   AnswerEmailPolicy (3 tries, waits 30 s and 2 min, 2-minute lease, 20-second send timeout, 5 a pass), AnswerEmailText (US money and date, escaping, line breaks), SendAnswerEmailsHandler (one pass over one outbox; logs ids only, with the Estimate's log names (ids 2301-2303, 2305, 2306) or the Invoice's (2311-2313, 2315, 2316) by the outbox's Kind; the worker makes one handler per outbox)
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail, CustomerActionEmail (Story 6.6: one email for the four Customer events, CustomerActionKind EstimateApproved, EstimateRejected, InvoiceRejected, InvoicePaid; subject "{Customer} approved|rejected estimate E-0001" or "… rejected|paid invoice I-0001" (one line, no amount); greeting, one sentence, a box (Job, Customer, Total, the answer with its date, the comment of a rejection), the next step with the one plain `<a>` "Open the job in HandyMate" to the Job, sign-off, no footer; inline styles and a plain table, values HTML-escaped; Create throws ArgumentOutOfRangeException for an unknown kind) with its id-only data (CustomerActionEmailData)
 │   ├── Persistence/IUnitOfWork.cs
+│   ├── Realtime/                     # Live updates (Story 6.7): IRealtimePublisher (the port: NotificationCreatedAsync, DocumentChangedAsync), RealtimeDocumentKind,
+│   │                                 #   DocumentChange (the `change` names of DocumentChanged) and RealtimeDocumentChange (one saved change of one document; RaisesVersion decides VersionChanged)
 │   └── Status/                       # StatusService and its ports (app info, database status)
 │
 ├── ServiceProvider.Infrastructure/   # Implements the Application ports: database, Identity, email, tokens, file storage
@@ -286,6 +289,8 @@ src/server/
 │   ├── Configuration/                # Settings classes: CORS, forwarded headers, rate limit for each endpoint
 │   ├── Logging/                      # RedactingLoggerProvider wraps every log provider and DocumentLinkTokenRedactor hides the token of an Estimate's or Invoice's link (/api/public/estimates/{token}, /api/public/invoices/{token}) in log messages and scopes; a structured provider added later is not covered
 │   ├── Extensions/                   # Setup moved out of DependencyInjection.cs: forwarded headers, JWT, rate limiting, health endpoints, log token redaction
+│   ├── Realtime/                     # Live updates (Story 6.7): ProviderHub (/hubs/provider), CustomerHub (/hubs/customer, Watch) with CustomerHubOptions and CustomerConnectionCounter, ProviderHubOptions,
+│   │                                 #   HubRealtimePublisher (IRealtimePublisher over both hubs), RealtimeContract (the names, groups and messages kept equal to the client's realtime-contract.ts)
 │   ├── Properties/launchSettings.json
 │   ├── appsettings.Development.json  # appsettings.json is git-ignored
 │   └── openapi.json                  # Generated on build; committed; the client is generated from it
@@ -295,9 +300,9 @@ src/server/
     ├── Shared/                       # Linked into the test projects that need it: SqlServerTestDatabase (Testcontainers), FakeFileStorage,
     │                                 #   FixedCurrentProvider
     ├── ServiceProvider.Domain.Tests/
-    ├── ServiceProvider.Application.Tests/
+    ├── ServiceProvider.Application.Tests/  # TestSupport/JobWithDocuments.cs (Jobs with their Estimate and Invoice for the realtime tests); the Application project gives it InternalsVisibleTo (JobDocumentVersions)
     ├── ServiceProvider.Infrastructure.Tests/
-    ├── ServiceProvider.Api.Tests/    # Integration tests through WebApplicationFactory; TestSupport/ has ApiFactory (fast password hasher; ApiFactory.Shared() and SharedWithDatabaseAsync() are hosts shared by the whole run for tests with default settings) and fakes
+    ├── ServiceProvider.Api.Tests/    # Integration tests through WebApplicationFactory; TestSupport/ has ApiFactory (fast password hasher; ApiFactory.Shared() and SharedWithDatabaseAsync() are hosts shared by the whole run for tests with default settings), fakes and RealtimeTestSupport (hub connections over Long Polling, StartJoinedAsync, Inbox)
     └── ServiceProvider.ArchitectureTests/  # Layer dependency rules; CI sync (TestInfrastructureSyncTests: the image tag pulled in ci-cd.yml, every test project in one .slnf); the only callers of ActAsProvider (the two public repositories); the only callers of IgnoreQueryFilters
                                       #   (AccountService, PublicEstimateReader, PublicEstimateRepository, PublicInvoiceReader, PublicInvoiceRepository, EstimateAnswerEmailOutbox, InvoiceAnswerEmailOutbox)
 ```
