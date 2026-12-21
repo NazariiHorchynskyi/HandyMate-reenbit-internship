@@ -13,15 +13,16 @@ On 21 Dec 2026 the BA set one rule for every title: on the left everywhere (tab 
 **The sources agree with the issue** (`origin/main`, 21 Dec 2026):
 - `DESIGN.md`, Components › Feedback › **Title alignment** (BA decision, 21 Dec 2026): the rule above; "On a sheet a long title stays on one line before ✕"; it names the old look of the two menus and of Choose customer as "was". **Row menu (three-dot button)**: "the item name as a bold 18 px title".
 - `EXPERIENCE.md`, Header: the screen title on the left; one level down, "‹ <previous screen>" on the left, and on the Job screen the title in the center. The Customer picker row: "‹ New job" on the left and the title "Choose customer"; it doesn't say where the title sits.
-- Title alignment_Mockups_2026.12.21.pdf (19 pages; the card and the prompt name 11): pages 6–8 (item menu, three names) and 10 (Job … menu): the title on the left, bold, the same size; page 11: "Choose customer" centred on its own row under "‹ New job", which stays two rows. Pages 2–5, 9 and 12–19 are marked "no change".
+- `qa/bugs/epic-2/2.4-my-items/bug-2.4-title-alignment-mockups.pdf` (19 pages; the card names pages up to 11): pages 6–8 (item menu, three names) and 10 (Job … menu): the title on the left, bold, the same size; page 11: "Choose customer" centred on its own row under "‹ New job", which stays two rows. Pages 2–5, 9 and 12–19 are marked "no change".
 
 **Which sheets change.** Only three sheets in the app are compact: the My Items row menu (`item-menu`), the Job … menu (`job-menu`) and the Reject sheet "What would you like changed?" (`customer-reject-sheet`, with `titleAtStart`). The first two change; the Reject sheet keeps its look. No other sheet uses the compact title.
 
 **What changes** (client only):
-- `sheet.scss`: the compact header puts the title at the start (`justify-content: flex-start`, padding 16 px at the start and 48 px at the end for ✕, as `title-at-start` has now), and the compact title is `body-strong` with `font-weight: 700` (18 px bold, as the app already does on the Estimate sheet and the Customer's end cards) and `text-align: start`. `title-at-start` keeps only what is its own: the 22 px `title` role. Its alignment rules go, as the compact default now does the same.
+- `sheet.scss`: the compact header puts the title at the start (`justify-content: flex-start`, padding 16 px at the start and 56 px at the end: all of ✕'s 48 px target and its 8 px from the edge; the old 48 px left the last 8 px of a long title under the ✕ button), and the compact title is `body-strong` with `font-weight: 700` (18 px bold, as the app already does on the Estimate sheet and the Customer's end cards) and `text-align: start`. `title-at-start` keeps only what is its own: the 22 px `title` role. Its alignment rules go, as the compact default now does the same.
 - `back-header.scss`: the title fills its row and is centred (`align-self: stretch`, `text-align: center`), as the shell's header centres a title on its own row under the back (`two-row-bar` in `screen-header.scss`). The back stays at the start and the two rows stay. `BackHeader` is used only by Choose customer.
 - Comments that say the compact title is centred: `sheet.ts` (the class comment and the `titleAtStart` input), `sheet.scss`; and `back-header.ts`, which says "the title under it".
 - Tests: `sheet.spec.ts` and `back-header.spec.ts` (section 2).
+- `.claude/rules/client.md`: the line about the sheet, which says `titleAtStart` left-aligns the compact title.
 - Layouts (ours, not the BA's): every source re-renders to its current PNG to the pixel (Chrome headless, 360 px, 1x), except the My Items menu:
   - the four Job menu sources (`job_menu_full`, `job_menu_no_delete` in `docs/design/epic3/story6/job-edit/project/`, `job_active_menu`, `job_canceled_menu` in `docs/design/epic3/story5/job-status/project/`): the title goes to the left; it is already 18 px bold there. Exported again to `layouts/job-edit/` and `layouts/job-status/`.
   - `MyItems-Menu-Phone.dc.html` (`docs/design/epic2/story4/my-items/project/`): the title goes to the left. Its header still draws the icon-only back that BUG-019 replaced in the PNG by hand, so the source gets the header the PNG shows ("‹ More", "My Items" centred, the bell); it then matches the old PNG everywhere outside the title but for 31 pixels of anti-aliasing. Exported again to `layouts/my-items/my_items_menu_360.png`.
@@ -43,10 +44,12 @@ Only the look of three titles changes; no data moves differently.
 3. The Provider taps the Customer row of New job; Choose customer renders `<app-back-header backLabel="New job" heading="Choose customer">`, with the title centred on its row under "‹ New job".
 
 **Tests that fail before the fix:**
-- `sheet.spec.ts`: a compact sheet's title is not centred and its weight is 700, and its header doesn't centre its content; the `titleAtStart` test and the compact test stop saying "centred title".
+- `sheet.spec.ts`: a compact sheet's title is `start`, weight 700, in the `body-strong` size (18 px), and its header is `flex-start` with room for ✕ at the end; the `titleAtStart` test and the compact test stop saying "centred title".
 - `back-header.spec.ts`: the title's `text-align` is `center` and it stretches across its row.
 
-jsdom reads the components' declared styles (as `no-match.spec.ts` and `document-totals.spec.ts` do) but draws nothing, so these checks read the declared alignment and weight. Where the title really sits, how bold it looks and how a long title wraps beside ✕ are checked by hand at 360 px and at 200% text.
+Added after the review, passing already before the fix: with `titleAtStart` (the Reject sheet) the title is `start` in the `title` size (22 px); the back header keeps the back at the start.
+
+jsdom reads the components' declared styles (as `no-match.spec.ts` and `document-totals.spec.ts` do) and keeps `var(…)` as written, but draws nothing, so these checks read the declared alignment, weight and size. Where the title really sits, how bold it looks and how a long title wraps beside ✕ are checked by hand at 360 px and at 200% text.
 
 ## 3. Alternatives
 
@@ -84,7 +87,7 @@ jsdom reads the components' declared styles (as `no-match.spec.ts` and `document
 #### Option C1: Keep it wrapping, as now
 - **Pros:**
   - A name or Job description of up to 100 characters stays readable in full on a phone at 200% text; our menu layouts already draw the long Job description wrapped.
-  - Moving the title to the start gives it 32 px more width, so every name that fits on one line today still does (mockup page 8).
+  - Moving the title to the start gives it 24 px more width (72 px of padding instead of 96 px), so every name that fits on one line today still does (mockup page 8).
 - **Cons:**
   - A title too long for one line wraps instead of "staying on one line before ✕".
 
@@ -105,11 +108,11 @@ jsdom reads the components' declared styles (as `no-match.spec.ts` and `document
    **Reason:** The prompt asks to keep today's behaviour; every title of the mockups fits on one line with it, and a longer one stays readable. The question is in section 7.
 
 ## 5. Risks and impact
-1. **Large text and 200% zoom:** the title keeps `overflow-wrap: anywhere` and the 48 px room for ✕ at the end, so it wraps before ✕ and never runs under it; checked by hand.
-2. **The Reject sheet:** its header loses its own alignment rules, now the compact default; its look must not change (22 px, on the left). Its specs and a hand check cover it.
-3. **Desktop:** the compact sheet is a centred dialog from 1024 px; the title now sits at its start, like every other sheet. Choose customer centres the title in the page column.
+1. **Large text and 200% zoom:** the title keeps `overflow-wrap: anywhere` and room for all of ✕'s target at the end (in `rem`, so it grows with the text), so it wraps before ✕ and never runs under it; checked by hand.
+2. **The Reject sheet:** its header loses its own alignment rules, now the compact default; its look must not change (22 px, on the left). `sheet.spec.ts` checks its declared alignment and size; how it looks is checked by hand.
+3. **Desktop and tablet:** the compact sheet is a centred dialog from 1024 px; the title now sits at its start, like every other sheet. Choose customer keeps its two rows at every width and centres the title in the page column; the shell's header puts a short title beside the back when it fits. The mockup shows only 360 px, so the two rows at wider widths stay as they are, as before this bug.
 4. **The files of others:** `sheet.ts`, `sheet.scss`, `sheet.spec.ts` (Andriy Kravchenko); `item-menu` and the Job status menu layouts (Andriy Kravchenko); `job-menu` and the Job edit layouts (Nazarii Horchynskyi); `customer-reject-sheet` (Nazarii Horchynskyi, not edited); `choose-customer` and its layouts (Roman Melnychuk, Andriy Kravchenko, Nazarii Horchynskyi). `back-header` is Roman Melnychuk's.
-5. **QA:** test cases that say the menu title is centred will need QA's update.
+5. **QA:** no test case in `qa/test-cases/` says where the menu title or the Choose customer title sits, so none needs an update.
 
 ## 6. Technologies
 - Angular – 22, TypeScript – 6, SCSS; Vitest with jsdom.

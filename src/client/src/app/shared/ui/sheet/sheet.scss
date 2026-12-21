@@ -130,12 +130,13 @@
     }
   }
 
-  // The title on the left, with room for ✕ at the end.
+  // The title on the left; at the end, room for all of ✕'s 48 px target and its 8 px from the edge, so a long title
+  // wraps before ✕ and never under it.
   .header {
     position: relative;
     justify-content: flex-start;
     min-height: var(--spacing-tap-target);
-    padding-inline: var(--spacing-4) var(--spacing-7);
+    padding-inline: var(--spacing-4) calc(var(--spacing-tap-target) + var(--spacing-2));
   }
 
   // 18 px as before, bold: `body-strong` is semi-bold, so the weight is set as on the Estimate sheet's headings.
