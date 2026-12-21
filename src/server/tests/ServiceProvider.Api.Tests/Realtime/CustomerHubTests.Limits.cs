@@ -40,9 +40,8 @@ public sealed partial class CustomerHubTests
         await using var fourth = CustomerConnection(factory);
         await fourth.StartAsync();
 
-        // The fourth is let in: it gets an answer to Watch (a badly shaped token, refused before any lookup, so no database), which
-        // a connection closed by the limit never gets.
-        Assert.False(await WatchAsync(fourth, RealtimeContract.EstimateKind, "short"));
+        // The fourth is let in: it gets an answer to a call, which a connection closed by the limit never gets.
+        await AdmittedAsync(fourth);
     }
 
     [Fact]

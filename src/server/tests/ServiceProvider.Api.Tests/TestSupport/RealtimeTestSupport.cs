@@ -38,11 +38,19 @@ internal static class RealtimeTestSupport
     public static async Task StartJoinedAsync(HubConnection connection)
     {
         await connection.StartAsync();
-        await Assert.ThrowsAsync<HubException>(() => connection.InvokeAsync(JoinedProbeMethod).WaitAsync(WaitTimeout));
+        await AdmittedAsync(connection);
     }
 
-    // Not a method of the Provider hub: only its "does not exist" answer is wanted.
-    private const string JoinedProbeMethod = "Joined";
+    /// <summary>
+    /// Returns once the server has run <c>OnConnectedAsync</c> for <paramref name="connection"/> and kept it open: the answer to a
+    /// call is sent only after <c>OnConnectedAsync</c>, and a method the hub does not have is answered "does not exist" without a close
+    /// (unlike a refused <c>Watch</c>, whose close can overtake its answer over Long Polling).
+    /// </summary>
+    public static Task AdmittedAsync(HubConnection connection) =>
+        Assert.ThrowsAsync<HubException>(() => connection.InvokeAsync(ProbeMethod).WaitAsync(WaitTimeout));
+
+    // Not a method of either hub: only its "does not exist" answer is wanted.
+    private const string ProbeMethod = "Probe";
 
     /// <summary>An anonymous connection to <c>/hubs/customer</c>; not started.</summary>
     public static HubConnection CustomerConnection(ApiFactory factory) => Connection(factory, RealtimeContract.CustomerHubPath, null);
