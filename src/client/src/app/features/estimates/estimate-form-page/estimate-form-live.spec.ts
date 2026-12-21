@@ -10,6 +10,7 @@ import {
   CatalogItemType,
   EstimateResponse,
   EstimateStatus,
+  InvoiceStatus,
   JobListResponse,
   JobResponse,
   LineItemRequest,
@@ -119,6 +120,19 @@ const JOB_WITH_ESTIMATE = estimateJob({
     number: 'E-0001',
     status: EstimateStatus.Draft,
     createdOn: '2026-12-01',
+    total: 275,
+    version: 0,
+  },
+});
+
+/** The Job with an Invoice: it takes no new Estimate either. */
+const JOB_WITH_INVOICE = estimateJob({
+  invoice: {
+    id: 'i-9',
+    number: 'I-0001',
+    status: InvoiceStatus.Pending,
+    createdOn: '2026-12-09',
+    subtotal: 275,
     total: 275,
     version: 0,
   },
@@ -749,12 +763,39 @@ describe('DocumentFormPage: live updates of the Estimate forms', () => {
       expect(toast()).toMatchObject(ALREADY_HAS_ESTIMATE);
     });
 
-    it('a Created Invoice of its Job, a Created Estimate of another Job, or another change of its Job changes nothing', async () => {
+    it('with nothing typed, a Created Invoice of its Job goes back to the Job with the toast "This job already has an invoice."', async () => {
+      await openNew();
+      readJob.mockReturnValue(of(JOB_WITH_INVOICE));
+
+      await hubSends(
+        documentChanged({ kind: 'invoice', change: 'Created', documentId: 'i-9', jobId: JOB_ID }),
+      );
+
+      expect(url()).toBe(JOB_URL);
+      expect(toast()).toMatchObject({ message: 'This job already has an invoice.', icon: false });
+    });
+
+    it('with typed changes, a Created Invoice of its Job shows the amber banner, keeps the items and stays', async () => {
+      await openNew();
+      sheet().items.set(LINE_ITEMS);
+      await settle();
+      readJob.mockReturnValue(of(JOB_WITH_INVOICE));
+
+      await hubSends(
+        documentChanged({ kind: 'invoice', change: 'Created', documentId: 'i-9', jobId: JOB_ID }),
+      );
+
+      expect(url()).toBe(NEW_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(LINE_ITEMS);
+      expect(toast()).toBeNull();
+    });
+
+    it('a Created Estimate of another Job, or another change of its Job, changes nothing', async () => {
       await openNew();
       const reads = readJob.mock.calls.length;
 
       await hubSends(
-        documentChanged({ kind: 'invoice', change: 'Created', documentId: 'i-9', jobId: JOB_ID }),
         estimateChanged({ change: 'Created', documentId: 'e-8', jobId: 'job-2', version: 0 }),
         estimateChanged({ change: 'Edited', documentId: 'e-9', version: 5 }),
       );
@@ -921,13 +962,25 @@ describe('DocumentFormPage: live updates of the New estimate form from the Estim
     expect(text(jobField()!)).toContain(DUCTS.description);
   });
 
-  it('with a Job chosen, a Created Estimate of another Job or a Created Invoice of that Job changes nothing', async () => {
+  it('with a Job chosen (a change), a Created Invoice of that Job shows the amber banner and keeps the form and the Job', async () => {
+    await openForm();
+    await choose(DUCTS.description);
+
+    await hubSends(
+      documentChanged({ kind: 'invoice', change: 'Created', documentId: 'i-9', jobId: DUCTS.id }),
+    );
+
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).toContain(CHANGED_ELSEWHERE);
+    expect(text(jobField()!)).toContain(DUCTS.description);
+  });
+
+  it('with a Job chosen, a Created Estimate of another Job changes nothing', async () => {
     await openForm();
     await choose(DUCTS.description);
 
     await hubSends(
       documentChanged({ kind: 'estimate', change: 'Created', documentId: 'e-8', jobId: DECK.id }),
-      documentChanged({ kind: 'invoice', change: 'Created', documentId: 'i-9', jobId: DUCTS.id }),
     );
 
     expect(url()).toBe(FORM_URL);

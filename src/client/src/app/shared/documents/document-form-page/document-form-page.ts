@@ -543,7 +543,7 @@ function unhandledMode(mode: never): never {
  * with no toast, and Try again reads both again.
  *
  * Live updates (Story 6.7, live updates T3, decision 8; `followLiveChanges`): with the shell's connection, a change of
- * the saved document elsewhere (a version above the one read, or a delete) or a new document of the same kind for the
+ * the saved document elsewhere (a version above the one read, or a delete) or a new document of either kind for the
  * Job of a new form runs #634's flow at once when nothing is typed (the Reload of the conflict banner, so the form
  * leaves with the mode's toast, leaves because it is gone, goes back to the Job with its toast, or shows the document as
  * read now), and shows the amber conflict banner over typed changes, which are kept; an event never takes away a form
@@ -970,7 +970,7 @@ export class DocumentFormPage {
   /**
    * Live updates (Story 6.7, live updates T3, decision 8): an edit or revise form follows its saved document (any change
    * of a version above the one it holds, or `Deleted`; `LinkGenerated` keeps the version, so it never counts), a new
-   * document's form the `Created` of its own kind for its Job (the URL's or the chosen one). With nothing typed it runs
+   * document's form the `Created` of either kind for its Job (the URL's or the chosen one). With nothing typed it runs
    * #634's re-read at once (`followLiveChange`); with typed changes it shows the amber banner. After each (re)connect,
    * when nothing is replayed, it does the same once it knows of a change: with nothing typed #634's re-read, with typed
    * changes one quiet read that only decides the banner (`changedWhileAway`). It waits while the form's own request is on
@@ -1018,13 +1018,10 @@ export class DocumentFormPage {
         (event.change === 'Deleted' || (event.version !== null && event.version > saved.version))
       );
     }
+    // A new document of either kind: a Job with an Invoice takes no new Estimate, and one with an Estimate no new Invoice
+    // from this form, so #634's re-read (`awayTargetOf`) decides, as it does for the form's own kind (manual check, T3).
     const jobId = this.jobId();
-    return (
-      event.change === 'Created' &&
-      event.kind === this.kind &&
-      jobId !== '' &&
-      event.jobId === jobId
-    );
+    return event.change === 'Created' && jobId !== '' && event.jobId === jobId;
   }
 
   /**
