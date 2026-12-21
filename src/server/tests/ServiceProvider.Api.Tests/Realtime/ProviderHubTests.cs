@@ -22,8 +22,9 @@ namespace ServiceProvider.Api.Tests.Realtime;
 /// <c>/hubs/provider</c> (Story 6.7, live updates T1, section 2): the access token is checked as on every endpoint (none, invalid,
 /// expired and revoked are 401), <c>access_token</c> in the query counts only under <c>/hubs/</c>, the hub has no rate limit, and a
 /// Customer's answer reaches only the Provider of the document, as one <c>NotificationCreated</c> of ids. Live updates T3: every saved
-/// change of an Estimate or an Invoice, by the Provider on any device or by the Customer, reaches only its Provider as one
-/// <c>DocumentChanged</c> per changed document.
+/// change of an Estimate or an Invoice, by the Provider on any device or by the Customer, reaches its Provider as one
+/// <c>DocumentChanged</c> per changed document (that only its Provider's group gets it is pinned by the isolation test of
+/// <c>NotificationCreated</c>, the same group, and by <c>HubRealtimePublisherTests</c>).
 /// </summary>
 public sealed class ProviderHubTests
 {
@@ -347,28 +348,6 @@ public sealed class ProviderHubTests
             (byKind["invoice"].GetProperty("documentId").GetGuid(), byKind["invoice"].GetProperty("change").GetString(),
                 byKind["invoice"].GetProperty("version").GetInt32()));
         Assert.All(messages, message => Assert.Equal(estimate.JobId, message.GetProperty("jobId").GetGuid()));
-    }
-
-    [Fact]
-    public async Task A_document_change_reaches_only_the_Provider_of_the_document()
-    {
-        using var factory = await ApiFactory.SharedWithDatabaseAsync();
-        using var client = factory.CreateClient();
-        var ofA = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
-        var ofB = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
-        await using var connectionA = ProviderConnection(factory, ofA.AccessToken);
-        var inboxA = new Inbox(connectionA, RealtimeContract.DocumentChangedEvent);
-        await StartJoinedAsync(connectionA);
-
-        // B's change first, then A's own: A's first message is its own, so B's change sent A nothing.
-        await CallAsync(client, ofB.AccessToken, HttpMethod.Post, $"/api/invoices/{ofB.DocumentId}/paid-in-cash", new { version = 0 });
-        await CallAsync(client, ofA.AccessToken, HttpMethod.Post, $"/api/invoices/{ofA.DocumentId}/paid-in-cash", new { version = 0 });
-        var first = await inboxA.NextAsync();
-
-        Assert.Equal(
-            ("invoice", ofA.DocumentId, "PaidInCash", 1),
-            (first.GetProperty("kind").GetString(), first.GetProperty("documentId").GetGuid(), first.GetProperty("change").GetString(),
-                first.GetProperty("version").GetInt32()));
     }
 
     private const string HubCategory = "ServiceProvider.Api.Realtime.ProviderHub";
