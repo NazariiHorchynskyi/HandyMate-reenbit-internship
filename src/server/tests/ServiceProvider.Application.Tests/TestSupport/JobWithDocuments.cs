@@ -1,15 +1,19 @@
-﻿using ServiceProvider.Domain.CatalogItems;
+﻿using NSubstitute;
+
+using ServiceProvider.Application.Jobs;
+using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 
-namespace ServiceProvider.Application.Tests.Jobs;
+namespace ServiceProvider.Application.Tests.TestSupport;
 
 /// <summary>
-/// An Active Job of a Provider in Chicago with its Estimate and Invoice, for the tests of the live-update hints a Job status change
-/// sends for its documents (Story 6.7, live updates T1).
+/// A Job of a Provider in Chicago with its Estimate, its Invoice or both, as the domain makes them (Story 6.7, live updates T1): for
+/// the tests of the live-update hints of a Job action (cancel, move to Active, delete) and of an Invoice's own edit and delete, and
+/// <see cref="Found"/>, the repository that finds the Job.
 /// </summary>
 internal static class JobWithDocuments
 {
@@ -38,21 +42,33 @@ internal static class JobWithDocuments
         return (provider, job, invoice);
     }
 
-    /// <summary>A Job with an Approved Estimate and the Invoice made on approval, Pending or Paid.</summary>
-    public static (Job Job, Estimate Estimate, Invoice Invoice) WithApprovedEstimateAndInvoice(DateTimeOffset created, bool paid)
+    /// <summary>An Active Job with an Approved Estimate and the Pending Invoice made on approval.</summary>
+    public static (Job Job, Estimate Estimate, Invoice Invoice) WithApprovedEstimateAndInvoice(DateTimeOffset created)
     {
         var (provider, customer, job) = NewJob(created);
         var estimate = Estimate.Create(provider, job, customer, created, Items());
         estimate.GenerateLink(created);
         estimate.Approve(created.AddMinutes(1), Chicago);
         var invoice = Invoice.CreateFromEstimate(provider, job, estimate, created.AddMinutes(1));
-        if (paid)
-        {
-            invoice.GenerateLink(created.AddMinutes(2));
-            invoice.Pay(created.AddMinutes(3), Chicago);
-        }
-
         return (job, estimate, invoice);
+    }
+
+    /// <summary>The same Job once the Customer paid its Invoice: the payment completes the Job, as the Customer's Pay does.</summary>
+    public static (Job Job, Estimate Estimate, Invoice Invoice) CompletedWithPaidInvoice(DateTimeOffset created)
+    {
+        var (job, estimate, invoice) = WithApprovedEstimateAndInvoice(created);
+        invoice.GenerateLink(created.AddMinutes(2));
+        invoice.Pay(created.AddMinutes(3), Chicago);
+        job.Complete(invoice.PaidOn!.Value);
+        return (job, estimate, invoice);
+    }
+
+    /// <summary>The repository finds <paramref name="job"/> by its id, and nothing for any other id.</summary>
+    public static void Found(IJobRepository repository, Job job)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(job);
+        repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => call.Arg<Guid>() == job.Id ? job : null);
     }
 
     private static (Provider Provider, Customer Customer, Job Job) NewJob(DateTimeOffset created)

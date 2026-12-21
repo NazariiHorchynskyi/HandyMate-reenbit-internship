@@ -252,8 +252,9 @@ public sealed partial class RejectInvoiceCommandHandlerTests
     [Fact]
     public async Task A_lost_save_is_tried_again_with_a_fresh_load_and_saved_with_one_event_each_time()
     {
+        var added = RecordNotifications();
         var (first, _) = NewInvoice(Now.AddDays(1));
-        var (again, _) = NewInvoice(Now.AddDays(1));
+        var (again, againJob) = NewInvoice(Now.AddDays(1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
             .Returns(new PublicInvoiceTarget(first, LosAngeles, JobTitle), new PublicInvoiceTarget(again, LosAngeles, JobTitle));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere, InvoiceSaveResult.Saved);
@@ -264,6 +265,12 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         Assert.Equal(InvoiceStatus.Rejected, again.Status);
         _repository.Received(2).AddEvent(Arg.Any<InvoiceEvent>());
         await _repository.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        // A notification was built for each attempt; only the saving attempt's is sent, with the saved Invoice's version.
+        Assert.Equal(2, added.Count);
+        await _realtime.Received(1).NotificationCreatedAsync(added[1], againJob.Id, Arg.Any<CancellationToken>());
+        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Invoice, again.Id, again.Version, Arg.Any<CancellationToken>());
+        Assert.Equal(2, _realtime.ReceivedCalls().Count());
     }
 
     [Fact]
@@ -283,6 +290,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
 
         Assert.Equal(RejectInvoiceOutcome.ChangedElsewhere, result.Outcome);
         await _repository.Received(RejectInvoiceCommandHandler.MaxSaveAttempts).SaveChangesAsync(Arg.Any<CancellationToken>());
+        Assert.Empty(_realtime.ReceivedCalls());
     }
 
     [Fact]

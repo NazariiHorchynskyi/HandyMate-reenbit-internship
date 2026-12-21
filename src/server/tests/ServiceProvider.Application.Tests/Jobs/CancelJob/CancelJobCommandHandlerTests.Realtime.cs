@@ -1,21 +1,23 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Realtime;
+using ServiceProvider.Application.Tests.TestSupport;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Tests.Jobs.CancelJob;
 
 /// <summary>
 /// The live-update hints of Cancel job (Story 6.7, live updates T1, section 2): after the save, one <c>VersionChanged</c> for each
-/// document whose version the cancel raised (a Paid Invoice keeps its own, so none for it); nothing for a refused cancel or a lost save.
+/// document whose version the cancel raised; nothing for a refused cancel (a Completed Job, whose Invoice is Paid) or a lost save.
 /// </summary>
 public sealed partial class CancelJobCommandHandlerTests
 {
     [Fact]
     public async Task A_saved_cancel_sends_one_VersionChanged_for_the_Estimate_and_one_for_the_Pending_Invoice()
     {
-        var (job, estimate, invoice) = JobWithDocuments.WithApprovedEstimateAndInvoice(UtcNow.AddDays(-1), paid: false);
+        var (job, estimate, invoice) = JobWithDocuments.WithApprovedEstimateAndInvoice(UtcNow.AddDays(-1));
         Found(job);
 
         await _handler.HandleAsync(new CancelJobCommand(job.Id, job.Version), CancellationToken.None);
@@ -25,17 +27,18 @@ public sealed partial class CancelJobCommandHandlerTests
         Assert.Equal(2, _realtime.ReceivedCalls().Count());
     }
 
+    // A Paid Invoice completes its Job, so a Job with a Paid Invoice is never Active: its cancel is refused before any save.
     [Fact]
-    public async Task A_saved_cancel_sends_nothing_for_a_Paid_Invoice()
+    public async Task A_refused_cancel_of_a_Completed_Job_with_its_Paid_Invoice_sends_nothing()
     {
-        var (job, estimate, invoice) = JobWithDocuments.WithApprovedEstimateAndInvoice(UtcNow.AddDays(-1), paid: true);
+        var (job, _, _) = JobWithDocuments.CompletedWithPaidInvoice(UtcNow.AddDays(-1));
         Found(job);
 
-        await _handler.HandleAsync(new CancelJobCommand(job.Id, job.Version), CancellationToken.None);
+        var result = await _handler.HandleAsync(new CancelJobCommand(job.Id, job.Version), CancellationToken.None);
 
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, Arg.Any<CancellationToken>());
-        await _realtime.DidNotReceive().VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, Arg.Any<int?>(), Arg.Any<CancellationToken>());
-        Assert.Single(_realtime.ReceivedCalls());
+        Assert.Equal(JobChangeStatus.Invalid, result.Status);
+        await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        Assert.Empty(_realtime.ReceivedCalls());
     }
 
     [Fact]
@@ -50,16 +53,29 @@ public sealed partial class CancelJobCommandHandlerTests
     }
 
     [Fact]
-    public async Task A_refused_cancel_or_a_lost_save_sends_nothing()
+    public async Task A_stale_version_is_refused_before_the_save_and_sends_nothing()
     {
-        var (job, _, _) = JobWithDocuments.WithApprovedEstimateAndInvoice(UtcNow.AddDays(-1), paid: false);
+        var (job, _, _) = JobWithDocuments.WithApprovedEstimateAndInvoice(UtcNow.AddDays(-1));
         Found(job);
 
-        await _handler.HandleAsync(new CancelJobCommand(job.Id, job.Version + 1), CancellationToken.None);
-        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
-        await _handler.HandleAsync(new CancelJobCommand(job.Id, job.Version), CancellationToken.None);
-        await _handler.HandleAsync(new CancelJobCommand(job.Id, job.Version), CancellationToken.None);
+        var result = await _handler.HandleAsync(new CancelJobCommand(job.Id, job.Version + 1), CancellationToken.None);
 
+        Assert.Equal(JobChangeStatus.ChangedElsewhere, result.Status);
+        await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        Assert.Empty(_realtime.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task A_lost_save_sends_nothing()
+    {
+        var (job, _, _) = JobWithDocuments.WithApprovedEstimateAndInvoice(UtcNow.AddDays(-1));
+        Found(job);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
+
+        var result = await _handler.HandleAsync(new CancelJobCommand(job.Id, job.Version), CancellationToken.None);
+
+        Assert.Equal(JobChangeStatus.ChangedElsewhere, result.Status);
+        await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         Assert.Empty(_realtime.ReceivedCalls());
     }
 
@@ -67,7 +83,7 @@ public sealed partial class CancelJobCommandHandlerTests
     private void Found(Job job)
     {
         _job = job;
-        _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => call.Arg<Guid>() == job.Id ? job : null);
+        JobWithDocuments.Found(_repository, job);
         ReadBack();
     }
 }

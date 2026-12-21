@@ -2,6 +2,7 @@
 
 using ServiceProvider.Application.Jobs.DeleteJob;
 using ServiceProvider.Application.Realtime;
+using ServiceProvider.Application.Tests.TestSupport;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Tests.Jobs.DeleteJob;
@@ -63,6 +64,6 @@ public sealed partial class DeleteJobCommandHandlerTests
     private void Found(Job job)
     {
         _job = job;
-        _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => call.Arg<Guid>() == job.Id ? job : null);
+        JobWithDocuments.Found(_repository, job);
     }
 }

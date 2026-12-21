@@ -9,7 +9,8 @@ namespace ServiceProvider.Application.Tests.Invoices.ReviseInvoice;
 
 /// <summary>
 /// The live-update hint of a revise (Story 6.7, live updates T1, section 2): one <c>VersionChanged</c> with the saved version after
-/// the save; nothing for a refused revise or a lost save.
+/// the save, also when the read back fails; nothing for a refused revise (a lost save:
+/// <c>A_save_that_lost_a_race_is_changed_elsewhere_and_is_not_repeated_or_read_back</c>).
 /// </summary>
 public sealed partial class ReviseInvoiceCommandHandlerTests
 {
@@ -23,21 +24,22 @@ public sealed partial class ReviseInvoiceCommandHandlerTests
     }
 
     [Fact]
+    public async Task A_saved_revise_sends_VersionChanged_even_when_the_read_back_fails()
+    {
+        _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns<InvoiceDetails?>(_ => throw new OperationCanceledException());
+
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => _handler.HandleAsync(new ReviseInvoiceCommand(Guid.NewGuid(), [Labor, Valve], 1), CancellationToken.None));
+
+        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Invoice, _invoice.Id, 2, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task A_refused_revise_sends_nothing()
     {
         await _handler.HandleAsync(new ReviseInvoiceCommand(Guid.NewGuid(), [Labor, Valve], 5), CancellationToken.None);
         await _handler.HandleAsync(new ReviseInvoiceCommand(Guid.NewGuid(), [], 1), CancellationToken.None);
         _status = InvoiceStatus.Paid;
-        await _handler.HandleAsync(new ReviseInvoiceCommand(Guid.NewGuid(), [Labor, Valve], 1), CancellationToken.None);
-
-        Assert.Empty(_realtime.ReceivedCalls());
-    }
-
-    [Fact]
-    public async Task A_lost_save_sends_nothing()
-    {
-        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere);
-
         await _handler.HandleAsync(new ReviseInvoiceCommand(Guid.NewGuid(), [Labor, Valve], 1), CancellationToken.None);
 
         Assert.Empty(_realtime.ReceivedCalls());

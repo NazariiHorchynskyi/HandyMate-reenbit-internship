@@ -129,12 +129,18 @@ public sealed partial class CustomerHubTests
         var afterEdit = await inbox.NextAsync();
         await CallAsync(client, null, HttpMethod.Post, $"/api/public/estimates/{estimate.Token}/approve", new { version = 1 });
         var afterApproval = await inbox.NextAsync();
+        var versionAfterApproval = await VersionAsync(client, "estimates", estimate.Token);
+
+        // Then the next known change, Cancel job: its message is the next one, so the approval sent one message only.
+        var job = await CallAsync(client, estimate.AccessToken, HttpMethod.Get, $"/api/jobs/{estimate.JobId}");
+        await CallAsync(client, estimate.AccessToken, HttpMethod.Post, $"/api/jobs/{estimate.JobId}/cancel", new { version = job.GetProperty("version").GetInt32() });
+        var afterCancel = await inbox.NextAsync();
 
         Assert.Equal("""{"version":1}""", afterEdit.GetRawText());
         Assert.Equal(edited.GetProperty("version").GetInt32(), afterEdit.GetProperty("version").GetInt32());
         Assert.Equal(2, afterApproval.GetProperty("version").GetInt32());
-        Assert.Equal(2, await VersionAsync(client, "estimates", estimate.Token));
-        Assert.False(inbox.HasMessage);
+        Assert.Equal(2, versionAfterApproval);
+        Assert.Equal(3, afterCancel.GetProperty("version").GetInt32());
     }
 
     [Fact]

@@ -220,6 +220,7 @@ public sealed partial class ReviseEstimateCommandHandlerTests
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default, default);
         await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default);
+        Assert.Empty(_realtime.ReceivedCalls());
     }
 
     [Fact]

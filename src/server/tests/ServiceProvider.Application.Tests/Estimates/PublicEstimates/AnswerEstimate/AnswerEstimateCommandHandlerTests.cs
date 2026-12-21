@@ -243,6 +243,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     [MemberData(nameof(Answers))]
     public async Task A_save_lost_to_the_Provider_alone_is_tried_again_and_saved_with_one_event(EstimateAnswer answer)
     {
+        var notifications = RecordNotifications();
         var (first, _) = Stored();
         var (provider, again, job) = NewEstimateOf(Now.AddDays(1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
@@ -257,6 +258,12 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         _repository.Received(1).AddEvent(Arg.Is<EstimateEvent>(added => added.EstimateId == again.Id));
         _repository.Received(answer == EstimateAnswer.Approve ? 1 : 0).AddInvoice(Arg.Is<Invoice>(added => added.JobId == job.Id));
         await _repository.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        // A notification was built for each attempt; only the saving attempt's is sent, with the saved Estimate's version.
+        Assert.Equal(2, notifications.Count);
+        await _realtime.Received(1).NotificationCreatedAsync(notifications[1], job.Id, Arg.Any<CancellationToken>());
+        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Estimate, again.Id, again.Version, Arg.Any<CancellationToken>());
+        Assert.Equal(2, _realtime.ReceivedCalls().Count());
     }
 
     [Fact]
@@ -279,6 +286,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         Assert.Equal(AnswerEstimateOutcome.ChangedElsewhere, result.Outcome);
         await _repository.Received(AnswerEstimateCommandHandler.MaxSaveAttempts).SaveChangesAsync(Arg.Any<CancellationToken>());
         _repository.Received(AnswerEstimateCommandHandler.MaxSaveAttempts).AddInvoice(Arg.Any<Invoice>());
+        Assert.Empty(_realtime.ReceivedCalls());
     }
 
     // The Estimate was deleted between the lookup and the save: the same 404 as the read of a deleted Estimate.

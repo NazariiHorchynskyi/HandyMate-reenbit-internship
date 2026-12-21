@@ -8,7 +8,7 @@ namespace ServiceProvider.Application.Tests.Estimates.UpdateEstimate;
 
 /// <summary>
 /// The live-update hint of an edit (Story 6.7, live updates T1, section 2): one <c>VersionChanged</c> with the saved version after
-/// the save; nothing for a refused edit or a lost save.
+/// the save; nothing for a refused edit (a lost save: <c>A_save_that_lost_a_race_is_changed_elsewhere_and_is_not_repeated_or_read_back</c>).
 /// </summary>
 public sealed partial class UpdateEstimateCommandHandlerTests
 {
@@ -39,16 +39,6 @@ public sealed partial class UpdateEstimateCommandHandlerTests
         await _handler.HandleAsync(new UpdateEstimateCommand(Guid.NewGuid(), [], 0), CancellationToken.None);
         _canceled = true;
         await _handler.HandleAsync(new UpdateEstimateCommand(Guid.NewGuid(), [Labor, Valve], 1), CancellationToken.None);
-
-        Assert.Empty(_realtime.ReceivedCalls());
-    }
-
-    [Fact]
-    public async Task A_lost_save_sends_nothing()
-    {
-        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
-
-        await _handler.HandleAsync(new UpdateEstimateCommand(Guid.NewGuid(), [Labor, Valve], 0), CancellationToken.None);
 
         Assert.Empty(_realtime.ReceivedCalls());
     }

@@ -87,18 +87,16 @@ public sealed class ProviderHubTests
         Assert.Equal(HubConnectionState.Disconnected, connection.State);
     }
 
+    // Counted, not timed: the test goes on once the hub has asked about the session three times, each time answered "active".
     [Fact]
     public async Task An_open_connection_of_an_active_session_stays_open_over_several_checks()
     {
-        using var factory = new ApiFactory(
-            connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
-            settings: new Dictionary<string, string?> { ["Realtime:Provider:SessionCheckInterval"] = "00:00:01" });
-        using var client = factory.CreateClient();
-        var (accessToken, _) = await SignUpAsync(client);
-        await using var connection = ProviderConnection(factory, accessToken);
+        var script = new SessionCheckScript();
+        using var factory = ScriptedSessionHost(script, new RecordingLoggerProvider());
+        await using var connection = ProviderConnection(factory, IssueToken(factory));
         await connection.StartAsync();
 
-        await Task.Delay(TimeSpan.FromSeconds(3));
+        await script.AnsweredAsync(3);
 
         Assert.Equal(HubConnectionState.Connected, connection.State);
     }
@@ -112,8 +110,9 @@ public sealed class ProviderHubTests
         await using var connection = ProviderConnection(factory, IssueToken(factory));
         await connection.StartAsync();
 
+        // The first check that passes after the failures comes after both warnings were logged (the checks run one after another).
         script.FailNext(2);
-        await Task.Delay(TimeSpan.FromSeconds(4));
+        await script.RecoveredAsync();
 
         Assert.Equal(HubConnectionState.Connected, connection.State);
         Assert.Equal(2, HubLogLines(recorder, "Warning").Count);
@@ -203,6 +202,7 @@ public sealed class ProviderHubTests
         using var factory = await ApiFactory.SharedWithDatabaseAsync();
         using var client = factory.CreateClient();
         var providerA = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        var invoiceOfA = await MakeInvoiceLinkAsync(client, providerA.AccessToken);
         var providerB = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
         await using var connectionA = ProviderConnection(factory, providerA.AccessToken);
         await using var connectionB = ProviderConnection(factory, providerB.AccessToken);
@@ -218,13 +218,18 @@ public sealed class ProviderHubTests
         await CallAsync(client, null, HttpMethod.Post, $"/api/public/estimates/{providerB.Token}/reject", new { version = 0, comment = "Too high" });
         var toB = await inboxB.NextAsync();
 
+        // Then A's next known answer: it is A's next message, so B's answer sent A nothing.
+        await CallAsync(client, null, HttpMethod.Post, $"/api/public/invoices/{invoiceOfA.Token}/pay", new { version = 0 });
+        var nextToA = await inboxA.NextAsync();
+
         Assert.Equal(NotificationCreatedNames, PropertyNames(toA));
         Assert.Equal(("EstimateApproved", "estimates"), (toA.GetProperty("type").GetString(), toA.GetProperty("tab").GetString()));
         Assert.Equal((providerA.DocumentId, providerA.JobId), (toA.GetProperty("documentId").GetGuid(), toA.GetProperty("jobId").GetGuid()));
         Assert.Equal(("EstimateRejected", providerB.DocumentId), (toB.GetProperty("type").GetString(), toB.GetProperty("documentId").GetGuid()));
-        Assert.False(inboxA.HasMessage);
+        Assert.Equal(("InvoicePaid", invoiceOfA.DocumentId), (nextToA.GetProperty("type").GetString(), nextToA.GetProperty("documentId").GetGuid()));
 
-        var card = (await CallAsync(client, providerA.AccessToken, HttpMethod.Post, "/api/notifications")).GetProperty("notifications")[0];
+        var card = (await CallAsync(client, providerA.AccessToken, HttpMethod.Post, "/api/notifications")).GetProperty("notifications")
+            .EnumerateArray().Single(card => card.GetProperty("documentId").GetGuid() == providerA.DocumentId);
         Assert.Equal(card.GetProperty("id").GetGuid(), toA.GetProperty("notificationId").GetGuid());
         Assert.Equal(card.GetProperty("occurredAt").GetDateTimeOffset(), toA.GetProperty("occurredAt").GetDateTimeOffset());
     }
@@ -290,15 +295,51 @@ public sealed class ProviderHubTests
     private static List<string> HubLogLines(RecordingLoggerProvider recorder, string level) =>
         [.. recorder.Text.Split('\n').Where(line => line.StartsWith($"{level} {HubCategory}:", StringComparison.Ordinal))];
 
-    /// <summary>What the hub's next session checks answer: active, an error for the next few, or no answer at all.</summary>
+    /// <summary>
+    /// What the hub's next session checks answer: active, an error for the next few, or no answer at all. It counts the answered
+    /// checks, so a test waits for a number of checks instead of a time.
+    /// </summary>
     private sealed class SessionCheckScript
     {
+        private readonly Lock _gate = new();
+        private readonly List<(int Count, TaskCompletionSource Done)> _waiters = [];
+        private readonly TaskCompletionSource _recovered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _failuresLeft;
+        private int _answered;
+        private bool _failed;
         private volatile bool _hangs;
 
-        public void FailNext(int times) => Volatile.Write(ref _failuresLeft, times);
+        public void FailNext(int times)
+        {
+            lock (_gate)
+            {
+                _failuresLeft = times;
+            }
+        }
 
         public void Hang() => _hangs = true;
+
+        /// <summary>Completes once <paramref name="count"/> checks in all have been answered; fails the test when they do not come in time.</summary>
+        public Task AnsweredAsync(int count)
+        {
+            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_gate)
+            {
+                if (_answered >= count)
+                {
+                    done.SetResult();
+                }
+                else
+                {
+                    _waiters.Add((count, done));
+                }
+            }
+
+            return done.Task.WaitAsync(WaitTimeout);
+        }
+
+        /// <summary>Completes at the first check that passes after a failed one.</summary>
+        public Task RecoveredAsync() => _recovered.Task.WaitAsync(WaitTimeout);
 
         public async Task<bool> NextAsync(CancellationToken cancellationToken)
         {
@@ -307,13 +348,28 @@ public sealed class ProviderHubTests
                 await Task.Delay(Timeout.Infinite, cancellationToken);
             }
 
-            if (Interlocked.Decrement(ref _failuresLeft) >= 0)
+            bool fails;
+            lock (_gate)
             {
-                throw new InvalidOperationException("The database is down.");
+                fails = _failuresLeft > 0;
+                if (fails)
+                {
+                    _failuresLeft--;
+                    _failed = true;
+                }
+                else if (_failed)
+                {
+                    _recovered.TrySetResult();
+                }
+
+                _answered++;
+                foreach (var waiter in _waiters.Where(waiter => waiter.Count <= _answered))
+                {
+                    waiter.Done.TrySetResult();
+                }
             }
 
-            Volatile.Write(ref _failuresLeft, 0);
-            return true;
+            return fails ? throw new InvalidOperationException("The database is down.") : true;
         }
     }
 

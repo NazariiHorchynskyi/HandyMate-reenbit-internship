@@ -9,7 +9,7 @@ namespace ServiceProvider.Application.Tests.Estimates.ReviseEstimate;
 
 /// <summary>
 /// The live-update hint of a revise (Story 6.7, live updates T1, section 2): one <c>VersionChanged</c> with the saved version after
-/// the save; nothing for a refused revise or a lost save.
+/// the save; nothing for a refused revise (a lost save: <c>A_save_that_lost_a_race_is_changed_elsewhere_and_is_not_repeated_or_read_back</c>).
 /// </summary>
 public sealed partial class ReviseEstimateCommandHandlerTests
 {
@@ -40,16 +40,6 @@ public sealed partial class ReviseEstimateCommandHandlerTests
         await _handler.HandleAsync(new ReviseEstimateCommand(Guid.NewGuid(), [Labor, Valve], 0), CancellationToken.None);
         await _handler.HandleAsync(new ReviseEstimateCommand(Guid.NewGuid(), [], 1), CancellationToken.None);
         _status = EstimateStatus.Approved;
-        await _handler.HandleAsync(new ReviseEstimateCommand(Guid.NewGuid(), [Labor, Valve], 1), CancellationToken.None);
-
-        Assert.Empty(_realtime.ReceivedCalls());
-    }
-
-    [Fact]
-    public async Task A_lost_save_sends_nothing()
-    {
-        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
-
         await _handler.HandleAsync(new ReviseEstimateCommand(Guid.NewGuid(), [Labor, Valve], 1), CancellationToken.None);
 
         Assert.Empty(_realtime.ReceivedCalls());

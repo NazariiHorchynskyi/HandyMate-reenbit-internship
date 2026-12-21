@@ -214,6 +214,7 @@ public sealed partial class UpdateEstimateCommandHandlerTests
         Assert.Equal(UpdateEstimateStatus.ChangedElsewhere, result.Status);
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default);
+        Assert.Empty(_realtime.ReceivedCalls());
     }
 
     [Fact]
