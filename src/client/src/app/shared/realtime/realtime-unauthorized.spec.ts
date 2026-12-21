@@ -10,6 +10,9 @@ import { RealtimeService } from './realtime.service';
  * status, so only this shows that the service hears of the 401. `fetch` is replaced: no request leaves the test.
  */
 
+/** How long a spec waits for the real SignalR library to load and send its requests. */
+const LIBRARY_LOAD_WAIT_MS = 10_000;
+
 describe('RealtimeService with the real SignalR, negotiate answering 401', () => {
   const { release } = (globalThis as unknown as { process: { release: object } }).process;
   const nodeName = Object.getOwnPropertyDescriptor(release, 'name')!;
@@ -59,7 +62,10 @@ describe('RealtimeService with the real SignalR, negotiate answering 401', () =>
 
       const service = TestBed.inject(RealtimeService);
 
-      await vi.waitFor(() => expect(sent).toEqual(['Bearer access-a', 'Bearer access-b']));
+      // The real library loads by a dynamic import(): under a busy run that takes longer than waitFor's 1 s default.
+      await vi.waitFor(() => expect(sent).toEqual(['Bearer access-a', 'Bearer access-b']), {
+        timeout: LIBRARY_LOAD_WAIT_MS,
+      });
       expect(auth.refresh).toHaveBeenCalledTimes(1);
       expect(service.connected()).toBe(false);
     },
