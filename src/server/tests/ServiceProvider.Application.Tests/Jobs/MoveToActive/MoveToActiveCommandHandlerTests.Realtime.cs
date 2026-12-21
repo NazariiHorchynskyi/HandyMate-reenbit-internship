@@ -8,14 +8,14 @@ using ServiceProvider.Domain.Jobs;
 namespace ServiceProvider.Application.Tests.Jobs.MoveToActive;
 
 /// <summary>
-/// The live-update hints of Move to Active (Story 6.7, live updates T1, section 2): after the save, one <c>VersionChanged</c> for
+/// The live-update hints of Move to Active (Story 6.7, live updates T1 and T3, section 2): after the save, one <c>DocumentChanged</c> for
 /// each document whose version it raised; nothing for a refused move or a lost save. A document whose version stays sends nothing
 /// (<c>JobDocumentVersionsTests</c>).
 /// </summary>
 public sealed partial class MoveToActiveCommandHandlerTests
 {
     [Fact]
-    public async Task A_saved_move_sends_one_VersionChanged_for_the_Estimate_and_one_for_the_Invoice()
+    public async Task A_saved_move_sends_one_DocumentChanged_for_the_Estimate_and_one_for_the_Invoice()
     {
         var (job, estimate, invoice) = JobWithDocuments.WithApprovedEstimateAndInvoice(UtcNow.AddDays(-1));
         job.Cancel(CanceledDay);
@@ -23,8 +23,12 @@ public sealed partial class MoveToActiveCommandHandlerTests
 
         await _handler.HandleAsync(new MoveToActiveCommand(job.Id, job.Version), CancellationToken.None);
 
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, Arg.Any<CancellationToken>());
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, Arg.Any<CancellationToken>());
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Estimate, estimate.Id, estimate.JobId, estimate.ProviderId, DocumentChange.MovedToActive, estimate.Version),
+            Arg.Any<CancellationToken>());
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Invoice, invoice.Id, invoice.JobId, invoice.ProviderId, DocumentChange.MovedToActive, invoice.Version),
+            Arg.Any<CancellationToken>());
         Assert.Equal(2, _realtime.ReceivedCalls().Count());
     }
 

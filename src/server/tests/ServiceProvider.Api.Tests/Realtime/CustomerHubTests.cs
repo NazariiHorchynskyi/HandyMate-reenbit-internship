@@ -189,6 +189,24 @@ public sealed partial class CustomerHubTests
         Assert.Equal(1, (await inbox.NextAsync()).GetProperty("version").GetInt32());
     }
 
+    // A link does not change the document (decision 7): the page hears nothing, and the next known change is its next message.
+    [Fact]
+    public async Task Generate_link_of_a_watched_Invoice_sends_nothing_to_the_page()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var invoice = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        await using var connection = CustomerConnection(factory);
+        var inbox = new Inbox(connection, RealtimeContract.VersionChangedEvent);
+        await connection.StartAsync();
+        Assert.True(await WatchAsync(connection, RealtimeContract.InvoiceKind, invoice.Token));
+
+        await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/invoices/{invoice.DocumentId}/link");
+        await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/invoices/{invoice.DocumentId}/paid-in-cash", new { version = 0 });
+
+        Assert.Equal("""{"version":1}""", (await inbox.NextAsync()).GetRawText());
+    }
+
     private static async Task<int> VersionAsync(HttpClient client, string documents, string token) =>
         (await CallAsync(client, null, HttpMethod.Get, $"/api/public/{documents}/{token}/version")).GetProperty("version").GetInt32();
 }

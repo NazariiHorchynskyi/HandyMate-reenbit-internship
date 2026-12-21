@@ -8,18 +8,20 @@ using ServiceProvider.Domain.Invoices;
 namespace ServiceProvider.Application.Tests.Invoices.DeleteInvoice;
 
 /// <summary>
-/// The live-update hint of an Invoice delete (Story 6.7, live updates T1, section 2): one <c>VersionChanged</c> with no version after
+/// The live-update hint of an Invoice delete (Story 6.7, live updates T1 and T3, section 2): one <c>DocumentChanged</c> <c>Deleted</c> with no version after
 /// the save; nothing for a refused delete or a lost save, whether the Invoice is gone by then (another save sent it) or still there.
 /// </summary>
 public sealed partial class DeleteInvoiceCommandHandlerTests
 {
     [Fact]
-    public async Task A_saved_delete_sends_one_VersionChanged_with_no_version()
+    public async Task A_saved_delete_sends_one_DocumentChanged_with_no_version()
     {
         var result = await _handler.HandleAsync(new DeleteInvoiceCommand(_invoice.Id, 0), CancellationToken.None);
 
         Assert.Equal(DeleteInvoiceStatus.Deleted, result.Status);
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Invoice, _invoice.Id, null, Arg.Any<CancellationToken>());
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Invoice, _invoice.Id, _invoice.JobId, _invoice.ProviderId, DocumentChange.Deleted, null),
+            Arg.Any<CancellationToken>());
         Assert.Single(_realtime.ReceivedCalls());
     }
 

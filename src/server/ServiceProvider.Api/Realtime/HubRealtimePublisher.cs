@@ -37,6 +37,9 @@ internal sealed partial class HubRealtimePublisher(
         }
     }
 
+    // Live updates T3, step 2: a stub until the build.
+    public Task DocumentChangedAsync(RealtimeDocumentChange change, CancellationToken cancellationToken) => Task.CompletedTask;
+
     public async Task VersionChangedAsync(RealtimeDocumentKind kind, Guid documentId, int? version, CancellationToken cancellationToken)
     {
         try

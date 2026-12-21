@@ -42,13 +42,20 @@ internal static class JobWithDocuments
         return (provider, job, invoice);
     }
 
-    /// <summary>An Active Job with an Approved Estimate and the Pending Invoice made on approval.</summary>
-    public static (Job Job, Estimate Estimate, Invoice Invoice) WithApprovedEstimateAndInvoice(DateTimeOffset created)
+    /// <summary>An Active Job with an Approved Estimate and no Invoice yet, with its Provider (Add invoice again, Story 5.8).</summary>
+    public static (Provider Provider, Job Job, Estimate Estimate) ApprovedEstimateOf(DateTimeOffset created)
     {
         var (provider, customer, job) = NewJob(created);
         var estimate = Estimate.Create(provider, job, customer, created, Items());
         estimate.GenerateLink(created);
         estimate.Approve(created.AddMinutes(1), Chicago);
+        return (provider, job, estimate);
+    }
+
+    /// <summary>An Active Job with an Approved Estimate and the Pending Invoice made on approval.</summary>
+    public static (Job Job, Estimate Estimate, Invoice Invoice) WithApprovedEstimateAndInvoice(DateTimeOffset created)
+    {
+        var (provider, job, estimate) = ApprovedEstimateOf(created);
         var invoice = Invoice.CreateFromEstimate(provider, job, estimate, created.AddMinutes(1));
         return (job, estimate, invoice);
     }

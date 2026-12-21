@@ -21,11 +21,14 @@ namespace ServiceProvider.Api.Tests.Realtime;
 /// <summary>
 /// <c>/hubs/provider</c> (Story 6.7, live updates T1, section 2): the access token is checked as on every endpoint (none, invalid,
 /// expired and revoked are 401), <c>access_token</c> in the query counts only under <c>/hubs/</c>, the hub has no rate limit, and a
-/// Customer's answer reaches only the Provider of the document, as one <c>NotificationCreated</c> of ids.
+/// Customer's answer reaches only the Provider of the document, as one <c>NotificationCreated</c> of ids. Live updates T3: every saved
+/// change of an Estimate or an Invoice, by the Provider on any device or by the Customer, reaches only its Provider as one
+/// <c>DocumentChanged</c> per changed document.
 /// </summary>
 public sealed class ProviderHubTests
 {
     private static readonly string[] NotificationCreatedNames = ["documentId", "jobId", "notificationId", "occurredAt", "tab", "type"];
+    private static readonly string[] DocumentChangedNames = ["change", "documentId", "jobId", "kind", "version"];
 
     [Fact]
     public async Task Negotiate_without_a_token_or_with_an_invalid_or_expired_one_is_401()
@@ -272,6 +275,100 @@ public sealed class ProviderHubTests
         var first = await inbox.NextAsync();
 
         Assert.Equal(estimate.DocumentId, first.GetProperty("documentId").GetGuid());
+    }
+
+    [Fact]
+    public async Task An_edit_on_another_device_reaches_the_Providers_connection_as_DocumentChanged_with_the_saved_version()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var estimate = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        await using var deviceA = ProviderConnection(factory, estimate.AccessToken);
+        var inbox = new Inbox(deviceA, RealtimeContract.DocumentChangedEvent);
+        await deviceA.StartAsync();
+
+        var edited = await CallAsync(client, estimate.AccessToken, HttpMethod.Put, $"/api/estimates/{estimate.DocumentId}", Items(version: 0));
+        var message = await inbox.NextAsync();
+
+        Assert.Equal(DocumentChangedNames, PropertyNames(message));
+        Assert.Equal(
+            ("estimate", estimate.DocumentId, estimate.JobId, "Edited", edited.GetProperty("version").GetInt32()),
+            (message.GetProperty("kind").GetString(), message.GetProperty("documentId").GetGuid(), message.GetProperty("jobId").GetGuid(),
+                message.GetProperty("change").GetString(), message.GetProperty("version").GetInt32()));
+    }
+
+    [Fact]
+    public async Task A_new_Estimate_is_Created_its_first_link_is_LinkGenerated_with_the_version_unchanged_and_a_link_that_works_sends_nothing()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var accessToken = (await SignUpAsync(client)).AccessToken;
+        await using var connection = ProviderConnection(factory, accessToken);
+        var inbox = new Inbox(connection, RealtimeContract.DocumentChangedEvent);
+        await connection.StartAsync();
+
+        var estimate = await MakeEstimateLinkAsync(client, accessToken);
+        var created = await inbox.NextAsync();
+        var linked = await inbox.NextAsync();
+
+        // Generate again while the link works saves nothing; then a known change: it is the next message.
+        await CallAsync(client, accessToken, HttpMethod.Post, $"/api/estimates/{estimate.DocumentId}/link");
+        await CallAsync(client, accessToken, HttpMethod.Put, $"/api/estimates/{estimate.DocumentId}", Items(version: 0));
+        var next = await inbox.NextAsync();
+
+        Assert.Equal(("Created", 0), (created.GetProperty("change").GetString(), created.GetProperty("version").GetInt32()));
+        Assert.Equal(("LinkGenerated", 0), (linked.GetProperty("change").GetString(), linked.GetProperty("version").GetInt32()));
+        Assert.Equal(("Edited", 1), (next.GetProperty("change").GetString(), next.GetProperty("version").GetInt32()));
+        Assert.All([created, linked, next], message => Assert.Equal(estimate.DocumentId, message.GetProperty("documentId").GetGuid()));
+    }
+
+    [Fact]
+    public async Task A_Customers_approval_sends_Approved_for_the_Estimate_and_Created_for_the_Invoice_it_made()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var estimate = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        await using var connection = ProviderConnection(factory, estimate.AccessToken);
+        var inbox = new Inbox(connection, RealtimeContract.DocumentChangedEvent);
+        await connection.StartAsync();
+
+        await CallAsync(client, null, HttpMethod.Post, $"/api/public/estimates/{estimate.Token}/approve", new { version = 0 });
+        JsonElement[] messages = [await inbox.NextAsync(), await inbox.NextAsync()];
+        var invoice = (await CallAsync(client, estimate.AccessToken, HttpMethod.Get, $"/api/jobs/{estimate.JobId}")).GetProperty("invoice");
+
+        // Sent together, so in either order.
+        var byKind = messages.ToDictionary(message => message.GetProperty("kind").GetString()!);
+        Assert.Equal(
+            (estimate.DocumentId, "Approved", 1),
+            (byKind["estimate"].GetProperty("documentId").GetGuid(), byKind["estimate"].GetProperty("change").GetString(),
+                byKind["estimate"].GetProperty("version").GetInt32()));
+        Assert.Equal(
+            (invoice.GetProperty("id").GetGuid(), "Created", 0),
+            (byKind["invoice"].GetProperty("documentId").GetGuid(), byKind["invoice"].GetProperty("change").GetString(),
+                byKind["invoice"].GetProperty("version").GetInt32()));
+        Assert.All(messages, message => Assert.Equal(estimate.JobId, message.GetProperty("jobId").GetGuid()));
+    }
+
+    [Fact]
+    public async Task A_document_change_reaches_only_the_Provider_of_the_document()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var ofA = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        var ofB = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        await using var connectionA = ProviderConnection(factory, ofA.AccessToken);
+        var inboxA = new Inbox(connectionA, RealtimeContract.DocumentChangedEvent);
+        await connectionA.StartAsync();
+
+        // B's change first, then A's own: A's first message is its own, so B's change sent A nothing.
+        await CallAsync(client, ofB.AccessToken, HttpMethod.Post, $"/api/invoices/{ofB.DocumentId}/paid-in-cash", new { version = 0 });
+        await CallAsync(client, ofA.AccessToken, HttpMethod.Post, $"/api/invoices/{ofA.DocumentId}/paid-in-cash", new { version = 0 });
+        var first = await inboxA.NextAsync();
+
+        Assert.Equal(
+            ("invoice", ofA.DocumentId, "PaidInCash", 1),
+            (first.GetProperty("kind").GetString(), first.GetProperty("documentId").GetGuid(), first.GetProperty("change").GetString(),
+                first.GetProperty("version").GetInt32()));
     }
 
     private const string HubCategory = "ServiceProvider.Api.Realtime.ProviderHub";

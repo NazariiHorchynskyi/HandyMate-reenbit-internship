@@ -48,8 +48,10 @@ internal sealed record JobDocumentVersions(int? EstimateVersion, int? InvoiceVer
         return new JobDocumentVersions(job.Estimate?.Version, job.Invoice?.Version);
     }
 
-    public async Task PublishChangesAsync(Job job, IRealtimePublisher realtime, CancellationToken cancellationToken)
+    public async Task PublishChangesAsync(Job job, DocumentChange change, IRealtimePublisher realtime, CancellationToken cancellationToken)
     {
+        // Live updates T3, step 2: the change is not sent yet; the build sends it.
+        _ = change;
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(realtime);
 

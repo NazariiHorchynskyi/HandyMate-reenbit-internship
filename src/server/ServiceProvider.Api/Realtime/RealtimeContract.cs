@@ -5,7 +5,7 @@ using ServiceProvider.Domain.Providers;
 namespace ServiceProvider.Api.Realtime;
 
 /// <summary>
-/// The names shared with the client's <c>realtime-contract.ts</c> (Story 6.7, live updates T1, decision D1): the hub paths, the event
+/// The names shared with the client's <c>realtime-contract.ts</c> (Story 6.7, live updates T1, decision D1; T3): the hub paths, the event
 /// and method names and the groups. A change here is a change to the client too; the tests pin each message's JSON.
 /// </summary>
 public static class RealtimeContract
@@ -18,6 +18,9 @@ public static class RealtimeContract
 
     /// <summary>The event sent to a Provider when a Customer answered.</summary>
     public const string NotificationCreatedEvent = "NotificationCreated";
+
+    /// <summary>The event sent to a Provider when one of its Estimates or Invoices changed (live updates T3).</summary>
+    public const string DocumentChangedEvent = "DocumentChanged";
 
     /// <summary>The event sent to the pages watching a document when its version changed.</summary>
     public const string VersionChangedEvent = "VersionChanged";
@@ -80,6 +83,30 @@ public sealed record NotificationCreatedMessage(Guid NotificationId, string Type
             notification.DocumentId,
             jobId,
             notification.OccurredAt);
+    }
+}
+
+/// <summary>
+/// One of the Provider's documents changed (live updates T3): its kind, ids, what happened and the saved version, never the values
+/// on it; the screen reads the rest through REST.
+/// </summary>
+/// <param name="Kind"><c>estimate</c> or <c>invoice</c>.</param>
+/// <param name="DocumentId">The changed Estimate or Invoice.</param>
+/// <param name="JobId">The document's Job.</param>
+/// <param name="Change">The <see cref="DocumentChange"/> name.</param>
+/// <param name="Version">The saved version, as the REST read gives it; null after a delete.</param>
+public sealed record DocumentChangedMessage(string Kind, Guid DocumentId, Guid JobId, string Change, int? Version)
+{
+    /// <summary>The message of a saved change.</summary>
+    public static DocumentChangedMessage From(RealtimeDocumentChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return new DocumentChangedMessage(
+            RealtimeContract.KindName(change.Kind),
+            change.DocumentId,
+            change.JobId,
+            change.Change.ToString(),
+            change.Version);
     }
 }
 

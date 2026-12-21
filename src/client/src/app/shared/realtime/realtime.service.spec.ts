@@ -3,11 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { API_BASE_URL } from '../../api/generated/api-client';
 import { AuthService } from '../../auth/auth.service';
-import { NotificationCreatedEvent } from './realtime-contract';
+import { DocumentChangedEvent, NotificationCreatedEvent } from './realtime-contract';
 import { REALTIME_HIDDEN_STOP_MS, REALTIME_SEEN_IDS, RealtimeService } from './realtime.service';
 import {
   FakeRealtime,
   UNAUTHORIZED,
+  documentChanged,
+  emitDocumentChanged,
   notificationCreated,
   provideFakeRealtime,
 } from './realtime.testing';
@@ -549,6 +551,88 @@ describe('RealtimeService', () => {
       fake.connection.emit('NotificationCreated');
 
       expect(events).toHaveLength(0);
+    });
+  });
+
+  describe('DocumentChanged (live updates T3)', () => {
+    async function listen(): Promise<{
+      service: RealtimeService;
+      changes: DocumentChangedEvent[];
+    }> {
+      const service = await create();
+      const changes: DocumentChangedEvent[] = [];
+      service.documentChanges$.subscribe((event) => changes.push(event));
+      return { service, changes };
+    }
+
+    it('puts each event on documentChanges$', async () => {
+      const { changes } = await listen();
+
+      emitDocumentChanged(fake.connection, documentChanged());
+      emitDocumentChanged(
+        fake.connection,
+        documentChanged({ kind: 'invoice', change: 'Deleted', version: null }),
+      );
+
+      expect(changes.map((event) => [event.kind, event.change, event.version])).toEqual([
+        ['estimate', 'Edited', 1],
+        ['invoice', 'Deleted', null],
+      ]);
+    });
+
+    it('drops a repeat of the same kind, id, change and version, and keeps another version or change', async () => {
+      const { changes } = await listen();
+
+      emitDocumentChanged(fake.connection, documentChanged());
+      emitDocumentChanged(fake.connection, documentChanged());
+      emitDocumentChanged(fake.connection, documentChanged({ version: 2 }));
+      emitDocumentChanged(fake.connection, documentChanged({ change: 'Approved' }));
+      emitDocumentChanged(fake.connection, documentChanged({ kind: 'invoice' }));
+
+      expect(changes).toHaveLength(4);
+    });
+
+    it(`keeps the last ${REALTIME_SEEN_IDS} changes only`, async () => {
+      const { changes } = await listen();
+
+      for (let version = 0; version <= REALTIME_SEEN_IDS; version++) {
+        emitDocumentChanged(fake.connection, documentChanged({ version }));
+      }
+      emitDocumentChanged(fake.connection, documentChanged({ version: REALTIME_SEEN_IDS }));
+      emitDocumentChanged(fake.connection, documentChanged({ version: 0 }));
+
+      expect(changes).toHaveLength(REALTIME_SEEN_IDS + 2);
+      expect(changes.at(-1)!.version).toBe(0);
+    });
+
+    it('ignores a payload that is not the contract, and a NotificationCreated is not a document change', async () => {
+      const { changes } = await listen();
+
+      emitDocumentChanged(fake.connection, { ...documentChanged(), kind: 'job' });
+      emitDocumentChanged(fake.connection, { ...documentChanged(), change: 'Opened' });
+      emitDocumentChanged(fake.connection, { ...documentChanged(), version: null });
+      emitDocumentChanged(fake.connection, null);
+      fake.connection.emit(notificationCreated());
+
+      expect(changes).toHaveLength(0);
+    });
+
+    it('gives the changes of one document, and of one Job', async () => {
+      const { service } = await listen();
+      const ofEstimate: DocumentChangedEvent[] = [];
+      const ofJob: DocumentChangedEvent[] = [];
+      service.documentChanges('estimate', 'e-1').subscribe((event) => ofEstimate.push(event));
+      service.jobChanges('j-1').subscribe((event) => ofJob.push(event));
+
+      emitDocumentChanged(fake.connection, documentChanged({ documentId: 'e-1', jobId: 'j-1' }));
+      emitDocumentChanged(
+        fake.connection,
+        documentChanged({ kind: 'invoice', documentId: 'e-1', jobId: 'j-1' }),
+      );
+      emitDocumentChanged(fake.connection, documentChanged({ documentId: 'e-2', jobId: 'j-2' }));
+
+      expect(ofEstimate.map((event) => event.kind)).toEqual(['estimate']);
+      expect(ofJob.map((event) => event.kind)).toEqual(['estimate', 'invoice']);
     });
   });
 

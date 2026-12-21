@@ -9,21 +9,25 @@ using ServiceProvider.Domain.Jobs;
 namespace ServiceProvider.Application.Tests.Jobs.CancelJob;
 
 /// <summary>
-/// The live-update hints of Cancel job (Story 6.7, live updates T1, section 2): after the save, one <c>VersionChanged</c> for each
+/// The live-update hints of Cancel job (Story 6.7, live updates T1 and T3, section 2): after the save, one <c>DocumentChanged</c> for each
 /// document whose version the cancel raised; nothing for a refused cancel (a Completed Job, whose Invoice is Paid) or a lost save.
 /// </summary>
 public sealed partial class CancelJobCommandHandlerTests
 {
     [Fact]
-    public async Task A_saved_cancel_sends_one_VersionChanged_for_the_Estimate_and_one_for_the_Pending_Invoice()
+    public async Task A_saved_cancel_sends_one_DocumentChanged_for_the_Estimate_and_one_for_the_Pending_Invoice()
     {
         var (job, estimate, invoice) = JobWithDocuments.WithApprovedEstimateAndInvoice(UtcNow.AddDays(-1));
         Found(job);
 
         await _handler.HandleAsync(new CancelJobCommand(job.Id, job.Version), CancellationToken.None);
 
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, estimate.Version, Arg.Any<CancellationToken>());
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, Arg.Any<CancellationToken>());
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Estimate, estimate.Id, estimate.JobId, estimate.ProviderId, DocumentChange.Canceled, estimate.Version),
+            Arg.Any<CancellationToken>());
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Invoice, invoice.Id, invoice.JobId, invoice.ProviderId, DocumentChange.Canceled, invoice.Version),
+            Arg.Any<CancellationToken>());
         Assert.Equal(2, _realtime.ReceivedCalls().Count());
     }
 

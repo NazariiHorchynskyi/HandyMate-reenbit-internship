@@ -259,11 +259,15 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         _repository.Received(answer == EstimateAnswer.Approve ? 1 : 0).AddInvoice(Arg.Is<Invoice>(added => added.JobId == job.Id));
         await _repository.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
 
-        // A notification was built for each attempt; only the saving attempt's is sent, with the saved Estimate's version.
+        // A notification was built for each attempt; only the saving attempt's is sent, with the saved Estimate's version (and
+        // for an approval the Created of the Invoice it made).
         Assert.Equal(2, notifications.Count);
         await _realtime.Received(1).NotificationCreatedAsync(notifications[1], job.Id, Arg.Any<CancellationToken>());
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Estimate, again.Id, again.Version, Arg.Any<CancellationToken>());
-        Assert.Equal(2, _realtime.ReceivedCalls().Count());
+        var change = answer == EstimateAnswer.Approve ? DocumentChange.Approved : DocumentChange.Rejected;
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Estimate, again.Id, job.Id, again.ProviderId, change, again.Version),
+            Arg.Any<CancellationToken>());
+        Assert.Equal(answer == EstimateAnswer.Approve ? 3 : 2, _realtime.ReceivedCalls().Count());
     }
 
     [Fact]

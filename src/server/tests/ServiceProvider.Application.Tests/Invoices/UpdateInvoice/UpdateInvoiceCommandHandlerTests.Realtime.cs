@@ -7,30 +7,34 @@ using ServiceProvider.Application.Realtime;
 namespace ServiceProvider.Application.Tests.Invoices.UpdateInvoice;
 
 /// <summary>
-/// The live-update hint of an Invoice edit (Story 6.7, live updates T1, section 2): one <c>VersionChanged</c> with the saved version
+/// The live-update hint of an Invoice edit (Story 6.7, live updates T1 and T3, section 2): one <c>DocumentChanged</c> with the saved version
 /// after the save, also when the read back fails; nothing for a refused edit or a lost save.
 /// </summary>
 public sealed partial class UpdateInvoiceCommandHandlerTests
 {
     [Fact]
-    public async Task A_saved_edit_sends_one_VersionChanged_with_the_saved_version()
+    public async Task A_saved_edit_sends_one_DocumentChanged_with_the_saved_version()
     {
         var result = await _handler.HandleAsync(new UpdateInvoiceCommand(_invoice.Id, [Labor], 0), CancellationToken.None);
 
         Assert.Equal(UpdateInvoiceStatus.Changed, result.Status);
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Invoice, _invoice.Id, 1, Arg.Any<CancellationToken>());
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Invoice, _invoice.Id, _invoice.JobId, _invoice.ProviderId, DocumentChange.Edited, 1),
+            Arg.Any<CancellationToken>());
         Assert.Single(_realtime.ReceivedCalls());
     }
 
     [Fact]
-    public async Task A_saved_edit_sends_VersionChanged_even_when_the_read_back_fails()
+    public async Task A_saved_edit_sends_DocumentChanged_even_when_the_read_back_fails()
     {
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns<InvoiceDetails?>(_ => throw new OperationCanceledException());
 
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => _handler.HandleAsync(new UpdateInvoiceCommand(_invoice.Id, [Labor], 0), CancellationToken.None));
 
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Invoice, _invoice.Id, 1, Arg.Any<CancellationToken>());
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Invoice, _invoice.Id, _invoice.JobId, _invoice.ProviderId, DocumentChange.Edited, 1),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]

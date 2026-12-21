@@ -6,6 +6,7 @@ using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.CreateInvoice;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -19,7 +20,7 @@ namespace ServiceProvider.Application.Tests.Invoices.CreateInvoice;
 /// Making the Invoice of a Job directly (Story 5.2, Design Note 5.2-T1, section 2). Each repository read gives a fresh Provider,
 /// Customer and Job, as a real one does after a failed save forgot what it tracked.
 /// </summary>
-public sealed class CreateInvoiceCommandHandlerTests
+public sealed partial class CreateInvoiceCommandHandlerTests
 {
     // 05:00 UTC on Dec 2 is still Dec 1 in Chicago and already Dec 2 in New York.
     private static readonly DateTimeOffset UtcNow = new(2026, 12, 2, 5, 0, 0, TimeSpan.Zero);
@@ -31,6 +32,7 @@ public sealed class CreateInvoiceCommandHandlerTests
     private readonly IProviderRepository _providerRepository = Substitute.For<IProviderRepository>();
     private readonly IInvoiceReader _reader = Substitute.For<IInvoiceReader>();
     private readonly ICurrentProvider _currentProvider = Substitute.For<ICurrentProvider>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly CreateInvoiceCommandHandler _handler;
     private readonly List<Invoice> _added = [];
     private Provider _provider = null!;
@@ -60,7 +62,7 @@ public sealed class CreateInvoiceCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => Details(call.Arg<Guid>()));
         _handler = new CreateInvoiceCommandHandler(
-            _jobRepository, _repository, _customerRepository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow));
+            _jobRepository, _repository, _customerRepository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow), _realtime);
     }
 
     [Fact]

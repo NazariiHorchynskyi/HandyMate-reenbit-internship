@@ -269,7 +269,9 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         // A notification was built for each attempt; only the saving attempt's is sent, with the saved Invoice's version.
         Assert.Equal(2, added.Count);
         await _realtime.Received(1).NotificationCreatedAsync(added[1], againJob.Id, Arg.Any<CancellationToken>());
-        await _realtime.Received(1).VersionChangedAsync(RealtimeDocumentKind.Invoice, again.Id, again.Version, Arg.Any<CancellationToken>());
+        await _realtime.Received(1).DocumentChangedAsync(
+            new RealtimeDocumentChange(RealtimeDocumentKind.Invoice, again.Id, again.JobId, again.ProviderId, DocumentChange.Rejected, again.Version),
+            Arg.Any<CancellationToken>());
         Assert.Equal(2, _realtime.ReceivedCalls().Count());
     }
 

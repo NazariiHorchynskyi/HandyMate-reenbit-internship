@@ -4,7 +4,7 @@
  */
 
 import { Provider, signal } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, filter } from 'rxjs';
 import {
   REALTIME_CONNECTION,
   RealtimeConnection,
@@ -12,7 +12,13 @@ import {
   RealtimeConnectionOptions,
   RealtimeConnectionState,
 } from './realtime-connection';
-import { NOTIFICATION_CREATED_EVENT, NotificationCreatedEvent } from './realtime-contract';
+import {
+  CustomerDocumentKind,
+  DOCUMENT_CHANGED_EVENT,
+  DocumentChangedEvent,
+  NOTIFICATION_CREATED_EVENT,
+  NotificationCreatedEvent,
+} from './realtime-contract';
 import { RealtimeService } from './realtime.service';
 
 /** In `startErrors`: the server answers the negotiate with a `401`. */
@@ -217,14 +223,31 @@ export class FakeRealtime {
 
 /**
  * A stand-in of the shell's `RealtimeService` for the specs of its listeners (the bell, Estimates & Invoices,
- * Notifications): the spec sends events and connects through its subjects, and sets `connected`.
+ * Notifications, and with live updates T3 the document screens, the lists, the Job screen and the forms): the spec sends
+ * events and connects through its subjects, and sets `connected`. `documentChanges` and `jobChanges` filter
+ * `documentChanges$` as the service does.
  */
 export function realtimeStub(connected = true) {
+  const documentChanges$ = new Subject<DocumentChangedEvent>();
   return {
     notifications$: new Subject<NotificationCreatedEvent>(),
+    documentChanges$,
+    documentChanges: (kind: CustomerDocumentKind, documentId: string) =>
+      documentChanges$.pipe(
+        filter((event) => event.kind === kind && event.documentId === documentId),
+      ),
+    jobChanges: (jobId: string) => documentChanges$.pipe(filter((event) => event.jobId === jobId)),
     catchUp$: new Subject<void>(),
     connected: signal(connected),
-  } satisfies Pick<RealtimeService, 'notifications$' | 'catchUp$' | 'connected'>;
+  } satisfies Pick<
+    RealtimeService,
+    | 'notifications$'
+    | 'documentChanges$'
+    | 'documentChanges'
+    | 'jobChanges'
+    | 'catchUp$'
+    | 'connected'
+  >;
 }
 
 export type RealtimeStub = ReturnType<typeof realtimeStub>;
@@ -246,4 +269,21 @@ export function notificationCreated(
     occurredAt: '2026-12-06T07:30:00+00:00',
     ...more,
   };
+}
+
+/** A `DocumentChanged` payload as the server sends it (T3's `RealtimeContractTests`): an Estimate edited to version 1. */
+export function documentChanged(more: Partial<DocumentChangedEvent> = {}): DocumentChangedEvent {
+  return {
+    kind: 'estimate',
+    documentId: '01938a3c-0000-7000-8000-000000000002',
+    jobId: '01938a3c-0000-7000-8000-000000000003',
+    change: 'Edited',
+    version: 1,
+    ...more,
+  };
+}
+
+/** The server sends `DocumentChanged` with `payload` on `connection`. */
+export function emitDocumentChanged(connection: FakeRealtimeConnection, payload: unknown): void {
+  connection.emit(payload, DOCUMENT_CHANGED_EVENT);
 }

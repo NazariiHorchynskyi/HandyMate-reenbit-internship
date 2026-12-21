@@ -2,6 +2,7 @@
 
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.GenerateEstimateLink;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -14,13 +15,14 @@ namespace ServiceProvider.Application.Tests.Estimates.GenerateEstimateLink;
 /// Generate link (Story 4.6, Design Note 4.6-T1, section 2): not found, not a Draft, then the Domain's GenerateLink; one save
 /// only when something changed; a lost save is a working link read back (a double tap) or changed elsewhere, with no repeat.
 /// </summary>
-public sealed class GenerateEstimateLinkCommandHandlerTests
+public sealed partial class GenerateEstimateLinkCommandHandlerTests
 {
     private const string ReadBackLink = "https://app.example.com/e/AAAAAAAAAAAAAAAAAAAAAA";
     private static readonly DateTimeOffset UtcNow = new(2026, 12, 4, 15, 0, 0, TimeSpan.Zero);
 
     private readonly IEstimateRepository _repository = Substitute.For<IEstimateRepository>();
     private readonly IEstimateReader _reader = Substitute.For<IEstimateReader>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly GenerateEstimateLinkCommandHandler _handler;
     private Estimate? _estimate;
     private EstimateDetails? _readBack;
@@ -33,7 +35,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _readBack);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_ => _readBack);
-        _handler = new GenerateEstimateLinkCommandHandler(_repository, _reader, new FixedTimeProvider(UtcNow));
+        _handler = new GenerateEstimateLinkCommandHandler(_repository, _reader, new FixedTimeProvider(UtcNow), _realtime);
     }
 
     [Fact]
@@ -172,7 +174,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
     public async Task Generate_while_the_link_works_answers_the_link_even_when_it_expires_before_the_clock_is_read_again()
     {
         var clock = new SteppingTimeProvider(UtcNow, TimeSpan.FromTicks(1));
-        var handler = new GenerateEstimateLinkCommandHandler(_repository, _reader, clock);
+        var handler = new GenerateEstimateLinkCommandHandler(_repository, _reader, clock, _realtime);
         _estimate!.GenerateLink(UtcNow.AddDays(-7).AddTicks(1));
         var expiresAt = _estimate.LinkExpiresAt!.Value;
         StubReaderWithLinkWorkingUntil(expiresAt, () => clock.GetUtcNow());

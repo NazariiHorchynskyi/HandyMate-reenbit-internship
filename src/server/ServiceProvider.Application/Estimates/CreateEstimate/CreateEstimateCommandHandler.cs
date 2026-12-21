@@ -1,6 +1,7 @@
 ﻿using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 
@@ -14,6 +15,7 @@ namespace ServiceProvider.Application.Estimates.CreateEstimate;
 /// Design Note 4.2-T1), then every Line item field at once, then a Taxable Line item with a tax rate of 0
 /// (<c>estimate.tax_rate_required</c>, Design Note 4.3-T1). The Estimate stores the Provider's tax and the money.
 /// </summary>
+#pragma warning disable CS9113 // Live updates T3, step 2: the stub does not send yet; the build sends.
 public sealed class CreateEstimateCommandHandler(
     IJobRepository jobRepository,
     IEstimateRepository repository,
@@ -21,7 +23,9 @@ public sealed class CreateEstimateCommandHandler(
     IProviderRepository providerRepository,
     IEstimateReader reader,
     ICurrentProvider currentProvider,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
+#pragma warning restore CS9113
 {
     public async Task<CreateEstimateResult> HandleAsync(CreateEstimateCommand command, CancellationToken cancellationToken)
     {

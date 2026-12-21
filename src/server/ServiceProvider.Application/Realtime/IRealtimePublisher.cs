@@ -15,6 +15,15 @@ public interface IRealtimePublisher
     /// <param name="cancellationToken">The request's token; not used to stop the send: the save is already done, so a canceled request still sends the hint.</param>
     Task NotificationCreatedAsync(Notification notification, Guid jobId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Tells the Provider of one changed document that it changed (<c>DocumentChanged</c>, live updates T3) and, when
+    /// <see cref="RealtimeDocumentChange.RaisesVersion"/>, the Customer pages watching it that its version changed (<c>VersionChanged</c>,
+    /// as in T1). One call per changed document.
+    /// </summary>
+    /// <param name="change">The saved change.</param>
+    /// <param name="cancellationToken">The request's token; not used to stop the send: the save is already done, so a canceled request still sends the hint.</param>
+    Task DocumentChangedAsync(RealtimeDocumentChange change, CancellationToken cancellationToken);
+
     /// <summary>Tells the pages watching one document that its version changed.</summary>
     /// <param name="kind">The kind of the document.</param>
     /// <param name="documentId">The document's id.</param>
