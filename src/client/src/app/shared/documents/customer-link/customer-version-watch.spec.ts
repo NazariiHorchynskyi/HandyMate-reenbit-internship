@@ -135,8 +135,10 @@ describe('CustomerVersionWatch', () => {
     answer.next(4);
     answer.complete();
     await settle();
-    await watch.check();
+    // The return to the tab while the check was on its way: exactly one more check, right after it.
     expect(read).toHaveBeenCalledTimes(2);
+    await watch.check();
+    expect(read).toHaveBeenCalledTimes(3);
   });
 
   it('reports 404 and 410 to ended, and ignores any other failure', async () => {

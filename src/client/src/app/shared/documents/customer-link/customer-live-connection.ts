@@ -136,7 +136,9 @@ export class CustomerLiveConnection {
       this.again = true;
       return;
     }
-    await this.watch(connection);
+    // Not awaited: `run` is free at once, so a stop while `Watch` waits for its answer (the page goes, idle, a card)
+    // stops the connection now, not when the answer comes.
+    void this.watch(connection);
   }
 
   /** `Watch` on the connection that has just started or reconnected. */

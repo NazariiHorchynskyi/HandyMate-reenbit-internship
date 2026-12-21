@@ -64,7 +64,8 @@ export interface CustomerVersionSource {
  * provided by the page, so it lives exactly as long as the page.
  *
  * While a document shows and the tab is visible, it asks for the version every 60 seconds and when the tab comes back
- * into view, one check at a time. The timer stops while the source is `paused` (the banner is up) and after 60 minutes
+ * into view, one check at a time (a return to the tab, a tap after idle or a live trigger while one is on its way runs
+ * one more right after it). The timer stops while the source is `paused` (the banner is up) and after 60 minutes
  * with no tap, key, wheel or return to the tab; `wake()` (the page's activity) or the next return checks at once and
  * starts it again. Each check reports the version to `found`, a `404` or `410` to `ended`, and any other failure to no
  * one (the next check tries again). It keeps no version: the page does.
@@ -75,7 +76,8 @@ export interface CustomerVersionSource {
  * before the hub joined; false: the page polls on, with no new connection). `VersionChanged` with `null`, or with a
  * version above the one shown and above the last one acted on, runs one check while the tab is visible; anything else
  * does nothing; one that comes while a check is on its way runs one more check after it. While the hub watches, the
- * timer checks every 10 minutes instead of 60 seconds, for a link that expires by time. The idle count goes on while the
+ * timer checks every 10 minutes instead of 60 seconds, for a link that expires by time; after a check that failed (not
+ * `404` or `410`) it checks every 60 seconds until one works, and an event already acted on checks again. The idle count goes on while the
  * banner is up, so a tab left open with it also closes its connection after 60 minutes. After a failed start or a closed
  * connection, the return to the tab or a tap after idle connects again.
  */
@@ -102,8 +104,11 @@ export class CustomerVersionWatch {
   /** Timer time since the last check started: a check runs once it reaches the interval of the moment. */
   private sinceCheckMs = 0;
 
-  /** An event came while a check was on its way: one more check follows it. */
+  /** A check was asked for while one was on its way: one more check follows it. */
   private recheck = false;
+
+  /** The last check failed with no `404` or `410` (429, 5xx, no network): the timer checks every 60 seconds until one works. */
+  private lastCheckFailed = false;
 
   /** No activity for `IDLE_STOP_MS`: the timer has stopped until the next one. */
   private readonly idle = signal(false);
@@ -155,7 +160,7 @@ export class CustomerVersionWatch {
           // replay, so the versions acted on before it no longer count.
           watched: () => {
             this.lastEventVersion = -1;
-            void this.check();
+            this.requestCheck();
           },
           changed: (version) => this.onVersionChanged(version),
         },
@@ -170,7 +175,7 @@ export class CustomerVersionWatch {
         this.liveVisible.set(true);
         this.quietMs.set(0);
         this.idle.set(false);
-        void this.check();
+        this.requestCheck();
         this.live?.nudge();
       } else if (this.live) {
         this.cancelHiddenStop();
@@ -220,7 +225,7 @@ export class CustomerVersionWatch {
     this.quietMs.set(0);
     if (this.idle()) {
       this.idle.set(false);
-      void this.check();
+      this.requestCheck();
       this.live?.nudge();
     }
   }
@@ -241,13 +246,20 @@ export class CustomerVersionWatch {
       if (this.destroyRef.destroyed) {
         return;
       }
+      this.lastCheckFailed = false;
       source.found(version);
     } catch (error) {
       if (this.destroyRef.destroyed) {
         return;
       }
-      if (source.shown() !== null && (isNotFound(error) || isGone(error))) {
-        source.ended(error);
+      if (isNotFound(error) || isGone(error)) {
+        if (source.shown() !== null) {
+          source.ended(error);
+        }
+      } else {
+        // 429, 5xx, no network: the next timer check comes in 60 seconds, and an event already acted on checks again.
+        this.lastCheckFailed = true;
+        this.lastEventVersion = -1;
       }
     } finally {
       this.checking.set(false);
@@ -273,8 +285,15 @@ export class CustomerVersionWatch {
       }
       this.lastEventVersion = version;
     }
+    this.requestCheck();
+  }
+
+  /**
+   * A check now, or, while one is on its way, one more right after it: the read on its way may answer the version before
+   * the change this asks about (the `Watch` answer, the return to the tab, a tap after idle, an event).
+   */
+  private requestCheck(): void {
     if (this.checking()) {
-      // The read on its way may answer the version before this change.
       this.recheck = true;
       return;
     }
@@ -283,11 +302,15 @@ export class CustomerVersionWatch {
 
   /**
    * One beat of the timer: a check once the interval has passed since the last one (60 seconds, or 10 minutes while the
-   * hub watches) unless the banner is up, then idle once `IDLE_STOP_MS` has passed with no activity.
+   * hub watches and the last check worked) unless the banner is up, then idle once `IDLE_STOP_MS` has passed with no
+   * activity.
    */
   private tick(): void {
     this.sinceCheckMs += VERSION_CHECK_INTERVAL_MS;
-    const interval = this.liveConnected() ? LIVE_CHECK_INTERVAL_MS : VERSION_CHECK_INTERVAL_MS;
+    const interval =
+      this.liveConnected() && !this.lastCheckFailed
+        ? LIVE_CHECK_INTERVAL_MS
+        : VERSION_CHECK_INTERVAL_MS;
     if (this.sinceCheckMs >= interval && !this.source()?.paused()) {
       void this.check();
     }

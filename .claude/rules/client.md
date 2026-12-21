@@ -272,7 +272,7 @@ src/client/
             │                         #   `live` source ({ kind, token }) it also keeps the Customer hub's connection while a document shows, the tab is visible or hidden under 30 s
             │                         #   (LIVE_HIDDEN_STOP_MS) and the page is not idle (the idle count goes on while the banner is up); each `Watch` answer runs one check, `false` means no
             │                         #   connection again; `VersionChanged` null or above the one shown runs one check (one more after a check on its way); while the hub watches the timer
-            │                         #   checks every 10 minutes, LIVE_CHECK_INTERVAL_MS; the Payment page has no watch, so no connection),
+            │                         #   checks every 10 minutes, LIVE_CHECK_INTERVAL_MS, but every 60 s after a failed check (not 404 or 410) until one works; the Payment page has no watch, so no connection),
             │                         #   customer-live-connection.ts (CustomerLiveConnection, owned by the watch: `{apiBaseUrl}/hubs/customer?ngsw-bypass=true`, anonymous (no token factory;
             │                         #   the link's token only in `Watch`), the library loaded only when first wanted; `Watch` once per connection, after each start and reconnect; a failed
             │                         #   start or a closed connection waits for `nudge()`: the return to the tab or a tap after idle), customer-end-card/ (expired, canceled, couldn't load with Try again; `focus`),
