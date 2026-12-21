@@ -1358,12 +1358,14 @@ describe('CustomerEstimatePage', () => {
       await wait(CUSTOMER_REQUEST_TIMEOUT_MS - 1_000);
       expect(getPublicEstimateVersion).toHaveBeenCalledOnce();
 
+      getPublicEstimateVersion.mockReturnValue(of({ version: 3 }));
       answer.next({ version: 3 });
       answer.complete();
       await settle();
-      getPublicEstimateVersion.mockReturnValue(of({ version: 3 }));
-      await wait(VERSION_CHECK_INTERVAL_MS);
+      // The return to the tab while the check was on its way: exactly one more check, right after it.
       expect(getPublicEstimateVersion).toHaveBeenCalledTimes(2);
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(getPublicEstimateVersion).toHaveBeenCalledTimes(3);
     });
 
     it('Refresh reads the Estimate again: the new version shows and the banner goes', async () => {

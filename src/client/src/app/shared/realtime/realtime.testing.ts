@@ -37,8 +37,15 @@ export class FakeRealtimeConnection implements RealtimeConnection {
   readonly startErrors: unknown[] = [];
   /** `start()` waits for `finishStart()`. */
   holdStarts = false;
-  /** The tokens the factory gave, one per `start()`. */
+  /** The tokens the factory gave, one per `start()`; none on an anonymous hub. */
   readonly tokens: (string | Error)[] = [];
+  /** The hub methods called, in turn (the Customer hub's `Watch`). */
+  readonly invokeCalls: { method: string; args: unknown[] }[] = [];
+  /**
+   * What the next calls answer, in turn; an `Error` rejects, a function runs at the call (to drop the connection during
+   * it) and its result is the answer. With none left: `{ watching: true }`.
+   */
+  readonly invokeAnswers: unknown[] = [];
 
   private readonly handlers = new Map<string, ((...args: unknown[]) => void)[]>();
   private readonly closed: ((error?: Error) => void)[] = [];
@@ -48,7 +55,7 @@ export class FakeRealtimeConnection implements RealtimeConnection {
 
   constructor(
     readonly url: string,
-    private readonly options: RealtimeConnectionOptions,
+    readonly options: RealtimeConnectionOptions,
   ) {}
 
   async start(): Promise<void> {
@@ -76,7 +83,9 @@ export class FakeRealtimeConnection implements RealtimeConnection {
   /** Asks for the token, then fails with the next of `startErrors`, if any. */
   private async negotiate(): Promise<void> {
     try {
-      this.tokens.push(await this.options.accessTokenFactory());
+      if (this.options.accessTokenFactory) {
+        this.tokens.push(await this.options.accessTokenFactory());
+      }
     } catch (error) {
       this.tokens.push(error as Error);
       throw error;
@@ -84,7 +93,7 @@ export class FakeRealtimeConnection implements RealtimeConnection {
     if (this.startErrors.length > 0) {
       const error = this.startErrors.shift();
       if (error === UNAUTHORIZED) {
-        this.options.onUnauthorized();
+        this.options.onUnauthorized?.();
         throw negotiateError();
       }
       throw error;
@@ -123,6 +132,20 @@ export class FakeRealtimeConnection implements RealtimeConnection {
     this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler]);
   }
 
+  async invoke(method: string, ...args: unknown[]): Promise<unknown> {
+    if (this.state !== 'Connected') {
+      throw new Error(`Cannot invoke on a connection that is ${this.state}.`);
+    }
+    this.invokeCalls.push({ method, args });
+    const next = this.invokeAnswers.length > 0 ? this.invokeAnswers.shift() : { watching: true };
+    const answer = typeof next === 'function' ? (next as () => unknown)() : next;
+    await Promise.resolve();
+    if (answer instanceof Error) {
+      throw answer;
+    }
+    return answer;
+  }
+
   onclose(callback: (error?: Error) => void): void {
     this.closed.push(callback);
   }
@@ -135,7 +158,7 @@ export class FakeRealtimeConnection implements RealtimeConnection {
     this.reconnectedCallbacks.push(callback);
   }
 
-  /** The server sends `NotificationCreated` with `payload`. */
+  /** The server sends `event` (`NotificationCreated` unless given) with `payload`. */
   emit(payload: unknown, event = NOTIFICATION_CREATED_EVENT): void {
     (this.handlers.get(event) ?? []).forEach((handler) => handler(payload));
   }
@@ -168,6 +191,8 @@ export class FakeRealtime {
   readonly startErrors: unknown[] = [];
   /** The starts of the connections built wait for `finishStart()`. */
   holdStarts = false;
+  /** What the hub calls of the next connection built answer, in turn (see `FakeRealtimeConnection.invokeAnswers`). */
+  readonly invokeAnswers: unknown[] = [];
   readonly factory: RealtimeConnectionFactory = async (url, options) => {
     if (this.failLoad) {
       throw new Error('Failed to fetch dynamically imported module.');
@@ -175,6 +200,7 @@ export class FakeRealtime {
     const connection = new FakeRealtimeConnection(url, options);
     connection.startErrors.push(...this.startErrors.splice(0));
     connection.holdStarts = this.holdStarts;
+    connection.invokeAnswers.push(...this.invokeAnswers.splice(0));
     this.connections.push(connection);
     return connection;
   };

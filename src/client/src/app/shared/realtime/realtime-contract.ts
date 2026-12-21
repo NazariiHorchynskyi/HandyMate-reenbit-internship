@@ -52,3 +52,46 @@ export function parseNotificationCreated(value: unknown): NotificationCreatedEve
 function isText(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
+
+/** The Customer's hub (live updates T4): anonymous; the page says which document it shows with `Watch`. */
+export const CUSTOMER_HUB_PATH = '/hubs/customer';
+
+/** The Customer hub's method that joins the connection to the document of a link, once per connection. */
+export const WATCH_METHOD = 'Watch';
+
+/** The event the Customer's hub sends to a document's group after a change that raised its version or deleted it. */
+export const VERSION_CHANGED_EVENT = 'VersionChanged';
+
+/** The kind of document a link opens, as `Watch` takes it. */
+export type CustomerDocumentKind = 'estimate' | 'invoice';
+
+/** A document changed: its new version, or null after a delete. A hint: the page runs its version check. */
+export interface VersionChangedEvent {
+  readonly version: number | null;
+}
+
+/** Whether the answer of `Watch` is `{ "watching": true }`; anything else, `{ "watching": false }` too, is false. */
+export function parseWatchResult(value: unknown): boolean {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as Record<string, unknown>)['watching'] === true
+  );
+}
+
+/**
+ * The event in `value`: a version (a whole number, 0 or more) or null after a delete; null for anything that is not the
+ * contract, which the page then ignores.
+ */
+export function parseVersionChanged(value: unknown): VersionChangedEvent | null {
+  if (typeof value !== 'object' || value === null || !('version' in value)) {
+    return null;
+  }
+  const { version } = value as Record<string, unknown>;
+  if (version === null) {
+    return { version: null };
+  }
+  return typeof version === 'number' && Number.isSafeInteger(version) && version >= 0
+    ? { version }
+    : null;
+}

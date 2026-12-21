@@ -94,7 +94,9 @@ export type CustomerEstimateState =
  * While the Estimate shows and the tab is visible, the page asks for its version every 60 seconds and when the tab
  * comes back into view, one check at a time. The timer stops while the banner is up and after 60 minutes with no tap,
  * key, wheel or return to the tab; the next of them checks at once and starts it again. Each check: a higher version shows the banner, `404` or `410` the matching card, any
- * other failure nothing. **Refresh** reads the Estimate again; a failure keeps the banner and the Estimate.
+ * other failure nothing. **Refresh** reads the Estimate again; a failure keeps the banner and the Estimate. The watch
+ * also watches the Estimate on the Customer hub (Design Note live updates T4), so a change by the Provider runs the same
+ * check within seconds.
  *
  * While the page shows, the robots meta is `noindex` and the Provider app's install tags (the web app manifest and the
  * iOS app title) are taken out of `<head>`, so "Add to Home Screen" saves this page, not the Provider app; leaving it
@@ -271,6 +273,7 @@ export class CustomerEstimatePage {
         }
       },
       ended: (error) => this.end(error),
+      live: { kind: 'estimate', token: () => this.token },
     });
 
     void this.load();
