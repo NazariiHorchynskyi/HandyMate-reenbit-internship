@@ -211,8 +211,8 @@ public sealed class ProviderHubTests
         await using var connectionB = ProviderConnection(factory, providerB.AccessToken);
         var inboxA = new Inbox(connectionA, RealtimeContract.NotificationCreatedEvent);
         var inboxB = new Inbox(connectionB, RealtimeContract.NotificationCreatedEvent);
-        await connectionA.StartAsync();
-        await connectionB.StartAsync();
+        await StartJoinedAsync(connectionA);
+        await StartJoinedAsync(connectionB);
 
         await CallAsync(client, null, HttpMethod.Post, $"/api/public/estimates/{providerA.Token}/approve", new { version = 0 });
         var toA = await inboxA.NextAsync();
@@ -245,7 +245,7 @@ public sealed class ProviderHubTests
         var invoice = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
         await using var connection = ProviderConnection(factory, invoice.AccessToken);
         var inbox = new Inbox(connection, RealtimeContract.NotificationCreatedEvent);
-        await connection.StartAsync();
+        await StartJoinedAsync(connection);
 
         await CallAsync(client, null, HttpMethod.Post, $"/api/public/invoices/{invoice.Token}/pay", new { version = 0 });
         var message = await inbox.NextAsync();
@@ -266,7 +266,7 @@ public sealed class ProviderHubTests
         var estimate = await MakeEstimateLinkAsync(client, accessToken);
         await using var connection = ProviderConnection(factory, accessToken);
         var inbox = new Inbox(connection, RealtimeContract.NotificationCreatedEvent);
-        await connection.StartAsync();
+        await StartJoinedAsync(connection);
 
         await CallAsync(client, accessToken, HttpMethod.Post, $"/api/invoices/{invoice.DocumentId}/paid-in-cash", new { version = 0 });
 
@@ -285,7 +285,7 @@ public sealed class ProviderHubTests
         var estimate = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
         await using var deviceA = ProviderConnection(factory, estimate.AccessToken);
         var inbox = new Inbox(deviceA, RealtimeContract.DocumentChangedEvent);
-        await deviceA.StartAsync();
+        await StartJoinedAsync(deviceA);
 
         var edited = await CallAsync(client, estimate.AccessToken, HttpMethod.Put, $"/api/estimates/{estimate.DocumentId}", Items(version: 0));
         var message = await inbox.NextAsync();
@@ -305,7 +305,7 @@ public sealed class ProviderHubTests
         var accessToken = (await SignUpAsync(client)).AccessToken;
         await using var connection = ProviderConnection(factory, accessToken);
         var inbox = new Inbox(connection, RealtimeContract.DocumentChangedEvent);
-        await connection.StartAsync();
+        await StartJoinedAsync(connection);
 
         var estimate = await MakeEstimateLinkAsync(client, accessToken);
         var created = await inbox.NextAsync();
@@ -330,7 +330,7 @@ public sealed class ProviderHubTests
         var estimate = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
         await using var connection = ProviderConnection(factory, estimate.AccessToken);
         var inbox = new Inbox(connection, RealtimeContract.DocumentChangedEvent);
-        await connection.StartAsync();
+        await StartJoinedAsync(connection);
 
         await CallAsync(client, null, HttpMethod.Post, $"/api/public/estimates/{estimate.Token}/approve", new { version = 0 });
         JsonElement[] messages = [await inbox.NextAsync(), await inbox.NextAsync()];
@@ -358,7 +358,7 @@ public sealed class ProviderHubTests
         var ofB = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
         await using var connectionA = ProviderConnection(factory, ofA.AccessToken);
         var inboxA = new Inbox(connectionA, RealtimeContract.DocumentChangedEvent);
-        await connectionA.StartAsync();
+        await StartJoinedAsync(connectionA);
 
         // B's change first, then A's own: A's first message is its own, so B's change sent A nothing.
         await CallAsync(client, ofB.AccessToken, HttpMethod.Post, $"/api/invoices/{ofB.DocumentId}/paid-in-cash", new { version = 0 });
