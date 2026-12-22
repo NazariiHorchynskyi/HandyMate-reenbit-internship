@@ -184,7 +184,7 @@ src/client/
         │   │                         #   customer-invoice-navigation.ts (FROM_INVOICE_STATE and isFromInvoice, the state of Pay $X), customer-invoice-page/
         │   │                         #   (`''`: the sheet as an Invoice with call links, "Paid MM/DD/YYYY." or "You rejected this invoice on …", the banner from the version
         │   │                         #   check it provides, the three cards; Reject (the shared reject sheet; its `send` uses the outcomes of Pay, 5.10-T2) and Pay $X, which opens `pay` with the state `fromInvoice`
-        │   │                         #   and is inactive while the banner is up or Refresh reads; tab title "Invoice I-0001 from {business}"), payment-page/ (`pay`: the
+        │   │                         #   (both inactive while the banner is up or Refresh reads, BUG-056); tab title "Invoice I-0001 from {business}"), payment-page/ (`pay`: the
         │   │                         #   simulated Payment page, "Payment", the amount and the test notice, Cancel and Pay, "Couldn't pay." with Try again; only a Pending
         │   │                         #   Invoice that is not marked updated; every return (Cancel, Pay's outcomes, the redirect) by Location.back() when opened from the
         │   │                         #   Invoice page, else /i/{token} in place), customer-invoice-footer/ (the two-button sticky bar of both pages; `busy` and `inactive`),
