@@ -543,6 +543,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
   - the Total in `{typography.amount-large}`;
   - a primary **Send** and a secondary **Not yet**.
 - **Skeleton:** blocks in `{colors.surface-sunken}` in the shape of the content, with no shimmer when reduced motion is set.
+- **Empty state** (a list with nothing in it): centred in the column, well below the top of the content. A 24 px line icon in `{colors.ink-secondary}` in a 64 px `{colors.neutral-tint}` circle: the section's own icon, as in the tab bar or the More menu (Jobs and Choose job: `jobs`; Customers and Choose customer: `customers`; Archived customers: `archive`; My Items and Choose items: `tag`; Estimates & Invoices: `file-text`; Notifications: `bell`). Then the title in `{typography.title}`, a sentence with a full stop ("No customers yet."), and under it one line in body, `{colors.ink-secondary}`, that says how something gets there ("Tap Add job to create one."). The screen's add button stays where it always is (BA decision, 22 Dec 2026, as built; the Estimates & Invoices and Choose job icons: BA decision, 22 Dec 2026; was: no icon).
 - **Upload progress:** out of the MVP, with Photos (MVP Scope v1.1 Invoice card). Was: a 32 px ring in `{colors.primary}` over the photo. A failed upload shows a `chip-danger` "Didn't upload" and a "Try again" text button.
 
 ### Documents and money
