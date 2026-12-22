@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|
 | [BUG-027](5.10-customer-rejects/BUG-027.md) | #[ ] | The Reject sheet opens with the comment already sent when the Customer rejects again | 5.10 | Minor | Low | New |
 | [BUG-056](5.9-customer-opens-and-pays/BUG-056.md) | #[ ] | Reject stays active under the "This invoice was just updated" banner | 5.9 | Minor | Low | New |
-| [BUG-058](5.9-customer-opens-and-pays/BUG-058.md) | #[ ] | The Customer's paid Invoice says "Paid MM/DD/YYYY." instead of "You paid this invoice on MM/DD/YYYY." and doesn't say "in cash" | 5.9 | Minor | Medium | New |
+| [BUG-058](5.9-customer-opens-and-pays/BUG-058.md) | #725 | The Customer's paid Invoice says "Paid MM/DD/YYYY." instead of "You paid this invoice on MM/DD/YYYY." and doesn't say "in cash" | 5.9 | Minor | Medium | New |
 
 BUG-027: seen in the [Epic 5 run of 2026-12-16](../../test-runs/epic-5-2026-12-16/README.md); not filed on GitHub yet.
 
