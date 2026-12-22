@@ -63,7 +63,8 @@ const FAILED: RejectSendResult = { kind: 'failed' };
  * The Customer's page of an Invoice link at `/i/:token` (Design Note 5.9-T2; layouts `layouts/customer-invoice/`): the
  * Invoice of `CustomerInvoiceStore` drawn with the shared `DocumentSheet` as an Invoice ("Invoice I-0001",
  * "Created MM/DD/YYYY · Due on receipt"; each company phone a call link). On top: "This invoice was just updated." with
- * **Refresh** once a newer version exists, the green "Paid MM/DD/YYYY." with the check once paid, or the amber
+ * **Refresh** once a newer version exists, the green "You paid this invoice on MM/DD/YYYY." ("… in cash on …" after the
+ * Provider's Paid in cash, `customerPaidLineOf`, BUG-058) with the check once paid, or the amber
  * "You rejected this invoice on MM/DD/YYYY.". A Pending Invoice has the sticky bar with **Reject** and **Pay $187.43**,
  * which opens the Payment page (`pay`) with `FROM_INVOICE_STATE`, with no read.
  *

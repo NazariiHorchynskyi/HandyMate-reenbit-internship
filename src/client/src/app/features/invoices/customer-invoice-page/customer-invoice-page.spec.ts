@@ -411,6 +411,8 @@ describe('CustomerInvoicePage', () => {
     it.each([
       [PaymentMethod.Online, 'You paid this invoice on 11/24/2026.'],
       [PaymentMethod.Cash, 'You paid this invoice in cash on 11/24/2026.'],
+      // An answer with no method (an older server during a deploy): the online words, never "Paid".
+      [undefined, 'You paid this invoice on 11/24/2026.'],
     ])('Paid %s: "%s" with the check above the sheet, and no buttons', async (method, said) => {
       getPublicInvoice.mockReturnValue(of(paidPublicInvoice('2026-11-24', method)));
 

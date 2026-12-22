@@ -106,8 +106,8 @@ export function publicInvoice(more: Partial<PublicInvoiceResponse> = {}): Public
 /** The Customer's view of a Paid Invoice (BUG-058): `publicInvoice` paid on `paidOn`, online or in cash. */
 export function paidPublicInvoice(
   paidOn: string,
-  paymentMethod: PaymentMethod,
+  paymentMethod: PaymentMethod | undefined,
   more: Partial<PublicInvoiceResponse> = {},
 ): PublicInvoiceResponse {
-  return publicInvoice({ paidOn, paymentMethod, ...more });
+  return publicInvoice({ ...more, paidOn, paymentMethod });
 }

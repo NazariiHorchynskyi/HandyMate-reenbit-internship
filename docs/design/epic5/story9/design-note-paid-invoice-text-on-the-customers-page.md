@@ -67,7 +67,7 @@ The handler and reader tests (`PayInvoiceCommandHandlerTests`, `RejectInvoiceCom
    **Reason:** one place reads `PaymentMethod` for both sides, with one rule for a value the client doesn't know.
 
 2. **No method: Option B1.**  
-   **Reason:** it is the docs' text and the rule the Provider's screen already follows; the server stores a method with every payment (`CK_Invoices_PaymentMethod`).
+   **Reason:** it is the docs' text and the rule the Provider's screen already follows; the one Paid step (`Invoice.MarkPaid`, through Pay and Paid in cash) always writes a method; `CK_Invoices_PaymentMethod` only limits the value and allows `null`.
 
 ## 5. Risks and impact
 1. **The public contract grows:** a new field in a `200` and in a `409` body. Old clients ignore it; the generated client and `openapi.json` are updated in the same commit.
@@ -78,7 +78,7 @@ The handler and reader tests (`PayInvoiceCommandHandlerTests`, `RejectInvoiceCom
 ## 6. Technologies
 - .NET 10, ASP.NET Core, EF Core 10; xUnit with Testcontainers.
 - Angular 22, TypeScript 6; Vitest with jsdom; NSwag 14 for the client.
-- Google Chrome headless for the PNG export: 360 px wide at 1x, at the old PNG's height.
+- Google Chrome headless for the PNG export: 360 px wide at 1x, at the page's measured height (the new line wraps, so 1062 px instead of 1041).
 
 ## 7. Questions for the BA/QA intern
 None.
