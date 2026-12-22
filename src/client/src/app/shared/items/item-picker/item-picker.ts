@@ -38,7 +38,8 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
  * - **Save** (inactive with nothing ticked: `aria-disabled`, the tap ignored) emits `done` with `added`; **Cancel**,
  *   ✕, Esc and the scrim emit `closed` at once. The caller removes the picker on either, so the next open starts with
  *   nothing ticked.
- * - "No items found for '<search>'." for a search with no match; "No items yet" and "Add your first item." for an empty list.
+ * - "No items found for '<search>'." for a search with no match; "No items yet." and "Add your first item." for an
+ *   empty list, with no search field (BUG-045).
  * - **Add new item** (Design Note 2.5-T2c) replaces the sheet with the empty New item form, with **Save to My
  *   Items** ticked on its card. After its Save the sheet comes back (the BA's answer of 2 Dec; Design Note 4.2-T2
  *   build, review fixes): the new item (the server's answer when the box is ticked, then also the toast "Saved to My

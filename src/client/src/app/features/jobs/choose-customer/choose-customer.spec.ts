@@ -973,7 +973,7 @@ describe('ChooseCustomer', () => {
       expect(findField('Search customers')).toBeNull();
       const shown = shownText();
       expect(shown).toContain('All your customers are archived.');
-      expect(shown).not.toContain('No customers yet');
+      expect(shown).not.toContain('No customers yet.');
       expect(shown).not.toContain('Add your first customer.');
       expect(findNewCustomerButton()).not.toBeNull();
     });

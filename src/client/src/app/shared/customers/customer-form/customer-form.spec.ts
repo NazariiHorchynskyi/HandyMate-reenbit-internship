@@ -272,7 +272,7 @@ describe('CustomerForm', () => {
 
       expect(text('label[for="customer-notes"]')).toBe('Notes (only you see these)');
       expect(text('.contact legend')).toBe('On-site contact');
-      expect(text('.contact .hint')).toBe('Whoever meets you there.');
+      expect(text('.contact .hint')).toBe('Fill in if someone else meets you there.');
       expect(input('email').type).toBe('email');
       for (const id of ['phone-1', 'on-site-phone']) {
         expect(input(id).type).toBe('tel');

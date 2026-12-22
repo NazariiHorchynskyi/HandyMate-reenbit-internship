@@ -70,4 +70,4 @@ export function noArchivedMatchMessage(search: string): string {
 
 /** The note under the Archived customers list. */
 export const ARCHIVED_NOTE =
-  'Archived customers stay on their past jobs and invoices. Restore one to use it on new estimates again.';
+  'Archived customers stay on their past jobs, estimates and invoices. Restore a customer to add new jobs for them.';

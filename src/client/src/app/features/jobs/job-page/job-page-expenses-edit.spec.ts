@@ -6,7 +6,7 @@ import { By } from '@angular/platform-browser';
 import { Router, RouterOutlet, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
+import { ERROR_MESSAGES } from '../../../api/error-messages';
 import {
   ApiProblemDetailsCode,
   ExpenseResponse,
@@ -514,7 +514,7 @@ describe('JobPage: Expenses', () => {
 
       expect(confirm()).toBeNull();
       expect(sheet()).not.toBeNull();
-      expect(text(openSheet())).toContain(SAVE_NETWORK_ERROR_MESSAGE.split('.')[0]);
+      expect(text(openSheet())).toContain("Couldn't delete");
       expect(rows()).toEqual(['Mulch, 12 bags $60.00', 'Fuel $15.00', 'Total $75.00']);
     });
   });

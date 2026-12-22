@@ -11,13 +11,15 @@
     >
   }
 
-  <app-search-field
-    label="Search items"
-    fieldId="item-search"
-    placeholder="Item name"
-    [value]="text()"
-    (typed)="onSearch($event)"
-  />
+  @if (state() !== 'empty') {
+    <app-search-field
+      label="Search items"
+      fieldId="item-search"
+      placeholder="Item name"
+      [value]="text()"
+      (typed)="onSearch($event)"
+    />
+  }
 
   @if (state() === 'content') {
     <div class="bar">
@@ -28,7 +30,7 @@
   <app-screen-state
     [state]="state()"
     emptyIcon="tag"
-    emptyTitle="No items yet"
+    emptyTitle="No items yet."
     emptyText="Add your first item."
     errorLook="centered"
     (retry)="reload()"
@@ -76,7 +78,7 @@
 </div>
 
 <app-sticky-action-bar>
-  <button class="primary" type="button" (click)="add()">Add item</button>
+  <button #addButton class="primary" type="button" (click)="add()">Add item</button>
 </app-sticky-action-bar>
 
 @if (menuItem(); as item) {

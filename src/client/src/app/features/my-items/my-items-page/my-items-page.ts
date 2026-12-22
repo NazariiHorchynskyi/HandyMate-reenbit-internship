@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   Injector,
   afterNextRender,
   computed,
@@ -48,8 +49,8 @@ const OVERLAY_ENTRY_KEY = 'myItemsForm';
  * The list is loaded on every visit; nothing is cached. It is read with a plain subscription, not an `rxResource`: a
  * resource keeps the app "unstable" while it loads, and the More test that opens this screen with no server behind it
  * waits for stability (2.4-T4b). **Try again** loads it again. The rows are `searchItems` over the sorted items, filtered in
- * the browser on every key, with no delay and no `?q=`. The search field and **Add item** show in every state
- * (loading, error, empty, no match).
+ * the browser on every key, with no delay and no `?q=`. **Add item** shows in every state (loading, error, empty, no
+ * match); the search field in all but empty (BUG-045).
  *
  * A tap on a row sets `editing`; ⋮ opens the item menu, whose **Edit** sets `editing` and **Delete item** sets
  * `deleting`. **Add item** opens the New item form, `editing` the Edit form (2.4-T5c); the delete dialog (2.4-T6c)
@@ -71,10 +72,11 @@ const OVERLAY_ENTRY_KEY = 'myItemsForm';
  *
  * Delete (Design Note 2.4-T6c): **Delete** sends `DELETE` once, with the dialog busy. A success, or a `404` (read from
  * `status`, which both error shapes of the generated client have), takes the item out of the loaded list with no new
- * `GET`, no toast and no message, and moves the focus to the search field (the row the dialog came from is gone). Any
- * other error closes the dialog, keeps the item, and shows the danger banner at the top with **Try again**, which
- * sends the same `DELETE` again for the remembered item. From the Edit form the dialog opens over the form; a success
- * closes the form too, a failure keeps it open with the same banner at its top (the form shows it from `deleteFailed`).
+ * `GET`, no toast and no message, and moves the focus to the search field (the row the dialog came from is gone), or
+ * to **Add item** when that was the last item (an empty list has no search field). Any other error closes the dialog,
+ * keeps the item, and shows the danger banner at the top with **Try again**, which sends the same `DELETE` again for the
+ * remembered item. From the Edit form the dialog opens over the form; a success closes the form too, a failure keeps it
+ * open with the same banner at its top (the form shows it from `deleteFailed`).
  */
 @Component({
   selector: 'app-my-items-page',
@@ -108,6 +110,7 @@ export class MyItemsPage {
   protected readonly deleteErrorText = ITEM_DELETE_ERROR_MESSAGE;
 
   private readonly searchField = viewChild(SearchField);
+  private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
   private readonly failureBanner = viewChild(Banner);
 
   /** The loaded items; `null` until they arrive (or after a failure). */
@@ -367,7 +370,18 @@ export class MyItemsPage {
       }
       // The dialog from the menu has gone: its history entry too.
       this.leaveOverlay();
-      afterNextRender(() => this.searchField()?.focus(), { injector: this.injector });
+      afterNextRender(
+        () => {
+          const field = this.searchField();
+          if (field) {
+            field.focus();
+          } else {
+            // The last item is gone: an empty list has no search field.
+            this.addButton()?.nativeElement.focus();
+          }
+        },
+        { injector: this.injector },
+      );
     } else {
       // The form may have closed while the DELETE was on its way (Back): then the banner is the list's.
       const inOpenForm = inForm && this.formOpen();

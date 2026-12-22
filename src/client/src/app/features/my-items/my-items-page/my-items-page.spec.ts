@@ -368,12 +368,13 @@ describe('MyItemsPage', () => {
       expect(rows()).toHaveLength(ITEMS.length);
     });
 
-    it('with no items shows "No items yet", "Add your first item." and Add item in the sticky action bar', async () => {
+    it('with no items shows "No items yet.", "Add your first item." and Add item in the sticky action bar, and no search field', async () => {
       create(of([]));
       await settle();
 
-      expect(query('.empty-title')?.textContent?.trim()).toBe('No items yet');
+      expect(query('.empty-title')?.textContent?.trim()).toBe('No items yet.');
       expect(query('.empty-text')?.textContent?.trim()).toBe('Add your first item.');
+      expect(query('#item-search')).toBeNull();
       expect(rows()).toHaveLength(0);
       expect(query('.counter')).toBeNull();
       expect(addButton()).toBeDefined();

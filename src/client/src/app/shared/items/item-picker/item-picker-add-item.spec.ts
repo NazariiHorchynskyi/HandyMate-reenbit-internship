@@ -127,7 +127,7 @@ const TAX_STATUS_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Catalog_item_ta
 const NAME_HELPER = 'The name of your service or material.';
 const PRICE_HELPER = 'The price your customer pays.';
 const SAVE_TO_MY_ITEMS = 'Save to My Items';
-const SAVE_TO_MY_ITEMS_HINT = 'Uncheck for a one-time item';
+const SAVE_TO_MY_ITEMS_HINT = 'Uncheck if you need this item only once.';
 const DISCARD_QUESTION = 'Discard changes?';
 const SAVED_TO_MY_ITEMS = 'Saved to My Items.';
 
@@ -620,7 +620,7 @@ describe('ItemPicker: Add new item', () => {
 
     it('opens the same form from an empty catalog', async () => {
       await open([]);
-      expect(text(dialog(PICKER_HEADING))).toContain('No items yet');
+      expect(text(dialog(PICKER_HEADING))).toContain('No items yet.');
 
       await addNewItem();
 
@@ -913,7 +913,7 @@ describe('ItemPicker: Add new item', () => {
       expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
     });
 
-    it('shows a new item from an empty My Items in place of "No items yet"', async () => {
+    it('shows a new item from an empty My Items in place of "No items yet."', async () => {
       await open([]);
       await addNewItem();
       await fillValid(TYPED_ONE_TIME);
@@ -922,7 +922,7 @@ describe('ItemPicker: Add new item', () => {
       await flush();
 
       expectBackWithNewItem(RETURNED_ONE_TIME.name);
-      expect(text(dialog(PICKER_HEADING))).not.toContain('No items yet');
+      expect(text(dialog(PICKER_HEADING))).not.toContain('No items yet.');
       await pickerButton('Save');
       expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
     });

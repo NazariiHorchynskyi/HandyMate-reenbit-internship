@@ -61,7 +61,7 @@
                 actionLabel="Try again"
                 [busy]="busy()"
                 (action)="retry()"
-                >{{ saveErrorText }}</app-banner
+                >{{ f.action === 'delete' ? deleteErrorText : saveErrorText }}</app-banner
               >
             }
           }

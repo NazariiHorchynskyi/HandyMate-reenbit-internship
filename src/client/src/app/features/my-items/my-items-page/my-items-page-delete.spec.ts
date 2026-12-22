@@ -59,7 +59,7 @@ const ITEMS: CatalogItem[] = [PAINT, LONG_ITEM, AC_REPAIR];
 const MY_ITEMS_ORDER = ['AC repair', LONG_NAME, 'Paint touch-up'];
 
 const DIALOG_TEXT = 'Documents already created keep this line.';
-const BANNER_TEXT = "Couldn't save. Check your signal and try again.";
+const BANNER_TEXT = "Couldn't delete. Check your signal and try again.";
 
 type Source = 'menu' | 'form';
 
@@ -417,6 +417,24 @@ describe('MyItemsPage: delete an item', () => {
 
       expect(document.activeElement).toBe(query('#item-search'));
     });
+
+    it.each(['menu', 'form'] as const)(
+      'moves the focus to Add item once the last item is gone (from the %s): the empty list has no search field',
+      async (source) => {
+        create(of(undefined));
+        await settle();
+        for (const name of MY_ITEMS_ORDER) {
+          await startDelete(source, name);
+          await press('Delete');
+        }
+
+        expect(rowNames()).toEqual([]);
+        expect(query('#item-search')).toBeNull();
+        const add = query<HTMLButtonElement>('app-sticky-action-bar button');
+        expect(add?.textContent?.trim()).toBe('Add item');
+        expect(document.activeElement).toBe(add);
+      },
+    );
 
     it('a dialog open over the form goes with the form (Back) and does not come back in the next one', async () => {
       create(of(undefined));

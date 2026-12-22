@@ -53,7 +53,7 @@ export { SEARCH_URL_DELAY_MS };
  * The counter row has the link **Archived (3)** to `/customers/archived` on the right, from `archivedCount` of the same
  * answer: "Archived (0)" when none is, and a plain "Archived" when the list failed to load (the count is unknown). With
  * no active Customer left the empty state says "All your customers are archived." (Design Note 2.3-T3). There is no
- * link while the list loads.
+ * link while the list loads. An empty list has no search field and no counter, only the link (BUG-045).
  */
 @Component({
   selector: 'app-customers-page',
@@ -102,9 +102,7 @@ export class CustomersPage {
   );
 
   protected readonly counter = computed(() =>
-    this.state() === 'empty'
-      ? counterText(0, false)
-      : counterText(this.rows().length, this.search() !== ''),
+    counterText(this.rows().length, this.search() !== ''),
   );
 
   /** How many Customers are archived; 0 while the list loads or failed to load. */
@@ -120,9 +118,9 @@ export class CustomersPage {
     this.state() === 'error' ? 'Archived' : `Archived (${this.archivedCount()})`,
   );
 
-  /** The empty state: "No customers yet" with a line under it, or, when every Customer is archived, one title. */
+  /** The empty state: "No customers yet." with a line under it, or, when every Customer is archived, one title. */
   protected readonly emptyTitle = computed(() =>
-    this.archivedCount() > 0 ? ALL_ARCHIVED_MESSAGE : 'No customers yet',
+    this.archivedCount() > 0 ? ALL_ARCHIVED_MESSAGE : 'No customers yet.',
   );
   protected readonly emptyText = computed(() =>
     this.archivedCount() > 0 ? '' : 'Add your first customer.',
