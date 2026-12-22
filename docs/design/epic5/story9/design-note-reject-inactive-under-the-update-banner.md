@@ -38,10 +38,11 @@ On the Customer's Invoice page (`/i/:token`), once the Provider changes the Invo
 - While **Refresh** reads, **Reject** is inactive too, and active after a successful Refresh (added to "Pay is inactive while Refresh reads…").
 - "while the banner is up, Reject sends and its 409 shows the banner again" becomes "while the banner is up, Reject opens no sheet and sends nothing".
 - "409 changed elsewhere: the sheet closes, … the comment kept" now checks that **Reject** is inactive under the banner, and taps **Refresh** before it opens the sheet again to check the comment.
+- A sheet opened before the banner showed stays, **Send** sends the shown version, and its `409` closes it to the banner with the focus on the inactive **Reject** (B1).
 
-These four tests were written by Nazarii Horchynskyi (5.9-T2 review fixes and 5.10-T2).
+The first four tests were written by Nazarii Horchynskyi (5.9-T2 review fixes and 5.10-T2); the fifth is new, from the review of this task.
 
-**Tests that pass before and after** (guards of what stays): after a successful Refresh, **Reject** opens the sheet again; a sheet opened before the banner showed stays, **Send** sends the shown version, and its `409` closes it to the banner with the focus on the inactive **Reject** (B1).
+**Tests that pass before and after** (guards of what stays): after a successful Refresh, **Reject** opens the sheet again.
 
 ## 3. Alternatives
 
