@@ -20,7 +20,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 public sealed partial class PublicInvoicesControllerTests
 {
     [Fact]
-    public async Task Paid_in_cash_returns_200_with_the_Invoice_Paid_in_Cash_and_the_Job_Completed_on_the_same_day_with_no_event_and_the_Customer_page_shows_Paid()
+    public async Task Paid_in_cash_returns_200_with_the_Invoice_Paid_in_Cash_and_the_Job_Completed_on_the_same_day_with_no_event_and_the_Customer_page_shows_Paid_in_Cash()
     {
         using var factory = await FactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
         using var client = factory.CreateClient();
@@ -40,7 +40,8 @@ public sealed partial class PublicInvoicesControllerTests
         Assert.Equal(1, await CountAsync(factory, $"SELECT COUNT(*) AS [Value] FROM Invoices WHERE Id = {invoiceId} AND PaidAt IS NOT NULL AND PaymentMethod = 'Cash'"));
 
         using var page = await client.GetAsync(Url(token));
-        Assert.Equal(paidOn, (await ReadAsync(page, HttpStatusCode.OK)).GetProperty("paidOn").GetString());
+        var shown = await ReadAsync(page, HttpStatusCode.OK);
+        Assert.Equal((paidOn, "Cash"), (shown.GetProperty("paidOn").GetString(), shown.GetProperty("paymentMethod").GetString()));
         using var poll = await client.GetAsync($"{Url(token)}/version");
         Assert.Equal(1, (await ReadAsync(poll, HttpStatusCode.OK)).GetProperty("version").GetInt32());
     }
@@ -160,7 +161,7 @@ public sealed partial class PublicInvoicesControllerTests
     }
 
     [Fact]
-    public async Task After_Paid_in_cash_the_Customers_Pay_is_409_already_answered_with_the_day_and_nothing_more_is_saved()
+    public async Task After_Paid_in_cash_the_Customers_Pay_is_409_already_answered_with_the_day_and_Cash_and_nothing_more_is_saved()
     {
         using var factory = await FactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
         using var client = factory.CreateClient();
@@ -172,7 +173,8 @@ public sealed partial class PublicInvoicesControllerTests
 
         var problem = await ReadAsync(pay, HttpStatusCode.Conflict);
         Assert.Equal(ErrorCodes.InvoiceAlreadyAnswered, problem.GetProperty("code").GetString());
-        Assert.Equal(paidOn, problem.GetProperty("invoiceAnswer").GetProperty("paidOn").GetString());
+        var answer = problem.GetProperty("invoiceAnswer");
+        Assert.Equal((paidOn, "Cash"), (answer.GetProperty("paidOn").GetString(), answer.GetProperty("paymentMethod").GetString()));
         Assert.Equal(0, await CountAsync(factory, $"SELECT COUNT(*) AS [Value] FROM InvoiceEvents WHERE InvoiceId = {invoiceId}"));
     }
 

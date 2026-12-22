@@ -8,6 +8,7 @@ import { NEVER, Observable, Subject, TimeoutError, of, throwError } from 'rxjs';
 import {
   ApiProblemDetailsCode,
   PayInvoiceRequest,
+  PaymentMethod,
   PublicInvoiceResponse,
   PublicInvoiceVersionResponse,
   PublicInvoicesClient,
@@ -23,7 +24,7 @@ import {
 } from '../../../shared/documents/documents.testing';
 import { CUSTOMER_INVOICE_ROUTES } from '../customer-invoice.routes';
 import { PAY_CHECK_TIMEOUT_MS } from '../customer-invoice.service';
-import { INVOICE_TOKEN, publicInvoice } from '../invoices.testing';
+import { INVOICE_TOKEN, paidPublicInvoice, publicInvoice } from '../invoices.testing';
 
 /*
  * The simulated Payment page at `/i/:token/pay` (Design Note 5.9-T2, section 4 items 2, 6 and 11; layouts
@@ -66,7 +67,9 @@ describe('PaymentPage', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     getPublicInvoice = vi.fn(() => of(publicInvoice()));
     getPublicInvoiceVersion = vi.fn(() => of({ version: 3 }));
-    payPublicInvoice = vi.fn(() => of(publicInvoice({ paidOn: '2026-11-24', version: 4 })));
+    payPublicInvoice = vi.fn(() =>
+      of(paidPublicInvoice('2026-11-24', PaymentMethod.Online, { version: 4 })),
+    );
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -228,8 +231,8 @@ describe('PaymentPage', () => {
     it.each([
       {
         why: 'a Paid Invoice',
-        read: () => of(publicInvoice({ paidOn: '2026-11-24' })),
-        shown: 'Paid 11/24/2026.',
+        read: () => of(paidPublicInvoice('2026-11-24', PaymentMethod.Cash)),
+        shown: 'You paid this invoice in cash on 11/24/2026.',
       },
       {
         why: 'a Rejected Invoice',
@@ -322,14 +325,17 @@ describe('PaymentPage', () => {
       expect(url()).toBe(INVOICE_URL);
     });
 
-    it('200: back on the Invoice with "Paid 11/24/2026." and no buttons, with no read; Back does not open the Payment page', async () => {
+    it('200: back on the Invoice with "You paid this invoice on 11/24/2026." and no buttons, with no read; Back does not open the Payment page', async () => {
       await openFromInvoice();
 
       await tap(pay(), 'Pay');
 
       expect(url()).toBe(INVOICE_URL);
       const whole = text(invoicePage()!);
-      expect(inOrder(whole, ['Paid 11/24/2026.', 'Brightline Plumbing']), whole).toBe(true);
+      expect(
+        inOrder(whole, ['You paid this invoice on 11/24/2026.', 'Brightline Plumbing']),
+        whole,
+      ).toBe(true);
       expect(invoicePage()!.querySelectorAll('button')).toHaveLength(0);
       expect(getPublicInvoice).toHaveBeenCalledOnce();
       expect(document.activeElement).toBe(invoicePage());
@@ -346,7 +352,7 @@ describe('PaymentPage', () => {
       await settle();
 
       expect(url()).toBe(INVOICE_URL);
-      expect(text(invoicePage()!)).toContain('Paid 11/24/2026.');
+      expect(text(invoicePage()!)).toContain('You paid this invoice on 11/24/2026.');
       await browserBack();
       expect(url()).toBe('/other');
     });
@@ -357,7 +363,7 @@ describe('PaymentPage', () => {
       await tap(pay(), 'Pay');
 
       expect(url()).toBe(INVOICE_URL);
-      expect(text(invoicePage()!)).toContain('Paid 11/24/2026.');
+      expect(text(invoicePage()!)).toContain('You paid this invoice on 11/24/2026.');
       await browserBack();
       expect(url()).toBe('/other');
     });
@@ -388,14 +394,19 @@ describe('PaymentPage', () => {
 
       expect(getPublicInvoice).toHaveBeenCalledTimes(2);
       expect(url()).toBe(INVOICE_URL);
-      expect(text(invoicePage()!)).toContain('Paid 11/24/2026.');
+      expect(text(invoicePage()!)).toContain('You paid this invoice on 11/24/2026.');
       expect(invoicePage()!.querySelectorAll('button')).toHaveLength(0);
     });
 
     it.each([
       {
-        answer: { paidOn: '2026-11-24' },
-        line: 'Paid 11/24/2026.',
+        answer: { paidOn: '2026-11-24', paymentMethod: 'Online' },
+        line: 'You paid this invoice on 11/24/2026.',
+      },
+      // BUG-058: the Provider recorded cash first; the answer says so.
+      {
+        answer: { paidOn: '2026-11-24', paymentMethod: 'Cash' },
+        line: 'You paid this invoice in cash on 11/24/2026.',
       },
       {
         answer: { rejectedOn: '2026-11-23', customerComment: 'Too high.' },
@@ -461,7 +472,7 @@ describe('PaymentPage', () => {
 
         expect(payPublicInvoice).toHaveBeenCalledTimes(2);
         expect(url()).toBe(INVOICE_URL);
-        expect(text(invoicePage()!)).toContain('Paid 11/24/2026.');
+        expect(text(invoicePage()!)).toContain('You paid this invoice on 11/24/2026.');
       },
     );
 
@@ -476,7 +487,7 @@ describe('PaymentPage', () => {
 
       expect(getPublicInvoice).toHaveBeenCalledTimes(2);
       expect(url()).toBe(INVOICE_URL);
-      expect(text(invoicePage()!)).toContain('Paid 11/24/2026.');
+      expect(text(invoicePage()!)).toContain('You paid this invoice on 11/24/2026.');
       expect(payPublicInvoice).toHaveBeenCalledOnce();
     });
 
@@ -580,7 +591,7 @@ describe('PaymentPage', () => {
       await settle();
 
       expect(url()).toBe(INVOICE_URL);
-      expect(text(invoicePage()!)).toContain('Paid 11/24/2026.');
+      expect(text(invoicePage()!)).toContain('You paid this invoice on 11/24/2026.');
       expect(invoicePage()!.querySelectorAll('button')).toHaveLength(0);
     });
 
