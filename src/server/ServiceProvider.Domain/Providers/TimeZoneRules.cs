@@ -57,10 +57,26 @@ public static class TimeZoneRules
             return listed;
         }
 
-        // The first check succeeds only for IANA ids (on Windows and Linux), so "Eastern Standard Time" is not a zone here.
-        return TimeZoneInfo.TryConvertIanaIdToWindowsId(trimmed, out _)
-            && TimeZoneInfo.TryFindSystemTimeZoneById(trimmed, out var zone)
-                ? SupportedByOffsets.Value.GetValueOrDefault(OffsetsOf(zone))
+        return FindIanaZone(trimmed) is { } zone ? SupportedByOffsets.Value.GetValueOrDefault(OffsetsOf(zone)) : null;
+    }
+
+    private static TimeZoneInfo? FindIanaZone(string id)
+    {
+        // Succeeds only for IANA ids (on Windows and Linux), so "Eastern Standard Time" is not a zone here.
+        if (!TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out var windowsId))
+        {
+            return null;
+        }
+
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone))
+        {
+            return zone;
+        }
+
+        // The time zone data of some Linux systems lacks the old names, such as "US/Central": go by the zone's current name.
+        return TimeZoneInfo.TryConvertWindowsIdToIanaId(windowsId, "US", out var currentId)
+            && TimeZoneInfo.TryFindSystemTimeZoneById(currentId, out zone)
+                ? zone
                 : null;
     }
 
