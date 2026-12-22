@@ -300,9 +300,6 @@ public sealed class ProviderTests
         provider.CompleteOnboarding("  Joe\u2019s   Plumbing ", "5552345678");
         Assert.Equal("Joe's Plumbing", provider.BusinessName);
 
-        provider.UpdateProfile("Jose\u0301 Tile", ["5552345678"], null, null);
-        Assert.Equal("Jos\u00E9 Tile", provider.BusinessName);
-
         provider.UpdateProfile("Ace \u2014 Austin", ["5552345678"], null, null);
         Assert.Equal("Ace - Austin", provider.BusinessName);
     }
@@ -311,6 +308,8 @@ public sealed class ProviderTests
     [InlineData("Ace #1")]
     [InlineData("\u041F\u043B\u0438\u0442\u043A\u0430")] // Cyrillic
     [InlineData("-")]
+    [InlineData("Jos\u00E9 Tile")] // an accented letter: Latin letters are A-Z only
+    [InlineData("Jose\u0301 Tile")] // the same, with the accent typed apart from its letter
     public void A_business_name_that_is_not_allowed_throws_and_changes_nothing(string businessName)
     {
         var provider = NewProvider();

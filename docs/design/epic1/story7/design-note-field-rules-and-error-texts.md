@@ -16,8 +16,8 @@ Three bugs change a rule (business name, sign-up time zone, addresses). The othe
 
 **Business name characters (BUG-038), server and client.**
 - Cause: `CompanyProfileValidator`, the guard in `Provider` and `businessNameErrors` check only "not empty" and "up to 30".
-- Change: the business name follows the Customer name rule, but with Latin letters only (Nazarii's decision, 22 Dec 2026): Latin letters with or without accents, the digits 0-9, spaces and `. , ' " & / ( ) ! -`, with at least one letter or digit. Cyrillic and other alphabets, emoji, `#` and `@` are refused. The limit of 30 characters stays. Onboarding and Company profile share the validators, so both get it.
-- "Latin letters" are `A-Z`, `a-z` and the accented letters from `À` to `ɏ` (U+00C0 to U+024F, without `×` and `÷`). The same range is written on the server and on the client.
+- Change: the business name follows the Customer name rule, but with Latin letters only (Nazarii's decision, 22 Dec 2026): Latin letters without accents, the digits 0-9, spaces and `. , ' " & / ( ) ! -`, with at least one letter or digit. Accented letters (`é`, `ñ`), Cyrillic and other alphabets, emoji, `#` and `@` are refused. The limit of 30 characters stays. Onboarding and Company profile share the validators, so both get it.
+- "Latin letters" are `A-Z` and `a-z` only, as Story 1.7 says (Nazarii's decision in the review of PR #726, 22 Dec 2026; the first version also took the accented letters `À` to `ɏ`). The same rule is written on the server and on the client.
 - The Customer name itself doesn't change: it still accepts letters of any language.
 - The name is also cleaned like the Customer name before the check. Phone keyboards type a curly apostrophe, so without this `Joe’s Plumbing` would be refused; now it is saved as `Joe's Plumbing`. They also turn `--` into a long dash, so `–` and `—` become `-`.
 - A name with allowed signs only, such as `-`, gets its own text on the screen: "Add at least one letter or number." The server answers it with the same code as a wrong character.
@@ -233,8 +233,8 @@ Three bugs change a rule (business name, sign-up time zone, addresses). The othe
 8. **Allowed signs: Option G1.**  
    **Reason:** The business name must refuse `#` while the address on the same screen accepts it, so one list can't serve both.
 
-9. **Letters in the business name: Option H3.**  
-   **Reason:** Cyrillic must not reach Documents (Nazarii's decision). A business name is often a person's name, so accented Latin letters are accepted, as in a Customer name.
+9. **Letters in the business name: Option H2.**  
+   **Reason:** Cyrillic must not reach Documents, and the business name takes only the Latin letters A-Z, as Story 1.7 says (Nazarii's decisions, 22 Dec 2026; H3, with accents, was chosen first and changed in the review of PR #726). A name such as `José's Tile` is written without the accent; the error text already says "English letters".
 
 ## 5. Risks and impact
 1. **Business names saved before this change:** a name such as `Плитка #1` stays on the profile and on Documents. The next save of Company profile is refused until the name is fixed, even if only a phone was changed. The error shows under the name, so the reason is clear.
@@ -259,7 +259,7 @@ No new packages.
 - xUnit – 2.9 with Testcontainers, Vitest – 5.
 
 ## 7. Questions for the BA/QA intern
-- **Requirements, BUG-038:** Story 1.7 says "Latin letters (A-Z)". This note also accepts accented Latin letters, such as `é` and `ñ`. Is that right?
+- **Requirements, BUG-038:** settled: the business name takes A-Z only, as Story 1.7 says (no accents).
 - **Requirements, BUG-038:** the issue gives no error text. Proposed: "Use only English letters, numbers, spaces and these signs: . , ' " & / ( ) ! -", the text the Company profile address has today. The Customer name text says only "letters", which wouldn't explain why a Cyrillic name is refused. Is that right?
 - **Requirements, BUG-043:** Story 1.7 and the PRD list the Company profile address signs without `# : ;`. Can they be updated to match this decision?
 - **Testing, BUG-039:** step 4 of the issue expects "Add at least one phone number" on Company profile today, but the code shows "Add your phone number" there. Please check it on staging.

@@ -40,10 +40,11 @@ export function cleanBusinessName(value: string): string {
   return cleanName(value).replace(/[\u{2013}\u{2014}]/gu, '-');
 }
 
-// Mirror `CompanyProfileRules.IsValidBusinessNameText`: Latin letters (accents included: À–ɏ without × and ÷), the digits
-// 0-9, the space and `. , ' " & / ( ) ! -`, with at least one letter or digit. Cyrillic and emoji are refused (BUG-038).
-const BUSINESS_NAME_PATTERN = /^[A-Za-z0-9\u{C0}-\u{D6}\u{D8}-\u{F6}\u{F8}-\u{24F} .,'"&/()!-]*$/u;
-const LATIN_LETTER_OR_DIGIT_PATTERN = /[A-Za-z0-9\u{C0}-\u{D6}\u{D8}-\u{F6}\u{F8}-\u{24F}]/u;
+// Mirror `CompanyProfileRules.IsValidBusinessNameText`: Latin letters without accents (A-Z, a-z), the digits 0-9, the
+// space and `. , ' " & / ( ) ! -`, with at least one letter or digit. Accented letters, Cyrillic and emoji are refused
+// (BUG-038).
+const BUSINESS_NAME_PATTERN = /^[A-Za-z0-9 .,'"&/()!-]*$/;
+const LATIN_LETTER_OR_DIGIT_PATTERN = /[A-Za-z0-9]/;
 
 /**
  * The business name's errors, or an empty list when it is valid. The texts are those of the server codes. As on the

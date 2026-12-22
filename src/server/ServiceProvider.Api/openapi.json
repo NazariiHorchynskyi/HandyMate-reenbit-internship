@@ -8741,7 +8741,7 @@
         "properties": {
           "businessName": {
             "type": "string",
-            "description": "The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters (accents included), digits, the space, the ampersand and `. , ' \" / ( ) ! -`, with at least one letter or digit.",
+            "description": "The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters without accents (A-Z, a-z), digits, the space, the ampersand and `. , ' \" / ( ) ! -`, with at least one letter or digit.",
             "nullable": true
           },
           "phone": {
@@ -9715,7 +9715,7 @@
         "properties": {
           "businessName": {
             "type": "string",
-            "description": "The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters (accents included), digits, the space, the ampersand and `. , ' \" / ( ) ! -`, with at least one letter or digit.",
+            "description": "The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters without accents (A-Z, a-z), digits, the space, the ampersand and `. , ' \" / ( ) ! -`, with at least one letter or digit.",
             "nullable": true
           },
           "phones": {

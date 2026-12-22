@@ -84,8 +84,6 @@ public sealed class CompanyProfileValidatorTests
     [InlineData("Ace Plumbing")]
     [InlineData("3M Property")]
     [InlineData("Joe\u2019s Plumbing")] // a curly apostrophe from a phone keyboard
-    [InlineData("Jose\u0301's Tile")] // an accent typed apart from its letter
-    [InlineData("Pe\u00F1a & S\u00F8n")]
     [InlineData("\"Oak\" Rentals (North) / B&B!")]
     [InlineData("A-1, Inc.")]
     [InlineData("Ace \u2014 Plumbing")] // a long dash: a phone keyboard makes it of "--"
@@ -105,6 +103,8 @@ public sealed class CompanyProfileValidatorTests
     [InlineData("Ace; Home")]
     [InlineData("Ace \U0001F642")] // an emoji
     [InlineData("3\u00D74")] // a multiplication sign
+    [InlineData("Jose\u0301's Tile")] // an accented letter, even typed apart from its letter: Latin letters are A-Z only
+    [InlineData("Pe\u00F1a & S\u00F8n")]
     [InlineData("-")] // no letter or digit at all
     public void Business_name_with_another_character_or_without_a_letter_or_digit_is_invalid(string businessName)
     {

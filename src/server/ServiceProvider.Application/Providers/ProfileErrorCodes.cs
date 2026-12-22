@@ -12,7 +12,7 @@ public static class ProfileErrorCodes
     public const string BusinessNameRequired = "profile.business_name_required";
 
     /// <summary>
-    /// The business name has a character other than Latin letters (accents included), digits, the space and
+    /// The business name has a character other than Latin letters without accents (A-Z, a-z), digits, the space and
     /// <c>. , ' " &amp; / ( ) ! -</c>, or no letter or digit at all (field <c>businessName</c>).
     /// </summary>
     public const string BusinessNameInvalid = "profile.business_name_invalid";

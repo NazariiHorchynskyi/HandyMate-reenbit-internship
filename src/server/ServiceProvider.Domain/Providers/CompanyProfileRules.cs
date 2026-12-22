@@ -98,21 +98,19 @@ public static class CompanyProfileRules
     public static string? CleanBusinessName(string? value) => CleanText(value)?.Replace('\u2013', '-').Replace('\u2014', '-');
 
     /// <summary>
-    /// Whether a cleaned business name has only Latin letters (accents included), the digits 0–9, the space and
-    /// <c>. , ' " &amp; / ( ) ! -</c>, and at least one letter or digit: <c>Peña &amp; Sons</c> and <c>3M Property</c> are fine;
-    /// Cyrillic, an emoji, <c>Ace #1</c> and <c>-</c> are not (BUG-038). A Customer's name also takes other alphabets.
+    /// Whether a cleaned business name has only Latin letters without accents (A–Z, a–z), the digits 0–9, the space and
+    /// <c>. , ' " &amp; / ( ) ! -</c>, and at least one letter or digit: <c>Pena &amp; Sons</c> and <c>3M Property</c> are fine;
+    /// an accented letter (<c>Peña</c>), Cyrillic, an emoji, <c>Ace #1</c> and <c>-</c> are not (BUG-038). A Customer's name
+    /// also takes accents and other alphabets.
     /// </summary>
     public static bool IsValidBusinessNameText(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        return name.All(character => IsLatinLetterOrDigit(character) || NamePunctuation.Contains(character))
-            && name.Any(IsLatinLetterOrDigit);
+        // A–Z, a–z and 0–9 only. Keep equal to the client's onboarding-validators.ts.
+        return name.All(character => char.IsAsciiLetterOrDigit(character) || NamePunctuation.Contains(character))
+            && name.Any(char.IsAsciiLetterOrDigit);
     }
-
-    // A–Z, a–z, 0–9 and the accented Latin letters À–ɏ without × and ÷. Keep equal to the client's onboarding-validators.ts.
-    private static bool IsLatinLetterOrDigit(char character) =>
-        char.IsAsciiLetterOrDigit(character) || character is (>= '\u00C0' and <= '\u024F') and not ('\u00D7' or '\u00F7');
 
     /// <summary>
     /// Whether a cleaned address has only allowed characters: Latin letters (A–Z, a–z), digits, the space and

@@ -30,8 +30,6 @@ describe('businessNameErrors', () => {
     'Ace Plumbing',
     '3M Property',
     'Joe’s Plumbing',
-    "Jose\u0301's Tile",
-    'Peña & Søn',
     '"Oak" Rentals (North) / B&B!',
     'A-1, Inc.',
     'Ace — Plumbing', // a long dash: a phone keyboard makes it of "--"
@@ -49,6 +47,8 @@ describe('businessNameErrors', () => {
     'Ace; Home',
     'Ace 🙂',
     '3×4',
+    "Jose\u0301's Tile", // an accented letter: Latin letters are A-Z only
+    'Peña & Søn',
   ])('rejects %j with the text that lists the signs (BUG-038)', (name) => {
     expect(businessNameErrors(name).map((error) => error.message)).toEqual([
       ERROR_MESSAGES[ApiProblemDetailsCode.Profile_business_name_invalid],
