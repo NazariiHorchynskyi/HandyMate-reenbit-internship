@@ -35,6 +35,20 @@ describe('BackHeader', () => {
     expect(backs).toBe(1);
   });
 
+  // BUG-036: with "‹ <previous screen>" on the left the title is centred on its own row under the back
+  // (DESIGN.md "Title alignment"). jsdom draws nothing, so this reads the declared styles.
+  it('keeps the back on the left and centres the title on its own row under it (BUG-036)', () => {
+    create({ backLabel: 'New job', heading: 'Choose customer' });
+
+    const title = getComputedStyle(root().querySelector('h2')!);
+    expect(title.textAlign).toBe('center');
+    expect(title.alignSelf, 'as wide as its row').toBe('stretch');
+    expect(
+      getComputedStyle(root().querySelector('header')!).alignItems,
+      'the back at the start',
+    ).toBe('flex-start');
+  });
+
   it('with a link shows a link to it and no button', () => {
     create({ backLabel: 'Jobs', backLink: '/jobs', heading: 'Job' });
 

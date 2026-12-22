@@ -61,9 +61,9 @@ export type SheetCloseReason = 'escape' | 'close' | 'scrim' | 'swipe';
  * - While it is open the topmost sheet publishes the distance from the bottom of the screen to the top of its footer
  *   in `--sheet-clearance` on `<html>`, so the toast sits above the footer's buttons; the variable goes with the last
  *   sheet.
- * - **`compact`** (Design Note 2.4-T4c, for the item menu; off by default): as high as its content and a centred
- *   title, with no grab handle (BA decision, 10 Dec 2026). A touch or pen swipe down from the title bar (never from a
- *   button or the body) drags the sheet with the finger; past a third of its height, or as a fast flick, it emits
+ * - **`compact`** (Design Note 2.4-T4c; the item menu, the Job … menu and the Reject sheet; off by default): as high
+ *   as its content and the title on the left in 18 px bold (BUG-036), with no grab handle (BA decision, 10 Dec 2026).
+ *   A touch or pen swipe down from the title bar (never from a button or the body) drags the sheet with the finger; past a third of its height, or as a fast flick, it emits
  *   `closeRequested`, else it slides back. From 1024 px there is no swipe. The scrim, Esc and ✕ stay.
  */
 @Component({
@@ -112,11 +112,11 @@ export class Sheet {
   readonly heading = input.required<string>();
   /** Something is typed that is not saved: the scrim does nothing. */
   readonly dirty = input(false);
-  /** The item menu's look and swipe (see above); off, the sheet is the 90% high one with no gesture. */
+  /** The compact look and swipe (see above); off, the sheet is the 90% high one with no gesture. */
   readonly compact = input(false);
   /**
-   * With `compact`: the title on the left, not centred (Design Note 4.8-T2, "What would you like changed?"). Off by
-   * default, so the item menu keeps its centred title.
+   * With `compact`: the larger 22 px title (Design Note 4.8-T2, "What would you like changed?"). Every compact title
+   * is on the left since BUG-036, so only the size is left of it. Off by default, so the menus keep their 18 px title.
    */
   readonly titleAtStart = input(false);
 

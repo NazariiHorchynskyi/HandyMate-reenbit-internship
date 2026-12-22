@@ -8,7 +8,7 @@
 
 **Layouts** (done): 12 whole-screen 360 px PNGs in `layouts/jobs-list/` (active, no address, completed, canceled, search, no findings, three empty tabs, loading, error, large text). Drawn decisions: underlined tabs; the bell stays and there is no Estimates & Invoices button (client decision, 24 Nov, OQ-79); Paid and Canceled rows show a green or red status chip with the date; the load error is the centred message (bold title, grey line, outlined **Try again**), not the banner; at 200% text the tabs stack in a column.
 
-**Code** (`src/client/src/app`): `jobs-page/` rewritten; new `job-row/`, `job-tabs/` and `job-groups.ts` (`groupJobs`, `matchJobs`, pure); `JobService.list()`; new shared `ui/load-error/` plus an input on `ScreenState`; the phone-digit rule of `matchCustomers` moves next to `fold`; `date.ts` exports its day arithmetic; the URL search logic of `CustomersPage` moves to a shared helper.
+**Code** (`src/client/src/app`): `jobs-page/` rewritten; new `job-row/`, `job-tabs/` and `job-groups.ts` (`groupJobs`, pure); `JobService.list()`; new shared `ui/load-error/` plus an input on `ScreenState`; the phone-digit rule of `matchCustomers` moves next to `fold`; `date.ts` exports its day arithmetic; the URL search logic of `CustomersPage` moves to a shared helper.
 
 **Not in scope:** Home (3.8), the Estimates and Invoices screen, **…** on rows (3.6), Estimate and Invoice status on rows, paging.
 
@@ -17,7 +17,7 @@
 ## 2. Data flow
 1. **Jobs** in the bar opens `/jobs`: the Active tab, empty search. ← Back from a Job keeps `?tab=` and `?q=`, so the screen opens as left.
 2. `JobsPage` reads `tab` and `q` and calls `JobService.list()` on every visit; `ScreenState` shows the skeleton while it runs.
-3. For the open tab only, `matchJobs` keeps the Jobs that match the search; `groupJobs` builds the rows:
+3. For the open tab only, `searchJobs` (shared with Choose job) keeps the Jobs that match the search: every word typed, in any order, in the description, the Customer's name or the address, never the phone (BA decision, 20 Dec 2026; was `matchJobs`, with the phone); `groupJobs` builds the rows:
    - **Active:** by `nextVisit.date` into Today, Tomorrow, Later this week, Next week, Upcoming (empty groups left out; inside a group by date, then start time, then the server's order). Jobs with no `nextVisit` go under **Not paid** by `lastVisit`, most recent first.
    - **Completed** by `paidOn`, **Canceled** by `canceledOn`, newest first.
 4. State: `error` (centred message, **Try again** reloads); `empty` when the tab with the search has no rows ("No jobs found for '{text}'." in one line, with no icon and no hint, or the tab's own text); else `content`.
@@ -115,7 +115,7 @@
 - **Acceptance criteria:**
   - Does the search text stay when switching tabs? Proposed: yes.
 - **Testing:**
-  - Phone search finds digits anywhere in any phone, as for Customers ("(555) 010", "555-01"). Enough?
+  - Search by every word in any order across the description, Customer and address; the phone is not searched (BA decision, 20 Dec 2026; was a phone-digit search as for Customers).
 - **Future considerations:**
   - Estimate and Invoice status on rows (Release 2), the Estimates and Invoices screen (OQ-79), paging at a few thousand Jobs, moving the other screens to the new load error.
 

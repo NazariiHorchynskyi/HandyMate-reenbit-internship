@@ -1,7 +1,6 @@
 import { JobListItemResponse, JobResponse } from '../../api/generated/api-client';
 import { canAddEstimate } from '../estimates/estimate-rules';
 import { canAddInvoice } from '../invoices/invoice-rules';
-import { fold } from '../formatting/fold';
 import { DocumentKind } from './document-views';
 
 /**
@@ -29,26 +28,6 @@ export function jobsToChoose(
 ): JobListItemResponse[] {
   const takes = kind === 'invoice' ? canAddInvoice : canAddEstimate;
   return items.filter((item) => takes(item.status, item.hasEstimate, item.hasInvoice));
-}
-
-/**
- * The Jobs whose title, Customer's name and address together contain every word of `text` (any order, case and
- * accents ignored), in the order given. An empty text keeps them all.
- */
-export function searchJobs(
-  items: readonly JobListItemResponse[],
-  text: string,
-): JobListItemResponse[] {
-  const words = fold(text.trim())
-    .split(/\s+/)
-    .filter((word) => word !== '');
-  if (words.length === 0) {
-    return [...items];
-  }
-  return items.filter((item) => {
-    const haystack = fold(`${item.description} ${item.customerName} ${item.address ?? ''}`);
-    return words.every((word) => haystack.includes(word));
-  });
 }
 
 /** The chosen Job as the form keeps it, from its Jobs list item (Choose job). */
