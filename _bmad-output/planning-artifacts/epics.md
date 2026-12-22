@@ -1877,7 +1877,7 @@ So that I see what's on my plate this week and which Jobs have all their visits 
 
 **Given** a tab has no Jobs
 **When** it is selected
-**Then** it shows its own empty state (UX-DR39): no Active Jobs: "No active jobs yet." and "Tap Add job to create one."; no Completed Jobs: "No completed jobs yet." and "Paid jobs show up here."; no Canceled Jobs: "No canceled jobs yet." (BA decision, 24 Nov 2026; "yet": BA decision, 1 Dec 2026)
+**Then** it shows its own empty state (UX-DR39): no Active Jobs: "No active jobs yet." and "Tap Add job to create one."; no Completed Jobs: "No completed jobs yet." and "Paid jobs show up here."; no Canceled Jobs: "No canceled jobs yet." and "Jobs you cancel show up here." (BA decision, 24 Nov 2026; "yet": BA decision, 1 Dec 2026; the second line: BA decision, 22 Dec 2026)
 
 **Given** the search finds nothing, for example "gutter"
 **When** the list is empty
