@@ -15,6 +15,7 @@
 | [BUG-052](3.6-edit-delete-job/BUG-052.md) | #[ ] | The Edit sheet of a Job is titled "Edit job" instead of "Edit" | 3.6 | Minor | Low | New |
 | [BUG-053](3.6-edit-delete-job/BUG-053.md) | #[ ] | The Delete job dialog says "draft documents" instead of "pending documents" | 3.6 | Minor | Low | New |
 | [BUG-059](3.7-jobs-list/BUG-059.md) | #727 | The empty Canceled tab on Jobs has no line under the title | 3.7 | Minor | Low | New |
+| [BUG-062](3.2-choose-or-add-customer/BUG-062.md) | #733 | On Choose customer "‹ New job" and the title sit lower than on every other screen with "‹ …" | 3.2 | Minor | Low | New |
 
 BUG-033: retested on staging on 21 Dec 2026 ([run](../../test-runs/epic-6-new-cases-2026-12-21/README.md)): "No estimate yet.", "No estimate.", "No invoice yet.", "No expenses yet." and both Profit lines are grey text in a white card; the Add links are under the card.
 
@@ -23,5 +24,7 @@ BUG-034: Closed on the GitHub board (21 Dec 2026).
 BUG-051 to BUG-053: found in the docs vs code check of 22 Dec 2026, not in a test run. BUG-051 was reproduced on staging on 22 Dec 2026; BUG-052 and BUG-053 aren't yet.
 
 BUG-059: found in the docs vs code check of 22 Dec 2026, not in a test run, and seen on staging on 22 Dec 2026: the line was added by a BA decision on 22 Dec 2026.
+
+BUG-062: noticed by a developer while fixing BUG-036 and confirmed by the BA on staging on 22 Dec 2026; the rule "one header spacing for every screen with a back above the title" was added to DESIGN.md the same day.
 
 See [how to add a bug](../README.md#how-to-add-a-bug).
