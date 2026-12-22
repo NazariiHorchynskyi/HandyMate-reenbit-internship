@@ -13,7 +13,12 @@ import {
   ADDRESS_PATTERN,
   CUSTOMER_ADDRESS_MAX_LENGTH,
 } from '../../shared/validation/address-rules';
-import { cleanAddress, isValidEmail, normalizePhone } from '../../shared/validation/contact-rules';
+import {
+  cleanAddress,
+  cleanName,
+  isValidEmail,
+  normalizePhone,
+} from '../../shared/validation/contact-rules';
 
 /** Mirror `CustomerRules` of the server (Design Note 2.1-T2). */
 export const CUSTOMER_NAME_MAX_LENGTH = 100;
@@ -88,14 +93,6 @@ export function emptyCustomerModel(): CustomerModel {
 /** The phone as the form shows a saved one: `(555) 234-5678`. */
 export function phoneForForm(value: string | null | undefined): string {
   return formatPhone(value ?? '');
-}
-
-/**
- * Mirrors the server's cleaning of a Name: like an address (`cleanAddress`: curly quotes, trimmed ends, one space per
- * run of whitespace), then the composed Unicode form (NFC), so an `é` typed on a Mac counts as one letter.
- */
-export function cleanName(value: string): string {
-  return cleanAddress(value).normalize('NFC');
 }
 
 // `char.IsLetter` of .NET is the Unicode letter categories, `\p{L}`; an accent that did not combine into its letter is

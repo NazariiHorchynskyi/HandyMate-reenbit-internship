@@ -36,6 +36,7 @@ import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import {
   cleanAddress,
+  cleanName,
   normalizePhone,
   phonesToSend,
 } from '../../../shared/validation/contact-rules';
@@ -63,7 +64,6 @@ import {
   CUSTOMER_NOTES_MAX_LENGTH,
   CustomerModel,
   addressIsEmpty,
-  cleanName,
   customerSchema,
   emptyCustomerModel,
   phoneForForm,

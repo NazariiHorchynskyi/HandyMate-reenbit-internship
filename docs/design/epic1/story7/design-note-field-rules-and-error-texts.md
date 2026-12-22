@@ -261,7 +261,6 @@ No new packages.
 ## 7. Questions for the BA/QA intern
 - **Requirements, BUG-038:** Story 1.7 says "Latin letters (A-Z)". This note also accepts accented Latin letters, such as `é` and `ñ`. Is that right?
 - **Requirements, BUG-038:** the issue gives no error text. Proposed: "Use only English letters, numbers, spaces and these signs: . , ' " & / ( ) ! -", the text the Company profile address has today. The Customer name text says only "letters", which wouldn't explain why a Cyrillic name is refused. Is that right?
-- **Requirements, BUG-039:** the documents on `main` still have the old texts: "Add a business name." and "Add at least one phone number." in Story 1.7 and `EXPERIENCE.md`. This note follows the issue (BA decision, 21 Dec 2026). Can the documents be updated?
 - **Requirements, BUG-043:** Story 1.7 and the PRD list the Company profile address signs without `# : ;`. Can they be updated to match this decision?
 - **Testing, BUG-039:** step 4 of the issue expects "Add at least one phone number" on Company profile today, but the code shows "Add your phone number" there. Please check it on staging.
 

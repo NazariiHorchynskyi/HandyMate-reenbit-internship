@@ -77,8 +77,12 @@ export class HomePage {
   private readonly visitNow = inject(VISIT_NOW);
   private readonly fit = inject(FIT_CARDS);
 
+  private readonly timeZoneNotice = inject(DefaultTimeZoneNoticeService);
+
   /** Eastern was set by default at sign-up: the info banner above the greeting, until the time zone is saved (BUG-040). */
-  protected readonly timeZoneDefaulted = inject(DefaultTimeZoneNoticeService).shown;
+  protected readonly timeZoneDefaulted = computed(() =>
+    this.timeZoneNotice.isDefault(this.currentUser.timeZoneId()),
+  );
   protected readonly defaultedMessage = DEFAULTED_TIME_ZONE_MESSAGE;
 
   /** Moves on when the timer fires, so "now" is read again. */
@@ -201,6 +205,10 @@ export class HomePage {
         // A phone asleep may have held the timer back: read "now" again too.
         this.tick.update((value) => value + 1);
         void this.load();
+        if (this.timeZoneDefaulted()) {
+          // The time zone may have been saved in another tab or on another device: the banner then goes.
+          void this.currentUser.reload();
+        }
       }
     };
     view?.addEventListener('resize', onResize);

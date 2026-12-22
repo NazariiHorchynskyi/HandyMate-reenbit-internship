@@ -197,7 +197,7 @@ src/client/
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
         │   │                         #   service, draft service (kept on "‹ More"), validators, errors, logo-image.ts (shrinks the logo)
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
-        │   │                         #   rate-input.ts, us-time-zones.ts (keep equal to the server's TimeZoneRules), errors, routes
+        │   │                         #   rate-input.ts, errors, routes
         │   ├── my-items/             # My Items (/more/my-items): my-items-page/ (list, search, states, editing and deleting signals,
         │   │                         #   one history entry for Back while the form, ⋮ menu or delete dialog is open (shared/history/), Delete item: confirm dialog, failure banner with Try again),
         │   │                         #   item-menu/ (⋮ menu in a compact sheet), my-items.routes.ts; the form and service are in shared/items/
@@ -221,7 +221,9 @@ src/client/
             │                         #   initials.ts (initialsOf, the business monogram); fold.ts (case and accents, and phoneDigits, shared by the searches); date.ts also gives dayNumberOf and
             │                         #   mondayWeekday for the weeks of the Jobs list (weeks start on Monday)
             ├── time/                 # visit-now.ts (VISIT_NOW: the Provider's date and time now; `provideVisitNow()` reads the zone from
-            │                         #   CurrentUserService), used by Home, the Job screen and the Estimates and Invoices tabs
+            │                         #   CurrentUserService), used by Home, the Job screen and the Estimates and Invoices tabs;
+            │                         #   us-time-zones.ts (the 11 US zones and `matchTimeZone`; keep equal to the server's TimeZoneRules);
+            │                         #   default-time-zone-notice.service.ts (Eastern was only set by default at sign-up: the banner of Home and Tax & Time zone; cleared by a save and by AuthService when the session ends)
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
             │                         #   `onBack`, `onAway`, `exit` before a page leaves by its own navigation; used by My Items, the Job screen (its Visit and Edit job sheets),
             │                         #   the document form (the Item picker and Choose job), the Estimates tab's no-Job message and the provider shell's sheet), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)

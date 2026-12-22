@@ -40,6 +40,7 @@ public sealed class TimeZoneRulesTests
     [InlineData("America/Indiana/Indianapolis", "America/New_York")]
     [InlineData("America/Kentucky/Louisville", "America/New_York")]
     [InlineData("US/Central", "America/Chicago")]
+    [InlineData("US/Pacific", "America/Los_Angeles")]
     [InlineData(" America/Boise ", "America/Denver")]
     [InlineData("America/Juneau", "America/Anchorage")]
     [InlineData("America/Toronto", "America/New_York")]
@@ -54,7 +55,8 @@ public sealed class TimeZoneRulesTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("Europe/Kyiv")]
-    [InlineData("america/chicago")]
+    [InlineData("Asia/Tokyo")]
+    [InlineData("america/chicago")] // the client matches it; it then sees that Eastern was stored
     [InlineData("Eastern Standard Time")] // a Windows id, not IANA
     [InlineData("Mars/Olympus_Mons")]
     [InlineData("UTC")]

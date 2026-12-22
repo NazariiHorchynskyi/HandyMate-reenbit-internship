@@ -30,7 +30,10 @@ import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { ReturnTarget, returnTargetOf } from '../../../shared/history/return-target';
-import { DEFAULTED_TIME_ZONE_MESSAGE } from '../../../shared/time/default-time-zone-notice.service';
+import {
+  DEFAULTED_TIME_ZONE_MESSAGE,
+  DefaultTimeZoneNoticeService,
+} from '../../../shared/time/default-time-zone-notice.service';
 import { US_TIME_ZONES, matchTimeZone } from '../../../shared/time/us-time-zones';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { BannerVariant } from '../../../shared/ui/banner/app-banner';
@@ -134,6 +137,7 @@ export class TaxAndTimeZonePage {
   private readonly providersClient = inject(ProvidersClient);
   private readonly service = inject(TaxAndTimeZoneService);
   private readonly toast = inject(ToastService);
+  private readonly timeZoneNotice = inject(DefaultTimeZoneNoticeService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
@@ -182,8 +186,15 @@ export class TaxAndTimeZonePage {
 
   protected readonly submitting = this.service.submitting;
 
-  /** The stored zone is outside the list, so Eastern is shown: the info banner, until a save or Reload replaces it. */
-  protected readonly defaulted = computed(() => this.start()?.defaulted ?? false);
+  /**
+   * Eastern is shown only by default: sign-up stored it for a browser elsewhere, or an older account has a zone outside
+   * the list. The info banner, until a save or Reload replaces it.
+   */
+  protected readonly defaulted = computed(
+    () =>
+      (this.start()?.defaulted ?? false) ||
+      (this.profile.hasValue() && this.timeZoneNotice.isDefault(this.profile.value().timeZoneId)),
+  );
 
   /** The banner of the last failed Save or Reload, or null. */
   protected readonly notice = signal<ActionNotice | null>(null);

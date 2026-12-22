@@ -12,7 +12,6 @@ import {
   CustomerModel,
   addressIsEmpty,
   addressTextErrors,
-  cleanName,
   customerEmailErrors,
   customerPhoneErrors,
   customerSchema,
@@ -32,17 +31,6 @@ function address(overrides: Partial<CustomerAddressModel> = {}): CustomerAddress
 function kinds(errors: { kind: string }[]): string[] {
   return errors.map((error) => error.kind);
 }
-
-describe('cleanName', () => {
-  it('cleans like an address: curly quotes, trimmed ends, one space per run, a decomposed é composed', () => {
-    expect(cleanName('  Mary   O’Brien \n')).toBe("Mary O'Brien");
-
-    const decomposed = 'José';
-    expect(decomposed).toHaveLength(5);
-    expect(cleanName(decomposed)).toBe('José');
-    expect(cleanName(decomposed)).toHaveLength(4);
-  });
-});
 
 describe('nameErrors', () => {
   it(`accepts letters, digits, business signs, and up to ${CUSTOMER_NAME_MAX_LENGTH} characters counted after cleaning`, () => {

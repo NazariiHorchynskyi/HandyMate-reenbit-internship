@@ -325,9 +325,13 @@ describe('HomePage', () => {
     const MESSAGE =
       'Eastern Time is set by default. Please select the correct Time zone in Settings.';
 
+    beforeEach(() => {
+      user.set({ ...ME, timeZoneId: 'America/New_York' });
+      TestBed.inject(DefaultTimeZoneNoticeService).signedUp('Europe/Kyiv');
+    });
+
     it('says so in a banner above the greeting, with no button, until the time zone is saved', async () => {
       const notice = TestBed.inject(DefaultTimeZoneNoticeService);
-      notice.show();
       await open();
 
       const banner = page().querySelector<HTMLElement>('app-banner')!;
@@ -342,9 +346,54 @@ describe('HomePage', () => {
     });
 
     it('is not there for any other Provider', async () => {
+      TestBed.inject(DefaultTimeZoneNoticeService).clear();
       await open();
 
       expect(page().querySelector('app-banner')).toBeNull();
+    });
+
+    it('goes when the app comes back and another zone was saved on another device', async () => {
+      const reload = vi.mocked(TestBed.inject(CurrentUserService).reload);
+      reload.mockImplementation(() => {
+        user.set({ ...ME, timeZoneId: 'America/Denver' });
+        return Promise.resolve();
+      });
+      await open();
+      expect(page().querySelector('app-banner')).not.toBeNull();
+
+      await foreground();
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(page().querySelector('app-banner')).toBeNull();
+
+      await foreground();
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('is in the measured block, so the cards are fitted again when it goes', async () => {
+      const observed: Element[] = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class extends FakeResizeObserver {
+          override observe(element?: Element): void {
+            observed.push(element!);
+          }
+        },
+      );
+      fit.mockReturnValue(2);
+      await open();
+      const banner = page().querySelector('app-banner')!;
+      expect(count()).toBe('2 of 5');
+      expect(observed.some((element) => element.contains(banner))).toBe(true);
+
+      // The block gets smaller without the banner, which the browser's ResizeObserver reports.
+      TestBed.inject(DefaultTimeZoneNoticeService).clear();
+      fit.mockReturnValue(3);
+      await settle();
+      FakeResizeObserver.instances.forEach((observer) => observer.fire());
+      await settle();
+
+      expect(page().querySelector('app-banner')).toBeNull();
+      expect(count()).toBe('3 of 5');
     });
   });
 

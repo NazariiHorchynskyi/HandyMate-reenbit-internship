@@ -26,6 +26,9 @@ export const US_TIME_ZONES: readonly UsTimeZone[] = [
   { id: 'Pacific/Guam', label: 'Chamorro Time (ChST, Guam)' },
 ];
 
+/** The year whose offsets are compared. Keep equal to `OffsetsYear` of `TimeZoneRules` on the server. */
+const OFFSETS_YEAR = 2026;
+
 /** Eastern Time: the first option, and the zone shown for a stored zone outside the US. */
 export const DEFAULT_TIME_ZONE_ID = 'America/New_York';
 
@@ -38,27 +41,24 @@ export interface TimeZoneMatch {
 /**
  * The listed zone to preselect for the stored `timeZoneId` (Design Note 1.8-T2, 4.5):
  * - a listed id (the ends trimmed, compared exactly, as `TimeZoneRules.Find`) is itself;
- * - another zone with the same UTC offsets on 15 January and 15 July of `year` as a listed one is that zone, so the
+ * - another zone with the same UTC offsets on 15 January and 15 July of 2026 as a listed one is that zone, so the
  *   US aliases browsers report (`America/Boise` → Mountain, `America/Detroit` → Eastern) show no banner;
  * - anything else (a zone outside the US such as `Europe/Kyiv`, or an id this browser does not know) is Eastern,
  *   with `defaulted`.
  *
  * The 11 listed zones have 11 different pairs, so a match is never ambiguous.
  */
-export function matchTimeZone(
-  timeZoneId: string,
-  year: number = new Date().getFullYear(),
-): TimeZoneMatch {
+export function matchTimeZone(timeZoneId: string): TimeZoneMatch {
   const trimmed = timeZoneId.trim();
   if (US_TIME_ZONES.some((zone) => zone.id === trimmed)) {
     return { id: trimmed, defaulted: false };
   }
 
-  const offsets = offsetPairOf(trimmed, year);
+  const offsets = offsetPairOf(trimmed, OFFSETS_YEAR);
   const match =
     offsets === null
       ? undefined
-      : US_TIME_ZONES.find((zone) => offsetPairOf(zone.id, year) === offsets);
+      : US_TIME_ZONES.find((zone) => offsetPairOf(zone.id, OFFSETS_YEAR) === offsets);
   return match ? { id: match.id, defaulted: false } : { id: DEFAULT_TIME_ZONE_ID, defaulted: true };
 }
 

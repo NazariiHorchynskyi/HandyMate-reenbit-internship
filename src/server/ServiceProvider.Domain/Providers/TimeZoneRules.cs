@@ -29,12 +29,12 @@ public static class TimeZoneRules
         "Pacific/Guam",
     ];
 
-    // Any year does, as the offsets are only compared with each other; a fixed one keeps the rule free of the clock.
+    // A fixed year keeps the rule free of the clock. Keep equal to OFFSETS_YEAR in the client's us-time-zones.ts.
     private const int OffsetsYear = 2026;
 
     // The 11 zones have 11 different pairs, so a match is never ambiguous.
     private static readonly Lazy<Dictionary<(TimeSpan January, TimeSpan July), string>> SupportedByOffsets =
-        new(() => SupportedIds.ToDictionary(id => OffsetsOf(TimeZoneInfo.FindSystemTimeZoneById(id))));
+        new(BuildSupportedByOffsets);
 
     /// <summary>
     /// The supported zone for an IANA id, the ends trimmed: a listed id (compared exactly) is itself, and any other zone is the
@@ -62,6 +62,21 @@ public static class TimeZoneRules
             && TimeZoneInfo.TryFindSystemTimeZoneById(trimmed, out var zone)
                 ? SupportedByOffsets.Value.GetValueOrDefault(OffsetsOf(zone))
                 : null;
+    }
+
+    // Tolerant: sign-up must not fail when the server's time zone data lacks a zone, so such a zone is only not matched.
+    private static Dictionary<(TimeSpan January, TimeSpan July), string> BuildSupportedByOffsets()
+    {
+        var byOffsets = new Dictionary<(TimeSpan January, TimeSpan July), string>();
+        foreach (var id in SupportedIds)
+        {
+            if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone))
+            {
+                byOffsets.TryAdd(OffsetsOf(zone), id);
+            }
+        }
+
+        return byOffsets;
     }
 
     private static (TimeSpan January, TimeSpan July) OffsetsOf(TimeZoneInfo zone) => (OffsetIn(zone, 1), OffsetIn(zone, 7));

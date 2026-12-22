@@ -108,19 +108,19 @@ describe('TaxAndTimeZoneService', () => {
 
   it('a save clears the "Eastern Time is set by default" notice of Home, a failed one keeps it (BUG-040)', async () => {
     const notice = TestBed.inject(DefaultTimeZoneNoticeService);
-    notice.show();
+    notice.signedUp('Europe/Kyiv');
 
     const failed = service.save(VALUES, 3);
     response.error(new Error('offline'));
     await failed;
-    expect(notice.shown()).toBe(true);
+    expect(notice.isDefault('America/New_York')).toBe(true);
 
     response = new Subject<ProviderProfileResponse>();
     const saved = service.save(VALUES, 3);
     response.next(profile());
     response.complete();
     await saved;
-    expect(notice.shown()).toBe(false);
+    expect(notice.isDefault('America/New_York')).toBe(false);
   });
 
   it('sends the values for the Provider from /api/me and returns the saved profile', async () => {

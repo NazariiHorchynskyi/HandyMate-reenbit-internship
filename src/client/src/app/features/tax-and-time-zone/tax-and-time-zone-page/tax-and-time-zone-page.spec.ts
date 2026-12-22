@@ -19,7 +19,10 @@ import {
 import { routes } from '../../../app.routes';
 import { AuthService } from '../../../auth/auth.service';
 import { CurrentUserService } from '../../../auth/current-user.service';
-import { DEFAULTED_TIME_ZONE_MESSAGE } from '../../../shared/time/default-time-zone-notice.service';
+import {
+  DEFAULTED_TIME_ZONE_MESSAGE,
+  DefaultTimeZoneNoticeService,
+} from '../../../shared/time/default-time-zone-notice.service';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { TaxAndTimeZoneService } from '../tax-and-time-zone.service';
@@ -695,6 +698,35 @@ describe('TaxAndTimeZonePage', () => {
       await settle();
 
       expect(rateInput().value).toBe('7');
+    });
+  });
+
+  describe('Eastern stored by default at sign-up (BUG-040)', () => {
+    it('shows the info banner until a save, also when Eastern is kept', async () => {
+      TestBed.inject(DefaultTimeZoneNoticeService).signedUp('Europe/Kyiv');
+      await open(profileWith({ timeZoneId: 'America/New_York' }));
+
+      expect(zoneSelect().value).toBe('America/New_York');
+      expect(banners().map((b) => b.textContent?.trim())).toEqual([DEFAULTED_TIME_ZONE_MESSAGE]);
+
+      await type(rateInput(), '7');
+      await save();
+      await answer(profileWith({ timeZoneId: 'America/New_York', version: 4 }));
+
+      expect(banners()).toEqual([]);
+    });
+
+    it('shows no banner for a Provider who chose Eastern', async () => {
+      await open(profileWith({ timeZoneId: 'America/New_York' }));
+      expect(banners()).toEqual([]);
+    });
+
+    it('shows no banner when another zone was saved on another device', async () => {
+      TestBed.inject(DefaultTimeZoneNoticeService).signedUp('Europe/Kyiv');
+      await open(profileWith({ timeZoneId: 'America/Denver' }));
+
+      expect(zoneSelect().value).toBe('America/Denver');
+      expect(banners()).toEqual([]);
     });
   });
 

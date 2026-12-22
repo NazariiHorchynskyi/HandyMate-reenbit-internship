@@ -93,23 +93,32 @@ describe('SignUpService', () => {
     it.each([
       ['Europe/Kyiv', true],
       ['', true],
-      ['America/Chicago', false],
+      // The server should have stored Central: Eastern means it could not match the zone.
+      ['America/Chicago', true],
       ['America/Detroit', false],
-    ])('after a sign-up with the browser zone %j is shown: %s', async (timeZone, shown) => {
-      browserReports(timeZone);
-      const result = service.signUp('frank@x.com', 'Abcdefg1');
-      respond();
-      await result;
+      ['America/New_York', false],
+    ])(
+      'after a sign-up in the browser zone %j, a stored Eastern is a default: %s',
+      async (timeZone, shown) => {
+        browserReports(timeZone);
+        const result = service.signUp('frank@x.com', 'Abcdefg1');
+        respond();
+        await result;
 
-      expect(TestBed.inject(DefaultTimeZoneNoticeService).shown()).toBe(shown);
-    });
+        expect(TestBed.inject(DefaultTimeZoneNoticeService).isDefault('America/New_York')).toBe(
+          shown,
+        );
+      },
+    );
 
-    it('is not shown when the sign-up fails', async () => {
+    it('is not there when the sign-up fails', async () => {
       browserReports('Europe/Kyiv');
       signUp.mockReturnValue(throwError(() => problem(400, 'auth.sign_up_failed')));
       await service.signUp('taken@x.com', 'Abcdefg1');
 
-      expect(TestBed.inject(DefaultTimeZoneNoticeService).shown()).toBe(false);
+      expect(TestBed.inject(DefaultTimeZoneNoticeService).isDefault('America/New_York')).toBe(
+        false,
+      );
     });
   });
 

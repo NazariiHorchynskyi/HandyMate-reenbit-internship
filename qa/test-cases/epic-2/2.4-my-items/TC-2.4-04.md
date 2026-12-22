@@ -14,8 +14,8 @@
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | **Add new item**; paste the long name into Item name | Only the first 100 characters stay: the name ends with `…JJJJJJJJJ0`, no `K` |
-| 2 | Enter Unit price `10`, pick **Service** and **Not taxable**, tap **Save** | Saved; the list shows the whole name on several lines |
+| 1 | **Add new item**; paste the long name into Item name | The whole name stays, up to `KKKKK` |
+| 2 | Enter Unit price `10`, pick **Service** and **Not taxable**, tap **Save**. Then delete the five `K` and tap **Save** again | First: not saved, "This is too long. Please shorten it." under Item name. Then: saved; the list shows the whole name on several lines |
 | 3 | **Add new item**; enter 3 spaces in Item name, `10`, **Service**, **Not taxable**; tap **Save** | Not saved; "Add an item name." under Item name |
 | 4 | Tap **Cancel**, then **Discard** | The form closes |
 | 5 | **Add new item**; enter `   Drain cleaning   `, `95`, **Service**, **Taxable**; tap **Save** | Saved; in the list the name starts with no space, in line with the other names |
@@ -29,6 +29,6 @@
 | Field | Value |
 |---|---|
 | **Environment** | Staging · build `1.0.0` on 2026-11-26 (from `/api/status`, last migration 2026-11-25) · iPhone 12 Pro, iOS 27.0.1, Safari · Samsung Galaxy A31, Android 12, Chrome, Incognito tab |
-| **Status** | Passed |
+| **Status** | Passed before the change of 2026-12-22 (#709); steps 1–2 need a new run |
 | **Bug ID** | — |
 | **Tested by · Date** | QA-1 (iPhone) · QA-1 (Android) · 2026-11-26 |

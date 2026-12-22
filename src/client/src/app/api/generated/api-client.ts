@@ -6928,7 +6928,7 @@ export enum NotificationType {
 
 /** Body of `POST /api/providers/{id}/onboarding`. */
 export interface OnboardingRequest {
-    /** The business or brand name; required. Cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! -`, with at least one letter or digit. */
+    /** The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! -`, with at least one letter or digit. */
     businessName: string | undefined;
     /** The main phone number, a 10-digit US number in any common format, e.g. `(555) 234-5678`; required. */
     phone: string | undefined;
@@ -7345,7 +7345,7 @@ export interface UpdateJobRequest {
 
 /** Body of `PUT /api/providers/{id}`: the whole Company profile; an address or email that is left out is cleared. */
 export interface UpdateProfileRequest {
-    /** The business or brand name; required. Cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! -`, with at least one letter or digit. */
+    /** The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! -`, with at least one letter or digit. */
     businessName: string | undefined;
     /** 1 to 2 phone numbers, 10-digit US numbers in any common format, in the order to save. */
     phones: string[] | undefined;

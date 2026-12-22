@@ -1,7 +1,7 @@
 import { ValidationError, schema, validate } from '@angular/forms/signals';
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
-import { cleanAddress, normalizePhone } from '../../shared/validation/contact-rules';
+import { cleanName, normalizePhone } from '../../shared/validation/contact-rules';
 
 /** Mirrors `CompanyProfileRules.BusinessNameMaxLength` on the server. */
 export const BUSINESS_NAME_MAX_LENGTH = 30;
@@ -20,17 +20,24 @@ export const ONBOARDING_ERROR = {
   businessNameRequired: 'businessNameRequired',
   businessNameTooLong: 'businessNameTooLong',
   businessNameInvalid: 'businessNameInvalid',
+  businessNameNoLetter: 'businessNameNoLetter',
   phoneRequired: 'phoneRequired',
   phoneInvalid: 'phoneInvalid',
   server: 'server',
 } as const;
 
 /**
- * Mirrors `CompanyProfileRules.CleanBusinessName`: curly quotes from phone keyboards become straight, the ends are trimmed,
- * every run of whitespace becomes one space, and an accent typed apart joins its letter (NFC).
+ * The error of a business name with allowed signs only, such as `-`. Only the client tells it apart: the server has one
+ * code for both, and the form never sends such a name.
+ */
+export const BUSINESS_NAME_NO_LETTER_MESSAGE = 'Add at least one letter or number.';
+
+/**
+ * Mirrors `CompanyProfileRules.CleanBusinessName`: `cleanName`, and the dashes phone keyboards make of `--` (`–` and `—`)
+ * become `-`.
  */
 export function cleanBusinessName(value: string): string {
-  return cleanAddress(value).normalize('NFC');
+  return cleanName(value).replace(/[\u{2013}\u{2014}]/gu, '-');
 }
 
 // Mirror `CompanyProfileRules.IsValidBusinessNameText`: Latin letters (accents included: À–ɏ without × and ÷), the digits
@@ -59,10 +66,15 @@ export function businessNameErrors(value: string): ValidationError.WithoutFieldT
       message: errorMessageFor(ApiProblemDetailsCode.Profile_too_long),
     });
   }
-  if (!BUSINESS_NAME_PATTERN.test(name) || !LATIN_LETTER_OR_DIGIT_PATTERN.test(name)) {
+  if (!BUSINESS_NAME_PATTERN.test(name)) {
     errors.push({
       kind: ONBOARDING_ERROR.businessNameInvalid,
       message: errorMessageFor(ApiProblemDetailsCode.Profile_business_name_invalid),
+    });
+  } else if (!LATIN_LETTER_OR_DIGIT_PATTERN.test(name)) {
+    errors.push({
+      kind: ONBOARDING_ERROR.businessNameNoLetter,
+      message: BUSINESS_NAME_NO_LETTER_MESSAGE,
     });
   }
   return errors;

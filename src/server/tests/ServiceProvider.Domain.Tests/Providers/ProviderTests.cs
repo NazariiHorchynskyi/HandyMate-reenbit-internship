@@ -302,6 +302,9 @@ public sealed class ProviderTests
 
         provider.UpdateProfile("Jose\u0301 Tile", ["5552345678"], null, null);
         Assert.Equal("Jos\u00E9 Tile", provider.BusinessName);
+
+        provider.UpdateProfile("Ace \u2014 Austin", ["5552345678"], null, null);
+        Assert.Equal("Ace - Austin", provider.BusinessName);
     }
 
     [Theory]

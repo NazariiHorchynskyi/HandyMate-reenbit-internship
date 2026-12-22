@@ -358,11 +358,11 @@ describe('AuthService', () => {
       const { auth } = setUp();
       const notice = TestBed.inject(DefaultTimeZoneNoticeService);
       auth.setSession(session('1'));
-      notice.show();
+      notice.signedUp('Europe/Kyiv');
 
       auth.clear();
 
-      expect(notice.shown()).toBe(false);
+      expect(notice.isDefault('America/New_York')).toBe(false);
     });
 
     it('goes when another tab signs out', () => {
@@ -370,12 +370,12 @@ describe('AuthService', () => {
       const notice = TestBed.inject(DefaultTimeZoneNoticeService);
       vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       auth.setSession(session('1'));
-      notice.show();
+      notice.signedUp('Europe/Kyiv');
 
       localStorage.removeItem(REFRESH_TOKEN_KEY);
       window.dispatchEvent(new StorageEvent('storage', { key: REFRESH_TOKEN_KEY }));
 
-      expect(notice.shown()).toBe(false);
+      expect(notice.isDefault('America/New_York')).toBe(false);
     });
   });
 

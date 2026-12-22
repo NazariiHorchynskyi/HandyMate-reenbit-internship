@@ -84,11 +84,18 @@ public static class CompanyProfileRules
     }
 
     /// <summary>
-    /// Cleans a business name as typed: like <see cref="CleanAddress"/>, then in the composed Unicode form, so an
-    /// <c>é</c> typed as <c>e</c> plus an accent is one letter. Empty after cleanup means no name.
+    /// Cleans a name, or another text with letters of any language: like <see cref="CleanAddress"/>, then in the composed
+    /// Unicode form, so an <c>é</c> typed as <c>e</c> plus an accent counts as one letter.
     /// </summary>
-    /// <returns>The cleaned name, e.g. <c>"Joe's Plumbing"</c>; null when nothing is left.</returns>
-    public static string? CleanBusinessName(string? value) => CleanAddress(value)?.Normalize(NormalizationForm.FormC);
+    /// <returns>The cleaned text, e.g. <c>"Mary-Jane O'Brien"</c>; null when nothing is left.</returns>
+    public static string? CleanText(string? value) => CleanAddress(value)?.Normalize(NormalizationForm.FormC);
+
+    /// <summary>
+    /// Cleans a business name as typed: <see cref="CleanText"/>, and the dashes phone keyboards make of <c>--</c>
+    /// (<c>–</c> and <c>—</c>) become <c>-</c>. Empty after cleanup means no name.
+    /// </summary>
+    /// <returns>The cleaned name, e.g. <c>"Joe's Plumbing - Austin"</c>; null when nothing is left.</returns>
+    public static string? CleanBusinessName(string? value) => CleanText(value)?.Replace('\u2013', '-').Replace('\u2014', '-');
 
     /// <summary>
     /// Whether a cleaned business name has only Latin letters (accents included), the digits 0–9, the space and

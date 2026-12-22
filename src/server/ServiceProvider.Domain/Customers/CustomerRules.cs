@@ -47,13 +47,11 @@ public static class CustomerRules
     public const string AddressPunctuation = CompanyProfileRules.AddressPunctuation;
 
     /// <summary>
-    /// Cleans a name, an Address or a label as typed: like <see cref="CompanyProfileRules.CleanAddress"/> (curly quotes
-    /// become straight ones, the ends are trimmed, every run of whitespace becomes one space), then in the composed
-    /// Unicode form, so an <c>é</c> typed as <c>e</c> plus an accent counts as one letter.
+    /// Cleans a name, an Address or a label as typed (<see cref="CompanyProfileRules.CleanText"/>): curly quotes become
+    /// straight ones, the ends are trimmed, every run of whitespace becomes one space, and an accent joins its letter.
     /// </summary>
     /// <returns>The cleaned text, e.g. <c>"Mary-Jane O'Brien"</c>; null when nothing is left.</returns>
-    public static string? CleanText(string? value) =>
-        CompanyProfileRules.CleanAddress(value)?.Normalize(NormalizationForm.FormC);
+    public static string? CleanText(string? value) => CompanyProfileRules.CleanText(value);
 
     /// <summary>Trims the private notes; line breaks inside stay. Empty means no notes.</summary>
     /// <returns>The trimmed notes; null when nothing is left.</returns>

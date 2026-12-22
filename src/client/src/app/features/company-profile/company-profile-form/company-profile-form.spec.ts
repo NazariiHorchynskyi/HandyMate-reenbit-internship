@@ -276,6 +276,23 @@ describe('CompanyProfileForm', () => {
       expect(toast.toast()?.message).toBe('Saved.');
     });
 
+    it('does not count a curly apostrophe or more spaces in the business name as a change', async () => {
+      await type(input('business-name'), '  Frank’s   Heating & Air ');
+      await save();
+
+      expect(updateProvider).not.toHaveBeenCalled();
+      expect(input('business-name').value).toBe("Frank's Heating & Air");
+    });
+
+    it('sends the cleaned business name', async () => {
+      updateProvider.mockReturnValue(of(profile({ version: 5 })));
+
+      await type(input('business-name'), ' Joe’s   Plumbing — Austin ');
+      await save();
+
+      expect(updateProvider.mock.calls[0][1].businessName).toBe("Joe's Plumbing - Austin");
+    });
+
     it('clears the email by sending it empty', async () => {
       updateProvider.mockReturnValue(of(profile({ email: undefined, version: 5 })));
 

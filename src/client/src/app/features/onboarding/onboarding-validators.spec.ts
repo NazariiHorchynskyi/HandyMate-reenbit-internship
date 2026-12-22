@@ -2,6 +2,7 @@ import { ERROR_MESSAGES } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 import {
   BUSINESS_NAME_MAX_LENGTH,
+  ONBOARDING_ERROR,
   businessNameErrors,
   cleanBusinessName,
   phoneErrors,
@@ -33,6 +34,8 @@ describe('businessNameErrors', () => {
     'Peña & Søn',
     '"Oak" Rentals (North) / B&B!',
     'A-1, Inc.',
+    'Ace — Plumbing', // a long dash: a phone keyboard makes it of "--"
+    'Ace – Plumbing',
   ])('accepts %j', (name) => {
     expect(businessNameErrors(name)).toEqual([]);
   });
@@ -46,10 +49,18 @@ describe('businessNameErrors', () => {
     'Ace; Home',
     'Ace 🙂',
     '3×4',
-    '-',
   ])('rejects %j with the text that lists the signs (BUG-038)', (name) => {
     expect(businessNameErrors(name).map((error) => error.message)).toEqual([
       ERROR_MESSAGES[ApiProblemDetailsCode.Profile_business_name_invalid],
+    ]);
+  });
+
+  it.each(['-', '&', '. !'])('asks for a letter or a number in %j', (name) => {
+    expect(businessNameErrors(name)).toEqual([
+      {
+        kind: ONBOARDING_ERROR.businessNameNoLetter,
+        message: 'Add at least one letter or number.',
+      },
     ]);
   });
 
@@ -67,6 +78,7 @@ describe('cleanBusinessName', () => {
   it('makes curly quotes straight, collapses the spaces and joins an accent to its letter', () => {
     expect(cleanBusinessName('  Joe’s   Plumbing ')).toBe("Joe's Plumbing");
     expect(cleanBusinessName('Jose\u0301')).toBe('Jos\u00e9');
+    expect(cleanBusinessName('Ace — Plumbing – Austin')).toBe('Ace - Plumbing - Austin');
   });
 });
 

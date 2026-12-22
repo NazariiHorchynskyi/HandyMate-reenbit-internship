@@ -216,8 +216,8 @@ describe('OnboardingPage', () => {
     expect(businessNameError()).toBeDefined();
   });
 
-  it('Continue sends the trimmed values for the Provider from /api/me and lands on the first tab', async () => {
-    await fill("  Frank's Heating ", ' (555) 234-5678 ');
+  it('Continue sends the cleaned values for the Provider from /api/me and lands on the first tab', async () => {
+    await fill('  Frank’s   Heating ', ' (555) 234-5678 ');
     await submit();
     await succeed();
 

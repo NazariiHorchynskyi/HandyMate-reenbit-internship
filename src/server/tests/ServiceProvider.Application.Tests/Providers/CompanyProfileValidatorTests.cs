@@ -88,6 +88,8 @@ public sealed class CompanyProfileValidatorTests
     [InlineData("Pe\u00F1a & S\u00F8n")]
     [InlineData("\"Oak\" Rentals (North) / B&B!")]
     [InlineData("A-1, Inc.")]
+    [InlineData("Ace \u2014 Plumbing")] // a long dash: a phone keyboard makes it of "--"
+    [InlineData("Ace \u2013 Plumbing")]
     public void Business_name_with_Latin_letters_digits_and_the_name_signs_is_valid(string businessName)
     {
         Assert.Empty(CompanyProfileValidator.ValidateOnboarding(businessName, ValidPhone));
@@ -305,7 +307,7 @@ public sealed class CompanyProfileValidatorTests
     [Fact]
     public void Update_returns_every_error_at_once()
     {
-        // The matrix row "Edit, field errors": name empty, phones[1] "123", address 101 characters containing #.
+        // The matrix row "Edit, field errors": name empty, phones[1] "123", address 101 characters containing @.
         var address = "@" + new string('a', 100);
 
         var errors = CompanyProfileValidator.ValidateUpdate("", [ValidPhone, "123"], address, null);

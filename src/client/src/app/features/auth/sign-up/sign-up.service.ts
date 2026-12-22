@@ -4,7 +4,6 @@ import { firstValueFrom } from 'rxjs';
 import { AuthClient, AuthSessionResponse } from '../../../api/generated/api-client';
 import { AuthService } from '../../../auth/auth.service';
 import { DefaultTimeZoneNoticeService } from '../../../shared/time/default-time-zone-notice.service';
-import { matchTimeZone } from '../../../shared/time/us-time-zones';
 import { SignUpError, toSignUpError } from './sign-up-errors';
 
 /** P-02 onboarding, right after sign-up only (Design Note 1.5-T2); sign-in goes to `/`. */
@@ -57,9 +56,7 @@ export class SignUpService {
     }
 
     this.auth.setSession(response);
-    if (matchTimeZone(timeZoneId ?? '').defaulted) {
-      this.timeZoneNotice.show();
-    }
+    this.timeZoneNotice.signedUp(timeZoneId);
     try {
       // The button stays busy until the new page is shown.
       await this.router.navigateByUrl(AFTER_SIGN_UP_PATH, { replaceUrl: true });

@@ -187,6 +187,24 @@ public sealed class ProvidersControllerTests
         Assert.Equal([("phone", ErrorCodes.PhoneRequired)], await AssertValidationFailedAsync(response));
     }
 
+    [Fact]
+    public async Task A_business_name_with_a_wrong_character_is_refused_by_onboarding_and_by_the_edit()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var onboarding = await PostOnboardingAsync(client, provider, new { businessName = "Ace #1", phone = ValidPhone });
+        Assert.Equal([("businessName", "profile.business_name_invalid")], await AssertValidationFailedAsync(onboarding));
+
+        using var edit = await PutProviderAsync(
+            client, provider, new { businessName = "\u041F\u043B\u0438\u0442\u043A\u0430", phones = new[] { ValidPhone }, version = 0 });
+        Assert.Equal([("businessName", "profile.business_name_invalid")], await AssertValidationFailedAsync(edit));
+
+        using var read = await GetProviderAsync(client, provider.AccessToken, provider.Id);
+        Assert.Equal(JsonValueKind.Null, (await AssertProfileAsync(read)).GetProperty("businessName").ValueKind);
+    }
+
     [Theory]
     [InlineData("  ")]
     [InlineData(null)]
@@ -548,6 +566,19 @@ public sealed class ProvidersControllerTests
         // The read answer is the same profile.
         using var read = await GetProviderAsync(client, provider.AccessToken, provider.Id);
         Assert.Equal(body.GetRawText(), (await AssertProfileAsync(read)).GetRawText());
+    }
+
+    [Fact]
+    public async Task Tax_edit_stores_the_listed_zone_for_another_name_of_it()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutTaxAndTimeZoneAsync(
+            client, provider, new { taxRate = 0m, timeZoneId = "America/Detroit", version = 0 });
+
+        Assert.Equal("America/New_York", (await AssertProfileAsync(response)).GetProperty("timeZoneId").GetString());
     }
 
     [Fact]
