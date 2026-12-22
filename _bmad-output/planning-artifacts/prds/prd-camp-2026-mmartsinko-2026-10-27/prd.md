@@ -158,7 +158,7 @@ Many providers are older and not comfortable with technology, so the design targ
   2. Taps **Generate link** and **Copy link**, and sends the link to Linda (FR-41; MVP Scope v1.1 Send an invoice). The tap count for this step is open `[OPEN — OQ-63]`.
   3. Linda opens the link and taps **Pay $150.00**, then **Pay** on the Payment page (FR-47; MVP Scope v1.1 Customer pays the invoice). A receipt from the Payment gateway is Release 2 (FR-49).
 - **Climax:** the Invoice turns **Paid** and the Job turns **Completed** (FR-48, FR-21). Frank gets an email that Linda paid Invoice I-0001, $150.00 (FR-56; MVP Scope v1.1 Email notifications).
-- **Resolution:** Linda's link now shows "✓ Paid 11/05/2026." with no buttons (FR-48).
+- **Resolution:** Linda's link now shows "✓ You paid this invoice on 11/05/2026." with no buttons (FR-48).
 - **Edge case:** during the repair Frank finds a corroded pipe. He calls Linda, texts her photos from his phone, and doesn't continue without her approval (T 24:37; TN Q-12, Q-50). How that approval happens and how the extra work shows on the Invoice is OQ-2; the Approved Estimate can't be edited: the extra work goes into the Invoice, which can be edited (E4S 4.8; OQ-45 closed on 1 Dec 2026; was: whether he can edit the Approved Estimate is open). Copying an Estimate is out of the MVP (FR-26).
 
 **UJ-5. Rosa invoices a regular Customer, who pays by link.**
@@ -546,7 +546,7 @@ A Provider can generate the Invoice's Customer link, copy it and share it outsid
 - **Generate link**, then **Copy link**: a tap copies the link and shows "Link copied." and "The link works until MM/DD/YYYY." (client meeting #4, 4 Dec 2026, slide 6).
 - What the link shows (BA decision, 7 Dec 2026, as for Estimates in FR-28):
   - Pending: the link works for 7 days from **Generate link**; after that, or if the Invoice was deleted, the page shows only "This link has expired." (client meeting #4, 4 Dec 2026, slides 4, 6).
-  - Paid: the answer is always shown, with no 7-day limit: "✓ Paid MM/DD/YYYY.", with no buttons (client meeting #4, 4 Dec 2026, slide 7).
+  - Paid: the answer is always shown, with no 7-day limit: "✓ You paid this invoice on MM/DD/YYYY." (paid online) or "✓ You paid this invoice in cash on MM/DD/YYYY." (Paid in cash) (BA decision, 22 Dec 2026; was: "✓ Paid MM/DD/YYYY."), with no buttons (client meeting #4, 4 Dec 2026, slide 7).
   - Rejected: the answer is always shown: "You rejected this invoice on MM/DD/YYYY.", with no buttons (client meeting #4, 4 Dec 2026, slide 8).
   - Canceled: "This invoice was canceled." while the Job is Canceled.
   - After Revise and Save (FR-42), and after the Job is moved back to Active (FR-43): see those requirements.
@@ -586,7 +586,7 @@ A Paid Invoice can't be edited, canceled or deleted, and its screen has no butto
 - Real card payment on the Payment gateway's hosted page is Release 2 (MVP Scope v1.1 Postponed Functionality). No partial payments (BR-9).
 
 #### FR-48: Paid status and no second payment
-When the Customer taps **Pay** on the Payment page, or the Provider taps **Paid in cash** (FR-51), the Invoice becomes Paid (MVP Scope v1.1 Invoice status). Its link shows "✓ Paid MM/DD/YYYY." with no buttons, and the Provider's Invoice shows a "Paid MM/DD/YYYY" row under Total (client meeting #4, 4 Dec 2026, slide 7). Realises UJ-4.
+When the Customer taps **Pay** on the Payment page, or the Provider taps **Paid in cash** (FR-51), the Invoice becomes Paid (MVP Scope v1.1 Invoice status). Its link shows "✓ You paid this invoice on MM/DD/YYYY." (paid online) or "✓ You paid this invoice in cash on MM/DD/YYYY." (Paid in cash) (BA decision, 22 Dec 2026; was: "✓ Paid MM/DD/YYYY.") with no buttons, and the Provider's Invoice shows a "Paid MM/DD/YYYY" row under Total (client meeting #4, 4 Dec 2026, slide 7). Realises UJ-4.
 
 #### FR-49: Receipt
 **Release 2** (MVP Scope v1.1 Postponed Functionality: real card payments).

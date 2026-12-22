@@ -393,8 +393,8 @@ Every state keeps the Provider's Document header. There's no support footer in t
 | Loading | Skeleton, under 2 s (NFR-13) | Same |
 | Approve tapped | A pop-up "Approve this estimate?" with the number, business name and total; **Yes, approve** / **Not yet** (E4S 4.8) | — |
 | Reject tapped | A bottom sheet "What would you like changed?", required, up to 1,000 characters; **Send** is active only with text (E4S 4.9) | Same (client meeting #4, 4 Dec 2026) |
-| Payment page (C-03) | — | **Pay** → "✓ Paid MM/DD/YYYY." on C-02; **Cancel** → back to C-02, nothing changes (MVP Scope v1.1 Customer pays the invoice). The page's texts are in C-03 (Story 8.2; BA decision, 21 Dec 2026, as built; was: open under OQ-62) |
-| After the action | "✓ You approved this estimate on 10/27/2026." No buttons; always shown, with no 7-day limit (E4S 4.8; BA decision, 7 Dec 2026) | "✓ Paid 11/05/2026." No buttons; always shown (client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026) |
+| Payment page (C-03) | — | **Pay** → "✓ You paid this invoice on MM/DD/YYYY." (BA decision, 22 Dec 2026; was: "✓ Paid MM/DD/YYYY.") on C-02; **Cancel** → back to C-02, nothing changes (MVP Scope v1.1 Customer pays the invoice). The page's texts are in C-03 (Story 8.2; BA decision, 21 Dec 2026, as built; was: open under OQ-62) |
+| After the action | "✓ You approved this estimate on 10/27/2026." No buttons; always shown, with no 7-day limit (E4S 4.8; BA decision, 7 Dec 2026) | "✓ You paid this invoice on 11/05/2026.", or "✓ You paid this invoice in cash on 11/05/2026." after **Paid in cash** (BA decision, 22 Dec 2026; was: "✓ Paid 11/05/2026.") No buttons; always shown (client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026) |
 | Rejected | "You rejected this estimate on 10/27/2026." No buttons; always shown (E4S 4.9; BA decision, 7 Dec 2026) | "You rejected this invoice on 11/22/2026." No buttons; always shown (client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026) |
 | Updated while open (FR-29) | "This estimate was just updated." "Refresh the page to see the latest version." with **Refresh** (E4S 4.7) | "This invoice was just updated." "Refresh the page to see the latest version." with **Refresh** (client meeting #4, 4 Dec 2026); **Pay** and **Reject** are inactive until **Refresh** (BA decision, 21 Dec 2026) |
 | Canceled (FR-35, FR-43) | "This estimate was canceled." while the Job is Canceled. No phone (E4S 4.7; BA decision, 7 Dec 2026) | "This invoice was canceled." while the Job is Canceled (BA decision, 7 Dec 2026) |
@@ -520,7 +520,7 @@ Protagonists and stories mirror the PRD's user journeys (PRD §2.4). Screen IDs 
 
 1. When Linda approved, the app created a Pending Invoice on the Job with the Estimate's items (FR-37; client meeting #4, 4 Dec 2026). On **P-07**, Frank taps the Invoice in the Invoice part, and the Invoice screen (**P-14**) opens.
 2. He taps **Generate link** and **Copy link**, and sends the link to Linda.
-3. Linda opens **C-02**: Frank's business details, the items and **Pay $150.00**. She taps it, and the Payment page (**C-03**) opens with **Pay** and **Cancel**. She taps **Pay** (MVP Scope v1.1 Customer pays the invoice). C-02 then reads "✓ Paid 11/05/2026."
+3. Linda opens **C-02**: Frank's business details, the items and **Pay $150.00**. She taps it, and the Payment page (**C-03**) opens with **Pay** and **Cancel**. She taps **Pay** (MVP Scope v1.1 Customer pays the invoice). C-02 then reads "✓ You paid this invoice on 11/05/2026."
 4. **Climax:** the Invoice is **Paid**, the Job is **Completed**, and Frank gets an email (MVP Scope v1.1 Customer pays the invoice, Email notifications).
 
 The tap count for NFR-17 is open now that the Invoice is created automatically `[OPEN — OQ-63]`.
