@@ -7,6 +7,7 @@ import { EMPTY, Observable, Subject, of, throwError } from 'rxjs';
 import { SwaggerException } from '../../../api/generated/api-client';
 import { VISIT_NOW } from '../../../shared/time/visit-now';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
+import { emptyIconName } from '../../../shared/ui/screen-state/screen-state.testing';
 import { OtherScreen, text } from '../../estimates/estimates.testing';
 import { DocumentRow, INVOICE_LIST, LIST_READ_TIMEOUT_MS } from '../document-kinds';
 import { TODAY } from '../estimates-and-invoices.testing';
@@ -194,14 +195,28 @@ describe('DocumentListTab', () => {
     expect(cards()).toEqual([]);
   });
 
-  it('shows "0 invoices", "No invoices yet." and "Tap Add invoice to create one." with no icon when there are none', async () => {
+  // BUG-060 and BUG-061: no count line on a list with nothing in it, and the section's icon.
+  it('shows the file-text icon, "No invoices yet." and "Tap Add invoice to create one." with the search field and no count line when there are none', async () => {
     await render(of([]));
 
-    expect(counter()).toBe('0 invoices');
+    expect(emptyIconName(fixture)).toBe('file-text');
     expect(host().querySelector('.empty-title')?.textContent?.trim()).toBe('No invoices yet.');
     expect(text(host())).toContain('Tap Add invoice to create one.');
-    expect(host().querySelector('.empty-icon')).toBeNull();
     expect(host().querySelector('app-no-match')).toBeNull();
+    expect(field(), 'the search field').not.toBeNull();
+    expect(counter()).toBeUndefined();
+    expect(counterRow()?.classList.contains('blank'), 'the counter row takes no space').toBe(true);
+    expect(sentCounter(), 'the text for the live region').toBe('');
+  });
+
+  it('shows no count line for a search when there is no Invoice at all', async () => {
+    await render(of([]));
+
+    await setSearch('gazebo');
+
+    expect(host().querySelector('.empty-title')?.textContent?.trim()).toBe('No invoices yet.');
+    expect(counter()).toBeUndefined();
+    expect(sentCounter()).toBe('');
   });
 
   it('shows the shared skeleton after 300 ms while loading, with no counter', async () => {

@@ -21,6 +21,7 @@ import { ScreenHeader } from '../../../layout/provider-shell/screen-header/scree
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { VISIT_NOW } from '../../../shared/time/visit-now';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
+import { emptyIconName } from '../../../shared/ui/screen-state/screen-state.testing';
 import { SEARCH_URL_DELAY_MS } from '../../../shared/url-search/url-search';
 import { ToastOutlet } from '../../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -480,14 +481,17 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(cards()).toEqual([]);
     });
 
-    it('shows "0 invoices", "No invoices yet." and "Tap Add invoice to create one." when there are none', async () => {
+    // BUG-060 and BUG-061: no count line on a list with nothing in it, and the section's icon.
+    it('shows the file-text icon, "No invoices yet." and "Tap Add invoice to create one." with the search field and no count line when there are none', async () => {
       invoiceAnswers = [of({ items: [] })];
       await open(INVOICES_URL);
 
-      expect(invoiceCounter()).toBe('0 invoices');
+      expect(emptyIconName(harness.fixture)).toBe('file-text');
       expect(text(page())).toContain('No invoices yet.');
       expect(text(page())).toContain('Tap Add invoice to create one.');
-      expect(page().querySelector('.empty-icon')).toBeNull();
+      expect(invoiceField(), 'the search field').not.toBeNull();
+      expect(invoiceCounter()).toBeUndefined();
+      expect(text(page().querySelector('.counter')!), 'the visible counter').toBe('');
       expect(cards()).toEqual([]);
     });
 
@@ -1336,6 +1340,7 @@ describe('EstimatesAndInvoicesPage', () => {
 
       expect(page().querySelector('.empty-title')?.textContent?.trim()).toBe('No estimates yet.');
       expect(page().querySelector('app-no-match')).toBeNull();
+      expect(counter(), 'no count line (BUG-060)').toBeUndefined();
     });
 
     it('does not search the number', async () => {
@@ -1419,13 +1424,16 @@ describe('EstimatesAndInvoicesPage', () => {
   });
 
   describe('no Estimates', () => {
-    it('shows "0 estimates", "No estimates yet." and "Tap Add estimate to create one."', async () => {
+    // BUG-060 and BUG-061: no count line on a list with nothing in it, and the section's icon.
+    it('shows the file-text icon, "No estimates yet." and "Tap Add estimate to create one." with the search field and no count line', async () => {
       await open(LIST_URL, answer([]));
 
-      expect(counter()).toBe('0 estimates');
+      expect(emptyIconName(harness.fixture)).toBe('file-text');
       expect(text(page())).toContain('No estimates yet.');
       expect(text(page())).toContain('Tap Add estimate to create one.');
-      expect(page().querySelector('.empty-icon')).toBeNull();
+      expect(field(), 'the search field').not.toBeNull();
+      expect(counter()).toBeUndefined();
+      expect(text(page().querySelector('.counter')!), 'the visible counter').toBe('');
       expect(cards()).toEqual([]);
     });
   });

@@ -497,7 +497,7 @@ describe('JobsPage', () => {
     it.each([
       ['/jobs', 'No active jobs yet.', 'Tap Add job to create one.'],
       ['/jobs?tab=completed', 'No completed jobs yet.', 'Paid jobs show up here.'],
-      ['/jobs?tab=canceled', 'No canceled jobs yet.', undefined],
+      ['/jobs?tab=canceled', 'No canceled jobs yet.', 'Jobs you cancel show up here.'],
     ])('%s says "%s"', async (address, title, line) => {
       await open(address, answer([]));
 
