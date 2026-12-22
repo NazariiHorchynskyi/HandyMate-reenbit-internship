@@ -254,7 +254,7 @@ describe('SignUpPage', () => {
     await submit();
 
     expect(signUp).not.toHaveBeenCalled();
-    expect(passwordErrors()).toEqual(['Use 128 characters or fewer.']);
+    expect(passwordErrors()).toEqual(['This is too long. Please shorten it.']);
   });
 
   it('sends nothing and shows both errors with focus on Email when both are invalid', async () => {

@@ -134,7 +134,7 @@ public sealed class CustomerValidatorTests
             [
                 new(" ", null, null),
                 new(new string('a', 251), CustomerAddressLabel.Other, "  "),
-                new("12 Main St; Apt 4", CustomerAddressLabel.Other, new string('a', 21)),
+                new("12 Main St @ Apt 4", CustomerAddressLabel.Other, new string('a', 21)),
             ],
         });
 

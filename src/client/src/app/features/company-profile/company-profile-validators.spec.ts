@@ -11,14 +11,16 @@ import {
 } from './company-profile-validators';
 
 describe('isValidAddressText (mirror of CompanyProfileRules.IsValidAddressText)', () => {
-  it.each(['1208 Oak St, Austin, TX 78704', `Frank's "A&B" (rear) 1/2 - Apt. 4!`, ''])(
-    'accepts %j',
-    (value) => {
-      expect(isValidAddressText(value)).toBe(true);
-    },
-  );
+  it.each([
+    '1208 Oak St, Austin, TX 78704',
+    `Frank's "A&B" (rear) 1/2 - Apt. 4!`,
+    '12 Oak St, Apt #4; gate code: 1234',
+    '',
+  ])('accepts %j', (value) => {
+    expect(isValidAddressText(value)).toBe(true);
+  });
 
-  it.each(['Apt #4', 'Café', 'Ñ', 'a@b', 'a;b', 'a_b', 'a’b'])('rejects %j', (value) => {
+  it.each(['Café', 'Ñ', 'a@b', 'a_b', 'a’b'])('rejects %j', (value) => {
     expect(isValidAddressText(value)).toBe(false);
   });
 });
@@ -44,13 +46,13 @@ describe('addressErrors', () => {
   });
 
   it('refuses a sign the server does not allow with the address text', () => {
-    expect(addressErrors('Apt #4').map((error) => error.message)).toEqual([
+    expect(addressErrors('Apt @4').map((error) => error.message)).toEqual([
       ERROR_MESSAGES[ApiProblemDetailsCode.Profile_address_invalid],
     ]);
   });
 
   it('gives both errors, the length first, to an address that breaks both rules', () => {
-    expect(addressErrors('#'.repeat(ADDRESS_MAX_LENGTH + 1)).map((error) => error.kind)).toEqual([
+    expect(addressErrors('@'.repeat(ADDRESS_MAX_LENGTH + 1)).map((error) => error.kind)).toEqual([
       COMPANY_PROFILE_ERROR.addressTooLong,
       COMPANY_PROFILE_ERROR.addressInvalid,
     ]);

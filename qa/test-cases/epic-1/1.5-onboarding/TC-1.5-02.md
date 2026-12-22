@@ -14,9 +14,9 @@
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Leave both fields empty, tap **Continue** | "Add your business name" under **Your business name** and "Add your phone number" under **Your phone**; you stay on the screen |
+| 1 | Leave both fields empty, tap **Continue** | "Add your business name." under **Your business name** and "Add your phone number." under **Your phone**; you stay on the screen |
 | 2 | Enter the business name only | The business name error goes; the phone error stays |
-| 3 | Tap **Continue** | You stay on the screen; "Add your phone number" is still under **Your phone** |
+| 3 | Tap **Continue** | You stay on the screen; "Add your phone number." is still under **Your phone** |
 | 4 | Enter the phone, tap **Continue** | The **Jobs** tab opens with "Welcome, Test Plumbing." |
 
 **Test run**

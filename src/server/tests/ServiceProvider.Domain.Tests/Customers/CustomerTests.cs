@@ -127,7 +127,7 @@ public sealed class CustomerTests
         Assert.Throws<ArgumentException>(() => Create([.. three, Home("7 Oak Ave")]));
         Assert.Throws<ArgumentException>(() => Create([Home(new string('a', 251))]));
         Assert.Throws<ArgumentException>(() => Create([Home("   ")]));
-        Assert.Throws<ArgumentException>(() => Create([Home("12 Main St; Apt 4")]));
+        Assert.Throws<ArgumentException>(() => Create([Home("12 Main St @ Apt 4")]));
         Assert.Throws<ArgumentException>(() => Create([new CustomerAddressInput("12 Main St", (CustomerAddressLabel)42)]));
     }
 
@@ -140,7 +140,7 @@ public sealed class CustomerTests
 
         Assert.Throws<ArgumentException>(() => Create([new CustomerAddressInput("5 Lake Rd", CustomerAddressLabel.Other, " ")]));
         Assert.Throws<ArgumentException>(() => Create([new CustomerAddressInput("5 Lake Rd", CustomerAddressLabel.Other, new string('a', 21))]));
-        Assert.Throws<ArgumentException>(() => Create([new CustomerAddressInput("5 Lake Rd", CustomerAddressLabel.Other, "Lake; house")]));
+        Assert.Throws<ArgumentException>(() => Create([new CustomerAddressInput("5 Lake Rd", CustomerAddressLabel.Other, "Lake @ house")]));
     }
 
     [Fact]

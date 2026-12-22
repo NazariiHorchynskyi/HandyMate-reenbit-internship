@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   Injector,
+  WritableSignal,
   afterNextRender,
   computed,
   inject,
@@ -25,7 +26,12 @@ import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { errorMessages } from '../../../shared/validation/validation-messages';
 import { OnboardingService } from '../onboarding.service';
-import { ONBOARDING_ERROR, OnboardingModel, onboardingSchema } from '../onboarding-validators';
+import {
+  ONBOARDING_ERROR,
+  OnboardingModel,
+  cleanBusinessName,
+  onboardingSchema,
+} from '../onboarding-validators';
 
 /**
  * P-02 onboarding: "Set up your business" with the business name and the phone, Continue or Skip for now.
@@ -130,16 +136,17 @@ export class OnboardingPage {
     }
   }
 
-  /** Each Continue: trims both values, shows the errors from now on and clears the last form message. */
+  /** Each Continue: cleans the name and trims the phone, shows the errors from now on and clears the last form message. */
   private prepare(): void {
-    for (const field of [this.form.businessName, this.form.phone]) {
-      const value = field().value;
-      const trimmed = value().trim();
+    const clean = (value: WritableSignal<string>, change: (value: string) => string) => {
+      const cleaned = change(value());
       // Only when it changes: a new value drops an unedited server error.
-      if (trimmed !== value()) {
-        value.set(trimmed);
+      if (cleaned !== value()) {
+        value.set(cleaned);
       }
-    }
+    };
+    clean(this.form.businessName().value, cleanBusinessName);
+    clean(this.form.phone().value, (value) => value.trim());
     this.submitted.set(true);
     this.formError.set(null);
   }

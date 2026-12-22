@@ -27,8 +27,8 @@ public sealed class Provider
     public DateTimeOffset TrialStartedAt { get; private set; }
 
     /// <summary>
-    /// IANA time zone, e.g. "America/Chicago", detected by the browser at sign-up; the Provider can change it to one of
-    /// <see cref="TimeZoneRules.SupportedIds"/> (Story 1.8).
+    /// IANA time zone, e.g. "America/Chicago", matched at sign-up to the one the browser reports; one of
+    /// <see cref="TimeZoneRules.SupportedIds"/>, but accounts made before BUG-040 may keep another zone until they save it (Story 1.8).
     /// </summary>
     public string TimeZoneId { get; private set; }
 
@@ -249,8 +249,8 @@ public sealed class Provider
     /// Replaces the tax settings and the time zone (Story 1.8, P-23). Raises the version, like every profile change.
     /// </summary>
     /// <param name="taxSettings">The new tax settings, already checked by <see cref="TaxSettings.Create"/>.</param>
-    /// <param name="timeZoneId">One of <see cref="TimeZoneRules.SupportedIds"/>; the ends are trimmed.</param>
-    /// <exception cref="ArgumentException">The time zone is missing or not on the list.</exception>
+    /// <param name="timeZoneId">A US zone; the listed one that <see cref="TimeZoneRules.Find"/> matches is stored.</param>
+    /// <exception cref="ArgumentException">The time zone is missing or matches no US zone.</exception>
     public void UpdateTaxAndTimeZone(TaxSettings taxSettings, string timeZoneId)
     {
         ArgumentNullException.ThrowIfNull(taxSettings);
@@ -263,12 +263,17 @@ public sealed class Provider
 
     private static string GuardBusinessName(string? businessName)
     {
-        var name = CompanyProfileRules.Clean(businessName)
+        var name = CompanyProfileRules.CleanBusinessName(businessName)
             ?? throw new ArgumentException("Business name is required.", nameof(businessName));
         if (name.Length > CompanyProfileRules.BusinessNameMaxLength)
         {
             throw new ArgumentException(
                 $"Business name must be at most {CompanyProfileRules.BusinessNameMaxLength} characters.", nameof(businessName));
+        }
+
+        if (!CompanyProfileRules.IsValidBusinessNameText(name))
+        {
+            throw new ArgumentException("Business name has a character that is not allowed, or no letter or digit.", nameof(businessName));
         }
 
         return name;

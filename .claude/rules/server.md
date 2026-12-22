@@ -127,7 +127,7 @@ src/server/
 │       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version, the last Estimate and Invoice numbers (TakeNextEstimateNumber and TakeNextInvoiceNumber raise one and Version)
 │       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
 │       ├── TaxSettings.cs, TaxRules.cs  # Tax name and rate (EF complex type) and their rules; rate 0 means no tax
-│       ├── TimeZoneRules.cs          # The 11 US time zones a Provider can pick
+│       ├── TimeZoneRules.cs          # The 11 US time zones a Provider can pick, and Find: the listed zone for an IANA id, also by the same UTC offsets (sign-up and the tax and time zone edit)
 │       ├── ProviderTabSeen.cs, ProviderTab.cs  # When the Provider last opened one tab of the Estimates and Invoices screen (IProviderOwned, Story 6.7): a row per Provider and tab (Estimates, Invoices), keyed by both, with SeenAt; never a column on Provider, so Provider.Version does not move; the database CHECK CK_ProviderTabSeen_Tab allows only the tab names
 │       └── IProviderOwned.cs         # Marks an entity that belongs to one Provider (isolation)
 │

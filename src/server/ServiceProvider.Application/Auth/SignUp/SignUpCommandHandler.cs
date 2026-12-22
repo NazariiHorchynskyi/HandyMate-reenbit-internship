@@ -20,13 +20,9 @@ public sealed partial class SignUpCommandHandler(
     public const int EmailMaxLength = EmailAddressRules.MaxLength;
 
     /// <summary>
-    /// Eastern, stored when the browser sends no time zone or an unknown one (agreed at the 2026-11-04 sync).
-    /// The user can change it in Story 1.8.
+    /// Eastern, stored when the browser sends no time zone, an unknown one or one that matches no US zone
+    /// (<see cref="TimeZoneRules.Find"/>; Story 1.8, BUG-040). The user can change it in Tax &amp; Time zone.
     /// </summary>
-    /// <remarks>
-    /// Follow-up for Story 1.8: allow only the 11 US time zones and store this default for any other zone.
-    /// Until then any valid IANA zone is kept as sent (Design Note, section 4).
-    /// </remarks>
     public const string DefaultTimeZoneId = "America/New_York";
 
     public async Task<SignUpResult> HandleAsync(SignUpCommand command, CancellationToken cancellationToken)
@@ -56,7 +52,7 @@ public sealed partial class SignUpCommandHandler(
         // The sign-in email also starts the profile email, but only if it fits the profile column (254; sign-in allows 256).
         // A longer one leaves the profile email empty: sign-up must not fail on it.
         var profileEmail = email.Length <= CompanyProfileRules.EmailMaxLength ? email : null;
-        var provider = Provider.Create(Guid.CreateVersion7(utcNow), utcNow, ResolveTimeZone(command.TimeZoneId), profileEmail);
+        var provider = Provider.Create(Guid.CreateVersion7(utcNow), utcNow, TimeZoneRules.Find(command.TimeZoneId) ?? DefaultTimeZoneId, profileEmail);
 
         var result = await accountService.CreateAsync(email, command.Password, provider, cancellationToken);
 
@@ -98,15 +94,4 @@ public sealed partial class SignUpCommandHandler(
         Level = LogLevel.Error,
         Message = "The confirmation email after sign-up could not be prepared for user {UserId} ({ExceptionType}); sign-up continues.")]
     private static partial void LogConfirmationEmailFailed(ILogger logger, Guid userId, string exceptionType);
-
-    /// <summary>Keeps a valid IANA id; anything else (missing, unknown, a Windows id) becomes the default.</summary>
-    private static string ResolveTimeZone(string? timeZoneId)
-    {
-        var trimmed = timeZoneId?.Trim();
-
-        // Succeeds only for IANA ids (on Windows and Linux), so "Eastern Standard Time" is not stored.
-        return !string.IsNullOrEmpty(trimmed) && TimeZoneInfo.TryConvertIanaIdToWindowsId(trimmed, out _)
-            ? trimmed
-            : DefaultTimeZoneId;
-    }
 }

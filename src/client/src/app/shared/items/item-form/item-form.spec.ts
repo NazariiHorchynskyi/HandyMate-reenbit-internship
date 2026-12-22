@@ -422,7 +422,8 @@ describe('ItemForm', () => {
 
       expect(nameInput().tagName).toBe('INPUT');
       expect(nameInput().type).toBe('text');
-      expect(nameInput().maxLength).toBe(100);
+      // No `maxlength`: a longer name is kept and is too long on Save (BUG-044).
+      expect(nameInput().hasAttribute('maxlength')).toBe(false);
 
       // jsdom never submits a form on a scripted Enter, so the test checks that the form blocks the key itself.
       const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
@@ -438,6 +439,18 @@ describe('ItemForm', () => {
   });
 
   describe('Save', () => {
+    it('keeps a pasted name of 120 characters, says it is too long and sends nothing (BUG-044)', async () => {
+      await create();
+      await fillValid();
+      await type(nameInput(), 'a'.repeat(120));
+
+      await save();
+
+      expect(nameInput().value).toHaveLength(120);
+      expect(root().textContent).toContain('This is too long. Please shorten it.');
+      expect(createItem).not.toHaveBeenCalled();
+    });
+
     it('is enabled on an empty form', async () => {
       await create();
 

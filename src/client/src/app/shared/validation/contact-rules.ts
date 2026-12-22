@@ -42,6 +42,14 @@ export function cleanAddress(value: string): string {
 }
 
 /**
+ * Cleans a name as the server does: like an address (`cleanAddress`: curly quotes, trimmed ends, one space per run of
+ * whitespace), then the composed Unicode form (NFC), so an `é` typed on a Mac counts as one letter.
+ */
+export function cleanName(value: string): string {
+  return cleanAddress(value).normalize('NFC');
+}
+
+/**
  * The phone numbers to send, as 10 digits each, in order. Empty entries are left out. It takes a list (the Customer
  * form's rows) or the Company profile model, whose first phone and second phone are the list `[phone1, phone2]`.
  */

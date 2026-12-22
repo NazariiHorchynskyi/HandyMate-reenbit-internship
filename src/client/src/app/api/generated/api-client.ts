@@ -6289,7 +6289,7 @@ export interface CreateInvoiceRequest {
 export interface CreateJobRequest {
     /** One of the signed-in Provider's Customers, archived ones included; any other id returns `job.customer_not_found` on this field. */
     customerId: string | undefined;
-    /** Where the work is done; optional. The Customer Address rules: cleaned up first, up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - #`. Saved as a copy: editing the Customer's Address later does not change it. */
+    /** Where the work is done; optional. The Customer Address rules: cleaned up first, up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - # : ;`. Saved as a copy: editing the Customer's Address later does not change it. */
     address: string | undefined;
     /** A short description; required, trimmed, one line, up to 100 characters, any other characters allowed. */
     description: string | undefined;
@@ -6323,7 +6323,7 @@ export enum CustomerAddressLabel {
 
 /** One Address of a Customer card, as typed. */
 export interface CustomerAddressRequest {
-    /** The Address as one line of text; required. Cleaned up first (curly quotes become straight ones, the ends are trimmed, every run of whitespace becomes one space); up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - #`. */
+    /** The Address as one line of text; required. Cleaned up first (curly quotes become straight ones, the ends are trimmed, every run of whitespace becomes one space); up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - # : ;`. */
     text: string | undefined;
     label: CustomerAddressLabel | undefined;
     /** The label text with `Other`: required (`customer.other_label_required`), up to 20 characters, the same characters as the Address. Ignored and saved as null with any other label. */
@@ -6928,7 +6928,7 @@ export enum NotificationType {
 
 /** Body of `POST /api/providers/{id}/onboarding`. */
 export interface OnboardingRequest {
-    /** The business or brand name, up to 30 characters; required. */
+    /** The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters without accents (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! -`, with at least one letter or digit. */
     businessName: string | undefined;
     /** The main phone number, a 10-digit US number in any common format, e.g. `(555) 234-5678`; required. */
     phone: string | undefined;
@@ -7227,7 +7227,7 @@ export interface SignUpRequest {
     email: string | undefined;
     /** At least 8 characters, with a capital letter and a digit (D2). */
     password: string | undefined;
-    /** IANA time zone from the browser, e.g. `America/Chicago`; a default is stored when it is missing or unknown. */
+    /** IANA time zone from the browser, e.g. `America/Chicago`; stored as the matching US time zone, or as `America/New_York` when it is missing, unknown or outside the US. */
     timeZoneId: string | undefined;
 
     [key: string]: any;
@@ -7345,11 +7345,11 @@ export interface UpdateJobRequest {
 
 /** Body of `PUT /api/providers/{id}`: the whole Company profile; an address or email that is left out is cleared. */
 export interface UpdateProfileRequest {
-    /** The business or brand name, up to 30 characters; required. */
+    /** The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters without accents (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! -`, with at least one letter or digit. */
     businessName: string | undefined;
     /** 1 to 2 phone numbers, 10-digit US numbers in any common format, in the order to save. */
     phones: string[] | undefined;
-    /** The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! -`. Saved and returned in its cleaned-up form. */
+    /** The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! - # : ;`. Saved and returned in its cleaned-up form. */
     address: string | undefined;
     /** The business email shown on Documents; optional. Trimmed and saved as typed; up to 254 characters and a valid email address (`profile.email_invalid` otherwise, `profile.too_long` when too long). Empty or missing clears it. Separate from the sign-in email. */
     email: string | undefined;
@@ -7365,7 +7365,7 @@ export interface UpdateTaxAndTimeZoneRequest {
     taxName: string | undefined;
     /** The tax rate in percent, e.g. `8.875`; required. From 0 to 100, both included, with up to 3 decimal places. 0 means no tax. Send the value as typed, not one made by floating-point arithmetic. */
     taxRate: number | undefined;
-    /** One of the US time zones: `America/New_York`, `America/Chicago`, `America/Denver`, `America/Phoenix`, `America/Los_Angeles`, `America/Anchorage`, `America/Adak`, `Pacific/Honolulu`, `Pacific/Pago_Pago`, `Pacific/Guam` or `America/Puerto_Rico`. */
+    /** One of the US time zones: `America/New_York`, `America/Chicago`, `America/Denver`, `America/Phoenix`, `America/Los_Angeles`, `America/Anchorage`, `America/Adak`, `Pacific/Honolulu`, `Pacific/Pago_Pago`, `Pacific/Guam` or `America/Puerto_Rico`. Another IANA id with the same UTC offsets in January and July is stored as the matching one of these, e.g. `America/Detroit` as `America/New_York`. */
     timeZoneId: string | undefined;
     /** The `version` of the profile as last read; an older one returns `409 resource.changed_elsewhere`. */
     version: number;
@@ -7422,6 +7422,7 @@ export enum ApiFieldErrorCode {
     Auth_account_not_found = "auth.account_not_found",
     Auth_refresh_token_invalid = "auth.refresh_token_invalid",
     Profile_business_name_required = "profile.business_name_required",
+    Profile_business_name_invalid = "profile.business_name_invalid",
     Profile_phone_required = "profile.phone_required",
     Profile_phones_required = "profile.phones_required",
     Profile_phone_invalid = "profile.phone_invalid",
@@ -7538,6 +7539,7 @@ export enum ApiProblemDetailsCode {
     Auth_account_not_found = "auth.account_not_found",
     Auth_refresh_token_invalid = "auth.refresh_token_invalid",
     Profile_business_name_required = "profile.business_name_required",
+    Profile_business_name_invalid = "profile.business_name_invalid",
     Profile_phone_required = "profile.phone_required",
     Profile_phones_required = "profile.phones_required",
     Profile_phone_invalid = "profile.phone_invalid",

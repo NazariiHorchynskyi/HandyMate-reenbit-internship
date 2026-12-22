@@ -10,10 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
-import {
-  ANSWER_SEND_ERROR_MESSAGE,
-  REJECT_COMMENT_TOO_LONG_MESSAGE,
-} from '../../../../api/error-messages';
+import { ANSWER_SEND_ERROR_MESSAGE, TOO_LONG_MESSAGE } from '../../../../api/error-messages';
 import { FieldError } from '../../../ui/field-error/field-error';
 import { Icon } from '../../../ui/icon/icon';
 import { Sheet } from '../../../ui/sheet/sheet';
@@ -150,7 +147,7 @@ export class CustomerRejectSheet {
       return;
     }
     if (comment.length > REJECT_COMMENT_MAX_LENGTH) {
-      this.errorState.set(REJECT_COMMENT_TOO_LONG_MESSAGE);
+      this.errorState.set(TOO_LONG_MESSAGE);
       return;
     }
     this.sendingState.set(true);

@@ -28,6 +28,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { accessibleName, text } from '../../jobs/jobs.testing';
+import { DefaultTimeZoneNoticeService } from '../../../shared/time/default-time-zone-notice.service';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { FIT_CARDS } from '../fit-cards';
 import { HomeService } from '../home.service';
@@ -319,6 +320,82 @@ describe('HomePage', () => {
     element!.click();
     await settle();
   }
+
+  describe('after a sign-up that set Eastern Time by default (BUG-040)', () => {
+    const MESSAGE =
+      'Eastern Time is set by default. Please select the correct Time zone in Settings.';
+
+    beforeEach(() => {
+      user.set({ ...ME, timeZoneId: 'America/New_York' });
+      TestBed.inject(DefaultTimeZoneNoticeService).signedUp('Europe/Kyiv');
+    });
+
+    it('says so in a banner above the greeting, with no button, until the time zone is saved', async () => {
+      const notice = TestBed.inject(DefaultTimeZoneNoticeService);
+      await open();
+
+      const banner = page().querySelector<HTMLElement>('app-banner')!;
+      expect(text(banner)).toBe(MESSAGE);
+      expect(banner.getAttribute('role')).toBe('status');
+      expect(banner.querySelectorAll('a, button')).toHaveLength(0);
+      expect(texts()[0]).toBe(MESSAGE);
+
+      notice.clear();
+      await settle();
+      expect(page().querySelector('app-banner')).toBeNull();
+    });
+
+    it('is not there for any other Provider', async () => {
+      TestBed.inject(DefaultTimeZoneNoticeService).clear();
+      await open();
+
+      expect(page().querySelector('app-banner')).toBeNull();
+    });
+
+    it('goes when the app comes back and another zone was saved on another device', async () => {
+      const reload = vi.mocked(TestBed.inject(CurrentUserService).reload);
+      reload.mockImplementation(() => {
+        user.set({ ...ME, timeZoneId: 'America/Denver' });
+        return Promise.resolve();
+      });
+      await open();
+      expect(page().querySelector('app-banner')).not.toBeNull();
+
+      await foreground();
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(page().querySelector('app-banner')).toBeNull();
+
+      await foreground();
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('is in the measured block, so the cards are fitted again when it goes', async () => {
+      const observed: Element[] = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class extends FakeResizeObserver {
+          override observe(element?: Element): void {
+            observed.push(element!);
+          }
+        },
+      );
+      fit.mockReturnValue(2);
+      await open();
+      const banner = page().querySelector('app-banner')!;
+      expect(count()).toBe('2 of 5');
+      expect(observed.some((element) => element.contains(banner))).toBe(true);
+
+      // The block gets smaller without the banner, which the browser's ResizeObserver reports.
+      TestBed.inject(DefaultTimeZoneNoticeService).clear();
+      fit.mockReturnValue(3);
+      await settle();
+      FakeResizeObserver.instances.forEach((observer) => observer.fire());
+      await settle();
+
+      expect(page().querySelector('app-banner')).toBeNull();
+      expect(count()).toBe('3 of 5');
+    });
+  });
 
   // Changed in 6.7-T2 (Design Note 6.7-T2): the bell comes back on Home, as on the other tab screens.
   it('shows the date from VISIT_NOW as the header title, and the Notifications bell', async () => {
