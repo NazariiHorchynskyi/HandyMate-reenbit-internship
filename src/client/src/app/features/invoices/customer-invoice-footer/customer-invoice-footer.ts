@@ -8,8 +8,8 @@ import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-act
  * outlined one first). **Reject** and **Pay $187.43** on the Invoice page, **Cancel** and **Pay** on the Payment page.
  *
  * While `busy`, the filled button shows the spinner and is `aria-busy` and `aria-disabled`, the outlined one is
- * `aria-disabled`, and taps on either emit nothing. While `inactive`, only the filled button is `aria-disabled` (grey,
- * no spinner) and a tap on it emits nothing: **Pay $X** while the Invoice shown is out of date.
+ * `aria-disabled`, and taps on either emit nothing. While `inactive`, both are `aria-disabled` (grey, no spinner) and
+ * taps on either emit nothing: **Reject** and **Pay $X** while the Invoice shown is out of date (BUG-056).
  */
 @Component({
   selector: 'app-customer-invoice-footer',
@@ -20,7 +20,7 @@ import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-act
         <button
           class="secondary"
           type="button"
-          [attr.aria-disabled]="busy() ? 'true' : null"
+          [attr.aria-disabled]="busy() || inactive() ? 'true' : null"
           (click)="onSecondary()"
         >
           {{ secondaryLabel() }}
@@ -50,14 +50,14 @@ export class CustomerInvoiceFooter {
   readonly primaryLabel = input.required<string>();
   /** The filled button's action is running. */
   readonly busy = input(false);
-  /** The filled button can't be used now (not working: no spinner); the outlined one still can. */
+  /** Neither button can be used now (not working: no spinner). */
   readonly inactive = input(false);
 
   readonly secondary = output<void>();
   readonly primary = output<void>();
 
   protected onSecondary(): void {
-    if (!this.busy()) {
+    if (!this.busy() && !this.inactive()) {
       this.secondary.emit();
     }
   }

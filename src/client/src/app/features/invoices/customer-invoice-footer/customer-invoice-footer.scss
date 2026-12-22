@@ -25,7 +25,8 @@
     cursor: progress;
   }
 
-  // Inactive, not working (Pay $X on an out-of-date Invoice): grey, as an unavailable button.
+  // Inactive, not working (Pay $X on an out-of-date Invoice): grey, as an unavailable button. The outlined one (Reject)
+  // takes its grey from `button-secondary`.
   &[aria-disabled='true']:not([aria-busy='true']) {
     color: var(--color-ink-disabled);
     background-color: var(--color-surface-sunken);

@@ -75,7 +75,8 @@ const FAILED: RejectSendResult = { kind: 'failed' };
  * `PAY_CHECK_TIMEOUT_MS`, which shows an answer or a card it finds; `400` on `comment` → its message under the field;
  * another `4xx` → the Invoice read again with the sheet still busy (an answer or a card closes it; still Pending, or a
  * failed read, keeps it with Try again, which sends the version now shown). No signal, `408`, `429`, `5xx` (and a
- * timeout whose read finds nothing) keep the sheet with "Couldn't send…" and **Try again**. **Reject** still works while the banner is up: its `409` shows the
+ * timeout whose read finds nothing) keep the sheet with "Couldn't send…" and **Try again**. While the banner is up,
+ * **Reject** is inactive as **Pay** (BUG-056); a sheet opened before the banner showed stays, and its `409` shows the
  * banner again.
  *
  * End states, each one centred card and nothing else: `404` "This link has expired.", `410` "This invoice was
@@ -193,8 +194,8 @@ export class CustomerInvoicePage {
   });
 
   /**
-   * The Invoice shown is out of date (the "just updated" banner) or Refresh is reading it: **Pay $X** is inactive, so
-   * the Customer never pays an amount that may have changed; **Reject** still works.
+   * The Invoice shown is out of date (the "just updated" banner) or Refresh is reading it: **Reject** and **Pay $X** are
+   * inactive, so the Customer never pays or rejects a version that may have changed (BUG-056; BA decision, 21 Dec 2026).
    */
   protected readonly stale = computed(() => this.store.updated() || this.store.refreshing());
 
@@ -271,8 +272,14 @@ export class CustomerInvoicePage {
     afterNextRender(() => this.keepFocus(), { injector: this.injector });
   }
 
-  /** **Reject**: opens the sheet; a comment typed before and not sent is still there. Nothing is sent. */
+  /**
+   * **Reject**: opens the sheet; a comment typed before and not sent is still there. Nothing is sent; nothing opens
+   * while the Invoice is stale.
+   */
   protected reject(): void {
+    if (this.stale()) {
+      return;
+    }
     this.rejectingState.set(true);
   }
 
@@ -346,7 +353,7 @@ export class CustomerInvoicePage {
       return this.readAgain();
     }
     if (isChangedElsewhere(error)) {
-      // The sheet goes and gives the focus back to Reject, which stays.
+      // The sheet goes and gives the focus back to Reject, which stays, inactive under the banner until Refresh.
       this.rejectingState.set(false);
       this.store.markUpdated(invoice.version);
       return DONE;
@@ -361,7 +368,8 @@ export class CustomerInvoicePage {
         return this.answered(() => this.store.show(fresh.invoice));
       }
       if (fresh.kind === 'invoice' && fresh.invoice.version > invoice.version) {
-        // Still Pending, but changed since it was shown: the "just updated" banner, as a 409 changed elsewhere.
+        // Still Pending, but changed since it was shown: the "just updated" banner, as a 409 changed elsewhere (Reject
+        // inactive under it until Refresh).
         this.rejectingState.set(false);
         this.store.markUpdated(invoice.version);
         return DONE;
