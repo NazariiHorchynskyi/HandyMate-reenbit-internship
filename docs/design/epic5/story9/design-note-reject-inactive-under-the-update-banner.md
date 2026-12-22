@@ -35,12 +35,13 @@ On the Customer's Invoice page (`/i/:token`), once the Provider changes the Invo
 
 **Tests that fail before the fix** (`customer-invoice-page.spec.ts`):
 - Under the banner, **Reject** and **Pay** are both inactive, and a tap on **Reject** opens no sheet (the test "…; Reject still works" changes to this).
-- While **Refresh** reads, **Reject** is inactive too; after a successful Refresh both are active and **Reject** opens the sheet (added to "Pay is inactive while Refresh reads…").
+- While **Refresh** reads, **Reject** is inactive too, and active after a successful Refresh (added to "Pay is inactive while Refresh reads…").
 - "while the banner is up, Reject sends and its 409 shows the banner again" becomes "while the banner is up, Reject opens no sheet and sends nothing".
+- "409 changed elsewhere: the sheet closes, … the comment kept" now checks that **Reject** is inactive under the banner, and taps **Refresh** before it opens the sheet again to check the comment.
 
-**Existing test updated to the new rule** (it passes before and after): "409 changed elsewhere: the sheet closes, … the comment kept" opens the sheet again under the banner to check the comment; it taps **Refresh** first now, and also checks that **Reject** is inactive under the banner.
+These four tests were written by Nazarii Horchynskyi (5.9-T2 review fixes and 5.10-T2).
 
-These three tests were written by Nazarii Horchynskyi (5.9-T2 review fixes and 5.10-T2).
+**Tests that pass before and after** (guards of what stays): after a successful Refresh, **Reject** opens the sheet again; a sheet opened before the banner showed stays, **Send** sends the shown version, and its `409` closes it to the banner with the focus on the inactive **Reject** (B1).
 
 ## 3. Alternatives
 

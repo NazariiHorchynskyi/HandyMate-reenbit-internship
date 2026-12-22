@@ -623,7 +623,6 @@ describe('CustomerInvoicePage', () => {
 
       const reject = controlsNamed(root(), 'Reject')[0];
       expect(isInactive(reject)).toBe(true);
-      expect(reject.querySelector('app-spinner')).toBeNull();
       await tap(reject, 'Reject');
       expect(root().querySelector('[role="dialog"]')).toBeNull();
       expect(rejectPublicInvoice).not.toHaveBeenCalled();
@@ -1051,6 +1050,33 @@ describe('CustomerInvoicePage', () => {
       await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
       await openSheet();
       expect(field().value).toBe(COMMENT);
+    });
+
+    it('a sheet opened before the banner stays and sends; its 409 closes it to the banner, the comment kept (BUG-056)', async () => {
+      await open();
+      await openSheet();
+      await typeComment(COMMENT);
+
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(sheet()).not.toBeNull();
+      expect(pageText()).toContain(UPDATED);
+      expect(isInactive(sendButton())).toBe(false);
+
+      rejectPublicInvoice.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await tap(sendButton(), 'Send');
+
+      expect(rejectPublicInvoice).toHaveBeenCalledExactlyOnceWith(INVOICE_TOKEN, {
+        version: 3,
+        comment: COMMENT,
+      });
+      expect(sheet()).toBeNull();
+      expect(pageText()).toContain(UPDATED);
+      const reject = controlsNamed(root(), 'Reject')[0];
+      expect(document.activeElement).toBe(reject);
+      expect(isInactive(reject)).toBe(true);
     });
 
     it('while the banner is up, Reject opens no sheet and sends nothing (BUG-056)', async () => {

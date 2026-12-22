@@ -353,7 +353,7 @@ export class CustomerInvoicePage {
       return this.readAgain();
     }
     if (isChangedElsewhere(error)) {
-      // The sheet goes and gives the focus back to Reject, which stays.
+      // The sheet goes and gives the focus back to Reject, which stays, inactive under the banner until Refresh.
       this.rejectingState.set(false);
       this.store.markUpdated(invoice.version);
       return DONE;
@@ -368,7 +368,8 @@ export class CustomerInvoicePage {
         return this.answered(() => this.store.show(fresh.invoice));
       }
       if (fresh.kind === 'invoice' && fresh.invoice.version > invoice.version) {
-        // Still Pending, but changed since it was shown: the "just updated" banner, as a 409 changed elsewhere.
+        // Still Pending, but changed since it was shown: the "just updated" banner, as a 409 changed elsewhere (Reject
+        // inactive under it until Refresh).
         this.rejectingState.set(false);
         this.store.markUpdated(invoice.version);
         return DONE;
