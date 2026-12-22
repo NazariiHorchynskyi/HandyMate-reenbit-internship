@@ -550,6 +550,9 @@ function unhandledMode(mode: never): never {
  * with typed changes. After each (re)connect the form reads once: with nothing typed the same flow, with typed changes
  * one quiet read that only shows the banner when it finds such a change. It waits while the form's own request is on its way or something is open over the form.
  */
+/** Why the form reads again by itself (live updates T3): an event of a change (`heard`), or a (re)connect (`away`). */
+type LiveReread = 'heard' | 'away';
+
 @Component({
   selector: 'app-document-form-page',
   imports: [
@@ -1038,7 +1041,7 @@ export class DocumentFormPage {
       return;
     }
     if (!this.dirty()) {
-      await this.reload(true);
+      await this.reload(heard ? 'heard' : 'away');
       return;
     }
     if (heard || (await this.changedWhileAway())) {
@@ -1071,14 +1074,18 @@ export class DocumentFormPage {
   }
 
   /**
-   * After a read of a live re-read (`keepTyped`): something was typed meanwhile, so the form neither leaves nor drops it
+   * After a read of a live re-read (`live`): something was typed meanwhile, so the form neither leaves nor drops it
    * and shows the amber banner instead; `true` when it did.
    */
-  private keptTyped(keepTyped: boolean): boolean {
-    if (!keepTyped || !this.dirty()) {
+  private keptTyped(live: LiveReread | null, changed: boolean): boolean {
+    if (live === null || !this.dirty()) {
       return false;
     }
-    this.failure.set('conflict');
+    // After an event the change is known; after a (re)connect only the read can tell, so with nothing found the typed
+    // text is kept with no banner (review of PR #699).
+    if (live === 'heard' || changed) {
+      this.failure.set('conflict');
+    }
     return true;
   }
 
@@ -1494,10 +1501,11 @@ export class DocumentFormPage {
    * does; an Active Job that got an Estimate or an Invoice says why in a toast), even when the profile could not be
    * read; a Job read that answers `404 resource.not_found` (the Job was deleted, #634 decision C2) goes back to the Job
    * with no toast; else the sheet shows both and the banner closes. Any other failed read, a bare `404` with no body
-   * included, keeps the banner and the items. `keepTyped` (a live update, `followLiveChange`): when something was typed
-   * during the read, the form neither leaves nor drops it and shows the banner instead.
+   * included, keeps the banner and the items. `live` (a live update, `followLiveChange`): when something was typed
+   * during the read, the form neither leaves nor drops it; it shows the banner after an event (`heard`), and after a
+   * (re)connect (`away`) only when the read found a change.
    */
-  protected async reload(keepTyped = false): Promise<void> {
+  protected async reload(live: LiveReread | null = null): Promise<void> {
     const providerId = this.providerId();
     if (this.sending || this.leaving || this.reloading() || !providerId) {
       return;
@@ -1505,7 +1513,7 @@ export class DocumentFormPage {
     this.reloading.set(true);
     try {
       if (this.spec.reads === 'saved') {
-        await this.reloadSaved(providerId, keepTyped);
+        await this.reloadSaved(providerId, live);
         return;
       }
       if (this.spec.reads === 'profile') {
@@ -1524,10 +1532,10 @@ export class DocumentFormPage {
           profile: this.documents.profile(providerId).pipe(catchError(() => of(null))),
         }),
       );
-      if (this.destroyRef.destroyed || this.keptTyped(keepTyped)) {
+      const target = awayTargetOf(fresh.job, this.kind);
+      if (this.destroyRef.destroyed || this.keptTyped(live, target !== null)) {
         return;
       }
-      const target = awayTargetOf(fresh.job, this.kind);
       if (target) {
         await this.leaveFor(target);
         return;
@@ -1547,7 +1555,7 @@ export class DocumentFormPage {
         this.spec.reads === 'job' &&
         isResourceNotFound(failure) &&
         !this.destroyRef.destroyed &&
-        !this.keptTyped(keepTyped)
+        !this.keptTyped(live, true)
       ) {
         await this.leaveFor({ kind: 'job' });
       }
@@ -1581,9 +1589,9 @@ export class DocumentFormPage {
    * **Reload** in edit mode: the saved document and the profile are read again and the sheet shows the saved values
    * (what was typed is dropped). One no longer in the status the form needs leaves for its screen with the mode's toast
    * (`leftStatusToast`, #634), as for `estimate.not_draft` or `invoice.not_pending`; a deleted one (`404`) leaves as
-   * after a Delete, with no toast; a failed read of either keeps the banner. `keepTyped`: as `reload`'s.
+   * after a Delete, with no toast; a failed read of either keeps the banner. `live`: as `reload`'s.
    */
-  private async reloadSaved(providerId: string, keepTyped: boolean): Promise<void> {
+  private async reloadSaved(providerId: string, live: LiveReread | null): Promise<void> {
     let fresh: { saved: SavedDocument; profile: ProviderProfileResponse | null };
     try {
       fresh = await firstValueFrom(
@@ -1594,14 +1602,17 @@ export class DocumentFormPage {
       );
     } catch (failure: unknown) {
       if (isNotFound(failure) && !this.destroyRef.destroyed) {
-        if (!this.keptTyped(keepTyped)) {
+        if (!this.keptTyped(live, true)) {
           await this.leaveGone();
         }
         return;
       }
       throw failure;
     }
-    if (this.destroyRef.destroyed || this.keptTyped(keepTyped)) {
+    const held = this.saved();
+    const changed =
+      fresh.saved.status !== this.requiredStatus || !held || fresh.saved.version > held.version;
+    if (this.destroyRef.destroyed || this.keptTyped(live, changed)) {
       return;
     }
     if (fresh.saved.status !== this.requiredStatus) {

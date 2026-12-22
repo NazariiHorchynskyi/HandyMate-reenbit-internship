@@ -452,6 +452,23 @@ describe('DocumentFormPage: live updates of the Invoice forms', () => {
   });
 
   describe('the Edit invoice form after a (re)connect (nothing is replayed)', () => {
+    it('with nothing typed when the re-read starts, a change typed while it is on its way is kept with no banner when the read finds the same version', async () => {
+      await openSaved();
+      const answer = new Subject<InvoiceResponse>();
+      readInvoice.mockReturnValue(answer);
+      await reconnects();
+      await changeQuantity();
+      const typed = sheet().items();
+
+      answer.next(pending());
+      answer.complete();
+      await settleAfterBack();
+
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+    });
+
     it('with nothing typed, reads the Invoice again at once and shows the newer version, with no banner', async () => {
       await openSaved();
       const reads = readInvoice.mock.calls.length;

@@ -562,6 +562,41 @@ describe('DocumentFormPage: live updates of the Estimate forms', () => {
   });
 
   describe('the edit form after a (re)connect (nothing is replayed)', () => {
+    it('with nothing typed when the re-read starts, a change typed while it is on its way is kept with no banner when the read finds the same version', async () => {
+      await openSaved();
+      const answer = new Subject<EstimateResponse>();
+      getEstimate.mockReturnValue(answer);
+      await reconnects();
+      await changeQuantity();
+      const typed = sheet().items();
+
+      answer.next(draft());
+      answer.complete();
+      await settleAfterBack();
+
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+      expect(toast()).toBeNull();
+    });
+
+    it('with nothing typed when the re-read starts, a change typed while it is on its way is kept: a newer version shows the amber banner', async () => {
+      await openSaved();
+      const answer = new Subject<EstimateResponse>();
+      getEstimate.mockReturnValue(answer);
+      await reconnects();
+      await changeQuantity();
+      const typed = sheet().items();
+
+      answer.next(editedElsewhere());
+      answer.complete();
+      await settleAfterBack();
+
+      expect(url()).toBe(EDIT_URL);
+      expect(text(root())).toContain(CHANGED_ELSEWHERE);
+      expect(sheet().items()).toEqual(typed);
+    });
+
     it('with nothing typed, reads the Estimate again at once and shows the newer version, with no banner', async () => {
       await openSaved();
       const reads = getEstimate.mock.calls.length;

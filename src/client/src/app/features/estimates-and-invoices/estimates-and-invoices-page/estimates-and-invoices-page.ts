@@ -415,10 +415,6 @@ export class EstimatesAndInvoicesPage {
    * seen and take its dot away, as Try again does. A (re)connect also drops the other tab's kept rows, as nothing is
    * replayed. A failed quiet read leaves the rows and says nothing. An open message or banner is never closed by it.
    */
-  private isVisible(): boolean {
-    return this.document.visibilityState === 'visible';
-  }
-
   private async refreshLive({ events, catchUp }: LiveBatch<DocumentChangedEvent>): Promise<void> {
     const open = this.tab();
     const changed = new Set<DocumentTab>(
@@ -430,6 +426,10 @@ export class EstimatesAndInvoicesPage {
     if (changed.has(open)) {
       await this.listTab()?.refresh();
     }
+  }
+
+  private isVisible(): boolean {
+    return this.document.visibilityState === 'visible';
   }
 
   /**

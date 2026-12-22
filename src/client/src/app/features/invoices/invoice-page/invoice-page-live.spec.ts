@@ -302,6 +302,25 @@ describe('InvoicePage, live', () => {
   });
 
   describe("the screen's own Paid in cash", () => {
+    it('with the banner up, Refresh shows busy while Paid in cash is on its way and reads nothing', async () => {
+      await open();
+      send({ change: 'Edited', version: 3 });
+      await gathered();
+      expect(updatedBanner()).not.toBeNull();
+      const answer = new Subject<InvoiceResponse>();
+      payInCash.mockReturnValue(answer);
+      await tap(button('Paid in cash'), 'Paid in cash');
+      await tap(button('Yes, paid', dialog()!), 'Yes, paid');
+
+      const refresh = refreshButton()!;
+      expect(refresh.hasAttribute('disabled')).toBe(true);
+      expect(refresh.getAttribute('aria-busy')).toBe('true');
+      refresh.click();
+      await gathered();
+
+      expect(get).toHaveBeenCalledOnce();
+    });
+
     it('its event arrives before the answer: held, then the answer shows that version and there is no banner', async () => {
       await open();
       const answer = new Subject<InvoiceResponse>();
