@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
@@ -17,13 +18,14 @@ namespace ServiceProvider.Application.Tests.Invoices.GenerateInvoiceLink;
 /// then the Domain's GenerateLink; one save only when something changed; the clock read once; a lost save is a working link
 /// read back (a double tap), not found, or changed elsewhere, with no repeat.
 /// </summary>
-public sealed class GenerateInvoiceLinkCommandHandlerTests
+public sealed partial class GenerateInvoiceLinkCommandHandlerTests
 {
     private const string ReadBackLink = "https://app.example.com/i/AAAAAAAAAAAAAAAAAAAAAA";
     private static readonly DateTimeOffset UtcNow = new(2026, 12, 8, 15, 0, 0, TimeSpan.Zero);
 
     private readonly IInvoiceRepository _repository = Substitute.For<IInvoiceRepository>();
     private readonly IInvoiceReader _reader = Substitute.For<IInvoiceReader>();
+    private readonly IRealtimePublisher _realtime = Substitute.For<IRealtimePublisher>();
     private readonly GenerateInvoiceLinkCommandHandler _handler;
     private Invoice? _invoice;
     private InvoiceDetails? _readBack;
@@ -36,7 +38,7 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _readBack);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_ => _readBack);
-        _handler = new GenerateInvoiceLinkCommandHandler(_repository, _reader, new FixedTimeProvider(UtcNow));
+        _handler = new GenerateInvoiceLinkCommandHandler(_repository, _reader, new FixedTimeProvider(UtcNow), _realtime);
     }
 
     [Fact]
@@ -85,7 +87,7 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
     public async Task Generate_while_the_link_works_answers_the_link_even_when_it_expires_before_the_clock_is_read_again()
     {
         var clock = new SteppingTimeProvider(UtcNow, TimeSpan.FromTicks(1));
-        var handler = new GenerateInvoiceLinkCommandHandler(_repository, _reader, clock);
+        var handler = new GenerateInvoiceLinkCommandHandler(_repository, _reader, clock, _realtime);
         _invoice!.GenerateLink(UtcNow.AddDays(-7).AddTicks(1));
         var expiresAt = _invoice.LinkExpiresAt!.Value;
         StubReaderWithLinkWorkingUntil(expiresAt, () => clock.GetUtcNow());

@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Invoices;
+﻿using ServiceProvider.Application.Realtime;
+using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 
@@ -8,10 +9,13 @@ namespace ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 /// when something changed. A save that lost a race reads the Invoice again: a working link is the answer (a double tap),
 /// otherwise changed elsewhere. The clock is read once, for the Domain and every read of the answer.
 /// </summary>
+#pragma warning disable CS9113 // Live updates T3, step 2: the stub does not send yet; the build sends.
 public sealed class GenerateInvoiceLinkCommandHandler(
     IInvoiceRepository repository,
     IInvoiceReader reader,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
+#pragma warning restore CS9113
 {
     /// <summary>The Invoice named in the route.</summary>
     private const string IdField = "id";

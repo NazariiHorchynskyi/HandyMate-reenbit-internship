@@ -38,12 +38,11 @@ public sealed partial class CustomerHubTests
 
         await first.StopAsync();
         await using var fourth = CustomerConnection(factory);
-        var closed = ClosedAsync(fourth);
         await fourth.StartAsync();
 
-        // The fourth stays: a close within a short wait would be the limit; the Watch timeout of this host is a minute.
-        Assert.NotSame(closed, await Task.WhenAny(closed, Task.Delay(TimeSpan.FromSeconds(1))));
-        Assert.Equal(HubConnectionState.Connected, fourth.State);
+        // The fourth is let in: it gets an answer to Watch (a badly shaped token, refused before any lookup, so no database), which
+        // a connection closed by the limit never gets.
+        Assert.False(await WatchAsync(fourth, RealtimeContract.EstimateKind, "short"));
     }
 
     [Fact]

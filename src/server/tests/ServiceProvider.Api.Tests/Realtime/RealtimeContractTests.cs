@@ -7,7 +7,7 @@ using ServiceProvider.Domain.Notifications;
 namespace ServiceProvider.Api.Tests.Realtime;
 
 /// <summary>
-/// The hand-written contract shared with the client's <c>realtime-contract.ts</c> (Story 6.7, live updates T1, decision D1): the JSON of
+/// The hand-written contract shared with the client's <c>realtime-contract.ts</c> (Story 6.7, live updates T1, decision D1; T3): the JSON of
 /// each message is pinned here, so a change on the server fails a test before it reaches the client. A hint carries ids and the
 /// version only, never the values on the card.
 /// </summary>
@@ -22,9 +22,41 @@ public sealed class RealtimeContractTests
     public void The_names_are_the_ones_the_client_uses()
     {
         Assert.Equal(
-            ("/hubs/provider", "/hubs/customer", "NotificationCreated", "VersionChanged", "Watch", "estimate", "invoice"),
+            ("/hubs/provider", "/hubs/customer", "NotificationCreated", "DocumentChanged", "VersionChanged", "Watch", "estimate", "invoice"),
             (RealtimeContract.ProviderHubPath, RealtimeContract.CustomerHubPath, RealtimeContract.NotificationCreatedEvent,
-                RealtimeContract.VersionChangedEvent, RealtimeContract.WatchMethod, RealtimeContract.EstimateKind, RealtimeContract.InvoiceKind));
+                RealtimeContract.DocumentChangedEvent, RealtimeContract.VersionChangedEvent, RealtimeContract.WatchMethod,
+                RealtimeContract.EstimateKind, RealtimeContract.InvoiceKind));
+    }
+
+    // The client's DocumentChangeName lists the same names in the same order; a new change is a change to the client too.
+    [Fact]
+    public void The_change_names_are_the_ones_the_client_parses()
+    {
+        Assert.Equal(
+            ["Created", "Edited", "LinkGenerated", "Approved", "Rejected", "Paid", "PaidInCash", "Canceled", "MovedToActive", "Revised", "Deleted"],
+            Enum.GetNames<DocumentChange>());
+    }
+
+    [Fact]
+    public void DocumentChanged_carries_the_kind_the_ids_the_change_and_the_saved_version_and_not_the_Provider()
+    {
+        var documentId = Guid.Parse("01938a3c-0000-7000-8000-000000000002");
+        var jobId = Guid.Parse("01938a3c-0000-7000-8000-000000000003");
+        var providerId = Guid.Parse("01938a3c-0000-7000-8000-000000000004");
+
+        var edited = JsonSerializer.Serialize(
+            DocumentChangedMessage.From(new RealtimeDocumentChange(RealtimeDocumentKind.Estimate, documentId, jobId, providerId, DocumentChange.Edited, 3)),
+            Web);
+        var deleted = JsonSerializer.Serialize(
+            DocumentChangedMessage.From(RealtimeDocumentChange.Deleted(RealtimeDocumentKind.Invoice, documentId, jobId, providerId)),
+            Web);
+
+        Assert.Equal(
+            $$"""{"kind":"estimate","documentId":"{{documentId}}","jobId":"{{jobId}}","change":"Edited","version":3}""",
+            edited);
+        Assert.Equal(
+            $$"""{"kind":"invoice","documentId":"{{documentId}}","jobId":"{{jobId}}","change":"Deleted","version":null}""",
+            deleted);
     }
 
     [Fact]

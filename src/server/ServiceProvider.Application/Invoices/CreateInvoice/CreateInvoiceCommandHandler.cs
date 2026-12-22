@@ -2,6 +2,7 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
@@ -17,6 +18,7 @@ namespace ServiceProvider.Application.Invoices.CreateInvoice;
 /// <c>jobId</c> or <c>items</c>. Every check runs before the number is taken, and a refused or failed save uses none. A lost
 /// save is not repeated: the Job is read again to tell an Estimate or an Invoice that won from a plain conflict.
 /// </summary>
+#pragma warning disable CS9113 // Live updates T3, step 2: the stub does not send yet; the build sends.
 public sealed class CreateInvoiceCommandHandler(
     IJobRepository jobRepository,
     IInvoiceRepository repository,
@@ -24,7 +26,9 @@ public sealed class CreateInvoiceCommandHandler(
     IProviderRepository providerRepository,
     IInvoiceReader reader,
     ICurrentProvider currentProvider,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
+#pragma warning restore CS9113
 {
     public async Task<CreateInvoiceResult> HandleAsync(CreateInvoiceCommand command, CancellationToken cancellationToken)
     {

@@ -129,12 +129,18 @@ public sealed partial class CustomerHubTests
         var afterEdit = await inbox.NextAsync();
         await CallAsync(client, null, HttpMethod.Post, $"/api/public/estimates/{estimate.Token}/approve", new { version = 1 });
         var afterApproval = await inbox.NextAsync();
+        var versionAfterApproval = await VersionAsync(client, "estimates", estimate.Token);
+
+        // Then the next known change, Cancel job: its message is the next one, so the approval sent one message only.
+        var job = await CallAsync(client, estimate.AccessToken, HttpMethod.Get, $"/api/jobs/{estimate.JobId}");
+        await CallAsync(client, estimate.AccessToken, HttpMethod.Post, $"/api/jobs/{estimate.JobId}/cancel", new { version = job.GetProperty("version").GetInt32() });
+        var afterCancel = await inbox.NextAsync();
 
         Assert.Equal("""{"version":1}""", afterEdit.GetRawText());
         Assert.Equal(edited.GetProperty("version").GetInt32(), afterEdit.GetProperty("version").GetInt32());
         Assert.Equal(2, afterApproval.GetProperty("version").GetInt32());
-        Assert.Equal(2, await VersionAsync(client, "estimates", estimate.Token));
-        Assert.False(inbox.HasMessage);
+        Assert.Equal(2, versionAfterApproval);
+        Assert.Equal(3, afterCancel.GetProperty("version").GetInt32());
     }
 
     [Fact]
@@ -181,6 +187,24 @@ public sealed partial class CustomerHubTests
         await CallAsync(client, null, HttpMethod.Post, $"/api/public/estimates/{estimate.Token}/reject", new { version = 0, comment = "Too high" });
 
         Assert.Equal(1, (await inbox.NextAsync()).GetProperty("version").GetInt32());
+    }
+
+    // A link does not change the document (decision 7): the page hears nothing, and the next known change is its next message.
+    [Fact]
+    public async Task Generate_link_of_a_watched_Invoice_sends_nothing_to_the_page()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var invoice = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        await using var connection = CustomerConnection(factory);
+        var inbox = new Inbox(connection, RealtimeContract.VersionChangedEvent);
+        await connection.StartAsync();
+        Assert.True(await WatchAsync(connection, RealtimeContract.InvoiceKind, invoice.Token));
+
+        await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/invoices/{invoice.DocumentId}/link");
+        await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/invoices/{invoice.DocumentId}/paid-in-cash", new { version = 0 });
+
+        Assert.Equal("""{"version":1}""", (await inbox.NextAsync()).GetRawText());
     }
 
     private static async Task<int> VersionAsync(HttpClient client, string documents, string token) =>

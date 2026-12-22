@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Estimates;
+﻿using ServiceProvider.Application.Realtime;
+using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Estimates.GenerateEstimateLink;
 
@@ -9,10 +10,13 @@ namespace ServiceProvider.Application.Estimates.GenerateEstimateLink;
 /// changed elsewhere. No <c>version</c>: the link always shows the latest version. The clock is read once: the same moment
 /// decides whether the link works in the Domain and builds <c>link</c> in every read of the answer (review of PR #426).
 /// </summary>
+#pragma warning disable CS9113 // Live updates T3, step 2: the stub does not send yet; the build sends.
 public sealed class GenerateEstimateLinkCommandHandler(
     IEstimateRepository repository,
     IEstimateReader reader,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
+#pragma warning restore CS9113
 {
     public async Task<GenerateEstimateLinkResult> HandleAsync(GenerateEstimateLinkCommand command, CancellationToken cancellationToken)
     {

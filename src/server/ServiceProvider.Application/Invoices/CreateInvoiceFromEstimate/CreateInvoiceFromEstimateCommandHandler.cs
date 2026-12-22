@@ -2,6 +2,7 @@
 using ServiceProvider.Application.Invoices.CreateInvoice;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Realtime;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
@@ -18,13 +19,16 @@ namespace ServiceProvider.Application.Invoices.CreateInvoiceFromEstimate;
 /// lost save is not repeated: the Job is read again, so the second of two parallel calls is <c>409 invoice.already_exists</c>.
 /// The Estimate stays Approved.
 /// </summary>
+#pragma warning disable CS9113 // Live updates T3, step 2: the stub does not send yet; the build sends.
 public sealed class CreateInvoiceFromEstimateCommandHandler(
     IJobRepository jobRepository,
     IInvoiceRepository repository,
     IProviderRepository providerRepository,
     IInvoiceReader reader,
     ICurrentProvider currentProvider,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IRealtimePublisher realtime)
+#pragma warning restore CS9113
 {
     public async Task<CreateInvoiceResult> HandleAsync(CreateInvoiceFromEstimateCommand command, CancellationToken cancellationToken)
     {

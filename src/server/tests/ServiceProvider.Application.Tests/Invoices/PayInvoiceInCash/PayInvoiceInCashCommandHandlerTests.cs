@@ -132,6 +132,7 @@ public sealed partial class PayInvoiceInCashCommandHandlerTests
         Assert.Equal(PayInvoiceInCashStatus.ChangedElsewhere, result.Status);
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _reader.DidNotReceive().GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        Assert.Empty(_realtime.ReceivedCalls());
     }
 
     [Fact]

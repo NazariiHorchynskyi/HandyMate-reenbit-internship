@@ -8,6 +8,8 @@ import { tokenAfterRefresh } from '../../auth/access-token';
 import { AuthService } from '../../auth/auth.service';
 import { REALTIME_CONNECTION, RealtimeConnection } from './realtime-connection';
 import {
+  CustomerDocumentKind,
+  DocumentChangedEvent,
   NOTIFICATION_CREATED_EVENT,
   NotificationCreatedEvent,
   PROVIDER_HUB_PATH,
@@ -17,7 +19,7 @@ import {
 /** How long the connection stays open after the app is hidden: a short switch to another app costs no reconnect. */
 export const REALTIME_HIDDEN_STOP_MS = 30_000;
 
-/** How many `notificationId`s are remembered to drop a repeated event. */
+/** How many `notificationId`s, and how many document changes, are remembered to drop a repeated event. */
 export const REALTIME_SEEN_IDS = 50;
 
 /**
@@ -44,7 +46,9 @@ function hubUrlOf(apiBaseUrl: string): string {
  *   start, with one more start in the same trigger; on an automatic reconnect, before its next try. A second `401` asks
  *   for no other refresh until the hub connects or the next trigger; a failed refresh opens sign-in. No loop.
  * - **Events:** `notifications$` gives each parsed `NotificationCreated` once (the last 50 ids are remembered), a
- *   payload that is not the contract is dropped. `connected` says whether the hub is connected now (the bell's 60 s
+ *   payload that is not the contract is dropped. `documentChanges$` (live updates T3) gives each parsed `DocumentChanged`
+ *   once (the last 50 kind, id, change and version are remembered); `documentChanges(kind, id)` and `jobChanges(jobId)`
+ *   are its events of one document or of one Job's documents. `connected` says whether the hub is connected now (the bell's 60 s
  *   timer runs only while it is not); `catchUp$` fires each time the hub connects, the first time too, so the listeners
  *   read what came while it was not connected (nothing is replayed).
  * - **No connection is no error:** a library that does not load, or `REALTIME_CONNECTION` null, leaves the app polling
@@ -62,6 +66,11 @@ export class RealtimeService {
   private readonly events = new Subject<NotificationCreatedEvent>();
   /** Each new `NotificationCreated`, once. */
   readonly notifications$: Observable<NotificationCreatedEvent> = this.events.asObservable();
+
+  // Live updates T3, step 2: a stub that never emits until the build.
+  private readonly documentEvents = new Subject<DocumentChangedEvent>();
+  /** Each new `DocumentChanged` of the Provider's Estimates and Invoices, once. */
+  readonly documentChanges$: Observable<DocumentChangedEvent> = this.documentEvents.asObservable();
 
   private readonly connects = new Subject<void>();
   /** The hub has just connected (the first start, a restart or a reconnect): read what came before it did. */
@@ -125,6 +134,21 @@ export class RealtimeService {
     this.destroyRef.onDestroy(() => this.onDestroy());
 
     void this.start();
+  }
+
+  /** The changes of one document. */
+  documentChanges(
+    kind: CustomerDocumentKind,
+    documentId: string,
+  ): Observable<DocumentChangedEvent> {
+    return this.documentChanges$.pipe(
+      filter((event) => event.kind === kind && event.documentId === documentId),
+    );
+  }
+
+  /** The changes of the documents of one Job. */
+  jobChanges(jobId: string): Observable<DocumentChangedEvent> {
+    return this.documentChanges$.pipe(filter((event) => event.jobId === jobId));
   }
 
   private isVisible(): boolean {

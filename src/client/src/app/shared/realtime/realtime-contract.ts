@@ -95,3 +95,74 @@ export function parseVersionChanged(value: unknown): VersionChangedEvent | null 
     ? { version }
     : null;
 }
+
+/** The event the Provider's hub sends when one of the Provider's Estimates or Invoices changed (live updates T3). */
+export const DOCUMENT_CHANGED_EVENT = 'DocumentChanged';
+
+/** What happened to the document: the server's `DocumentChange` names, in their order. */
+export const DOCUMENT_CHANGES = [
+  'Created',
+  'Edited',
+  'LinkGenerated',
+  'Approved',
+  'Rejected',
+  'Paid',
+  'PaidInCash',
+  'Canceled',
+  'MovedToActive',
+  'Revised',
+  'Deleted',
+] as const;
+
+/** One of `DOCUMENT_CHANGES`. */
+export type DocumentChangeName = (typeof DOCUMENT_CHANGES)[number];
+
+/**
+ * One of the Provider's documents changed: its kind, its id and its Job's, what happened and the saved version (as the
+ * REST read gives it; `LinkGenerated` keeps it), null only after a delete. A hint, not data: the screen reads the rest.
+ */
+export interface DocumentChangedEvent {
+  readonly kind: CustomerDocumentKind;
+  readonly documentId: string;
+  readonly jobId: string;
+  readonly change: DocumentChangeName;
+  readonly version: number | null;
+}
+
+const KINDS: readonly string[] = ['estimate', 'invoice'] satisfies CustomerDocumentKind[];
+const CHANGES: readonly string[] = DOCUMENT_CHANGES;
+
+/**
+ * The event in `value`, or null for anything else: a kind or a change the client does not know, a missing or empty id, a
+ * version that is not a whole number of 0 or more, or a version with `Deleted` (null) that does not match the change.
+ */
+export function parseDocumentChanged(value: unknown): DocumentChangedEvent | null {
+  if (typeof value !== 'object' || value === null || !('version' in value)) {
+    return null;
+  }
+  const { kind, documentId, jobId, change, version } = value as Record<string, unknown>;
+  if (
+    !isText(kind) ||
+    !KINDS.includes(kind) ||
+    !isText(documentId) ||
+    !isText(jobId) ||
+    !isText(change) ||
+    !CHANGES.includes(change)
+  ) {
+    return null;
+  }
+  const deleted = change === 'Deleted';
+  const versionOk = deleted
+    ? version === null
+    : typeof version === 'number' && Number.isSafeInteger(version) && version >= 0;
+  if (!versionOk) {
+    return null;
+  }
+  return {
+    kind: kind as CustomerDocumentKind,
+    documentId,
+    jobId,
+    change: change as DocumentChangeName,
+    version: version as number | null,
+  };
+}

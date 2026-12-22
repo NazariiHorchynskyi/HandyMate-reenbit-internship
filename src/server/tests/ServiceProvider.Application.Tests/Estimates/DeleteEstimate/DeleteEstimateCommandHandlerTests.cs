@@ -126,6 +126,7 @@ public sealed partial class DeleteEstimateCommandHandlerTests
 
         Assert.Equal(DeleteEstimateStatus.Deleted, result.Status);
         await _repository.Received(2).FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        Assert.Empty(_realtime.ReceivedCalls());
     }
 
     [Fact]
@@ -137,6 +138,7 @@ public sealed partial class DeleteEstimateCommandHandlerTests
 
         Assert.Equal(DeleteEstimateStatus.ChangedElsewhere, result.Status);
         await _repository.Received(2).FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        Assert.Empty(_realtime.ReceivedCalls());
     }
 
     // A fresh Draft Estimate at version 0, or a Canceled one at version 1, as the repository reads it.

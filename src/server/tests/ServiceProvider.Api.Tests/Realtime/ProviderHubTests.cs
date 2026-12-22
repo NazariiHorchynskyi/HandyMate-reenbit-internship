@@ -21,11 +21,14 @@ namespace ServiceProvider.Api.Tests.Realtime;
 /// <summary>
 /// <c>/hubs/provider</c> (Story 6.7, live updates T1, section 2): the access token is checked as on every endpoint (none, invalid,
 /// expired and revoked are 401), <c>access_token</c> in the query counts only under <c>/hubs/</c>, the hub has no rate limit, and a
-/// Customer's answer reaches only the Provider of the document, as one <c>NotificationCreated</c> of ids.
+/// Customer's answer reaches only the Provider of the document, as one <c>NotificationCreated</c> of ids. Live updates T3: every saved
+/// change of an Estimate or an Invoice, by the Provider on any device or by the Customer, reaches only its Provider as one
+/// <c>DocumentChanged</c> per changed document.
 /// </summary>
 public sealed class ProviderHubTests
 {
     private static readonly string[] NotificationCreatedNames = ["documentId", "jobId", "notificationId", "occurredAt", "tab", "type"];
+    private static readonly string[] DocumentChangedNames = ["change", "documentId", "jobId", "kind", "version"];
 
     [Fact]
     public async Task Negotiate_without_a_token_or_with_an_invalid_or_expired_one_is_401()
@@ -87,18 +90,16 @@ public sealed class ProviderHubTests
         Assert.Equal(HubConnectionState.Disconnected, connection.State);
     }
 
+    // Counted, not timed: the test goes on once the hub has asked about the session three times, each time answered "active".
     [Fact]
     public async Task An_open_connection_of_an_active_session_stays_open_over_several_checks()
     {
-        using var factory = new ApiFactory(
-            connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
-            settings: new Dictionary<string, string?> { ["Realtime:Provider:SessionCheckInterval"] = "00:00:01" });
-        using var client = factory.CreateClient();
-        var (accessToken, _) = await SignUpAsync(client);
-        await using var connection = ProviderConnection(factory, accessToken);
+        var script = new SessionCheckScript();
+        using var factory = ScriptedSessionHost(script, new RecordingLoggerProvider());
+        await using var connection = ProviderConnection(factory, IssueToken(factory));
         await connection.StartAsync();
 
-        await Task.Delay(TimeSpan.FromSeconds(3));
+        await script.AnsweredAsync(3);
 
         Assert.Equal(HubConnectionState.Connected, connection.State);
     }
@@ -112,8 +113,9 @@ public sealed class ProviderHubTests
         await using var connection = ProviderConnection(factory, IssueToken(factory));
         await connection.StartAsync();
 
+        // The first check that passes after the failures comes after both warnings were logged (the checks run one after another).
         script.FailNext(2);
-        await Task.Delay(TimeSpan.FromSeconds(4));
+        await script.RecoveredAsync();
 
         Assert.Equal(HubConnectionState.Connected, connection.State);
         Assert.Equal(2, HubLogLines(recorder, "Warning").Count);
@@ -203,6 +205,7 @@ public sealed class ProviderHubTests
         using var factory = await ApiFactory.SharedWithDatabaseAsync();
         using var client = factory.CreateClient();
         var providerA = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        var invoiceOfA = await MakeInvoiceLinkAsync(client, providerA.AccessToken);
         var providerB = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
         await using var connectionA = ProviderConnection(factory, providerA.AccessToken);
         await using var connectionB = ProviderConnection(factory, providerB.AccessToken);
@@ -218,13 +221,18 @@ public sealed class ProviderHubTests
         await CallAsync(client, null, HttpMethod.Post, $"/api/public/estimates/{providerB.Token}/reject", new { version = 0, comment = "Too high" });
         var toB = await inboxB.NextAsync();
 
+        // Then A's next known answer: it is A's next message, so B's answer sent A nothing.
+        await CallAsync(client, null, HttpMethod.Post, $"/api/public/invoices/{invoiceOfA.Token}/pay", new { version = 0 });
+        var nextToA = await inboxA.NextAsync();
+
         Assert.Equal(NotificationCreatedNames, PropertyNames(toA));
         Assert.Equal(("EstimateApproved", "estimates"), (toA.GetProperty("type").GetString(), toA.GetProperty("tab").GetString()));
         Assert.Equal((providerA.DocumentId, providerA.JobId), (toA.GetProperty("documentId").GetGuid(), toA.GetProperty("jobId").GetGuid()));
         Assert.Equal(("EstimateRejected", providerB.DocumentId), (toB.GetProperty("type").GetString(), toB.GetProperty("documentId").GetGuid()));
-        Assert.False(inboxA.HasMessage);
+        Assert.Equal(("InvoicePaid", invoiceOfA.DocumentId), (nextToA.GetProperty("type").GetString(), nextToA.GetProperty("documentId").GetGuid()));
 
-        var card = (await CallAsync(client, providerA.AccessToken, HttpMethod.Post, "/api/notifications")).GetProperty("notifications")[0];
+        var card = (await CallAsync(client, providerA.AccessToken, HttpMethod.Post, "/api/notifications")).GetProperty("notifications")
+            .EnumerateArray().Single(card => card.GetProperty("documentId").GetGuid() == providerA.DocumentId);
         Assert.Equal(card.GetProperty("id").GetGuid(), toA.GetProperty("notificationId").GetGuid());
         Assert.Equal(card.GetProperty("occurredAt").GetDateTimeOffset(), toA.GetProperty("occurredAt").GetDateTimeOffset());
     }
@@ -269,6 +277,100 @@ public sealed class ProviderHubTests
         Assert.Equal(estimate.DocumentId, first.GetProperty("documentId").GetGuid());
     }
 
+    [Fact]
+    public async Task An_edit_on_another_device_reaches_the_Providers_connection_as_DocumentChanged_with_the_saved_version()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var estimate = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        await using var deviceA = ProviderConnection(factory, estimate.AccessToken);
+        var inbox = new Inbox(deviceA, RealtimeContract.DocumentChangedEvent);
+        await deviceA.StartAsync();
+
+        var edited = await CallAsync(client, estimate.AccessToken, HttpMethod.Put, $"/api/estimates/{estimate.DocumentId}", Items(version: 0));
+        var message = await inbox.NextAsync();
+
+        Assert.Equal(DocumentChangedNames, PropertyNames(message));
+        Assert.Equal(
+            ("estimate", estimate.DocumentId, estimate.JobId, "Edited", edited.GetProperty("version").GetInt32()),
+            (message.GetProperty("kind").GetString(), message.GetProperty("documentId").GetGuid(), message.GetProperty("jobId").GetGuid(),
+                message.GetProperty("change").GetString(), message.GetProperty("version").GetInt32()));
+    }
+
+    [Fact]
+    public async Task A_new_Estimate_is_Created_its_first_link_is_LinkGenerated_with_the_version_unchanged_and_a_link_that_works_sends_nothing()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var accessToken = (await SignUpAsync(client)).AccessToken;
+        await using var connection = ProviderConnection(factory, accessToken);
+        var inbox = new Inbox(connection, RealtimeContract.DocumentChangedEvent);
+        await connection.StartAsync();
+
+        var estimate = await MakeEstimateLinkAsync(client, accessToken);
+        var created = await inbox.NextAsync();
+        var linked = await inbox.NextAsync();
+
+        // Generate again while the link works saves nothing; then a known change: it is the next message.
+        await CallAsync(client, accessToken, HttpMethod.Post, $"/api/estimates/{estimate.DocumentId}/link");
+        await CallAsync(client, accessToken, HttpMethod.Put, $"/api/estimates/{estimate.DocumentId}", Items(version: 0));
+        var next = await inbox.NextAsync();
+
+        Assert.Equal(("Created", 0), (created.GetProperty("change").GetString(), created.GetProperty("version").GetInt32()));
+        Assert.Equal(("LinkGenerated", 0), (linked.GetProperty("change").GetString(), linked.GetProperty("version").GetInt32()));
+        Assert.Equal(("Edited", 1), (next.GetProperty("change").GetString(), next.GetProperty("version").GetInt32()));
+        Assert.All([created, linked, next], message => Assert.Equal(estimate.DocumentId, message.GetProperty("documentId").GetGuid()));
+    }
+
+    [Fact]
+    public async Task A_Customers_approval_sends_Approved_for_the_Estimate_and_Created_for_the_Invoice_it_made()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var estimate = await MakeEstimateLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        await using var connection = ProviderConnection(factory, estimate.AccessToken);
+        var inbox = new Inbox(connection, RealtimeContract.DocumentChangedEvent);
+        await connection.StartAsync();
+
+        await CallAsync(client, null, HttpMethod.Post, $"/api/public/estimates/{estimate.Token}/approve", new { version = 0 });
+        JsonElement[] messages = [await inbox.NextAsync(), await inbox.NextAsync()];
+        var invoice = (await CallAsync(client, estimate.AccessToken, HttpMethod.Get, $"/api/jobs/{estimate.JobId}")).GetProperty("invoice");
+
+        // Sent together, so in either order.
+        var byKind = messages.ToDictionary(message => message.GetProperty("kind").GetString()!);
+        Assert.Equal(
+            (estimate.DocumentId, "Approved", 1),
+            (byKind["estimate"].GetProperty("documentId").GetGuid(), byKind["estimate"].GetProperty("change").GetString(),
+                byKind["estimate"].GetProperty("version").GetInt32()));
+        Assert.Equal(
+            (invoice.GetProperty("id").GetGuid(), "Created", 0),
+            (byKind["invoice"].GetProperty("documentId").GetGuid(), byKind["invoice"].GetProperty("change").GetString(),
+                byKind["invoice"].GetProperty("version").GetInt32()));
+        Assert.All(messages, message => Assert.Equal(estimate.JobId, message.GetProperty("jobId").GetGuid()));
+    }
+
+    [Fact]
+    public async Task A_document_change_reaches_only_the_Provider_of_the_document()
+    {
+        using var factory = await ApiFactory.SharedWithDatabaseAsync();
+        using var client = factory.CreateClient();
+        var ofA = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        var ofB = await MakeInvoiceLinkAsync(client, (await SignUpAsync(client)).AccessToken);
+        await using var connectionA = ProviderConnection(factory, ofA.AccessToken);
+        var inboxA = new Inbox(connectionA, RealtimeContract.DocumentChangedEvent);
+        await connectionA.StartAsync();
+
+        // B's change first, then A's own: A's first message is its own, so B's change sent A nothing.
+        await CallAsync(client, ofB.AccessToken, HttpMethod.Post, $"/api/invoices/{ofB.DocumentId}/paid-in-cash", new { version = 0 });
+        await CallAsync(client, ofA.AccessToken, HttpMethod.Post, $"/api/invoices/{ofA.DocumentId}/paid-in-cash", new { version = 0 });
+        var first = await inboxA.NextAsync();
+
+        Assert.Equal(
+            ("invoice", ofA.DocumentId, "PaidInCash", 1),
+            (first.GetProperty("kind").GetString(), first.GetProperty("documentId").GetGuid(), first.GetProperty("change").GetString(),
+                first.GetProperty("version").GetInt32()));
+    }
+
     private const string HubCategory = "ServiceProvider.Api.Realtime.ProviderHub";
 
     // A host without a database whose session store follows the script; the session is checked every second.
@@ -290,15 +392,51 @@ public sealed class ProviderHubTests
     private static List<string> HubLogLines(RecordingLoggerProvider recorder, string level) =>
         [.. recorder.Text.Split('\n').Where(line => line.StartsWith($"{level} {HubCategory}:", StringComparison.Ordinal))];
 
-    /// <summary>What the hub's next session checks answer: active, an error for the next few, or no answer at all.</summary>
+    /// <summary>
+    /// What the hub's next session checks answer: active, an error for the next few, or no answer at all. It counts the answered
+    /// checks, so a test waits for a number of checks instead of a time.
+    /// </summary>
     private sealed class SessionCheckScript
     {
+        private readonly Lock _gate = new();
+        private readonly List<(int Count, TaskCompletionSource Done)> _waiters = [];
+        private readonly TaskCompletionSource _recovered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _failuresLeft;
+        private int _answered;
+        private bool _failed;
         private volatile bool _hangs;
 
-        public void FailNext(int times) => Volatile.Write(ref _failuresLeft, times);
+        public void FailNext(int times)
+        {
+            lock (_gate)
+            {
+                _failuresLeft = times;
+            }
+        }
 
         public void Hang() => _hangs = true;
+
+        /// <summary>Completes once <paramref name="count"/> checks in all have been answered; fails the test when they do not come in time.</summary>
+        public Task AnsweredAsync(int count)
+        {
+            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_gate)
+            {
+                if (_answered >= count)
+                {
+                    done.SetResult();
+                }
+                else
+                {
+                    _waiters.Add((count, done));
+                }
+            }
+
+            return done.Task.WaitAsync(WaitTimeout);
+        }
+
+        /// <summary>Completes at the first check that passes after a failed one.</summary>
+        public Task RecoveredAsync() => _recovered.Task.WaitAsync(WaitTimeout);
 
         public async Task<bool> NextAsync(CancellationToken cancellationToken)
         {
@@ -307,13 +445,28 @@ public sealed class ProviderHubTests
                 await Task.Delay(Timeout.Infinite, cancellationToken);
             }
 
-            if (Interlocked.Decrement(ref _failuresLeft) >= 0)
+            bool fails;
+            lock (_gate)
             {
-                throw new InvalidOperationException("The database is down.");
+                fails = _failuresLeft > 0;
+                if (fails)
+                {
+                    _failuresLeft--;
+                    _failed = true;
+                }
+                else if (_failed)
+                {
+                    _recovered.TrySetResult();
+                }
+
+                _answered++;
+                foreach (var waiter in _waiters.Where(waiter => waiter.Count <= _answered))
+                {
+                    waiter.Done.TrySetResult();
+                }
             }
 
-            Volatile.Write(ref _failuresLeft, 0);
-            return true;
+            return fails ? throw new InvalidOperationException("The database is down.") : true;
         }
     }
 

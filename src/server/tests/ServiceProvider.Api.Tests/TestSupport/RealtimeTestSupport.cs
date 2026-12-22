@@ -174,8 +174,5 @@ internal static class RealtimeTestSupport
 
         /// <summary>The next message; fails the test when none comes in time.</summary>
         public async Task<JsonElement> NextAsync() => await _messages.Reader.ReadAsync().AsTask().WaitAsync(WaitTimeout);
-
-        /// <summary>Whether a message is waiting now.</summary>
-        public bool HasMessage => _messages.Reader.TryPeek(out _);
     }
 }
