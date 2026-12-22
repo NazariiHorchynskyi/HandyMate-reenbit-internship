@@ -11,6 +11,12 @@ public static class ProfileErrorCodes
     /// <summary>Onboarding or an edit without a business name (field <c>businessName</c>).</summary>
     public const string BusinessNameRequired = "profile.business_name_required";
 
+    /// <summary>
+    /// The business name has a character other than Latin letters (accents included), digits, the space and
+    /// <c>. , ' " &amp; / ( ) ! -</c>, or no letter or digit at all (field <c>businessName</c>).
+    /// </summary>
+    public const string BusinessNameInvalid = "profile.business_name_invalid";
+
     /// <summary>Onboarding without a phone number (field <c>phone</c>).</summary>
     public const string PhoneRequired = "profile.phone_required";
 
@@ -30,7 +36,7 @@ public static class ProfileErrorCodes
     public const string TooLong = "profile.too_long";
 
     /// <summary>
-    /// The address has a character other than Latin letters, digits, the space and <c>. , ' " &amp; / ( ) ! -</c>
+    /// The address has a character other than Latin letters, digits, the space and <c>. , ' " &amp; / ( ) ! - # : ;</c>
     /// (field <c>address</c>).
     /// </summary>
     public const string AddressInvalid = "profile.address_invalid";
@@ -62,6 +68,6 @@ public static class ProfileErrorCodes
     /// </summary>
     public const string TaxNameInvalid = "profile.tax_name_invalid";
 
-    /// <summary>The time zone is missing or not one of the supported US time zones (field <c>timeZoneId</c>).</summary>
+    /// <summary>The time zone is missing or matches none of the supported US time zones (field <c>timeZoneId</c>).</summary>
     public const string TimeZoneInvalid = "profile.time_zone_invalid";
 }

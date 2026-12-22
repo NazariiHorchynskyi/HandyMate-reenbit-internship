@@ -155,6 +155,7 @@ public sealed class JobValidatorTests
     [InlineData("12 Main St, Apt #4")]
     [InlineData("O'Brien Rd (rear) & 5/7 Lake-View Dr.")]
     [InlineData("1 Rue Café")]
+    [InlineData("12 Oak St, Apt 4; gate code: 1234")]
     public void An_address_the_Customer_address_rule_allows_is_valid(string address)
     {
         Assert.Empty(JobValidator.Validate(Job() with { Address = address }, Now));
@@ -162,7 +163,6 @@ public sealed class JobValidatorTests
 
     [Theory]
     [InlineData("12 Main St @ the back")]
-    [InlineData("12 Main St; Apt 4")]
     [InlineData("12 Main St 50%")]
     public void A_character_the_Customer_address_rule_refuses_is_address_invalid(string address)
     {

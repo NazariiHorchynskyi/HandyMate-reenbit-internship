@@ -55,7 +55,8 @@ public sealed class ProvidersControllerTests
 
         // Both in one API process: the filter uses the Provider of each request, not of the first one.
         await AssertOwnProfileAsync(client, providerA, "America/Chicago");
-        await AssertOwnProfileAsync(client, providerB, "Europe/Kyiv");
+        // A zone outside the US is stored as Eastern Time (BUG-040).
+        await AssertOwnProfileAsync(client, providerB, "America/New_York");
     }
 
     [Fact]
@@ -284,12 +285,12 @@ public sealed class ProvidersControllerTests
         using var client = factory.CreateClient();
         var provider = await SignUpAsync(client, "America/Chicago");
 
-        // Name empty, phones[1] "123" and an address of 101 characters containing "#".
+        // Name empty, phones[1] "123" and an address of 101 characters containing "@".
         using var response = await PutProviderAsync(client, provider, new
         {
             businessName = "",
             phones = new[] { ValidPhone, "123" },
-            address = "#" + new string('a', 100),
+            address = "@" + new string('a', 100),
             version = 0,
         });
 

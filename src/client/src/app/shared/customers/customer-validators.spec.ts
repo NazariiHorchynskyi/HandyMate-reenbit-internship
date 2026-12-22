@@ -165,6 +165,7 @@ describe('addressTextErrors', () => {
     for (const text of [
       '1208 Oak St, Austin, TX 78704',
       'Apt #4',
+      '12 Oak St, Apt 4; gate code: 1234',
       `Calle Peña 12 (rear) 1/2 - "A&B" Frank's!`,
       ` ${'a'.repeat(CUSTOMER_ADDRESS_MAX_LENGTH)} `,
     ]) {
@@ -173,7 +174,7 @@ describe('addressTextErrors', () => {
   });
 
   it(`refuses other characters, ${CUSTOMER_ADDRESS_MAX_LENGTH + 1} characters, and a typed Other label without an address`, () => {
-    for (const text of ['a@b', 'a;b', 'a_b', 'a*b', 'á́́ 1 ✓']) {
+    for (const text of ['a@b', 'a_b', 'a*b', 'á́́ 1 ✓']) {
       expect(kinds(addressTextErrors(address({ text })))).toEqual([CUSTOMER_ERROR.addressInvalid]);
     }
 
@@ -207,8 +208,8 @@ describe('otherLabelErrors', () => {
       [CUSTOMER_ERROR.otherLabelTooLong],
     );
 
-    expect(otherLabelErrors(other("Mom's #2"))).toEqual([]);
-    expect(kinds(otherLabelErrors(other('a;b')))).toEqual([CUSTOMER_ERROR.otherLabelInvalid]);
+    expect(otherLabelErrors(other("Mom's #2; back"))).toEqual([]);
+    expect(kinds(otherLabelErrors(other('a@b')))).toEqual([CUSTOMER_ERROR.otherLabelInvalid]);
   });
 });
 
@@ -220,7 +221,7 @@ describe('notesErrors', () => {
     expect(notesErrors(`  ${'a'.repeat(CUSTOMER_NOTES_MAX_LENGTH)}  `)).toEqual([]);
 
     expect(notesErrors('a'.repeat(CUSTOMER_NOTES_MAX_LENGTH + 1))).toEqual([
-      { kind: CUSTOMER_ERROR.notesTooLong, message: 'Use up to 1,000 characters.' },
+      { kind: CUSTOMER_ERROR.notesTooLong, message: 'This is too long. Please shorten it.' },
     ]);
 
     expect(notesErrors('😀'.repeat(500))).toEqual([]);

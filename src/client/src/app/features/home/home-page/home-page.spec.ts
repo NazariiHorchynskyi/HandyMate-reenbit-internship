@@ -28,6 +28,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { accessibleName, text } from '../../jobs/jobs.testing';
+import { DefaultTimeZoneNoticeService } from '../../../shared/time/default-time-zone-notice.service';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { FIT_CARDS } from '../fit-cards';
 import { HomeService } from '../home.service';
@@ -319,6 +320,33 @@ describe('HomePage', () => {
     element!.click();
     await settle();
   }
+
+  describe('after a sign-up that set Eastern Time by default (BUG-040)', () => {
+    const MESSAGE =
+      'Eastern Time is set by default. Please select the correct Time zone in Settings.';
+
+    it('says so in a banner above the greeting, with no button, until the time zone is saved', async () => {
+      const notice = TestBed.inject(DefaultTimeZoneNoticeService);
+      notice.show();
+      await open();
+
+      const banner = page().querySelector<HTMLElement>('app-banner')!;
+      expect(text(banner)).toBe(MESSAGE);
+      expect(banner.getAttribute('role')).toBe('status');
+      expect(banner.querySelectorAll('a, button')).toHaveLength(0);
+      expect(texts()[0]).toBe(MESSAGE);
+
+      notice.clear();
+      await settle();
+      expect(page().querySelector('app-banner')).toBeNull();
+    });
+
+    it('is not there for any other Provider', async () => {
+      await open();
+
+      expect(page().querySelector('app-banner')).toBeNull();
+    });
+  });
 
   // Changed in 6.7-T2 (Design Note 6.7-T2): the bell comes back on Home, as on the other tab screens.
   it('shows the date from VISIT_NOW as the header title, and the Notifications bell', async () => {

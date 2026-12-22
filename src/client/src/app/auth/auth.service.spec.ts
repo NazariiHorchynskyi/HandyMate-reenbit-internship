@@ -8,6 +8,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { API_BASE_URL, AuthSessionResponse } from '../api/generated/api-client';
+import { DefaultTimeZoneNoticeService } from '../shared/time/default-time-zone-notice.service';
 import {
   AuthService,
   REFRESH_LOCK_NAME,
@@ -349,6 +350,32 @@ describe('AuthService', () => {
       });
       request.flush(asBlob(session('new')));
       await expect(result).resolves.toBe(true);
+    });
+  });
+
+  describe('the "Eastern Time is set by default" notice (BUG-040)', () => {
+    it('goes when the session ends, so the next user never sees it', () => {
+      const { auth } = setUp();
+      const notice = TestBed.inject(DefaultTimeZoneNoticeService);
+      auth.setSession(session('1'));
+      notice.show();
+
+      auth.clear();
+
+      expect(notice.shown()).toBe(false);
+    });
+
+    it('goes when another tab signs out', () => {
+      const { auth } = setUp();
+      const notice = TestBed.inject(DefaultTimeZoneNoticeService);
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      auth.setSession(session('1'));
+      notice.show();
+
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      window.dispatchEvent(new StorageEvent('storage', { key: REFRESH_TOKEN_KEY }));
+
+      expect(notice.shown()).toBe(false);
     });
   });
 

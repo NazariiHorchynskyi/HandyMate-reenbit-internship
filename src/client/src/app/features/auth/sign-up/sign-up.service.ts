@@ -3,6 +3,8 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthClient, AuthSessionResponse } from '../../../api/generated/api-client';
 import { AuthService } from '../../../auth/auth.service';
+import { DefaultTimeZoneNoticeService } from '../../../shared/time/default-time-zone-notice.service';
+import { matchTimeZone } from '../../../shared/time/us-time-zones';
 import { SignUpError, toSignUpError } from './sign-up-errors';
 
 /** P-02 onboarding, right after sign-up only (Design Note 1.5-T2); sign-in goes to `/`. */
@@ -25,6 +27,7 @@ export class SignUpService {
   private readonly authClient = inject(AuthClient);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly timeZoneNotice = inject(DefaultTimeZoneNoticeService);
 
   private readonly sending = signal(false);
 
@@ -35,6 +38,7 @@ export class SignUpService {
    * Sends `POST /api/auth/sign-up` with the browser's time zone. Only one request is sent at a time.
    * On success the session is stored through `AuthService` (as after sign-in) and the app goes to P-02 onboarding, replacing
    * sign-up in the history.
+   * The server stores Eastern Time when the zone matches no US one; Home then says so (BUG-040).
    * A failure is returned as field or form errors.
    */
   async signUp(email: string, password: string): Promise<SignUpResult> {
@@ -43,17 +47,19 @@ export class SignUpService {
     }
 
     this.sending.set(true);
+    const timeZoneId = browserTimeZone();
     let response: AuthSessionResponse;
     try {
-      response = await firstValueFrom(
-        this.authClient.signUp({ email, password, timeZoneId: browserTimeZone() }),
-      );
+      response = await firstValueFrom(this.authClient.signUp({ email, password, timeZoneId }));
     } catch (error) {
       this.sending.set(false);
       return toSignUpError(error);
     }
 
     this.auth.setSession(response);
+    if (matchTimeZone(timeZoneId ?? '').defaulted) {
+      this.timeZoneNotice.show();
+    }
     try {
       // The button stays busy until the new page is shown.
       await this.router.navigateByUrl(AFTER_SIGN_UP_PATH, { replaceUrl: true });

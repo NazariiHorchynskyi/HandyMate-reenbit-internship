@@ -16,6 +16,7 @@ import {
   PasswordResetClient,
 } from '../api/generated/api-client';
 import { toSafeReturnUrl } from './return-url';
+import { DefaultTimeZoneNoticeService } from '../shared/time/default-time-zone-notice.service';
 import { TokenStorage } from './token-storage';
 
 export const SIGN_IN_ROUTE = 'sign-in';
@@ -60,6 +61,7 @@ interface AccessToken {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly storage = inject(TokenStorage);
+  private readonly timeZoneNotice = inject(DefaultTimeZoneNoticeService);
   private readonly router = inject(Router);
   private readonly locks = inject(WEB_LOCKS);
 
@@ -255,6 +257,7 @@ export class AuthService {
   clear(): void {
     this.accessToken.set(null);
     this.storage.clear();
+    this.timeZoneNotice.clear();
   }
 
   /**
@@ -329,6 +332,7 @@ export class AuthService {
     // The tab that found the session expired wrote the marker before it removed the token (1.3-T4).
     const expired = this.storage.isSessionEnded();
     this.accessToken.set(null);
+    this.timeZoneNotice.clear();
     void this.router.navigateByUrl(
       expired ? this.signInUrlTree(this.router.url, 'expired') : SIGN_IN_PATH,
       { replaceUrl: true },

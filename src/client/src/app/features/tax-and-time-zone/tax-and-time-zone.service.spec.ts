@@ -11,6 +11,7 @@ import {
   UpdateTaxAndTimeZoneRequest,
 } from '../../api/generated/api-client';
 import { CurrentUserService } from '../../auth/current-user.service';
+import { DefaultTimeZoneNoticeService } from '../../shared/time/default-time-zone-notice.service';
 import { COULD_NOT_SAVE_MESSAGE } from './tax-and-time-zone-errors';
 import { TaxAndTimeZoneDraft, TaxAndTimeZoneService, toRequest } from './tax-and-time-zone.service';
 import { TaxAndTimeZoneModel } from './tax-rules';
@@ -103,6 +104,23 @@ describe('TaxAndTimeZoneService', () => {
 
     service.drop();
     expect(service.draft()).toBeNull();
+  });
+
+  it('a save clears the "Eastern Time is set by default" notice of Home, a failed one keeps it (BUG-040)', async () => {
+    const notice = TestBed.inject(DefaultTimeZoneNoticeService);
+    notice.show();
+
+    const failed = service.save(VALUES, 3);
+    response.error(new Error('offline'));
+    await failed;
+    expect(notice.shown()).toBe(true);
+
+    response = new Subject<ProviderProfileResponse>();
+    const saved = service.save(VALUES, 3);
+    response.next(profile());
+    response.complete();
+    await saved;
+    expect(notice.shown()).toBe(false);
   });
 
   it('sends the values for the Provider from /api/me and returns the saved profile', async () => {

@@ -180,7 +180,7 @@ describe('OnboardingPage', () => {
     expect(businessNameError()).toBe(
       ERROR_MESSAGES[ApiProblemDetailsCode.Profile_business_name_required],
     );
-    expect(phoneError()).toBe('Add your phone number');
+    expect(phoneError()).toBe('Add your phone number.');
     expect(businessName().getAttribute('aria-invalid')).toBe('true');
     expect(businessName().getAttribute('aria-describedby')).toBe('onboarding-business-name-error');
     expect(phone().getAttribute('aria-invalid')).toBe('true');
@@ -189,12 +189,12 @@ describe('OnboardingPage', () => {
     expect(url()).toBe('/onboarding');
   });
 
-  it('with only the phone empty, shows "Add your phone number" and focuses the phone', async () => {
+  it('with only the phone empty, shows "Add your phone number." and focuses the phone', async () => {
     await type(businessName(), 'Frank');
     await submit();
 
     expect(businessNameError()).toBeUndefined();
-    expect(phoneError()).toBe('Add your phone number');
+    expect(phoneError()).toBe('Add your phone number.');
     expect(document.activeElement).toBe(phone());
     expect(completeOnboarding).not.toHaveBeenCalled();
   });

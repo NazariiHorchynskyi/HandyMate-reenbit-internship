@@ -16,7 +16,7 @@ public static class TaxAndTimeZoneValidator
     /// <summary>
     /// A required rate from 0 to 100 with up to 3 decimal places; with a rate above 0, a required tax name that, once
     /// cleaned up (<see cref="TaxRules.CleanName"/>), is up to the limit and has only allowed characters (at 0 the name is
-    /// ignored); and a time zone from <see cref="TimeZoneRules.SupportedIds"/>.
+    /// ignored); and a time zone that <see cref="TimeZoneRules.Find"/> matches to a US one, as at sign-up.
     /// </summary>
     public static IReadOnlyList<ProfileError> Validate(string? taxName, decimal? taxRate, string? timeZoneId)
     {

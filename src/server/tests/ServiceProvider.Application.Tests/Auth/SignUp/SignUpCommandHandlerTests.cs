@@ -243,7 +243,10 @@ public sealed class SignUpCommandHandlerTests
     [InlineData("")]
     [InlineData("Mars/Olympus_Mons")]
     [InlineData("Eastern Standard Time")] // a Windows id, not IANA
-    public async Task HandleAsync_MissingOrUnknownTimeZone_StoresDefault(string? timeZoneId)
+    [InlineData("Pacific Standard Time")]
+    [InlineData("Europe/London")]
+    [InlineData("Europe/Kyiv")]
+    public async Task HandleAsync_MissingUnknownOrForeignTimeZone_StoresDefault(string? timeZoneId)
     {
         await HandleAsync(new SignUpCommand(Email, Password, timeZoneId));
 
@@ -251,14 +254,15 @@ public sealed class SignUpCommandHandlerTests
     }
 
     [Theory]
-    [InlineData("America/Los_Angeles")]
-    [InlineData("Pacific/Honolulu")]
-    [InlineData("Europe/London")]
-    public async Task HandleAsync_IanaTimeZone_IsStored(string timeZoneId)
+    [InlineData("America/Los_Angeles", "America/Los_Angeles")]
+    [InlineData("Pacific/Honolulu", "Pacific/Honolulu")]
+    [InlineData("America/Boise", "America/Denver")]
+    [InlineData("America/Detroit", "America/New_York")]
+    public async Task HandleAsync_UsTimeZone_StoresTheListedZone(string timeZoneId, string expected)
     {
         await HandleAsync(new SignUpCommand(Email, Password, timeZoneId));
 
-        Assert.Equal(timeZoneId, CreatedProvider().TimeZoneId);
+        Assert.Equal(expected, CreatedProvider().TimeZoneId);
     }
 
     [Fact]

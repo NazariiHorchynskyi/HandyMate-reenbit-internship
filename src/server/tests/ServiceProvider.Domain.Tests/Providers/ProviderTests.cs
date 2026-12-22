@@ -292,8 +292,35 @@ public sealed class ProviderTests
         Assert.Equal(CompanyProfileRules.AddressMaxLength, provider.Address!.Length);
     }
 
+    [Fact]
+    public void The_business_name_is_saved_in_its_cleaned_up_form()
+    {
+        var provider = NewProvider();
+
+        provider.CompleteOnboarding("  Joe\u2019s   Plumbing ", "5552345678");
+        Assert.Equal("Joe's Plumbing", provider.BusinessName);
+
+        provider.UpdateProfile("Jose\u0301 Tile", ["5552345678"], null, null);
+        Assert.Equal("Jos\u00E9 Tile", provider.BusinessName);
+    }
+
     [Theory]
-    [InlineData("Apt #4")]
+    [InlineData("Ace #1")]
+    [InlineData("\u041F\u043B\u0438\u0442\u043A\u0430")] // Cyrillic
+    [InlineData("-")]
+    public void A_business_name_that_is_not_allowed_throws_and_changes_nothing(string businessName)
+    {
+        var provider = NewProvider();
+
+        Assert.Throws<ArgumentException>(() => provider.CompleteOnboarding(businessName, "5552345678"));
+        Assert.Throws<ArgumentException>(() => provider.UpdateProfile(businessName, ["5552345678"], null, null));
+
+        Assert.Null(provider.BusinessName);
+        Assert.Equal(0, provider.Version);
+    }
+
+    [Theory]
+    [InlineData("Apt @4")]
     [InlineData("5 Calle Pe\u00F1a")]
     [InlineData("12 Caf\u00E9 St")]
     [InlineData("a@b")]
@@ -488,6 +515,16 @@ public sealed class ProviderTests
     }
 
     [Fact]
+    public void UpdateTaxAndTimeZone_stores_the_listed_zone_for_another_name_of_it()
+    {
+        var provider = NewProvider();
+
+        provider.UpdateTaxAndTimeZone(TaxSettings.None, "America/Detroit");
+
+        Assert.Equal("America/New_York", provider.TimeZoneId);
+    }
+
+    [Fact]
     public void UpdateTaxAndTimeZone_with_no_tax_clears_a_saved_tax()
     {
         var provider = NewProvider();
@@ -505,8 +542,7 @@ public sealed class ProviderTests
     [InlineData("   ")]
     [InlineData("Europe/Kyiv")]
     [InlineData("america/chicago")]
-    [InlineData("America/Detroit")]
-    public void UpdateTaxAndTimeZone_with_a_zone_that_is_not_on_the_list_throws_and_changes_nothing(string? timeZoneId)
+    public void UpdateTaxAndTimeZone_with_a_zone_that_matches_no_US_zone_throws_and_changes_nothing(string? timeZoneId)
     {
         var provider = NewProvider();
 

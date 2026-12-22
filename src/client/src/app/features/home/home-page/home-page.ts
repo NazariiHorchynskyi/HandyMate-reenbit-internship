@@ -20,7 +20,12 @@ import { HomeResponse, HomeVisitResponse } from '../../../api/generated/api-clie
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { formatWeekdayDate } from '../../../shared/formatting/formatting';
+import {
+  DEFAULTED_TIME_ZONE_MESSAGE,
+  DefaultTimeZoneNoticeService,
+} from '../../../shared/time/default-time-zone-notice.service';
 import { VISIT_NOW, VisitNow, provideVisitNow } from '../../../shared/time/visit-now';
+import { Banner } from '../../../shared/ui/banner/banner';
 import { FIT_CARDS } from '../fit-cards';
 import { HomeService } from '../home.service';
 import { HomeVisitCard } from '../home-visit-card/home-visit-card';
@@ -49,11 +54,13 @@ type HomeState =
  *   measures the area and the cards, asks `FIT_CARDS` how many fit, then shows those and lets the area grow. A size
  *   change of the greeting and heading block (width, text size) or of the window measures again.
  * - When the app comes back to the foreground, Home reads `GET /api/home` again, keeping the cards until it answers.
+ * - After a sign-up that set Eastern Time by default, an info banner with no button says so above the greeting. It is in
+ *   the measured block, so the cards are fitted again when it goes.
  * - A card opens its Job with the router state `{ from: 'home' }`, so the Job screen shows "‹ Home".
  */
 @Component({
   selector: 'app-home-page',
-  imports: [HomeVisitCard, RouterLink],
+  imports: [Banner, HomeVisitCard, RouterLink],
   providers: [provideVisitNow()],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
@@ -69,6 +76,10 @@ export class HomePage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly visitNow = inject(VISIT_NOW);
   private readonly fit = inject(FIT_CARDS);
+
+  /** Eastern was set by default at sign-up: the info banner above the greeting, until the time zone is saved (BUG-040). */
+  protected readonly timeZoneDefaulted = inject(DefaultTimeZoneNoticeService).shown;
+  protected readonly defaultedMessage = DEFAULTED_TIME_ZONE_MESSAGE;
 
   /** Moves on when the timer fires, so "now" is read again. */
   private readonly tick = signal(0);

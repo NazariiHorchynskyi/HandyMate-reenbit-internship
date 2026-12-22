@@ -7,13 +7,13 @@ import {
 
 // The Customer Address rule, which the Job address keeps: lists every allowed character besides letters and numbers.
 const ADDRESS_INVALID_MESSAGE =
-  'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! - #';
+  'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! - # : ;';
 
 /**
- * A Customer's rejection comment over 1,000 characters after trimming: the server's `estimate.comment_too_long` and
- * `invoice.comment_too_long`, and the shared reject sheet's own check before it sends (Design Note 5.10-T2).
+ * The one text for a field over its length limit, everywhere in the app (UX-DR47): every "too long" code of the server,
+ * and the client's own checks of the password and of the Customer's rejection comment.
  */
-export const REJECT_COMMENT_TOO_LONG_MESSAGE = 'This is too long. Please shorten it.';
+export const TOO_LONG_MESSAGE = 'This is too long. Please shorten it.';
 
 /**
  * Texts shown to the user for the stable error codes the API returns in `ApiProblemDetails.code`.
@@ -50,25 +50,29 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Resource_changed_elsewhere]:
     'This was changed on another device. Reload to see the latest.',
   // Company profile (Story 1.5). One code per kind of rule; the field says where it belongs.
-  [ApiProblemDetailsCode.Profile_business_name_required]: 'Add your business name',
-  [ApiProblemDetailsCode.Profile_phone_required]: 'Add your phone number',
-  [ApiProblemDetailsCode.Profile_phones_required]: 'Add at least one phone number',
+  [ApiProblemDetailsCode.Profile_business_name_required]: 'Add your business name.',
+  // The Company profile's address signs without `# : ;`, and at least one letter or digit (BUG-038).
+  [ApiProblemDetailsCode.Profile_business_name_invalid]:
+    'Use only English letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+  [ApiProblemDetailsCode.Profile_phone_required]: 'Add your phone number.',
+  // A server guard with the same text: the form stops an empty first phone itself (BUG-039).
+  [ApiProblemDetailsCode.Profile_phones_required]: 'Add your phone number.',
   // The same text as customer.phone_invalid: one phone rule, one text (Nazarii, 16.11).
   [ApiProblemDetailsCode.Profile_phone_invalid]: 'Enter a valid US phone number.',
   [ApiProblemDetailsCode.Profile_too_many_phones]: 'You can add up to 2 phone numbers.',
   // The same code for the business name, the address, the email and the tax name; the form also limits the length.
-  [ApiProblemDetailsCode.Profile_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Profile_too_long]: TOO_LONG_MESSAGE,
   // Written for 1.5-T1 without a UX text yet: to be checked by UX. Lists every allowed character.
   [ApiProblemDetailsCode.Profile_address_invalid]:
-    'Use only English letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+    'Use only English letters, numbers, spaces and these signs: . , \' " & / ( ) ! - # : ;',
   // Company email (Story 1.7, 1.7-T4); the field is "email". Too long reuses profile.too_long.
   // Text from the Company profile design (option B, field errors): the same as the sign-up email text.
   [ApiProblemDetailsCode.Profile_email_invalid]: 'Enter an email like name@example.com.',
-  // Company logo (Story 1.7); the field is "logo". Written with the server task without a UX text yet: to be checked by UX.
+  // Company logo (Story 1.7); the field is "logo". The too-large text is the agreed one (BUG-041); the type text is still to be checked by UX.
   // The type is checked on the file itself, so a renamed WebP or HEIC photo gets the first text too.
   [ApiProblemDetailsCode.Profile_logo_type_invalid]: 'Use a JPG or PNG image.',
   [ApiProblemDetailsCode.Profile_logo_too_large]:
-    'This image is too big. Use a file up to 1 MB and up to 4096 pixels wide or tall.',
+    'This picture is too big. Please choose a smaller one.',
   // Tax settings and time zone (Story 1.8, P-23). The tax name and rate texts below are the agreed ones; the rate range
   // and the time zone texts were written with the server task and are still to be checked by UX.
   // P-23 (1.8-T3) is to ignore keystrokes that break the rate rules, so the rate texts are a server guard.
@@ -106,9 +110,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Customer_address_label_required]:
     'Pick a label: Home, Rental, Work or Other.',
   [ApiProblemDetailsCode.Customer_other_label_required]: 'Add a label.',
-  [ApiProblemDetailsCode.Customer_notes_too_long]: 'Use up to 1,000 characters.',
+  [ApiProblemDetailsCode.Customer_notes_too_long]: TOO_LONG_MESSAGE,
   // The same code for the name, email, Address, Other label and On-site contact name; the form limits the length.
-  [ApiProblemDetailsCode.Customer_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Customer_too_long]: TOO_LONG_MESSAGE,
   // A warning (409), not an error: the Customer form shows "{name} already has this phone number." with the name the
   // server sent (Story 2.1-T3), so this plain text is only the fallback.
   [ApiProblemDetailsCode.Customer_duplicate_phone]:
@@ -118,7 +122,7 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
     "This customer has a job now and can't be deleted. You can archive instead.",
   // My Items (Story 2.4, Design Note 2.4-T1b). name_invalid is seen only with pasted text: the form stops Enter.
   [ApiProblemDetailsCode.Catalog_item_name_required]: 'Add an item name.',
-  [ApiProblemDetailsCode.Catalog_item_name_too_long]: 'Use 100 characters or fewer.',
+  [ApiProblemDetailsCode.Catalog_item_name_too_long]: TOO_LONG_MESSAGE,
   [ApiProblemDetailsCode.Catalog_item_name_invalid]: 'Keep the item name on one line.',
   [ApiProblemDetailsCode.Catalog_item_price_required]: 'Enter a price.',
   [ApiProblemDetailsCode.Catalog_item_price_out_of_range]:
@@ -131,9 +135,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Job_customer_not_found]:
     'This customer is no longer available. Choose another one.',
   [ApiProblemDetailsCode.Job_description_required]: 'Add a job description.',
-  [ApiProblemDetailsCode.Job_description_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Job_description_too_long]: TOO_LONG_MESSAGE,
   [ApiProblemDetailsCode.Job_description_invalid]: 'Keep it on one line.',
-  [ApiProblemDetailsCode.Job_address_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Job_address_too_long]: TOO_LONG_MESSAGE,
   // The same text as customer.address_invalid: the Job address keeps the Customer Address rules.
   [ApiProblemDetailsCode.Job_address_invalid]: ADDRESS_INVALID_MESSAGE,
   [ApiProblemDetailsCode.Job_visits_required]: 'Add at least one visit.',
@@ -147,7 +151,7 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // Only an end equal to the start: an earlier end means the next day (decision F). The BA text of 25 Nov (Story 3.3).
   [ApiProblemDetailsCode.Visit_end_not_after_start]: 'End time must be after the start.',
   [ApiProblemDetailsCode.Visit_purpose_required]: 'Add a purpose.',
-  [ApiProblemDetailsCode.Visit_purpose_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Visit_purpose_too_long]: TOO_LONG_MESSAGE,
   [ApiProblemDetailsCode.Visit_purpose_invalid]: 'Keep it on one line.',
   // A Visit whose day and end have both passed is view only (Story 3.3, Design Note 3.3-T1b, decision D1).
   [ApiProblemDetailsCode.Visit_past_locked]: "This visit is over and can't be changed.",
@@ -189,10 +193,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // answer instead of this text; it is a fallback. The two comment codes come back as field errors on `comment`.
   [ApiProblemDetailsCode.Estimate_already_answered]: 'You have already answered this estimate.',
   [ApiProblemDetailsCode.Estimate_comment_required]: 'Please tell us what to change.',
-  [ApiProblemDetailsCode.Estimate_comment_too_long]: REJECT_COMMENT_TOO_LONG_MESSAGE,
+  [ApiProblemDetailsCode.Estimate_comment_too_long]: TOO_LONG_MESSAGE,
   // The same for an Invoice's rejection (Story 5.10, Design Note 5.10/5.11-T1): field errors on `comment`.
   [ApiProblemDetailsCode.Invoice_comment_required]: 'Please tell us what to change.',
-  [ApiProblemDetailsCode.Invoice_comment_too_long]: REJECT_COMMENT_TOO_LONG_MESSAGE,
+  [ApiProblemDetailsCode.Invoice_comment_too_long]: TOO_LONG_MESSAGE,
   // A Job with an Invoice takes no Estimate (Design Note 4.5-T1, from Epic 5): shown as a toast when the new Estimate
   // form goes back to the Job.
   [ApiProblemDetailsCode.Job_invoiced]: 'This job already has an invoice.',
@@ -209,13 +213,13 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // Add expense (Story 6.1, Design Note 6.1-T1, decision D): name and amount on their fields, the limit of 20 on expenses.
   // The too_many text is confirmed by the BA, 14 Dec 2026; the screen hides Add expense at 20 (Story 6.3).
   [ApiProblemDetailsCode.Expense_name_required]: 'Add an expense name.',
-  [ApiProblemDetailsCode.Expense_name_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Expense_name_too_long]: TOO_LONG_MESSAGE,
   [ApiProblemDetailsCode.Expense_name_one_line]: 'Keep the expense name on one line.',
   [ApiProblemDetailsCode.Expense_amount_out_of_range]: 'Enter an amount more than $0.',
   [ApiProblemDetailsCode.Expense_too_many]: 'A job can have up to 20 expenses.',
   // A Line item, each on items[i].field. Name, price, type and tax reuse the My Items texts, so one rule reads the same.
   [ApiProblemDetailsCode.Estimate_item_name_required]: 'Add an item name.',
-  [ApiProblemDetailsCode.Estimate_item_name_too_long]: 'Use 100 characters or fewer.',
+  [ApiProblemDetailsCode.Estimate_item_name_too_long]: TOO_LONG_MESSAGE,
   [ApiProblemDetailsCode.Estimate_item_name_invalid]: 'Keep the item name on one line.',
   [ApiProblemDetailsCode.Estimate_item_price_required]: 'Enter a price.',
   [ApiProblemDetailsCode.Estimate_item_price_out_of_range]:

@@ -100,7 +100,7 @@ export function cleanName(value: string): string {
 
 // `char.IsLetter` of .NET is the Unicode letter categories, `\p{L}`; an accent that did not combine into its letter is
 // a mark, `\p{M}`. The server allows the digits 0-9 only. A Name has the Business name's signs `. , ' " & / ( ) ! -`
-// (BA decision, 16.11), an Address and an Other label also `#`.
+// (BA decision, 16.11), an Address and an Other label also `# : ;`.
 const NAME_PATTERN = /^[\p{L}\p{M}0-9 .,'"&/()!-]+$/u;
 const LETTER_OR_DIGIT_PATTERN = /[\p{L}0-9]/u;
 

@@ -350,7 +350,7 @@ describe('CompanyProfileForm', () => {
     });
 
     it('refuses a bad address and a bad email after Save, without a request', async () => {
-      await type(input('address'), 'Apt #4');
+      await type(input('address'), 'Apt @4');
       await type(input('email'), 'abc');
       await save();
 
@@ -363,7 +363,7 @@ describe('CompanyProfileForm', () => {
     });
 
     it('shows two address errors under the field when the address breaks both rules', async () => {
-      await type(input('address'), `#${'a'.repeat(100)}`);
+      await type(input('address'), `@${'a'.repeat(100)}`);
       await save();
 
       const items = [...query('#company-profile-address-error')!.querySelectorAll('li')];

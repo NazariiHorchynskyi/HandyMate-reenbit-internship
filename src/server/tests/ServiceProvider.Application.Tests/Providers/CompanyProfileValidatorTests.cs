@@ -79,13 +79,48 @@ public sealed class CompanyProfileValidatorTests
             CompanyProfileValidator.ValidateOnboarding(new string('a', 31), ValidPhone));
     }
 
+    // The same examples as in the client's onboarding-validators.spec.ts.
     [Theory]
-    [InlineData("Pe\u00F1a & S\u00F8n #1")]
-    [InlineData("Ace @ Home")]
-    public void Business_name_has_no_character_rule(string businessName)
+    [InlineData("Ace Plumbing")]
+    [InlineData("3M Property")]
+    [InlineData("Joe\u2019s Plumbing")] // a curly apostrophe from a phone keyboard
+    [InlineData("Jose\u0301's Tile")] // an accent typed apart from its letter
+    [InlineData("Pe\u00F1a & S\u00F8n")]
+    [InlineData("\"Oak\" Rentals (North) / B&B!")]
+    [InlineData("A-1, Inc.")]
+    public void Business_name_with_Latin_letters_digits_and_the_name_signs_is_valid(string businessName)
     {
         Assert.Empty(CompanyProfileValidator.ValidateOnboarding(businessName, ValidPhone));
         Assert.Empty(CompanyProfileValidator.ValidateUpdate(businessName, [ValidPhone], null, null));
+    }
+
+    [Theory]
+    [InlineData("\u041F\u043B\u0438\u0442\u043A\u0430")] // Cyrillic
+    [InlineData("Ace \u0410")] // a Cyrillic letter that looks like a Latin A
+    [InlineData("Ace #1")]
+    [InlineData("Ace @ Home")]
+    [InlineData("Ace: Home")]
+    [InlineData("Ace; Home")]
+    [InlineData("Ace \U0001F642")] // an emoji
+    [InlineData("3\u00D74")] // a multiplication sign
+    [InlineData("-")] // no letter or digit at all
+    public void Business_name_with_another_character_or_without_a_letter_or_digit_is_invalid(string businessName)
+    {
+        var expected = new ProfileError("profile.business_name_invalid", "businessName");
+
+        Assert.Equal([expected], CompanyProfileValidator.ValidateOnboarding(businessName, ValidPhone));
+        Assert.Equal([expected], CompanyProfileValidator.ValidateUpdate(businessName, [ValidPhone], null, null));
+    }
+
+    [Fact]
+    public void Business_name_that_is_too_long_and_has_a_wrong_character_gets_both_errors()
+    {
+        Assert.Equal(
+            [
+                new ProfileError(ProfileErrorCodes.TooLong, "businessName"),
+                new ProfileError("profile.business_name_invalid", "businessName"),
+            ],
+            CompanyProfileValidator.ValidateOnboarding(new string('a', 30) + "#", ValidPhone));
     }
 
     [Fact]
@@ -197,7 +232,6 @@ public sealed class CompanyProfileValidatorTests
     [Theory]
     [InlineData("5 Calle Pe\u00F1a")]
     [InlineData("12 Caf\u00E9 St")]
-    [InlineData("Apt #4")]
     [InlineData("a@b")]
     [InlineData("50% off")]
     public void Update_with_a_character_that_is_not_allowed_is_address_invalid(string address)
@@ -210,7 +244,7 @@ public sealed class CompanyProfileValidatorTests
     [Fact]
     public void Update_with_an_address_that_is_too_long_and_has_a_wrong_character_gets_both_errors()
     {
-        var address = new string('a', 100) + "#";
+        var address = new string('a', 100) + "@";
 
         Assert.Equal(
             [
@@ -272,7 +306,7 @@ public sealed class CompanyProfileValidatorTests
     public void Update_returns_every_error_at_once()
     {
         // The matrix row "Edit, field errors": name empty, phones[1] "123", address 101 characters containing #.
-        var address = "#" + new string('a', 100);
+        var address = "@" + new string('a', 100);
 
         var errors = CompanyProfileValidator.ValidateUpdate("", [ValidPhone, "123"], address, null);
 

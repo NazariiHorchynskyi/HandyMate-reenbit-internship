@@ -37,7 +37,7 @@ public static class CustomerErrorCodes
 
     /// <summary>
     /// An Address or an Other label with a character other than letters, digits, the space and
-    /// <c>. , ' " &amp; / ( ) ! - #</c> (field <c>addresses[i].text</c> or <c>addresses[i].otherLabel</c>).
+    /// <c>. , ' " &amp; / ( ) ! - # : ;</c> (field <c>addresses[i].text</c> or <c>addresses[i].otherLabel</c>).
     /// </summary>
     public const string AddressInvalid = "customer.address_invalid";
 

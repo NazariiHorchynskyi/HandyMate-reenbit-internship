@@ -68,6 +68,9 @@ internal static class ErrorCodes
     /// <summary>Onboarding or a profile edit without a business name (field error).</summary>
     public const string BusinessNameRequired = ProfileErrorCodes.BusinessNameRequired;
 
+    /// <summary>The business name has a character that is not allowed, or no letter or digit (field error).</summary>
+    public const string BusinessNameInvalid = ProfileErrorCodes.BusinessNameInvalid;
+
     /// <summary>Onboarding without a phone number (field error).</summary>
     public const string PhoneRequired = ProfileErrorCodes.PhoneRequired;
 
@@ -107,7 +110,7 @@ internal static class ErrorCodes
     /// <summary>The tax name has a character that is not allowed (field error).</summary>
     public const string TaxNameInvalid = ProfileErrorCodes.TaxNameInvalid;
 
-    /// <summary>The time zone is missing or not one of the supported US time zones (field error).</summary>
+    /// <summary>The time zone is missing or matches none of the supported US time zones (field error).</summary>
     public const string TimeZoneInvalid = ProfileErrorCodes.TimeZoneInvalid;
 
     /// <summary>The password reset link is wrong, changed, expired or already used; the client offers to request a new one.</summary>
