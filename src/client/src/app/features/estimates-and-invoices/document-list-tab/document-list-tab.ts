@@ -32,8 +32,8 @@ import { DocumentKind, DocumentRow, LIST_READ_TIMEOUT_MS } from '../document-kin
  * day, each a `DocumentCard`.
  *
  * The visible counter is hidden from screen readers (`aria-hidden`): a switch re-creates this tab, so its own live
- * region could be missed. It sends its text out instead (`counterChange`, empty while loading and on error), and the
- * page puts it in its one `role="status"` region, which no switch re-creates.
+ * region could be missed. It sends its text out instead (`counterChange`, empty while loading, on error and with no
+ * document), and the page puts it in its one `role="status"` region, which no switch re-creates.
  *
  * It calls `load` when it is created and on Try again, with a plain subscription, not an `rxResource`: a resource keeps
  * the app "unstable" while it loads, and the More test that opens this screen with no server behind it waits for
@@ -105,21 +105,18 @@ export class DocumentListTab implements OnInit {
   });
 
   /**
-   * "3 invoices", or "1 invoice found" while searching; "0 invoices" when there is none at all; empty while loading and
-   * after a failed read.
+   * "3 invoices", or "1 invoice found" while searching; empty while loading, after a failed read and when there is no
+   * document at all, also while searching (BUG-060: "No invoices yet." says it).
    */
   protected readonly counter = computed(() => {
-    const state = this.state();
-    if (state !== 'content' && state !== 'empty') {
+    if (this.state() !== 'content') {
       return '';
     }
     const noun = this.kind().noun;
-    return this.items().length === 0
-      ? counterText(0, false, noun, noun)
-      : counterText(this.found().length, this.search() !== '', noun, noun);
+    return counterText(this.found().length, this.search() !== '', noun, noun);
   });
 
-  /** The counter's text each time it changes, for the page's live region; empty while loading and on error. */
+  /** The counter's text each time it changes, for the page's live region (empty as the counter). */
   readonly counterChange = outputFromObservable(toObservable(this.counter));
 
   constructor() {

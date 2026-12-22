@@ -10,7 +10,7 @@
   display: block;
 }
 
-// The empty counter row (loading, error) takes no space; the skeleton has its own counter line.
+// The empty counter row (loading, error, no document) takes no space; the skeleton has its own counter line.
 .bar.blank {
   min-height: 0;
   margin-block: 0;

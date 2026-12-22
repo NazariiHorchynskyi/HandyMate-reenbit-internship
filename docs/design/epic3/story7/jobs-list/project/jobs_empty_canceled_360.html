@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jobs list, Canceled tab with no Jobs, 360 px</title>
+<!--
+  Source of layouts/jobs-list/jobs_empty_canceled_360.png (BUG-059). The old PNG had no source; this page draws it again
+  from jobs_active_360.html (header, tabs, search, tab bar) with the empty state of screen-state.scss: the jobs icon in a
+  64 px grey circle, "No canceled jobs yet." and the line "Jobs you cancel show up here.", 104 px under the search field
+  as on the old PNG and on jobs_empty_completed_360.png.
+  Export: Chrome headless at 360 x 800, 1x, for example
+  chrome --headless=new --hide-scrollbars --window-size=360,800 --screenshot=jobs_empty_canceled_360.png jobs_empty_canceled_360.html
+-->
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+.screen{width:360px;min-height:800px;display:flex;flex-direction:column;background:#F4F5F7;color:#14171C;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
+svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+header{display:flex;align-items:center;gap:4px;min-height:64px;padding:8px 4px 8px 16px;background:#FFFFFF;border-bottom:1px solid #C3C9D2}
+header h1{margin:0;flex:1 1 auto;font-size:22px;font-weight:700;line-height:1.3}
+header .bell{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:#FFFFFF;border-bottom:1px solid #C3C9D2}
+.tab{height:51px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:500;line-height:1.2;color:#4A5361}
+.tab.selected{color:#1F5FBF;font-weight:600;box-shadow:inset 0 -3px 0 #1F5FBF}
+
+main{flex:1 1 auto;padding:16px 16px 16px}
+.search{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border:1px solid #6B7480;border-radius:10px;background:#FFFFFF;font-size:18px;color:#4A5361}
+
+/* The empty state (screen-state.scss): centred, well below the top of the content. */
+.empty{display:flex;flex-direction:column;align-items:center;margin-top:8px;padding:96px 0 48px;text-align:center}
+.empty-icon{width:64px;height:64px;display:grid;place-items:center;margin-bottom:16px;border-radius:9999px;background:#EEF0F3;color:#4A5361}
+.empty h2{margin:0 0 8px;font-size:22px;font-weight:700;line-height:1.3}
+.empty p{max-width:340px;margin:0;font-size:18px;line-height:1.5;color:#4A5361}
+
+nav{height:64px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#FFFFFF;border-top:1px solid #C3C9D2}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#4A5361;text-decoration:none;font-size:16px;line-height:1.2}
+nav a[aria-current]{color:#1F5FBF;font-weight:600}
+nav .pill{width:56px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:9999px}
+nav .add{width:84px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:9999px;background:#1F5FBF;color:#FFFFFF;font-weight:600}
+</style>
+</head>
+<body>
+<div class="screen">
+  <header>
+    <h1>Jobs</h1>
+    <span class="bell"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+  </header>
+  <div class="tabs" role="tablist">
+    <span class="tab" role="tab">Active</span>
+    <span class="tab" role="tab">Completed</span>
+    <span class="tab selected" role="tab" aria-selected="true">Canceled</span>
+  </div>
+  <main>
+    <div class="search"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</div>
+    <div class="empty">
+      <span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M8.5 7V5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v2"/><path d="M3 13h18"/></svg></span>
+      <h2>No canceled jobs yet.</h2>
+      <p>Jobs you cancel show up here.</p>
+    </div>
+  </main>
+  <nav aria-label="Main">
+    <a href="#" aria-current="page"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span><span>Jobs</span></a>
+    <a href="#"><span class="add">Add job</span></a>
+    <a href="#"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Customers</span></a>
+    <a href="#"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span><span>More</span></a>
+  </nav>
+</div>
+</body>
+</html>
