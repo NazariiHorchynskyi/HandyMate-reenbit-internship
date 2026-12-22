@@ -93,7 +93,7 @@ describe('DocumentListTab', () => {
     return label?.htmlFor ? host().querySelector<HTMLInputElement>(`#${label.htmlFor}`) : null;
   }
 
-  /** The visible counter's text, or `undefined` when it is empty (loading, error). */
+  /** The visible counter's text, or `undefined` when it is empty (loading, error, no Invoice). */
   function counter(): string | undefined {
     const visible = host().querySelector('.counter');
     return visible && text(visible) !== '' ? text(visible) : undefined;

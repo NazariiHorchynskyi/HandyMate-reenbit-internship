@@ -7,15 +7,15 @@
 Three empty lists that differ from the rest. Client only.
 
 **The sources agree with the cards** (`origin/main`, 22 Dec 2026; the BA's commits 57e9ea1c, 9aa156df, 004b70fe, ff7e4590):
-- `epics.md` Story 3.7, PRD FR-24, `EXPERIENCE.md` P-03: the empty Canceled tab says "No canceled jobs yet." and "Jobs you cancel show up here.".
-- `epics.md` Stories 4.13 and 5.5, PRD FR-36, `EXPERIENCE.md` P-18: an empty tab has "no line of how many there are"; while searching the line stays ("1 estimate found", "0 estimates found"). The search field stays (the card).
-- `DESIGN.md` Empty state: every empty list has its section's icon in a 64 px grey circle; Estimates & Invoices `file-text`, Choose job `jobs`. Story 4.14 and P-18: the empty Choose job has the `jobs` icon, with no search field and no counter.
+- `epics.md` Story 3.7, the PRD (Jobs list), `EXPERIENCE.md` (Jobs list): the empty Canceled tab says "No canceled jobs yet." and "Jobs you cancel show up here.".
+- `epics.md` Stories 4.13 and 5.5, the PRD (Estimates and Invoices screen), `EXPERIENCE.md` (Estimates & Invoices): an empty tab has "no line of how many there are"; while searching the line stays ("1 estimate found", "0 estimates found"). The search field stays (the bug card BUG-060).
+- `DESIGN.md` Empty state: every empty list has its section's icon in a 64 px grey circle; Estimates & Invoices `file-text`, Choose job `jobs`. Story 4.14 and `EXPERIENCE.md` (Estimates & Invoices): the empty Choose job has the `jobs` icon, with no search field and no counter.
 
 **Causes and changes:**
 - **BUG-059.** `jobs-page.ts`, `EMPTY_TEXTS.canceled.text` is `''`. It becomes "Jobs you cancel show up here.".
-- **BUG-060.** `document-list-tab.ts`, `counter`: with no document at all it returns `counterText(0, …)`, "0 estimates" / "0 invoices". It returns `''` in the `empty` state, as while loading; the row already collapses when the text is empty (`.bar.blank`), and the page's live region gets `''`. The rule follows the whole list (the `empty` state), not the search, as in #724: a search on an empty list still shows "No estimates yet." and now no count line (P-18: "no line when there are no Estimates at all"). A search with no match among existing documents keeps "0 estimates found".
-- **BUG-061.** `emptyIcon="file-text"` on `<app-screen-state>` in `document-list-tab.html` (one template for both tabs) and `emptyIcon="jobs"` in `choose-job.html`. Both icons exist. With the icon, `screen-state` drops the `.empty-plain` class and its 32 px padding, so the spacing is the 96 px of every other empty list; no screen uses `.empty-plain` after this, so it is removed from `screen-state.ts` and `screen-state.scss`. `emptyIcon` stays optional.
-- **Layouts** (ours): `layouts/estimates-list/estimates_empty_360.png` and `layouts/invoices-list/invoices_empty_360.png` draw "0 estimates" / "0 invoices" and no icon. Their sources (`docs/design/epic4/story13/estimates-tab/project/estimates_empty.html`, `docs/design/epic5/story5/invoices-tab/project/invoices_empty.html`) lose the count line and get the `file-text` icon in the grey circle, and the PNGs are exported again. `layouts/jobs-list/jobs_empty_canceled_360.png` has no source (section 3, B). There is no layout of an empty Choose job; none is added (the docs describe it, and `choose_customer_empty_360.png` shows the same pattern).
+- **BUG-060.** `document-list-tab.ts`, `counter`: with no document at all it returns `counterText(0, …)`, "0 estimates" / "0 invoices". It returns `''` in the `empty` state, as while loading; the row already collapses when the text is empty (`.bar.blank`), and the page's live region gets `''`. The rule follows the whole list (the `empty` state), not the search, as in #724: a search on an empty list still shows "No estimates yet." and now no count line (`EXPERIENCE.md`: "no line when there are no Estimates at all"). A search with no match among existing documents keeps "0 estimates found".
+- **BUG-061.** `emptyIcon="file-text"` on `<app-screen-state>` in `document-list-tab.html` (one template for both tabs) and `emptyIcon="jobs"` in `choose-job.html`. Both icons exist. With the icon, `screen-state` drops the `.empty-plain` class and its 32 px padding, so the empty state has the 96 px top padding of every other empty list; no screen uses `.empty-plain` after this, so it is removed from `screen-state.ts` and `screen-state.scss`. `emptyIcon` stays optional; its comment says every empty list sets one.
+- **Layouts** (the team's, not the BA's): `layouts/estimates-list/estimates_empty_360.png` and `layouts/invoices-list/invoices_empty_360.png` draw "0 estimates" / "0 invoices" and no icon. Their sources (`docs/design/epic4/story13/estimates-tab/project/estimates_empty.html`, `docs/design/epic5/story5/invoices-tab/project/invoices_empty.html`) lose the count line and get the `file-text` icon in the grey circle, and the PNGs are exported again. `layouts/jobs-list/jobs_empty_canceled_360.png` has no source (section 3, B): a new one draws the screen as the app does now, with the "Search jobs" label and hint and the tab bar of five with Home. There is no layout of an empty Choose job; none is added (the docs describe it, and `choose_customer_empty_360.png` shows the same pattern).
 
 **Not changed:** the server and the API; the no-match lines; the Jobs and Choose job counters; BA/QA documents; dated design notes and specs.
 
@@ -27,7 +27,7 @@ Three empty lists that differ from the rest. Client only.
 
 **Tests that fail before the fix:**
 - `jobs-page.spec.ts` "empty tabs": the Canceled row expects "Jobs you cancel show up here." (was `undefined`).
-- `estimates-and-invoices-page.spec.ts` "no Estimates" and the empty Invoices test, `document-list-tab.spec.ts` (the Invoices empty test): no count line and the `file-text` icon (were "0 estimates" / "0 invoices" and no icon); "keeps "No estimates yet." for a search…": also no count line.
+- `estimates-and-invoices-page.spec.ts` "no Estimates" and the empty Invoices test, `document-list-tab.spec.ts` (the Invoices empty test): no count line and the `file-text` icon (were "0 estimates" / "0 invoices" and no icon); "keeps "No estimates yet." for a search…" and a new `document-list-tab.spec.ts` test "shows no count line for a search when there is no Invoice at all": no count line.
 - `choose-job.spec.ts`, the empty sheet: the `jobs` icon.
 
 Only by hand: how the line, the icon and the spacing look.
@@ -48,7 +48,7 @@ Only by hand: how the line, the icon and the spacing look.
 - **Cons:**
   - Two fields with the same value.
 
-### B. `jobs_empty_canceled_360.png` (Andriy's PNG, no HTML source)
+### B. `jobs_empty_canceled_360.png` (Andriy Kravchenko's PNG, no HTML source)
 It is already behind: "No canceled jobs." with no "yet" and no line; `jobs_empty_completed_360.png` already has both.
 
 #### Option B1: Leave it

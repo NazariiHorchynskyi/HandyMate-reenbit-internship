@@ -221,7 +221,7 @@ export class EstimatesAndInvoicesPage {
     invoices: this.news().invoices && !this.shown().has('invoices'),
   }));
 
-  /** The open tab's counter text, for the page's one `role="status"` region (empty while loading and on error). */
+  /** The open tab's counter text, for the page's one `role="status"` region (empty as the tab's counter). */
   protected readonly counterText = signal('');
 
   /**

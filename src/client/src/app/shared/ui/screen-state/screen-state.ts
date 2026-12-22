@@ -130,7 +130,10 @@ export class ScreenContent {
 })
 export class ScreenState {
   readonly state = input.required<ScreenLoadState>();
-  /** The icon of the `empty` state, in a grey circle above the title; none by default. */
+  /**
+   * The icon of the `empty` state, in a grey circle above the title; none by default. Every empty list sets its section's
+   * icon (DESIGN.md Empty state): the spacing of the state is drawn for it.
+   */
   readonly emptyIcon = input<IconName>();
   /** The bold line of the `empty` state, such as "No open jobs yet"; none by default. */
   readonly emptyTitle = input('');

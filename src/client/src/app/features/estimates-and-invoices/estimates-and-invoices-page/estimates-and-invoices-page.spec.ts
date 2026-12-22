@@ -491,7 +491,12 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(text(page())).toContain('Tap Add invoice to create one.');
       expect(invoiceField(), 'the search field').not.toBeNull();
       expect(invoiceCounter()).toBeUndefined();
-      expect(text(page().querySelector('.counter')!), 'the visible counter').toBe('');
+      expect(statusRegion(), 'the live region').not.toBeNull();
+      expect(statusRegion()?.textContent?.trim(), 'the live region').toBe('');
+      expect(
+        page().querySelector('.counter')?.closest('.bar')?.classList.contains('blank'),
+        'the counter row takes no space',
+      ).toBe(true);
       expect(cards()).toEqual([]);
     });
 
@@ -1433,7 +1438,13 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(text(page())).toContain('Tap Add estimate to create one.');
       expect(field(), 'the search field').not.toBeNull();
       expect(counter()).toBeUndefined();
-      expect(text(page().querySelector('.counter')!), 'the visible counter').toBe('');
+      const region = page().querySelector('.visually-hidden[role="status"]');
+      expect(region, 'the live region').not.toBeNull();
+      expect(region?.textContent?.trim(), 'the live region').toBe('');
+      expect(
+        page().querySelector('.counter')?.closest('.bar')?.classList.contains('blank'),
+        'the counter row takes no space',
+      ).toBe(true);
       expect(cards()).toEqual([]);
     });
   });
