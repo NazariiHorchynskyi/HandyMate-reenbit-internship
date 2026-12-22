@@ -9,5 +9,15 @@
 | [BUG-024](2.4-my-items/BUG-024.md) | #604 | Compact sheets have no line under the title: the item menu, the Job … menu and the Customer's Reject sheet | 2.4 | Minor | Low | Closed |
 | [BUG-026](2.2-customer-list/BUG-026.md) | #632 | Search is not the same everywhere: field name, hint, counter and the no-match line differ between screens | 2.2 | Minor | Low | Reopened |
 | [BUG-036](2.4-my-items/BUG-036.md) | #694 | Titles don't follow one alignment rule: the item menu and the Job … menu are centred and not bold; Choose customer is on the left under "‹ New job" | 2.4 | Minor | Low | New |
+| [BUG-043](2.1-customer-card/BUG-043.md) | #[ ] | The Customer address doesn't accept : and ; | 2.1 | Minor | Medium | New |
+| [BUG-044](2.4-my-items/BUG-044.md) | #[ ] | The item name stops at 100 characters, and Notes show their own "too long" text | 2.4 | Minor | Low | New |
+| [BUG-045](2.2-customer-list/BUG-045.md) | #[ ] | Empty Customers, My Items and Choose items show the search field, and the empty texts have no full stop | 2.2 | Minor | Low | New |
+| [BUG-046](2.3-archive-customer/BUG-046.md) | #[ ] | The server deletes an archived Customer | 2.3 | Major | Medium | New |
+| [BUG-047](2.4-my-items/BUG-047.md) | #[ ] | Type and Tax status on the item form have no * | 2.4 | — | — | Closed: not a bug |
+| [BUG-048](2.2-customer-list/BUG-048.md) | #[ ] | Customers, My Items and Choose items aren't sorted letters first, then digits, then other characters | 2.2 | Minor | Low | New |
+| [BUG-049](2.1-customer-card/BUG-049.md) | #[ ] | Three hints and notes on the Customer and item screens differ from the agreed texts | 2.1 | Minor | Low | New |
+| [BUG-050](2.4-my-items/BUG-050.md) | #[ ] | A failed delete of an item or an expense says "Couldn't save…" | 2.4 | Minor | Low | New |
+
+BUG-043 to BUG-050: found in the docs vs code check of 22 Dec 2026, not in a test run; not reproduced on staging yet. BUG-047 isn't a bug: the * is added by item-form.scss:45-46. BUG-050 also covers deleting an Expense (Epic 6).
 
 See [how to add a bug](../README.md#how-to-add-a-bug).

@@ -3,7 +3,10 @@
 | ID | GitHub | Summary | Story | Severity | Priority | Status |
 |---|---|---|---|---|---|---|
 | [BUG-027](5.10-customer-rejects/BUG-027.md) | #[ ] | The Reject sheet opens with the comment already sent when the Customer rejects again | 5.10 | Minor | Low | New |
+| [BUG-056](5.9-customer-opens-and-pays/BUG-056.md) | #[ ] | Reject stays active under the "This invoice was just updated" banner | 5.9 | Minor | Low | New |
 
 BUG-027: seen in the [Epic 5 run of 2026-12-16](../../test-runs/epic-5-2026-12-16/README.md); not filed on GitHub yet.
+
+BUG-056: found in the docs vs code check of 22 Dec 2026, not in a test run, and reproduced on staging on 22 Dec 2026. The Job and Customer details on an Invoice are part of BUG-054 (Epic 4).
 
 See [how to add a bug](../README.md#how-to-add-a-bug).
