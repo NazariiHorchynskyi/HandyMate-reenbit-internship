@@ -610,7 +610,7 @@ describe('CustomerInvoicePage', () => {
       expect(document.activeElement).not.toBe(document.body);
     });
 
-    it('while the banner is up, Pay $187.43 stays but is inactive and a tap opens nothing; Reject still works', async () => {
+    it('while the banner is up, Reject and Pay $187.43 stay but are inactive, and a tap on either opens nothing (BUG-056)', async () => {
       getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
       await open();
       await wait(VERSION_CHECK_INTERVAL_MS);
@@ -621,11 +621,15 @@ describe('CustomerInvoicePage', () => {
       await tap(pay, 'Pay $187.43');
       expect(url()).toBe(INVOICE_URL);
 
-      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
-      expect(root().querySelector('[role="dialog"]')).not.toBeNull();
+      const reject = controlsNamed(root(), 'Reject')[0];
+      expect(isInactive(reject)).toBe(true);
+      expect(reject.querySelector('app-spinner')).toBeNull();
+      await tap(reject, 'Reject');
+      expect(root().querySelector('[role="dialog"]')).toBeNull();
+      expect(rejectPublicInvoice).not.toHaveBeenCalled();
     });
 
-    it('Pay is inactive while Refresh reads, and active with the new total after it', async () => {
+    it('Reject and Pay are inactive while Refresh reads, and active after it, Pay with the new total (BUG-056)', async () => {
       getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
       await open();
       await wait(VERSION_CHECK_INTERVAL_MS);
@@ -634,15 +638,32 @@ describe('CustomerInvoicePage', () => {
 
       await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
       expect(isInactive(controlsNamed(root(), 'Pay $187.43')[0])).toBe(true);
+      const reject = controlsNamed(root(), 'Reject')[0];
+      expect(isInactive(reject)).toBe(true);
+      await tap(reject, 'Reject');
+      expect(root().querySelector('[role="dialog"]')).toBeNull();
 
       answer.next(publicInvoice({ version: 4, subtotal: 200, total: 207.43 }));
       answer.complete();
       await settle();
 
+      expect(isInactive(controlsNamed(root(), 'Reject')[0])).toBe(false);
       const pay = controlsNamed(root(), 'Pay $207.43')[0];
       expect(isInactive(pay)).toBe(false);
       await tap(pay, 'Pay $207.43');
       expect(url()).toBe(PAYMENT_URL);
+    });
+
+    it('after a successful Refresh, Reject opens the sheet again (BUG-056)', async () => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 4 })));
+
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
+
+      expect(root().querySelector('[role="dialog"]')).not.toBeNull();
     });
 
     it('a Refresh that answers after the page was left changes nothing there', async () => {
@@ -1021,25 +1042,26 @@ describe('CustomerInvoicePage', () => {
       expect(sheet()).toBeNull();
       expect(pageText()).toContain(UPDATED);
       expect(controlsNamed(root(), 'Refresh')).toHaveLength(1);
-      expect(document.activeElement).toBe(controlsNamed(root(), 'Reject')[0]);
+      const reject = controlsNamed(root(), 'Reject')[0];
+      expect(document.activeElement).toBe(reject);
+      expect(isInactive(reject)).toBe(true);
+
+      // Reject works again after Refresh (BUG-056), with the comment still there.
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 4 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
       await openSheet();
       expect(field().value).toBe(COMMENT);
     });
 
-    it('while the banner is up, Reject sends and its 409 shows the banner again', async () => {
+    it('while the banner is up, Reject opens no sheet and sends nothing (BUG-056)', async () => {
       getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
       await open();
       await wait(VERSION_CHECK_INTERVAL_MS);
-      rejectPublicInvoice.mockReturnValue(
-        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
-      );
 
-      await openSheet();
-      await typeComment(COMMENT);
-      await tap(sendButton(), 'Send');
+      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
 
-      expect(rejectPublicInvoice).toHaveBeenCalledOnce();
       expect(sheet()).toBeNull();
+      expect(rejectPublicInvoice).not.toHaveBeenCalled();
       expect(pageText()).toContain(UPDATED);
     });
 
