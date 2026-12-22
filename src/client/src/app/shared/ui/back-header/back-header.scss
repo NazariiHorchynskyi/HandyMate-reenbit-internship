@@ -31,9 +31,13 @@
   overflow-wrap: anywhere;
 }
 
+// With "‹ <previous screen>" on the left the title is centred on its own row (BUG-036, DESIGN.md "Title alignment"),
+// across the row as the shell's header centres it; the spacing stays this header's own (choose_customer_*_360).
 .title {
   @include tab-page-title;
 
+  align-self: stretch;
   max-width: 100%;
   overflow-wrap: anywhere;
+  text-align: center;
 }

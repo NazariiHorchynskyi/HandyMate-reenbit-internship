@@ -217,12 +217,15 @@ describe('Sheet', () => {
   });
 
   describe('titleAtStart (Design Note 4.8-T2)', () => {
-    it('marks a compact sheet for a left-aligned title, and leaves the centred title otherwise', async () => {
+    it('marks only a compact sheet for the larger title, still on the left (the Reject sheet)', async () => {
       await openSheet((host) => {
         host.compact.set(true);
         host.titleAtStart.set(true);
       });
       expect(el('app-sheet').classList.contains('title-at-start')).toBe(true);
+      const title = getComputedStyle(el('.header h2'));
+      expect(title.fontSize, '22 px').toBe('var(--typography-title-font-size)');
+      expect(title.textAlign, 'on the left').toBe('start');
       fixture.destroy();
       document.body.innerHTML = '';
 
@@ -285,12 +288,28 @@ describe('Sheet', () => {
       return el('[role="dialog"]').style.transform;
     }
 
-    it('has a centred title and the content height only when asked for, and no grab handle', async () => {
+    it('has the content height only when asked for, and no grab handle', async () => {
       await openCompact();
       expect(el('app-sheet').classList.contains('compact')).toBe(true);
       expect(el('.handle')).toBeNull();
       expect(el('.top .header h2')?.textContent?.trim()).toBe('New thing');
       expect(el('.top').firstElementChild).toBe(el('.header'));
+    });
+
+    // BUG-036: one rule for every title, on the left and bold (DESIGN.md "Title alignment"). jsdom draws nothing and
+    // keeps `var(…)` as written, so this reads the declared styles; where the title sits beside ✕ is checked by hand.
+    it('has its title on the left and bold, as every other sheet (BUG-036)', async () => {
+      await openCompact();
+
+      const title = getComputedStyle(el('.header h2'));
+      expect(title.textAlign, 'on the left').toBe('start');
+      expect(title.fontWeight, 'bold').toBe('700');
+      expect(title.fontSize, '18 px, as before').toBe('var(--typography-body-strong-font-size)');
+      const header = getComputedStyle(el('.header'));
+      expect(header.justifyContent, 'the header starts at the start').toBe('flex-start');
+      expect(header.getPropertyValue('padding-inline'), 'room for ✕ at the end').toBe(
+        'var(--spacing-4) calc(var(--spacing-tap-target) + var(--spacing-2))',
+      );
     });
 
     it('is unchanged by default: no gesture', async () => {
