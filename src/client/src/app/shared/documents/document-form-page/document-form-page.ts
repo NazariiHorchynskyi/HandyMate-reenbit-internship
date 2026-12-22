@@ -175,12 +175,12 @@ interface FormData {
   readonly profile: ProviderProfileResponse;
 }
 
-/** The words of the Delete dialog by the document (Design Note 5.7/5.8-T2, decision 7). */
+/** The words of the form's delete button and of its dialog, by the document (Design Note 5.7/5.8-T2, decision 7; #700). */
 const DELETE_DIALOGS: Readonly<
-  Record<DocumentKind, { readonly heading: string; readonly keep: string }>
+  Record<DocumentKind, { readonly button: string; readonly heading: string; readonly keep: string }>
 > = {
-  estimate: { heading: 'Delete this estimate?', keep: 'Keep estimate' },
-  invoice: { heading: 'Delete this invoice?', keep: 'Keep invoice' },
+  estimate: { button: 'Delete estimate', heading: 'Delete this estimate?', keep: 'Keep' },
+  invoice: { button: 'Delete invoice', heading: 'Delete this invoice?', keep: 'Keep' },
 };
 
 /**
@@ -508,8 +508,8 @@ function unhandledMode(mode: never): never {
  * Edit invoice mode (Design Note 5.7/5.8-T2; route `/jobs/:jobId/invoices/:id/edit` with `data.kind` 'invoice';
  * layouts `layouts/invoice-edit/`): the edit form of a Pending Invoice, as the Estimate's edit form with the Invoice's
  * words. It reads `GET /api/invoices/{id}`, its title is "Invoice I-0001", Save sends `PUT /api/invoices/{id}` with the
- * version as read and goes back to the Invoice screen, which reads again. **Delete** asks "Delete this invoice?" with
- * **Keep invoice** first and sends `DELETE ?version=N`, then goes to the origin (the Job, or the return target the
+ * version as read and goes back to the Invoice screen, which reads again. **Delete invoice** asks "Delete this invoice?"
+ * with **Keep** first and sends `DELETE ?version=N`, then goes to the origin (the Job, or the return target the
  * Invoice screen passed on). An Invoice that is not Pending opens its screen in place of the form, with no toast;
  * `invoice.not_pending` on Save or Delete, and a Reload that reads another status, go back to the Invoice screen with
  * no banner and the toast "This invoice can't be changed any more."; a `409` on Delete goes back with no toast. A tax
@@ -1661,7 +1661,7 @@ export class DocumentFormPage {
     this.history.enter();
   }
 
-  /** **Keep estimate** or **Keep invoice**, Esc, the scrim or Back: nothing is sent (the dialog ignores them while busy). */
+  /** **Keep**, Esc, the scrim or Back: nothing is sent (the dialog ignores them while busy). */
   protected closeDelete(): void {
     if (!this.deleteOpen() || this.deleting()) {
       return;

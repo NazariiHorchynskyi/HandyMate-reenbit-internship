@@ -376,7 +376,7 @@ describe('DocumentFormPage: the new Invoice form', () => {
           'input, textarea, select, [role="textbox"], [role="combobox"], [contenteditable="true"]',
         ),
       ).toHaveLength(0);
-      for (const name of ['Choose customer', 'Choose job', 'Change', 'Delete']) {
+      for (const name of ['Choose customer', 'Choose job', 'Change', 'Delete invoice']) {
         expect(controlsNamed(root(), name), name).toHaveLength(0);
       }
     });

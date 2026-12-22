@@ -58,7 +58,7 @@ const OVERLAY_ENTRY_KEY = 'myItemsForm';
  * **Back with something open over the list** (Design Note 2.4-T5c, decision 1; the menu and the dialog since 2.4-T7):
  * opening the form, the ⋮ menu or the delete dialog from the menu adds one history entry with the same URL, marked in
  * `history.state`; going from the menu to its form or dialog keeps that entry. Back pops it and closes what is on top:
- * a delete dialog is Keep item (nothing while its `DELETE` is on its way), the form is asked to close as Esc does, the
+ * a delete dialog is Keep (nothing while its `DELETE` is on its way), the form is asked to close as Esc does, the
  * menu closes. When something stays open (a changed form, a dialog over the form, a request on its way) the entry is
  * added again. When the last of them closes another way, the page goes back
  * over its own entry and ignores that `popstate`. A marked entry with nothing open is stepped over in the direction of
@@ -304,7 +304,7 @@ export class MyItemsPage {
     const form = this.itemForm();
     const dialogShows = this.deletingItem() !== null && (!this.deletingFromForm() || !!form);
     if (dialogShows) {
-      // A delete dialog is on top (of the form or the list): Back is Keep item (nothing while its DELETE is on its way).
+      // A delete dialog is on top (of the form or the list): Back is Keep (nothing while its DELETE is on its way).
       if (!this.deleteBusy()) {
         this.deletingItem.set(null);
       }
@@ -317,7 +317,7 @@ export class MyItemsPage {
     }
   }
 
-  /** Keep item, Esc or the scrim: nothing is sent. */
+  /** Keep, Esc or the scrim: nothing is sent. */
   protected cancelDelete(): void {
     this.deletingItem.set(null);
     this.leaveOverlay();

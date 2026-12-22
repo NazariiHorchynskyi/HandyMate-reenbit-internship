@@ -319,7 +319,7 @@ describe('JobPage: Expenses', () => {
       expect(accessibleName(openSheet())).toBe('Edit expense');
       expect(field('Expense name').value).toBe('Fuel');
       expect(field('Amount').value).toBe('15.00');
-      expect(named(openSheet(), 'Delete')).not.toBeNull();
+      expect(named(openSheet(), 'Delete expense')).not.toBeNull();
     });
 
     it.each([
@@ -437,7 +437,7 @@ describe('JobPage: Expenses', () => {
   describe('Delete', () => {
     async function askDelete(name = 'Fuel, $15.00'): Promise<void> {
       await openRow(name);
-      await tap(openSheet(), 'Delete');
+      await tap(openSheet(), 'Delete expense');
     }
 
     it('removes the row and changes the Total at once, with the Expense version, no toast, no second read, version + 1, the focus on Add expense', async () => {
@@ -472,11 +472,11 @@ describe('JobPage: Expenses', () => {
       expect(text(part())).toBe('Expenses No expenses yet. Add expense');
     });
 
-    it('Keep expense sends nothing and leaves the sheet open', async () => {
+    it('Keep sends nothing and leaves the sheet open', async () => {
       await open(jobWithExpenses());
 
       await askDelete();
-      await tap(confirm()!, 'Keep expense');
+      await tap(confirm()!, 'Keep');
 
       expect(confirm()).toBeNull();
       expect(sheet()).not.toBeNull();
@@ -578,7 +578,7 @@ describe('JobPage: Expenses', () => {
 
       await openRow('Fuel, $15.00');
       dropFromScreen('x-2');
-      await tap(openSheet(), 'Delete');
+      await tap(openSheet(), 'Delete expense');
       await tap(confirm()!, 'Delete');
       await new Promise((resolve) => setTimeout(resolve, 0));
       await settle();
@@ -622,7 +622,7 @@ describe('JobPage: Expenses', () => {
     it('Back with "Delete this expense?" open closes the dialog only', async () => {
       await open(jobWithExpenses());
       await openRow('Fuel, $15.00');
-      await tap(openSheet(), 'Delete');
+      await tap(openSheet(), 'Delete expense');
 
       location.back();
       await settleAfterBack();

@@ -249,7 +249,7 @@ describe('MyItemsPage: delete an item', () => {
     { label: 'item menu', source: 'menu' as const },
     { label: 'Edit form', source: 'form' as const },
   ])('from the $label', ({ source }) => {
-    it('Delete item opens "Delete AC repair?" with the sentence, Keep item and Delete, and sends nothing', async () => {
+    it('Delete item opens "Delete AC repair?" with the sentence, Keep and Delete, and sends nothing', async () => {
       create(of(undefined));
       await settle();
 
@@ -257,28 +257,28 @@ describe('MyItemsPage: delete an item', () => {
 
       expect(dialog().querySelector('h2')?.textContent?.trim()).toBe('Delete AC repair?');
       expect(dialog().textContent).toContain(DIALOG_TEXT);
-      expect(dialogButtons().sort()).toEqual(['Delete', 'Keep item']);
+      expect(dialogButtons().sort()).toEqual(['Delete', 'Keep']);
       expect(remove).not.toHaveBeenCalled();
       expect(list).toHaveBeenCalledTimes(1);
       expect(formOpen()).toBe(source === 'form');
     });
 
-    it('puts Keep item first and the focus on it, so a stray Enter keeps the item', async () => {
+    it('puts Keep first and the focus on it, so a stray Enter keeps the item', async () => {
       create(of(undefined));
       await settle();
 
       await startDelete(source, 'AC repair');
 
-      expect(dialogButtons()).toEqual(['Keep item', 'Delete']);
-      expect(document.activeElement).toBe(dialogButton('Keep item'));
+      expect(dialogButtons()).toEqual(['Keep', 'Delete']);
+      expect(document.activeElement).toBe(dialogButton('Keep'));
     });
 
-    it('Keep item closes the dialog, sends nothing and keeps the item (and the form)', async () => {
+    it('Keep closes the dialog, sends nothing and keeps the item (and the form)', async () => {
       create(of(undefined));
       await settle();
       await startDelete(source, 'AC repair');
 
-      await press('Keep item');
+      await press('Keep');
 
       expect(dialogOpen()).toBe(false);
       expect(remove).not.toHaveBeenCalled();
@@ -302,7 +302,7 @@ describe('MyItemsPage: delete an item', () => {
       },
     );
 
-    it('while Delete is on its way shows a spinner, sends one DELETE and ignores a second tap and Keep item', async () => {
+    it('while Delete is on its way shows a spinner, sends one DELETE and ignores a second tap and Keep', async () => {
       const answer = new Subject<void>();
       create(answer);
       await settle();
@@ -316,7 +316,7 @@ describe('MyItemsPage: delete an item', () => {
       expect(dialogButton('Delete').querySelector('app-spinner')).not.toBeNull();
 
       await press('Delete');
-      await press('Keep item');
+      await press('Keep');
 
       expect(remove).toHaveBeenCalledTimes(1);
       expect(dialogOpen()).toBe(true);

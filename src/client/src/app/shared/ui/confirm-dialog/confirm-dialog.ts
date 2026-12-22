@@ -123,7 +123,7 @@ export class ConfirmDialog {
   readonly text = input<string>();
   /** The verb on the action button, such as "Archive customer". */
   readonly actionLabel = input.required<string>();
-  /** The words on the keep button; "Keep it" unless the parent says otherwise, such as "Keep item". */
+  /** The words on the keep button; "Keep it" unless the parent says otherwise, such as "Keep" on a delete dialog. */
   readonly keepLabel = input('Keep it');
   /**
    * `primary` (default): the action is the blue button on top and Keep it the white one under it. `danger`

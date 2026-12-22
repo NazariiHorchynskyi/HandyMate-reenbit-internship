@@ -216,7 +216,7 @@ export class ExpenseSheet {
   });
 
   /**
-   * Browser Back: as ✕, but "Delete this expense?" closes first (as Keep expense), and nothing closes while a request is
+   * Browser Back: as ✕, but "Delete this expense?" closes first (as Keep), and nothing closes while a request is
    * on its way.
    */
   requestClose(): void {
@@ -236,7 +236,7 @@ export class ExpenseSheet {
     }
   }
 
-  /** Keep expense, Esc or the scrim of "Delete this expense?": the dialog closes, nothing is sent. */
+  /** Keep, Esc or the scrim of "Delete this expense?": the dialog closes, nothing is sent. */
   protected keepExpense(): void {
     if (!this.deleting()) {
       this.confirmingDelete.set(false);

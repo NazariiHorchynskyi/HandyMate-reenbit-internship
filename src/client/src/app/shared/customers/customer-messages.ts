@@ -30,7 +30,7 @@ export const ARCHIVE_UNSAVED_WARNING = "Changes you haven't saved will be lost."
 // Delete (Design Note 2.3-T6), in the same sheet and with the same rule: none of these texts is logged. The text of a
 // Customer who has a Job now is the one of its error code (`customer.cannot_be_deleted`).
 
-/** The button above Archive customer, and the action of its confirm dialog. */
+/** The button above Archive customer; its confirm dialog has Keep and Delete (#700). */
 export const DELETE_CUSTOMER_LABEL = 'Delete customer';
 
 /** The title of the confirm dialog. */

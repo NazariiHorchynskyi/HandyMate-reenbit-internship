@@ -99,7 +99,7 @@ interface PastAttempt {
  *   "now" again: a Visit whose date and times are over is refused under Date ("Choose today or a later date."), and an
  *   edited Visit that became over since the sheet opened says so ("This visit is over and can't be changed."). A valid
  *   Visit is emitted as the request takes it (`saved`).
- * - **Delete visit** asks "Delete this visit?" (**Keep visit** / **Delete**); Delete emits `deleted`.
+ * - **Delete visit** asks "Delete this visit?" (**Keep** / **Delete**); Delete emits `deleted`.
  * - **Back** (`requestClose()`) closes an open date or time dialog first, as its Cancel.
  * - **Closing** (✕, Cancel, Esc, Back through `requestClose()`): at once while every field holds the value it opened
  *   with (a value typed back is no change, decision D2), else "Discard changes?" first; Discard emits `closed`.
@@ -389,7 +389,7 @@ export class VisitSheet {
   }
 
   /**
-   * What Back does (the page calls it), as ✕: closes "Delete this visit?" (as Keep visit), closes an open date or time
+   * What Back does (the page calls it), as ✕: closes "Delete this visit?" (as Keep), closes an open date or time
    * dialog (as Cancel), closes the view-only sheet, else closes at once with no changes or asks "Discard changes?"
    * first.
    */

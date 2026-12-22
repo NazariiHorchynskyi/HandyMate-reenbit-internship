@@ -300,10 +300,10 @@ describe('JobPage: Delete job', () => {
     expect(deleteDialog(), DELETE_TITLE).not.toBeNull();
   }
 
-  /** **…** › Delete job › Delete job in the dialog. */
+  /** **…** › Delete job › Delete in the dialog. */
   async function deleteTheJob(): Promise<void> {
     await askToDelete();
-    await tap(named(deleteDialog(), 'Delete job'), 'Delete job in the dialog');
+    await tap(named(deleteDialog(), 'Delete'), 'Delete in the dialog');
   }
 
   it('the menu of an Active Job has Edit, Delete job, Cancel job and Back to job; Delete job is left out when the Job cannot be deleted', async () => {
@@ -320,18 +320,15 @@ describe('JobPage: Delete job', () => {
     expect(menuActions()).toEqual(['Move to Active', 'Back to job']);
   });
 
-  it('Delete job in the menu closes it and asks "Delete this job?" with Keep job first and focused, sending nothing yet', async () => {
+  it('Delete job in the menu closes it and asks "Delete this job?" with Keep first and focused, sending nothing yet', async () => {
     await open(activeJob());
 
     await askToDelete();
 
     expect(menu()).toBeNull();
     const dialog = deleteDialog()!;
-    expect([...dialog.querySelectorAll('button')].map(accessibleName)).toEqual([
-      'Keep job',
-      'Delete job',
-    ]);
-    expect(document.activeElement).toBe(named(dialog, 'Keep job'));
+    expect([...dialog.querySelectorAll('button')].map(accessibleName)).toEqual(['Keep', 'Delete']);
+    expect(document.activeElement).toBe(named(dialog, 'Keep'));
     expect(deleteJob).not.toHaveBeenCalled();
   });
 
@@ -351,16 +348,16 @@ describe('JobPage: Delete job', () => {
       const described = dialog.getAttribute('aria-describedby');
       if (sentence === null) {
         expect(described).toBeNull();
-        expect(text(dialog)).toBe(`${DELETE_TITLE} Keep job Delete job`);
+        expect(text(dialog)).toBe(`${DELETE_TITLE} Keep Delete`);
       } else {
         expect(text(document.getElementById(described!)!)).toBe(sentence);
       }
     },
   );
 
-  it('Keep job, Esc and a tap outside close the dialog with nothing sent', async () => {
+  it('Keep, Esc and a tap outside close the dialog with nothing sent', async () => {
     const ways: [string, () => void][] = [
-      ['Keep job', () => named(deleteDialog(), 'Keep job')!.click()],
+      ['Keep', () => named(deleteDialog(), 'Keep')!.click()],
       [
         'Esc',
         () =>
@@ -567,7 +564,7 @@ describe('JobPage: Delete job', () => {
     expect(moreActions()).toBeNull();
   });
 
-  it('while the delete is on its way, a second tap on Delete job or on **…** sends nothing', async () => {
+  it('while the delete is on its way, a second tap on Delete or on **…** sends nothing', async () => {
     await open(activeJob(), '/jobs');
     const answer = new Subject<void>();
     deleteJob.mockReturnValue(answer);
@@ -575,7 +572,7 @@ describe('JobPage: Delete job', () => {
     await deleteTheJob();
     // The dialog stays, busy, until the answer is in.
     expect(deleteDialog()).not.toBeNull();
-    await tap(named(deleteDialog(), 'Delete job'), 'Delete job again');
+    await tap(named(deleteDialog(), 'Delete'), 'Delete again');
     await tap(moreActions(), 'More actions while deleting');
 
     expect(deleteJob).toHaveBeenCalledOnce();

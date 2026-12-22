@@ -161,7 +161,7 @@ type Attempt =
  * (`JobForm` with `job`, loaded only then with `@defer`) over the screen, with one history entry (Back acts as its ✕).
  * It sends its own Save; its `saved` Job is set into the resource (no new read) and the sheet closes;
  * `reloadRequested` closes it and reads the Job again. **Delete job** (only when `canBeDeleted`) asks "Delete this
- * job?" with the text of `jobDeleteText` (danger, Keep job first); the delete is sent once with no version. A `204` or
+ * job?" with the text of `jobDeleteText` (danger, Keep first); the delete is sent once with no version. A `204` or
  * a `404` opens the Jobs list with `APP_HISTORY.backTo('/jobs')` (the menu and the dialog hold no history entry); no
  * toast. When the Jobs list could not open (no signal for its code, a Back already on its way) the screen shows "This
  * job no longer exists.". No signal or a `500` shows "Couldn't save…" with **Try again** in the status
@@ -955,7 +955,7 @@ export class JobPage {
     this.confirmingDelete.set(true);
   }
 
-  /** **Keep job**, Esc or the scrim of "Delete this job?" (the dialog ignores them while busy). */
+  /** **Keep**, Esc or the scrim of "Delete this job?" (the dialog ignores them while busy). */
   protected keepJobFromDelete(): void {
     this.confirmingDelete.set(false);
   }
