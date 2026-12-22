@@ -96,6 +96,7 @@ export function publicInvoice(more: Partial<PublicInvoiceResponse> = {}): Public
     total: 187.43,
     version: 3,
     paidOn: undefined,
+    paymentMethod: undefined,
     rejectedOn: undefined,
     customerComment: undefined,
     ...more,
@@ -108,5 +109,5 @@ export function paidPublicInvoice(
   paymentMethod: PaymentMethod,
   more: Partial<PublicInvoiceResponse> = {},
 ): PublicInvoiceResponse {
-  return { ...publicInvoice({ paidOn, ...more }), paymentMethod } as PublicInvoiceResponse;
+  return publicInvoice({ paidOn, paymentMethod, ...more });
 }

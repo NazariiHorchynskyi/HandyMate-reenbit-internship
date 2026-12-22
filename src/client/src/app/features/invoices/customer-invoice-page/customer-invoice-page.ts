@@ -48,6 +48,7 @@ import {
 } from '../../../shared/documents/document-sheet/document-sheet';
 import { DocumentLineItem } from '../../../shared/documents/document-views';
 import { formatCurrency, formatDate } from '../../../shared/formatting/formatting';
+import { customerPaidLineOf } from '../../../shared/invoices/payment-methods';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { CustomerInvoiceFooter } from '../customer-invoice-footer/customer-invoice-footer';
 import { FROM_INVOICE_STATE } from '../customer-invoice-navigation';
@@ -184,7 +185,7 @@ export class CustomerInvoicePage {
       title: invoice.jobTitle,
       items,
       stored,
-      paidLine: invoice.paidOn ? `Paid ${formatDate(invoice.paidOn)}.` : null,
+      paidLine: invoice.paidOn ? customerPaidLineOf(invoice.paidOn, invoice.paymentMethod) : null,
       rejectedLine: invoice.rejectedOn
         ? `You rejected this invoice on ${formatDate(invoice.rejectedOn)}.`
         : null,
@@ -344,6 +345,7 @@ export class CustomerInvoicePage {
           this.store.show({
             ...invoice,
             paidOn: answer.paidOn,
+            paymentMethod: answer.paymentMethod,
             rejectedOn: answer.rejectedOn,
             customerComment: answer.customerComment,
           }),

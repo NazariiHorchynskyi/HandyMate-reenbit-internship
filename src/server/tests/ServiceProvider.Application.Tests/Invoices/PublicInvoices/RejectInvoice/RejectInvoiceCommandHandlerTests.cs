@@ -99,8 +99,8 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         Assert.Equal(RejectInvoiceOutcome.AlreadyAnswered, result.Outcome);
         Assert.Equal(
             status == InvoiceStatus.Paid
-                ? new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), null, null)
-                : new PublicInvoiceAnswer(null, new DateOnly(2026, 12, 4), "Too high"),
+                ? new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), PaymentMethod.Online, null, null)
+                : new PublicInvoiceAnswer(null, null, new DateOnly(2026, 12, 4), "Too high"),
             result.Answer);
         await AssertNotSavedAsync();
     }
@@ -116,7 +116,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         var result = await HandleAsync(invoice.Version, Comment);
 
         Assert.Equal(RejectInvoiceOutcome.AlreadyAnswered, result.Outcome);
-        Assert.Equal(new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), null, null), result.Answer);
+        Assert.Equal(new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), PaymentMethod.Online, null, null), result.Answer);
         await AssertNotSavedAsync();
     }
 
@@ -228,7 +228,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         var result = await HandleAsync(invoice.Version, Comment);
 
         Assert.Equal(RejectInvoiceOutcome.AlreadyAnswered, result.Outcome);
-        Assert.Equal(new PublicInvoiceAnswer(null, new DateOnly(2026, 12, 5), "Too  high"), result.Answer);
+        Assert.Equal(new PublicInvoiceAnswer(null, null, new DateOnly(2026, 12, 5), "Too  high"), result.Answer);
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         var result = await HandleAsync(invoice.Version, Comment);
 
         Assert.Equal(RejectInvoiceOutcome.AlreadyAnswered, result.Outcome);
-        Assert.Equal(new PublicInvoiceAnswer(null, new DateOnly(2026, 12, 5), "Other comment"), result.Answer);
+        Assert.Equal(new PublicInvoiceAnswer(null, null, new DateOnly(2026, 12, 5), "Other comment"), result.Answer);
     }
 
     [Fact]
@@ -361,7 +361,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
 
     private static PublicInvoiceView View() => new(
         "I-0001", "Fix kitchen sink", new DateOnly(2026, 11, 28), new DocumentCompany(null, "Acme", ["5551112222"], null),
-        "Test Customer", "12 Main St", "5552345678", [], 90m, null, null, null, 90m, 1, null, new DateOnly(2026, 12, 5), "Too  high");
+        "Test Customer", "12 Main St", "5552345678", [], 90m, null, null, null, 90m, 1, null, null, new DateOnly(2026, 12, 5), "Too  high");
 
     private sealed class FixedClock(DateTimeOffset utcNow) : TimeProvider
     {

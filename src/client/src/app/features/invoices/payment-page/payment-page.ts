@@ -185,6 +185,7 @@ export class PaymentPage {
           this.store.show({
             ...invoice,
             paidOn: answer.paidOn,
+            paymentMethod: answer.paymentMethod,
             rejectedOn: answer.rejectedOn,
             customerComment: answer.customerComment,
           }),

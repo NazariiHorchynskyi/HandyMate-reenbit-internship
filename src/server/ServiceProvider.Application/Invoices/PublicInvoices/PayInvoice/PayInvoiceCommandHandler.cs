@@ -122,5 +122,5 @@ public sealed class PayInvoiceCommandHandler(
     }
 
     private static PublicInvoiceAnswer AnswerOf(Invoice invoice) =>
-        new(invoice.PaidOn, invoice.RejectedOn, invoice.RejectedOn is null ? null : invoice.CustomerComment);
+        new(invoice.PaidOn, invoice.PaymentMethod, invoice.RejectedOn, invoice.RejectedOn is null ? null : invoice.CustomerComment);
 }
