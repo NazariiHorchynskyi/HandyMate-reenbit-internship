@@ -64,3 +64,11 @@
   height: 24rem;
   border-radius: var(--rounded-lg);
 }
+
+// "This estimate no longer exists." in place of the content, as the Job screen's not-found state.
+.message {
+  @include tab-page-text;
+  @include typography('body');
+
+  margin-block-start: 0;
+}

@@ -13,7 +13,7 @@ Versions are the ones in use today. NuGet versions come from `Directory.Packages
 | --- | --- | --- |
 | .NET SDK | 10.0.403 | `global.json`, `rollForward: latestFeature`; target framework `net10.0` |
 | C# | latest | Nullable and implicit usings on |
-| ASP.NET Core Web API | 10.0 | Controllers |
+| ASP.NET Core Web API | 10.0 | Controllers; SignalR hubs for live updates (`ServiceProvider.Api/Realtime/`, the shared framework, no package) |
 | Microsoft.AspNetCore.OpenApi | 10.0.14 | OpenAPI 3.0 document |
 | Microsoft.Extensions.ApiDescription.Server | 10.0.14 | Writes `ServiceProvider.Api/openapi.json` on build |
 | Swashbuckle.AspNetCore.SwaggerUI | 10.2.3 | Swagger UI only |
@@ -42,6 +42,7 @@ Versions are the ones in use today. NuGet versions come from `Directory.Packages
 | xunit.runner.visualstudio | 3.1.5 |
 | Microsoft.NET.Test.Sdk | 17.14.1 |
 | Microsoft.AspNetCore.Mvc.Testing | 10.0.14 |
+| Microsoft.AspNetCore.SignalR.Client | 10.0.16 (Api.Tests only: the hub tests) |
 | NSubstitute | 6.2.0 |
 | Testcontainers.MsSql | 4.16.0 |
 | coverlet.collector | 6.0.4 |
@@ -223,6 +224,8 @@ src/server/
 │   │                                 #   AnswerEmailPolicy (3 tries, waits 30 s and 2 min, 2-minute lease, 20-second send timeout, 5 a pass), AnswerEmailText (US money and date, escaping, line breaks), SendAnswerEmailsHandler (one pass over one outbox; logs ids only, with the Estimate's log names (ids 2301-2303, 2305, 2306) or the Invoice's (2311-2313, 2315, 2316) by the outbox's Kind; the worker makes one handler per outbox)
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail, CustomerActionEmail (Story 6.6: one email for the four Customer events, CustomerActionKind EstimateApproved, EstimateRejected, InvoiceRejected, InvoicePaid; subject "{Customer} approved|rejected estimate E-0001" or "… rejected|paid invoice I-0001" (one line, no amount); greeting, one sentence, a box (Job, Customer, Total, the answer with its date, the comment of a rejection), the next step with the one plain `<a>` "Open the job in HandyMate" to the Job, sign-off, no footer; inline styles and a plain table, values HTML-escaped; Create throws ArgumentOutOfRangeException for an unknown kind) with its id-only data (CustomerActionEmailData)
 │   ├── Persistence/IUnitOfWork.cs
+│   ├── Realtime/                     # Live updates (Story 6.7): IRealtimePublisher (the port: NotificationCreatedAsync, DocumentChangedAsync), RealtimeDocumentKind,
+│   │                                 #   DocumentChange (the `change` names of DocumentChanged) and RealtimeDocumentChange (one saved change of one document; RaisesVersion decides VersionChanged)
 │   └── Status/                       # StatusService and its ports (app info, database status)
 │
 ├── ServiceProvider.Infrastructure/   # Implements the Application ports: database, Identity, email, tokens, file storage
@@ -286,6 +289,8 @@ src/server/
 │   ├── Configuration/                # Settings classes: CORS, forwarded headers, rate limit for each endpoint
 │   ├── Logging/                      # RedactingLoggerProvider wraps every log provider and DocumentLinkTokenRedactor hides the token of an Estimate's or Invoice's link (/api/public/estimates/{token}, /api/public/invoices/{token}) in log messages and scopes; a structured provider added later is not covered
 │   ├── Extensions/                   # Setup moved out of DependencyInjection.cs: forwarded headers, JWT, rate limiting, health endpoints, log token redaction
+│   ├── Realtime/                     # Live updates (Story 6.7): ProviderHub (/hubs/provider), CustomerHub (/hubs/customer, Watch) with CustomerHubOptions and CustomerConnectionCounter, ProviderHubOptions,
+│   │                                 #   HubRealtimePublisher (IRealtimePublisher over both hubs), RealtimeContract (the names, groups and messages kept equal to the client's realtime-contract.ts)
 │   ├── Properties/launchSettings.json
 │   ├── appsettings.Development.json  # appsettings.json is git-ignored
 │   └── openapi.json                  # Generated on build; committed; the client is generated from it
@@ -295,9 +300,9 @@ src/server/
     ├── Shared/                       # Linked into the test projects that need it: SqlServerTestDatabase (Testcontainers), FakeFileStorage,
     │                                 #   FixedCurrentProvider
     ├── ServiceProvider.Domain.Tests/
-    ├── ServiceProvider.Application.Tests/
+    ├── ServiceProvider.Application.Tests/  # TestSupport/JobWithDocuments.cs (Jobs with their Estimate and Invoice for the realtime tests); the Application project gives it InternalsVisibleTo (JobDocumentVersions)
     ├── ServiceProvider.Infrastructure.Tests/
-    ├── ServiceProvider.Api.Tests/    # Integration tests through WebApplicationFactory; TestSupport/ has ApiFactory (fast password hasher; ApiFactory.Shared() and SharedWithDatabaseAsync() are hosts shared by the whole run for tests with default settings) and fakes
+    ├── ServiceProvider.Api.Tests/    # Integration tests through WebApplicationFactory; TestSupport/ has ApiFactory (fast password hasher; ApiFactory.Shared() and SharedWithDatabaseAsync() are hosts shared by the whole run for tests with default settings), fakes and RealtimeTestSupport (hub connections over Long Polling, StartJoinedAsync, Inbox)
     └── ServiceProvider.ArchitectureTests/  # Layer dependency rules; CI sync (TestInfrastructureSyncTests: the image tag pulled in ci-cd.yml, every test project in one .slnf); the only callers of ActAsProvider (the two public repositories); the only callers of IgnoreQueryFilters
                                       #   (AccountService, PublicEstimateReader, PublicEstimateRepository, PublicInvoiceReader, PublicInvoiceRepository, EstimateAnswerEmailOutbox, InvoiceAnswerEmailOutbox)
 ```
@@ -321,6 +326,15 @@ Each test project mirrors the project it tests: a test class lives at the same r
 
 - **Request body fields that are nullable stay in `required` in the OpenAPI document**, like `date` of `AddVisitRequest` or `name` of `AddExpenseRequest`: the generated client then asks for the key (`name: string | undefined`), and a missing or null value is answered by the handler's field validator as `400 validation.failed` with a field error. Don't take such fields out of `required` with a schema transformer, so no body is the exception that compiles as `{}`.
 
+
+## Realtime (live updates, Story 6.7)
+
+- **Two SignalR hubs in `ServiceProvider.Api/Realtime/`**, no new package (the ASP.NET Core shared framework): `ProviderHub` (`/hubs/provider`, signed in, each connection in the group `provider:{providerId}` from its token; the hub has no methods) and `CustomerHub` (`/hubs/customer`, anonymous; the page calls `Watch(kind, token)` once and joins `doc:{kind}:{documentId}`). The names, groups and messages are hand-written in `RealtimeContract.cs` and kept equal to the client's `shared/realtime/realtime-contract.ts`; `RealtimeContractTests` pins the JSON of each message, so a change there is a change to the client too.
+- **Events:** `NotificationCreated` (a Customer answered) and `DocumentChanged { kind, documentId, jobId, change, version }` (live updates T3) on the Provider hub; `VersionChanged { version }` on the Customer hub. A hint carries ids, the change and the version only, never the values on a document; the screen reads the rest through REST.
+- **The port is `Application/Realtime/IRealtimePublisher`:** `NotificationCreatedAsync` and `DocumentChangedAsync(RealtimeDocumentChange)`. A handler that changes an Estimate or an Invoice calls `DocumentChangedAsync` once per changed document (an approval that makes the Invoice: two calls; Cancel job, Move to Active: one per document whose version rose, through `JobDocumentVersions`; Delete job: one `Deleted` per document that went with it), only after its save returned `Saved`, once, outside its retry loop, and before the read back (so a read back that fails still sends). A refused action and a lost save send nothing. The version is the saved one, as the REST read gives it; `LinkGenerated` keeps it; `Deleted` has none. The group is the saved document's `ProviderId` (`RealtimeDocumentChange.Of`), never `ICurrentProvider`: the public handlers have none. Nothing after the save may throw: `RealtimeDocumentChange.Of` with `Deleted` gives the deleted change (no version), and `JobDocumentVersions` takes only its two Job status changes (`PublishCanceledAsync`, `PublishMovedToActiveAsync`).
+- **`RealtimeDocumentChange.RaisesVersion` is the one rule for the Customer hub:** every change but `Created` and `LinkGenerated` also sends `VersionChanged` to the document's group, with the JSON of T1. `HubRealtimePublisherTests` pins it change by change.
+- **The publisher never throws:** each send waits at most 2 s, and a failed or timed-out send is logged with ids only (never the link token or a name) and swallowed; the action's answer does not change.
+- **Tests:** each such handler has a `*CommandHandlerTests.Realtime.cs` part that expects exactly one `DocumentChangedAsync` per changed document (a `RealtimeDocumentChange` compared by value) and `Assert.Empty(_realtime.ReceivedCalls())` for a refused action or a lost save. The hub tests in `Api.Tests/Realtime` connect over Long Polling through `RealtimeTestSupport`; a Provider hub test that expects an event starts with `StartJoinedAsync` (the handshake is answered before `OnConnectedAsync` joins the group, so a plain `StartAsync` can miss the first event), and a test that only needs to know a connection was let in calls `AdmittedAsync` (a call the hub does not have, answered with no close; never a refused `Watch`, whose close can overtake its answer); they wait with `Inbox.NextAsync` and counted checks under `WaitTimeout`, never `Task.Delay`, and prove that nothing came by making the next known event the next message.
 
 ## Persistence
 

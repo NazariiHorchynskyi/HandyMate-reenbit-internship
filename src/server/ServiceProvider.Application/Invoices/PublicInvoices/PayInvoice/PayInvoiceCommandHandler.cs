@@ -83,7 +83,7 @@ public sealed class PayInvoiceCommandHandler(
             // Sent together, so a stalled send delays the answer once.
             await Task.WhenAll(
                 realtime.NotificationCreatedAsync(notification, invoice.JobId, cancellationToken),
-                realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken));
+                realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(invoice, DocumentChange.Paid), cancellationToken));
 
             // The payment is saved. A read-back that finds nothing is not "changed elsewhere", which would ask the Customer to pay
             // again: it is the answer just saved, as the next tap would hear.

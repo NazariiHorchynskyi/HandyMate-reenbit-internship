@@ -45,7 +45,8 @@ public sealed class DeleteEstimateCommandHandler(IEstimateRepository repository,
         if (await repository.SaveChangesAsync(cancellationToken) == EstimateSaveResult.Saved)
         {
             // Only this save sends; a lost save that finds the Estimate gone sends nothing: the winner sent it (Story 6.7).
-            await realtime.VersionChangedAsync(RealtimeDocumentKind.Estimate, estimate.Id, null, cancellationToken);
+            await realtime.DocumentChangedAsync(
+                RealtimeDocumentChange.Deleted(RealtimeDocumentKind.Estimate, estimate.Id, estimate.JobId, estimate.ProviderId), cancellationToken);
             return DeleteEstimateResult.Deleted();
         }
 

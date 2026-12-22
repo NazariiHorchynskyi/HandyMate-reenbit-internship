@@ -9,12 +9,13 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TimeoutError, firstValueFrom, map, timeout } from 'rxjs';
+import { EMPTY, TimeoutError, firstValueFrom, map, switchMap, timeout } from 'rxjs';
 import { isNotFound, readsAgainAfterGenerate, statusOf } from '../../../api/api-errors';
 import { JOB_STATUS_SAVE_ERROR_MESSAGE } from '../../../api/error-messages';
 import {
@@ -49,6 +50,9 @@ import { routeParam } from '../../../shared/history/route-param';
 import { invoiceStatusLook } from '../../../shared/invoices/invoice-statuses';
 import { paidLabelOf } from '../../../shared/invoices/payment-methods';
 import { jobUrlOf } from '../../../shared/jobs/job-url';
+import { liveRefresh } from '../../../shared/realtime/live-refresh';
+import { DocumentChangedEvent } from '../../../shared/realtime/realtime-contract';
+import { RealtimeService } from '../../../shared/realtime/realtime.service';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import {
@@ -66,6 +70,10 @@ import { InvoiceService, PAY_IN_CASH_CHECK_TIMEOUT_MS } from '../invoice.service
 
 /** The words of the toasts (Design Note 5.3-T2, data flow 7 and 8). */
 const LINK_COPIED_MESSAGE = 'Link copied.';
+/** The info banner of a change made elsewhere (Story 6.7, live updates T3, decision 10). */
+const UPDATED_MESSAGE = 'This invoice was just updated.';
+/** In place of the content once the Invoice is deleted or a read answers `404` (live updates T3, decision 9). */
+const GONE_MESSAGE = 'This invoice no longer exists.';
 
 /**
  * The saved Invoice at `/jobs/:jobId/invoices/:id` (Design Note 5.3-T2; layouts `layouts/invoice-screen/`), the
@@ -100,7 +108,17 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
  * logged.
  *
  * States: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with **Try again**, which reads
- * the Invoice again.
+ * the Invoice again; a read that answers `404` shows "This invoice no longer exists." in place of the content, the
+ * header's back kept.
+ *
+ * Live updates (Story 6.7, live updates T3): a `DocumentChanged` of this Invoice, gathered for 300 ms and held while the
+ * screen's own request (Generate link, Paid in cash, a read) is on its way, shows the info banner "This invoice was
+ * just updated." with **Refresh** (one read; the banner goes with the Invoice it was about), unless the screen already
+ * shows that version or above (a `LinkGenerated`, which keeps the version, counts only while no link shows); a
+ * `Deleted` shows "This invoice no longer exists."; events of an Invoice shown before (the screen is reused for another
+ * id) count for nothing. An open "Paid in cash?" confirm stays: the banner shows with it.
+ * After each (re)connect the Invoice is read once, quietly: the banner when its version is higher, the not-found state
+ * on a `404`. With no connection the screen works as before.
  */
 @Component({
   selector: 'app-invoice-page',
@@ -120,79 +138,95 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
   ],
   template: `
     <div class="page">
-      <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="invoice.reload()">
-        <ng-template appScreenSkeleton>
-          <app-skeleton class="sheet-skeleton" />
-        </ng-template>
-        <ng-template appScreenContent>
-          @if (view(); as v) {
-            @if (failed() && v.pending && !v.link) {
-              <app-banner
-                #failureBanner
-                class="banner"
-                variant="danger"
-                announce="alert"
-                actionLabel="Try again"
-                [busy]="generating()"
-                (action)="generate()"
-                >{{ saveErrorText }}</app-banner
-              >
-            }
-            @if (cashFailed() && v.pending) {
-              <app-banner
-                #cashBanner
-                class="banner"
-                variant="danger"
-                announce="alert"
-                actionLabel="Try again"
-                [busy]="paying()"
-                (action)="payInCash()"
-                >{{ saveErrorText }}</app-banner
-              >
-            }
-            <div #status class="status" tabindex="-1">
-              <app-status-chip [word]="v.look.word" [family]="v.look.family" />
-            </div>
-            @if (v.comment !== null) {
-              <app-document-comment
-                class="comment"
-                [customerName]="v.customer.name"
-                [comment]="v.comment"
-              />
-            }
-            <app-document-sheet
-              kind="invoice"
-              [company]="v.company"
-              [heading]="v.heading"
-              [title]="v.title"
-              [customer]="v.customer"
-              [items]="v.items"
-              [stored]="v.stored"
-              [paidOn]="v.paidOn"
-              [paidLabel]="v.paidLabel"
-            >
-              @if (v.pending) {
-                <button
-                  appSheetEnd
-                  class="paid-in-cash"
-                  type="button"
-                  [attr.aria-disabled]="invoice.isLoading() || paying() ? 'true' : null"
-                  (click)="paidInCash()"
+      @if (notFound()) {
+        <p class="message" role="alert">{{ goneText }}</p>
+      } @else {
+        <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="invoice.reload()">
+          <ng-template appScreenSkeleton>
+            <app-skeleton class="sheet-skeleton" />
+          </ng-template>
+          <ng-template appScreenContent>
+            @if (view(); as v) {
+              @if (updated()) {
+                <app-banner
+                  class="banner"
+                  variant="info"
+                  announce="status"
+                  actionLabel="Refresh"
+                  [busy]="invoice.isLoading() || paying()"
+                  (action)="refresh()"
+                  >{{ updatedText }}</app-banner
                 >
-                  Paid in cash
-                </button>
               }
-            </app-document-sheet>
-            <!-- After a refused copy: under the sheet, so it scrolls with the page (as the Estimate screen). -->
-            @if (copyFailed() && v.pending && v.link; as link) {
-              <app-document-link-field class="link-field" [link]="link" />
+              @if (failed() && v.pending && !v.link) {
+                <app-banner
+                  #failureBanner
+                  class="banner"
+                  variant="danger"
+                  announce="alert"
+                  actionLabel="Try again"
+                  [busy]="generating()"
+                  (action)="generate()"
+                  >{{ saveErrorText }}</app-banner
+                >
+              }
+              @if (cashFailed() && v.pending) {
+                <app-banner
+                  #cashBanner
+                  class="banner"
+                  variant="danger"
+                  announce="alert"
+                  actionLabel="Try again"
+                  [busy]="paying()"
+                  (action)="payInCash()"
+                  >{{ saveErrorText }}</app-banner
+                >
+              }
+              <div #status class="status" tabindex="-1">
+                <app-status-chip [word]="v.look.word" [family]="v.look.family" />
+              </div>
+              @if (v.comment !== null) {
+                <app-document-comment
+                  class="comment"
+                  [customerName]="v.customer.name"
+                  [comment]="v.comment"
+                />
+              }
+              <app-document-sheet
+                kind="invoice"
+                [company]="v.company"
+                [heading]="v.heading"
+                [title]="v.title"
+                [customer]="v.customer"
+                [items]="v.items"
+                [stored]="v.stored"
+                [paidOn]="v.paidOn"
+                [paidLabel]="v.paidLabel"
+              >
+                @if (v.pending) {
+                  <button
+                    appSheetEnd
+                    class="paid-in-cash"
+                    type="button"
+                    [attr.aria-disabled]="invoice.isLoading() || paying() ? 'true' : null"
+                    (click)="paidInCash()"
+                  >
+                    Paid in cash
+                  </button>
+                }
+              </app-document-sheet>
+              <!-- After a refused copy: under the sheet, so it scrolls with the page (as the Estimate screen). -->
+              @if (copyFailed() && v.pending && v.link; as link) {
+                <app-document-link-field class="link-field" [link]="link" />
+              }
             }
-          }
-        </ng-template>
-      </app-screen-state>
+          </ng-template>
+        </app-screen-state>
+      }
     </div>
     @if (view(); as v) {
-      @if (v.pending) {
+      <!-- Gone: no footer and no Revise; an open "Paid in cash?" confirm stays until it is answered. -->
+      @if (!notFound() && v.pending) {
         <app-document-footer
           [link]="v.link"
           [worksUntil]="v.worksUntil"
@@ -200,7 +234,7 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
           (generateRequested)="generate()"
           (copyRequested)="copyLink()"
         />
-      } @else if (v.rejected) {
+      } @else if (!notFound() && v.rejected) {
         <app-sticky-action-bar>
           <button class="primary" type="button" (click)="revise()">Revise</button>
         </app-sticky-action-bar>
@@ -250,6 +284,11 @@ export class InvoicePage {
 
   protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
+  protected readonly updatedText = UPDATED_MESSAGE;
+  protected readonly goneText = GONE_MESSAGE;
+
+  /** The shell's live updates; none outside the shell (some tests), where the screen works as before. */
+  private readonly realtime = inject(RealtimeService, { optional: true });
 
   /** Generate link is on its way. */
   private readonly generatingState = signal(false);
@@ -286,6 +325,27 @@ export class InvoicePage {
   });
 
   protected readonly state = computed<ScreenLoadState>(() => screenStateOf(this.invoice));
+
+  /** A live `Deleted`, or a quiet read after a (re)connect that answered `404`; for the Invoice of the route. */
+  private readonly goneState = linkedSignal({ source: this.id, computation: () => false });
+  /** The Invoice is gone: "This invoice no longer exists." in place of the content (decision 9). */
+  protected readonly notFound = computed(
+    () =>
+      this.goneState() || (this.invoice.status() === 'error' && isNotFound(this.invoice.error())),
+  );
+  /**
+   * The Invoice on screen when a newer one was heard of: the banner shows while it is still the one shown, so it goes
+   * with any answer that replaces it (Refresh, Generate link, Paid in cash) and with a failed read.
+   */
+  private readonly staleState = linkedSignal<string, InvoiceResponse | null>({
+    source: this.id,
+    computation: () => null,
+  });
+  /** The info banner "This invoice was just updated." with **Refresh**. */
+  protected readonly updated = computed(() => {
+    const shown = this.current();
+    return shown !== undefined && this.staleState() === shown;
+  });
 
   /** What the screen shows, from the answer. */
   protected readonly view = computed(() => {
@@ -342,6 +402,19 @@ export class InvoicePage {
   });
 
   constructor() {
+    if (this.realtime) {
+      const realtime = this.realtime;
+      liveRefresh<DocumentChangedEvent>({
+        events: toObservable(this.id).pipe(
+          switchMap((id) => (id ? realtime.documentChanges('invoice', id) : EMPTY)),
+        ),
+        catchUp: realtime.catchUp$,
+        // Not the open confirm: the banner shows with it (it is never closed by an event).
+        held: () => this.generatingState() || this.payingState() || this.invoice.isLoading(),
+        counts: (event) => this.counts(event),
+        run: ({ events, catchUp }) => this.applyLive(events, catchUp),
+      });
+    }
     this.header.setBell(false);
     const { back, activeTab } = documentBackOf(this.origin, jobUrlOf(this.jobId));
     this.header.setBack(back);
@@ -349,7 +422,7 @@ export class InvoicePage {
       this.header.setActiveTab(activeTab);
     }
     effect(() => {
-      const invoice = this.invoice.hasValue() ? this.invoice.value() : undefined;
+      const invoice = this.notFound() ? undefined : this.current();
       this.header.set(
         invoice ? `Invoice ${invoice.number}` : null,
         invoice?.status === InvoiceStatus.Pending
@@ -395,6 +468,78 @@ export class InvoicePage {
       afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
     } finally {
       this.generatingState.set(false);
+    }
+  }
+
+  /** **Refresh** of the "just updated" banner: reads the Invoice once; the banner goes when the answer shows. */
+  protected refresh(): void {
+    if (!this.invoice.isLoading() && !this.payingState()) {
+      this.invoice.reload();
+    }
+  }
+
+  /**
+   * The own-change rule, once the hold has ended: an event counts only for an Invoice on screen, and not when the
+   * screen already shows it (that version or above; for `LinkGenerated`, which keeps the version, a link).
+   */
+  private counts(event: DocumentChangedEvent): boolean {
+    const shown = this.current();
+    // Not an Invoice shown before: the screen is reused for another id, and its events may still be gathered.
+    if (!shown || this.notFound() || event.documentId !== shown.id) {
+      return false;
+    }
+    switch (event.change) {
+      case 'Deleted':
+        return true;
+      case 'LinkGenerated':
+        return !shown.link;
+      default:
+        return event.version !== null && event.version > shown.version;
+    }
+  }
+
+  /** What the gathered events and a (re)connect do: the not-found state, the banner, or one quiet read. */
+  private async applyLive(
+    events: readonly DocumentChangedEvent[],
+    catchUp: boolean,
+  ): Promise<void> {
+    const shown = this.current();
+    if (!shown) {
+      return;
+    }
+    // Only the delete of the Invoice on screen, not of one shown before in this reused screen.
+    if (events.some((event) => event.change === 'Deleted' && event.documentId === shown.id)) {
+      this.goneState.set(true);
+      return;
+    }
+    if (events.length > 0) {
+      this.staleState.set(shown);
+      return;
+    }
+    if (catchUp) {
+      await this.checkLatest(shown);
+    }
+  }
+
+  /**
+   * After a (re)connect nothing is replayed: the Invoice is read once, quietly (the shown one stays), and the banner
+   * shows when the server has a newer one; `404` → the not-found state; any other failure changes nothing.
+   */
+  private async checkLatest(shown: InvoiceResponse): Promise<void> {
+    let latest: InvoiceResponse;
+    try {
+      latest = await firstValueFrom(this.invoices.get(shown.id));
+    } catch (error) {
+      if (!this.destroyRef.destroyed && this.current() === shown && isNotFound(error)) {
+        this.goneState.set(true);
+      }
+      return;
+    }
+    if (this.destroyRef.destroyed || this.current() !== shown) {
+      return;
+    }
+    if (latest.version > shown.version || (latest.link && !shown.link)) {
+      this.staleState.set(shown);
     }
   }
 

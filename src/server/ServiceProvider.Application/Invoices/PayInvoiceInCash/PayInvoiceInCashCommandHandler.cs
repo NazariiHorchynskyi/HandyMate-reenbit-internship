@@ -70,8 +70,8 @@ public sealed class PayInvoiceInCashCommandHandler(
             return PayInvoiceInCashResult.ChangedElsewhere();
         }
 
-        // The saved version, sent once after the save; no notification: the Provider did it (Story 6.7, live updates T1).
-        await realtime.VersionChangedAsync(RealtimeDocumentKind.Invoice, invoice.Id, invoice.Version, cancellationToken);
+        // The saved version, sent once after the save; no notification: the Provider did it (Story 6.7, live updates T1 and T3).
+        await realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(invoice, DocumentChange.PaidInCash), cancellationToken);
 
         // A null read back means another device deleted the Invoice (with its Job) right after the save.
         var saved = await reader.GetAsync(invoice.Id, utcNow, cancellationToken);

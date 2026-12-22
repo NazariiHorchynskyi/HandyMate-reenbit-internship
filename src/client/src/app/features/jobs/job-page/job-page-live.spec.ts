@@ -18,8 +18,15 @@ import {
   realtimeStub,
 } from '../../../shared/realtime/realtime.testing';
 import { JobService } from '../job.service';
-import { findDialogIn, text } from '../jobs.testing';
-import { JOB_ID, JobScreen, jobWith, problem, provideJobScreen } from './job-page-expenses.testing';
+import { accessibleName, findDialogIn, text } from '../jobs.testing';
+import {
+  JOB_ID,
+  JobScreen,
+  expense,
+  jobWith,
+  problem,
+  provideJobScreen,
+} from './job-page-expenses.testing';
 
 /*
  * The live Job screen (Story 6.7, live updates T3, Design Note decision 6): a `DocumentChanged` of one of this Job's
@@ -125,6 +132,20 @@ describe('JobPage: live updates', () => {
     return findDialogIn(document, DESCRIPTION);
   }
 
+  /** The Edit job sheet, or `null` when it is closed. */
+  function editSheet(): HTMLElement | null {
+    return findDialogIn(document, 'Edit job');
+  }
+
+  /** "Delete this job?", or `null` when it is closed. */
+  function deleteConfirm(): HTMLElement | null {
+    return (
+      [...document.querySelectorAll<HTMLElement>('[role="alertdialog"]')].find(
+        (candidate) => accessibleName(candidate) === 'Delete this job?',
+      ) ?? null
+    );
+  }
+
   beforeEach(() => {
     for (const call of [get, cancel, moveToActive, addExpense]) {
       call.mockReset();
@@ -188,6 +209,31 @@ describe('JobPage: live updates', () => {
     expect(screen.control('More actions', document)).not.toBeNull();
   });
 
+  it("an own action's answer that shows while the quiet read is on its way stays when the older Job answers", async () => {
+    const answer = new Subject<JobResponse>();
+    get.mockReturnValueOnce(of(shownJob())).mockReturnValueOnce(answer);
+    addExpense.mockReturnValue(of(expense(1, 25)));
+    await open();
+
+    send(...cancelEvents());
+    await gathered(screen);
+    expect(get).toHaveBeenCalledTimes(2);
+
+    await screen.addExpense('Expense 1', '25');
+    expect(addExpense).toHaveBeenCalledOnce();
+    expect(screen.sheet()).toBeNull();
+    expect(screen.shownExpenses()).toEqual(['Expense 1']);
+
+    // The read began before the expense was added: its Job has no expense.
+    answer.next(canceledJob());
+    answer.complete();
+    await screen.settle();
+
+    expect(screen.shownExpenses(), 'the own answer stays').toEqual(['Expense 1']);
+    expect(text(screen.part('Profit'))).not.toContain(CANCELED_PROFIT);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it('a new document the Job does not show yet reads the Job: Add invoice goes and the Invoice shows', async () => {
     const approved = shownJob({ invoice: undefined });
     get.mockReturnValueOnce(of(approved)).mockReturnValueOnce(of(shownJob({ version: 4 })));
@@ -243,6 +289,48 @@ describe('JobPage: live updates', () => {
     expect(menu()).not.toBeNull();
 
     await screen.tap('Back to job', menu()!);
+    await screen.settle();
+
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('with Edit job open the read waits until the sheet closes; the sheet stays open', async () => {
+    get.mockReturnValueOnce(of(shownJob())).mockReturnValueOnce(of(canceledJob()));
+    await open();
+    await screen.tap('More actions', document);
+    await screen.tap('Edit', menu()!);
+    // The Edit job form is in `@defer (on immediate)`: under a full run its chunk may take longer than `settle()`.
+    await vi.waitFor(() => expect(editSheet()).not.toBeNull());
+
+    send(...cancelEvents());
+    await gathered(screen);
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(editSheet()).not.toBeNull();
+
+    await screen.tap('Close', editSheet()!);
+    expect(editSheet()).toBeNull();
+    await screen.settle();
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(text(screen.part('Profit'))).toContain(CANCELED_PROFIT);
+  });
+
+  it('with "Delete this job?" open the read waits until it closes; the confirm stays open', async () => {
+    get.mockReturnValueOnce(of(shownJob())).mockReturnValueOnce(of(canceledJob()));
+    await open();
+    await screen.tap('More actions', document);
+    await screen.tap('Delete job', menu()!);
+    expect(deleteConfirm()).not.toBeNull();
+
+    send(...cancelEvents());
+    await gathered(screen);
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(deleteConfirm()).not.toBeNull();
+
+    await screen.tap('Keep job', deleteConfirm()!);
+    expect(deleteConfirm()).toBeNull();
     await screen.settle();
 
     expect(get).toHaveBeenCalledTimes(2);

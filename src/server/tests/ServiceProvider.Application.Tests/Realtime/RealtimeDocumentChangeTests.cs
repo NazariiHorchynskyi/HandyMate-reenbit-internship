@@ -45,13 +45,25 @@ public sealed class RealtimeDocumentChangeTests
     }
 
     [Fact]
-    public void A_deleted_document_has_no_version_and_Of_refuses_Deleted()
+    public void A_deleted_document_has_no_version()
     {
         var (job, estimate) = JobWithDocuments.WithDraftEstimate(Created);
 
         var deleted = RealtimeDocumentChange.Deleted(RealtimeDocumentKind.Estimate, estimate.Id, job.Id, job.ProviderId);
 
         Assert.Equal((DocumentChange.Deleted, (int?)null), (deleted.Change, deleted.Version));
-        Assert.Throws<ArgumentException>(() => RealtimeDocumentChange.Of(estimate, DocumentChange.Deleted));
+    }
+
+    [Fact]
+    public void Of_with_Deleted_gives_the_deleted_change_with_no_version_and_never_throws_after_a_save()
+    {
+        var (job, estimate, invoice) = JobWithDocuments.WithApprovedEstimateAndInvoice(Created);
+
+        Assert.Equal(
+            RealtimeDocumentChange.Deleted(RealtimeDocumentKind.Estimate, estimate.Id, job.Id, job.ProviderId),
+            RealtimeDocumentChange.Of(estimate, DocumentChange.Deleted));
+        Assert.Equal(
+            RealtimeDocumentChange.Deleted(RealtimeDocumentKind.Invoice, invoice.Id, job.Id, job.ProviderId),
+            RealtimeDocumentChange.Of(invoice, DocumentChange.Deleted));
     }
 }

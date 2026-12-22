@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { outputFromObservable, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, Subscription, first, timeout } from 'rxjs';
+import { Observable, Subscription, finalize, first, timeout } from 'rxjs';
 import { counterText } from '../../../shared/customers/customer-search';
 import { VISIT_NOW } from '../../../shared/time/visit-now';
 import { NoMatch } from '../../../shared/ui/no-match/no-match';
@@ -41,7 +41,8 @@ import { DocumentKind, DocumentRow, LIST_READ_TIMEOUT_MS } from '../document-kin
  * `LIST_FRESH_MS`). A `load` that has not answered after `LIST_READ_TIMEOUT_MS`, or that ends with no rows at all,
  * shows "Couldn't load." with Try again. The rows are searched and grouped in the browser by the Provider's date
  * (`VISIT_NOW`, provided by the page). The page owns the search text (`?q=`): it gives `text` (as typed) and `search`
- * (trimmed) and gets `typed` back; `opened` tells it a card was tapped.
+ * (trimmed) and gets `typed` back; `opened` tells it a card was tapped. With live updates (T3) the page calls `refresh()`,
+ * a quiet read that keeps the rows on the screen until the new ones come.
  */
 @Component({
   selector: 'app-document-list-tab',
@@ -134,11 +135,37 @@ export class DocumentListTab implements OnInit {
     this.subscription?.unsubscribe();
     this.read.set({ kind: 'loading' });
     // `first()` makes a `load` that completes without an answer an error, as one that never answers.
-    this.subscription = this.load()()
-      .pipe(timeout(LIST_READ_TIMEOUT_MS), first())
-      .subscribe({
-        next: (items) => this.read.set({ kind: 'loaded', items }),
-        error: () => this.read.set({ kind: 'error' }),
-      });
+    this.subscription = this.readList().subscribe({
+      next: (items) => this.read.set({ kind: 'loaded', items }),
+      error: () => this.read.set({ kind: 'error' }),
+    });
+  }
+
+  /**
+   * A quiet read of the list (live updates T3, decision 1): `load` again with no skeleton and no dimming; the rows on the
+   * screen stay while it reads and are swapped when it answers, so the search, the groups and the scroll stay. A failed
+   * one (or one with no answer in time) leaves what the screen shows and says nothing; only while the list is still
+   * loading, with nothing on the screen, does it end in the error, as the read it replaces would. It replaces a read on
+   * its way, and Try again replaces it. Ends when the read has answered, failed or been replaced.
+   */
+  refresh(): Promise<void> {
+    this.subscription?.unsubscribe();
+    return new Promise<void>((resolve) => {
+      this.subscription = this.readList()
+        .pipe(finalize(resolve))
+        .subscribe({
+          next: (items) => this.read.set({ kind: 'loaded', items }),
+          error: () => {
+            if (this.read().kind === 'loading') {
+              this.read.set({ kind: 'error' });
+            }
+          },
+        });
+    });
+  }
+
+  /** One call of `load`, with the time limit; `first()` makes one that completes without an answer an error. */
+  private readList(): Observable<readonly DocumentRow[]> {
+    return this.load()().pipe(timeout(LIST_READ_TIMEOUT_MS), first());
   }
 }

@@ -26,35 +26,37 @@ public sealed record RealtimeDocumentChange(
     /// Whether the change raised the version, so the Customer's page hears about it (<c>VersionChanged</c>, as in T1): every change but
     /// <see cref="DocumentChange.Created"/> (no page has the link yet) and <see cref="DocumentChange.LinkGenerated"/> (the version stays).
     /// </summary>
-    public bool RaisesVersion => Version is not null || Change == DocumentChange.Deleted; // Live updates T3, step 2: a stub.
+    public bool RaisesVersion => Change is not (DocumentChange.Created or DocumentChange.LinkGenerated);
 
-    /// <summary>The change of a saved Estimate, with its saved version.</summary>
-    /// <exception cref="ArgumentException"><paramref name="change"/> is <see cref="DocumentChange.Deleted"/>: use <see cref="Deleted"/>.</exception>
+    /// <summary>
+    /// The change of a saved Estimate, with its saved version; <see cref="DocumentChange.Deleted"/> gives <see cref="Deleted"/>'s change
+    /// (no version) instead of throwing, as handlers call it after the save, where a throw would fail an action already saved.
+    /// </summary>
     public static RealtimeDocumentChange Of(Estimate estimate, DocumentChange change)
     {
         ArgumentNullException.ThrowIfNull(estimate);
-        GuardNotDeleted(change);
-        return new RealtimeDocumentChange(RealtimeDocumentKind.Estimate, estimate.Id, estimate.JobId, estimate.ProviderId, change, estimate.Version);
+        return Of(RealtimeDocumentKind.Estimate, estimate.Id, estimate.JobId, estimate.ProviderId, change, estimate.Version);
     }
 
-    /// <summary>The change of a saved Invoice, with its saved version.</summary>
-    /// <exception cref="ArgumentException"><paramref name="change"/> is <see cref="DocumentChange.Deleted"/>: use <see cref="Deleted"/>.</exception>
+    /// <summary>The change of a saved Invoice, with its saved version; <see cref="DocumentChange.Deleted"/> as for an Estimate.</summary>
     public static RealtimeDocumentChange Of(Invoice invoice, DocumentChange change)
     {
         ArgumentNullException.ThrowIfNull(invoice);
-        GuardNotDeleted(change);
-        return new RealtimeDocumentChange(RealtimeDocumentKind.Invoice, invoice.Id, invoice.JobId, invoice.ProviderId, change, invoice.Version);
+        return Of(RealtimeDocumentKind.Invoice, invoice.Id, invoice.JobId, invoice.ProviderId, change, invoice.Version);
     }
 
     /// <summary>A deleted document: no version. The ids are taken before the delete.</summary>
     public static RealtimeDocumentChange Deleted(RealtimeDocumentKind kind, Guid documentId, Guid jobId, Guid providerId) =>
         new(kind, documentId, jobId, providerId, DocumentChange.Deleted, null);
 
-    private static void GuardNotDeleted(DocumentChange change)
-    {
-        if (change == DocumentChange.Deleted)
-        {
-            throw new ArgumentException("A deleted document has no version: use Deleted.", nameof(change));
-        }
-    }
+    private static RealtimeDocumentChange Of(
+        RealtimeDocumentKind kind,
+        Guid documentId,
+        Guid jobId,
+        Guid providerId,
+        DocumentChange change,
+        int version) =>
+        change == DocumentChange.Deleted
+            ? Deleted(kind, documentId, jobId, providerId)
+            : new RealtimeDocumentChange(kind, documentId, jobId, providerId, change, version);
 }

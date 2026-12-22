@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading.Channels;
 
 using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 
 using ServiceProvider.Api.Realtime;
@@ -27,6 +28,29 @@ internal static class RealtimeTestSupport
     /// <summary>A connection to <c>/hubs/provider</c> with <paramref name="accessToken"/> in the Authorization header; not started.</summary>
     public static HubConnection ProviderConnection(ApiFactory factory, string? accessToken) =>
         Connection(factory, RealtimeContract.ProviderHubPath, accessToken);
+
+    /// <summary>
+    /// Starts a Provider hub connection and returns once it is in its Provider's group. The server answers the handshake before
+    /// <c>OnConnectedAsync</c> adds the connection to the group, so an event sent right after <c>StartAsync</c> can reach nobody;
+    /// the server dispatches a call only after <c>OnConnectedAsync</c>, so the answer to one (the hub has no methods: "does not
+    /// exist") proves the join is done.
+    /// </summary>
+    public static async Task StartJoinedAsync(HubConnection connection)
+    {
+        await connection.StartAsync();
+        await AdmittedAsync(connection);
+    }
+
+    /// <summary>
+    /// Returns once the server has run <c>OnConnectedAsync</c> for <paramref name="connection"/> and kept it open: the answer to a
+    /// call is sent only after <c>OnConnectedAsync</c>, and a method the hub does not have is answered "does not exist" without a close
+    /// (unlike a refused <c>Watch</c>, whose close can overtake its answer over Long Polling).
+    /// </summary>
+    public static Task AdmittedAsync(HubConnection connection) =>
+        Assert.ThrowsAsync<HubException>(() => connection.InvokeAsync(ProbeMethod).WaitAsync(WaitTimeout));
+
+    // Not a method of either hub: only its "does not exist" answer is wanted.
+    private const string ProbeMethod = "Probe";
 
     /// <summary>An anonymous connection to <c>/hubs/customer</c>; not started.</summary>
     public static HubConnection CustomerConnection(ApiFactory factory) => Connection(factory, RealtimeContract.CustomerHubPath, null);

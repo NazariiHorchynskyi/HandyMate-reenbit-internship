@@ -9,10 +9,12 @@ import { AuthService } from '../../auth/auth.service';
 import { REALTIME_CONNECTION, RealtimeConnection } from './realtime-connection';
 import {
   CustomerDocumentKind,
+  DOCUMENT_CHANGED_EVENT,
   DocumentChangedEvent,
   NOTIFICATION_CREATED_EVENT,
   NotificationCreatedEvent,
   PROVIDER_HUB_PATH,
+  parseDocumentChanged,
   parseNotificationCreated,
 } from './realtime-contract';
 
@@ -47,7 +49,8 @@ function hubUrlOf(apiBaseUrl: string): string {
  *   for no other refresh until the hub connects or the next trigger; a failed refresh opens sign-in. No loop.
  * - **Events:** `notifications$` gives each parsed `NotificationCreated` once (the last 50 ids are remembered), a
  *   payload that is not the contract is dropped. `documentChanges$` (live updates T3) gives each parsed `DocumentChanged`
- *   once (the last 50 kind, id, change and version are remembered); `documentChanges(kind, id)` and `jobChanges(jobId)`
+ *   once (the last 50 kind, id, change and version are remembered; a `LinkGenerated` is never dropped, since a link
+ *   generated again keeps the version); `documentChanges(kind, id)` and `jobChanges(jobId)`
  *   are its events of one document or of one Job's documents. `connected` says whether the hub is connected now (the bell's 60 s
  *   timer runs only while it is not); `catchUp$` fires each time the hub connects, the first time too, so the listeners
  *   read what came while it was not connected (nothing is replayed).
@@ -67,7 +70,6 @@ export class RealtimeService {
   /** Each new `NotificationCreated`, once. */
   readonly notifications$: Observable<NotificationCreatedEvent> = this.events.asObservable();
 
-  // Live updates T3, step 2: a stub that never emits until the build.
   private readonly documentEvents = new Subject<DocumentChangedEvent>();
   /** Each new `DocumentChanged` of the Provider's Estimates and Invoices, once. */
   readonly documentChanges$: Observable<DocumentChangedEvent> = this.documentEvents.asObservable();
@@ -94,6 +96,7 @@ export class RealtimeService {
   private unavailable = false;
   private hiddenTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly seenIds: string[] = [];
+  private readonly seenChanges: string[] = [];
 
   /** The token the connection was last given. */
   private sentToken: string | null = null;
@@ -310,6 +313,7 @@ export class RealtimeService {
     }
 
     connection.on(NOTIFICATION_CREATED_EVENT, (payload: unknown) => this.onNotification(payload));
+    connection.on(DOCUMENT_CHANGED_EVENT, (payload: unknown) => this.onDocumentChanged(payload));
     connection.onreconnecting(() => this.isConnected.set(false));
     connection.onreconnected(() => this.onConnected());
     connection.onclose(() => {
@@ -329,6 +333,25 @@ export class RealtimeService {
       this.seenIds.shift();
     }
     this.events.next(event);
+  }
+
+  private onDocumentChanged(payload: unknown): void {
+    const event = parseDocumentChanged(payload);
+    if (event === null) {
+      return;
+    }
+    // A link generated again after it expired keeps the version, so its event repeats the earlier one: never dropped.
+    if (event.change !== 'LinkGenerated') {
+      const key = `${event.kind}:${event.documentId}:${event.change}:${event.version}`;
+      if (this.seenChanges.includes(key)) {
+        return;
+      }
+      this.seenChanges.push(key);
+      if (this.seenChanges.length > REALTIME_SEEN_IDS) {
+        this.seenChanges.shift();
+      }
+    }
+    this.documentEvents.next(event);
   }
 
   /** Sign out (the shell is destroyed): the connection stops and nothing starts it again. */

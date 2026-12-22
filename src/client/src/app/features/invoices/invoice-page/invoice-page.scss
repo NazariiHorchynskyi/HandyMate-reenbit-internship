@@ -78,3 +78,11 @@
 .nowrap {
   white-space: nowrap;
 }
+
+// "This invoice no longer exists." in place of the content, as the Job screen's not-found state.
+.message {
+  @include tab-page-text;
+  @include typography('body');
+
+  margin-block-start: 0;
+}

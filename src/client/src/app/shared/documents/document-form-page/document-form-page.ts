@@ -61,6 +61,9 @@ import { openingStateOf } from '../../history/opening-state';
 import { OverlayHistory } from '../../history/overlay-history';
 import { ReturnTarget, returnStateOf, originOf } from '../../history/return-target';
 import { routeParam } from '../../history/route-param';
+import { liveRefresh } from '../../realtime/live-refresh';
+import { DocumentChangedEvent } from '../../realtime/realtime-contract';
+import { RealtimeService } from '../../realtime/realtime.service';
 import { JOB_NOT_FOUND_MESSAGE } from '../../jobs/job-messages';
 import { jobUrlOf } from '../../jobs/job-url';
 import { CatalogItemService } from '../../items/catalog-item.service';
@@ -538,7 +541,18 @@ function unhandledMode(mode: never): never {
  * Invoice says why with the toast "This job already has an estimate." or "This job already has an invoice." (#634,
  * decision A1), a Canceled or Completed one does not. When that navigation does not happen, "Couldn't load…" shows
  * with no toast, and Try again reads both again.
+ *
+ * Live updates (Story 6.7, live updates T3, decision 8; `followLiveChanges`): with the shell's connection, a change of
+ * the saved document elsewhere (a version above the one read, or a delete) or a new document of either kind for the
+ * Job of a new form runs #634's flow at once when nothing is typed (the Reload of the conflict banner, so the form
+ * leaves with the mode's toast, leaves because it is gone, goes back to the Job with its toast, or shows the document as
+ * read now), and shows the amber conflict banner over typed changes, which are kept; an event never takes away a form
+ * with typed changes. After each (re)connect the form reads once: with nothing typed the same flow, with typed changes
+ * one quiet read that only shows the banner when it finds such a change. It waits while the form's own request is on its way or something is open over the form.
  */
+/** Why the form reads again by itself (live updates T3): an event of a change (`heard`), or a (re)connect (`away`). */
+type LiveReread = 'heard' | 'away';
+
 @Component({
   selector: 'app-document-form-page',
   imports: [
@@ -575,6 +589,8 @@ export class DocumentFormPage {
   private readonly picker = viewChild(ItemPicker);
   private readonly jobPicker = viewChild(ChooseJob);
   private readonly catalogItems = inject(CatalogItemService);
+  /** The shell's live updates connection (Story 6.7, live updates T3); none outside the shell, and the form works as before. */
+  private readonly realtime = inject(RealtimeService, { optional: true });
 
   protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
   /**
@@ -699,8 +715,17 @@ export class DocumentFormPage {
   protected readonly deleting = signal(false);
   /** Set at once by `save`, so a double tap sends once. */
   private sending = false;
-  /** The page is leaving by a navigation of its own: nothing else starts. */
-  private leaving = false;
+  /** `leaving` as a signal, so a live update held while the form leaves goes once a way back did not happen. */
+  private readonly leavingNow = signal(false);
+
+  /** The page is leaving by a navigation of its own: nothing else starts. Read untracked, as the plain flag it was. */
+  private get leaving(): boolean {
+    return untracked(this.leavingNow);
+  }
+
+  private set leaving(value: boolean) {
+    this.leavingNow.set(value);
+  }
 
   /**
    * The navigation away on open did not happen: from a Job that takes no new document, from a Job that was deleted
@@ -942,6 +967,126 @@ export class DocumentFormPage {
         void this.goAway({ kind: 'job' });
       }
     });
+    this.followLiveChanges();
+  }
+
+  /**
+   * Live updates (Story 6.7, live updates T3, decision 8): an edit or revise form follows its saved document (any change
+   * of a version above the one it holds, or `Deleted`; `LinkGenerated` keeps the version, so it never counts), a new
+   * document's form the `Created` of either kind for its Job (the URL's or the chosen one). With nothing typed it runs
+   * #634's re-read at once (`followLiveChange`); with typed changes it shows the amber banner. After each (re)connect,
+   * when nothing is replayed, it does the same once it knows of a change: with nothing typed #634's re-read, with typed
+   * changes one quiet read that only decides the banner (`changedWhileAway`). It waits while the form's own request is on
+   * its way (so its own Save is never taken for a change elsewhere) or something is open over it.
+   */
+  private followLiveChanges(): void {
+    const realtime = this.realtime;
+    if (!realtime) {
+      return;
+    }
+    liveRefresh<DocumentChangedEvent>({
+      events: this.editsSaved()
+        ? realtime.documentChanges(this.kind, this.savedId)
+        : this.spec.choosesJob
+          ? realtime.documentChanges$
+          : realtime.jobChanges(this.routeJobId),
+      held: () =>
+        this.leavingNow() ||
+        this.busy() ||
+        this.data.isLoading() ||
+        this.choosing() ||
+        this.pickerItems() !== null ||
+        this.choosingJob() ||
+        this.deleteOpen() ||
+        this.taxPrompt(),
+      catchUp: realtime.catchUp$,
+      counts: (event) => this.liveChangeCounts(event),
+      run: ({ events }) => this.followLiveChange(events.length > 0),
+    });
+  }
+
+  /**
+   * Whether a live event, decided once the hold has ended, is a change the form does not show: a version above the saved
+   * document's as read, or its delete; on a new document's form, a new document of its kind for its Job. Nothing counts
+   * while the form shows no content (loading, a failed load, or on its way away).
+   */
+  private liveChangeCounts(event: DocumentChangedEvent): boolean {
+    if (this.state() !== 'content') {
+      return false;
+    }
+    if (this.editsSaved()) {
+      const saved = this.saved();
+      return (
+        !!saved &&
+        (event.change === 'Deleted' || (event.version !== null && event.version > saved.version))
+      );
+    }
+    // A new document of either kind: a Job with an Invoice takes no new Estimate, and one with an Estimate no new Invoice
+    // from this form, so #634's re-read (`awayTargetOf`) decides, as it does for the form's own kind (manual check, T3).
+    const jobId = this.jobId();
+    return event.change === 'Created' && jobId !== '' && event.jobId === jobId;
+  }
+
+  /**
+   * A change elsewhere (live updates T3, decision 8, option E2). Typed changes are never lost and the form never leaves
+   * under them: the amber banner, whose Reload and Save work as after a refused Save (#634). With nothing typed, #634's
+   * re-read at once (`reload` keeping typed changes): an edit or revise form leaves for the document's screen with the
+   * mode's toast when it left the status the form needs, leaves as after a Delete when it is gone, else shows it as read
+   * now (Save then sends the new version); a new document's form goes back to its Job with the toast when the Job takes
+   * no new document now. After a (re)connect with no event (`heard` false) a change is not known: with nothing typed the
+   * same re-read finds it; with typed changes only the banner may show (`changedWhileAway`).
+   */
+  private async followLiveChange(heard: boolean): Promise<void> {
+    if (this.leaving || this.destroyRef.destroyed || (!heard && this.state() !== 'content')) {
+      return;
+    }
+    if (!this.dirty()) {
+      await this.reload(heard ? 'heard' : 'away');
+      return;
+    }
+    if (heard || (await this.changedWhileAway())) {
+      this.failure.set('conflict');
+    }
+  }
+
+  /**
+   * After a (re)connect over typed changes (live updates T3): one quiet read that is never shown, so nothing typed is
+   * dropped and the form never leaves. True when the change it finds is one the banner tells of: the saved document is
+   * gone or above the version the form holds, or the Job of a new form takes no new document of its kind now (or is
+   * gone). Any other failed read, or a read overtaken by the form's own Save or a way back, is false.
+   */
+  private async changedWhileAway(): Promise<boolean> {
+    let changed: boolean;
+    try {
+      if (this.editsSaved()) {
+        const saved = this.saved();
+        changed = !!saved && (await firstValueFrom(this.readSaved())).version > saved.version;
+      } else {
+        const jobId = this.jobId();
+        changed =
+          jobId !== '' &&
+          awayTargetOf(await firstValueFrom(this.documents.job(jobId)), this.kind) !== null;
+      }
+    } catch (failure: unknown) {
+      changed = isResourceNotFound(failure);
+    }
+    return changed && !this.sending && !this.leaving && !this.destroyRef.destroyed;
+  }
+
+  /**
+   * After a read of a live re-read (`live`): something was typed meanwhile, so the form neither leaves nor drops it
+   * and shows the amber banner instead; `true` when it did.
+   */
+  private keptTyped(live: LiveReread | null, changed: boolean): boolean {
+    if (live === null || !this.dirty()) {
+      return false;
+    }
+    // After an event the change is known; after a (re)connect only the read can tell, so with nothing found the typed
+    // text is kept with no banner (review of PR #699).
+    if (live === 'heard' || changed) {
+      this.failure.set('conflict');
+    }
+    return true;
   }
 
   /**
@@ -1356,9 +1501,11 @@ export class DocumentFormPage {
    * does; an Active Job that got an Estimate or an Invoice says why in a toast), even when the profile could not be
    * read; a Job read that answers `404 resource.not_found` (the Job was deleted, #634 decision C2) goes back to the Job
    * with no toast; else the sheet shows both and the banner closes. Any other failed read, a bare `404` with no body
-   * included, keeps the banner and the items.
+   * included, keeps the banner and the items. `live` (a live update, `followLiveChange`): when something was typed
+   * during the read, the form neither leaves nor drops it; it shows the banner after an event (`heard`), and after a
+   * (re)connect (`away`) only when the read found a change.
    */
-  protected async reload(): Promise<void> {
+  protected async reload(live: LiveReread | null = null): Promise<void> {
     const providerId = this.providerId();
     if (this.sending || this.leaving || this.reloading() || !providerId) {
       return;
@@ -1366,7 +1513,7 @@ export class DocumentFormPage {
     this.reloading.set(true);
     try {
       if (this.spec.reads === 'saved') {
-        await this.reloadSaved(providerId);
+        await this.reloadSaved(providerId, live);
         return;
       }
       if (this.spec.reads === 'profile') {
@@ -1385,10 +1532,10 @@ export class DocumentFormPage {
           profile: this.documents.profile(providerId).pipe(catchError(() => of(null))),
         }),
       );
-      if (this.destroyRef.destroyed) {
+      const target = awayTargetOf(fresh.job, this.kind);
+      if (this.destroyRef.destroyed || this.keptTyped(live, target !== null)) {
         return;
       }
-      const target = awayTargetOf(fresh.job, this.kind);
       if (target) {
         await this.leaveFor(target);
         return;
@@ -1404,7 +1551,12 @@ export class DocumentFormPage {
       // guard limits this to the Job read of the forms from a Job (their failed profile read is `null` above); the
       // profile-only read of the forms from a list goes through this catch too and keeps the banner. When that
       // navigation does not happen, the banner stays.
-      if (this.spec.reads === 'job' && isResourceNotFound(failure) && !this.destroyRef.destroyed) {
+      if (
+        this.spec.reads === 'job' &&
+        isResourceNotFound(failure) &&
+        !this.destroyRef.destroyed &&
+        !this.keptTyped(live, true)
+      ) {
         await this.leaveFor({ kind: 'job' });
       }
       // Any other failed read: the banner stays, and Reload can be tapped again.
@@ -1437,9 +1589,9 @@ export class DocumentFormPage {
    * **Reload** in edit mode: the saved document and the profile are read again and the sheet shows the saved values
    * (what was typed is dropped). One no longer in the status the form needs leaves for its screen with the mode's toast
    * (`leftStatusToast`, #634), as for `estimate.not_draft` or `invoice.not_pending`; a deleted one (`404`) leaves as
-   * after a Delete, with no toast; a failed read of either keeps the banner.
+   * after a Delete, with no toast; a failed read of either keeps the banner. `live`: as `reload`'s.
    */
-  private async reloadSaved(providerId: string): Promise<void> {
+  private async reloadSaved(providerId: string, live: LiveReread | null): Promise<void> {
     let fresh: { saved: SavedDocument; profile: ProviderProfileResponse | null };
     try {
       fresh = await firstValueFrom(
@@ -1450,12 +1602,17 @@ export class DocumentFormPage {
       );
     } catch (failure: unknown) {
       if (isNotFound(failure) && !this.destroyRef.destroyed) {
-        await this.leaveGone();
+        if (!this.keptTyped(live, true)) {
+          await this.leaveGone();
+        }
         return;
       }
       throw failure;
     }
-    if (this.destroyRef.destroyed) {
+    const held = this.saved();
+    const changed =
+      fresh.saved.status !== this.requiredStatus || !held || fresh.saved.version > held.version;
+    if (this.destroyRef.destroyed || this.keptTyped(live, changed)) {
       return;
     }
     if (fresh.saved.status !== this.requiredStatus) {

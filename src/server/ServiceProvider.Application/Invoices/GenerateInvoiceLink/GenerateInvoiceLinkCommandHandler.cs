@@ -9,13 +9,11 @@ namespace ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 /// when something changed. A save that lost a race reads the Invoice again: a working link is the answer (a double tap),
 /// otherwise changed elsewhere. The clock is read once, for the Domain and every read of the answer.
 /// </summary>
-#pragma warning disable CS9113 // Live updates T3, step 2: the stub does not send yet; the build sends.
 public sealed class GenerateInvoiceLinkCommandHandler(
     IInvoiceRepository repository,
     IInvoiceReader reader,
     TimeProvider timeProvider,
     IRealtimePublisher realtime)
-#pragma warning restore CS9113
 {
     /// <summary>The Invoice named in the route.</summary>
     private const string IdField = "id";
@@ -49,6 +47,12 @@ public sealed class GenerateInvoiceLinkCommandHandler(
         }
 
         var save = await repository.SaveChangesAsync(cancellationToken);
+        if (save == InvoiceSaveResult.Saved)
+        {
+            // Only a saved link is announced, before the read back (live updates T3, decision 7): the version stays, so no Customer
+            // page hears of it.
+            await realtime.DocumentChangedAsync(RealtimeDocumentChange.Of(invoice, DocumentChange.LinkGenerated), cancellationToken);
+        }
 
         return save switch
         {

@@ -190,6 +190,8 @@ public sealed partial class CustomerHubTests
     }
 
     // A link does not change the document (decision 7): the page hears nothing, and the next known change is its next message.
+    // Cancel job and Move to Active leave the Pending Invoice with no working link, so this Generate link really saves one (a
+    // Generate link while the link works saves nothing and would prove nothing).
     [Fact]
     public async Task Generate_link_of_a_watched_Invoice_sends_nothing_to_the_page()
     {
@@ -200,11 +202,17 @@ public sealed partial class CustomerHubTests
         var inbox = new Inbox(connection, RealtimeContract.VersionChangedEvent);
         await connection.StartAsync();
         Assert.True(await WatchAsync(connection, RealtimeContract.InvoiceKind, invoice.Token));
+        await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/jobs/{invoice.JobId}/cancel", new { version = 0 });
+        await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/jobs/{invoice.JobId}/move-to-active", new { version = 1 });
+        string[] beforeLink = [(await inbox.NextAsync()).GetRawText(), (await inbox.NextAsync()).GetRawText()];
 
-        await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/invoices/{invoice.DocumentId}/link");
-        await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/invoices/{invoice.DocumentId}/paid-in-cash", new { version = 0 });
+        var linked = await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/invoices/{invoice.DocumentId}/link");
+        await CallAsync(client, invoice.AccessToken, HttpMethod.Post, $"/api/invoices/{invoice.DocumentId}/paid-in-cash", new { version = 2 });
 
-        Assert.Equal("""{"version":1}""", (await inbox.NextAsync()).GetRawText());
+        Assert.Equal(["""{"version":1}""", """{"version":2}"""], beforeLink);
+        Assert.Equal(2, linked.GetProperty("version").GetInt32());
+        Assert.False(string.IsNullOrEmpty(linked.GetProperty("link").GetString()));
+        Assert.Equal("""{"version":3}""", (await inbox.NextAsync()).GetRawText());
     }
 
     private static async Task<int> VersionAsync(HttpClient client, string documents, string token) =>
