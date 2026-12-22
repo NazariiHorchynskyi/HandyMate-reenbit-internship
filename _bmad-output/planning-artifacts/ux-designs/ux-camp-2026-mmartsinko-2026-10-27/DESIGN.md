@@ -550,7 +550,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 - **Document header** (Customer pages, the Estimate form and the Estimate screen, which look like the Customer's page: E4S 4.1, 4.6), in this order:
   1. The Provider's logo (max 56 px tall), or a 48 px initials monogram in `{colors.primary-tint}` with `{colors.primary}` letters.
   2. The business name in `{typography.title}`.
-  3. **All** phone numbers as tappable links, and the address if set, in `{typography.meta}` (FR-4).
+  3. The phone numbers and the address if set (FR-4). On the Customer's page each business phone is a tappable link: blue, with the phone icon, in `{typography.label}`, with a 48 px tap target. On the Provider's screens (the Estimate and Invoice screens and forms, the Company profile preview) the phones are plain text in `{typography.meta}`, ink-secondary. The Customer's phone in the For block is plain text everywhere (BA decision, 22 Dec 2026, as built).
   4. A divider.
   5. The Document title and number in `{typography.title}`: "Estimate E-0001" or "Invoice I-0001".
   6. "Created 10/27/2026" in meta, plus "Due on receipt" on Invoices: "Created 11/21/2026 · Due on receipt" (FR-40; E4S; client meeting #4, 4 Dec 2026).
