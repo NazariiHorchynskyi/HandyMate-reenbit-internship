@@ -166,7 +166,7 @@ internal static class ErrorCodes
     /// <summary>Another Customer of the same Provider has one of the phone numbers; the answer names it, and "save anyway" saves.</summary>
     public const string CustomerDuplicatePhone = CustomerErrorCodes.DuplicatePhone;
 
-    /// <summary>The Customer has a Job, in any status, so they can only be archived; nothing was deleted (409, Story 2.3).</summary>
+    /// <summary>The Customer has a Job, in any status, so they can only be archived, or is already archived; nothing was deleted (409, Story 2.3).</summary>
     public const string CustomerCannotBeDeleted = CustomerErrorCodes.CannotBeDeleted;
 
     // Catalog item codes (Story 2.4) are produced by Application handlers; the strings are defined once, in CatalogItemErrorCodes.

@@ -1128,8 +1128,8 @@
         "tags": [
           "Customers"
         ],
-        "summary": "Deletes a Customer who has no Jobs, for good (Story 2.3).",
-        "description": "No body and no `version`: only a Job stops the delete, never a change of the details. The answer is `204`; the phones and Addresses go with the Customer. A Customer with a Job, in any status, is `409 customer.cannot_be_deleted`, also when the Job was added at the same moment: nothing is deleted, and they can only be archived. An archived Customer with no Jobs is deleted, although `canBeDeleted` on the card is false and the client does not offer it. A Customer that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "summary": "Deletes an active Customer who has no Jobs, for good (Story 2.3).",
+        "description": "No body and no `version`: only a Job or an archive stops the delete, never a change of the details. The answer is `204`; the phones and Addresses go with the Customer. A Customer with a Job, in any status, is `409 customer.cannot_be_deleted`, also when the Job was added at the same moment: nothing is deleted, and they can only be archived. An archived Customer, with or without Jobs, is the same `409 customer.cannot_be_deleted`: nothing is deleted. A Customer that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`.",
         "operationId": "DeleteCustomer",
         "parameters": [
           {

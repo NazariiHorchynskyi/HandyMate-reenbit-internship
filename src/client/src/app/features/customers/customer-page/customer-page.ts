@@ -65,8 +65,8 @@ import { CustomerService } from '../../../shared/customers/customer.service';
  *   Back does not come back to it. When the list does not open, the card shows the Customer archived or gone.
  * - Whatever request of the sheet or the card finds the Customer gone (`404`), the sheet closes and the card says "This
  *   customer no longer exists.", with the focus on it.
- * - After a delete refused for a new Job the sheet stays open and hands over the Customer it read again; the card shows
- *   it once the sheet closes.
+ * - After a refused delete (a new Job, or archived meanwhile) the sheet stays open and hands over the Customer it read
+ *   again; the card shows it once the sheet closes.
  * - An archived card (`archivedAt`) is read-only: no **Edit** (the header shows the bell), and the neutral banner
  *   "This customer is archived." with **Restore**. Restore (one request at a time) takes the answer, so the banner
  *   goes and **Edit** comes back, with the toast "Linda Carter restored.". No connection or a `5xx` shows a danger

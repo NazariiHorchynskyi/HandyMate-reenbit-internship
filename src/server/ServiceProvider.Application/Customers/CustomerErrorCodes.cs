@@ -63,8 +63,8 @@ public static class CustomerErrorCodes
     public const string DuplicatePhone = "customer.duplicate_phone";
 
     /// <summary>
-    /// The Customer has a Job, so they can only be archived (Story 2.3, Design Note 2.3-T6). Not a field error; nothing was
-    /// deleted.
+    /// The Customer has a Job, so they can only be archived, or is already archived (Story 2.3, Design Note 2.3-T6). Not a
+    /// field error; nothing was deleted.
     /// </summary>
     public const string CannotBeDeleted = "customer.cannot_be_deleted";
 }

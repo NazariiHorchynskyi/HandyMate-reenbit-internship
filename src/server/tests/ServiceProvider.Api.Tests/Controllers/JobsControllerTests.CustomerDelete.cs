@@ -91,9 +91,9 @@ public sealed partial class JobsControllerTests
         Assert.Equal([true, true, false, true], cards);
     }
 
-    // No screen offers it; a Customer archived on another device while the Provider confirms the delete is deleted (decision H1).
+    // No screen offers it; it happens when the Customer is archived on another device while the Provider confirms the delete.
     [Fact]
-    public async Task An_archived_Customer_with_no_Jobs_is_deleted()
+    public async Task An_archived_Customer_with_no_Jobs_cannot_be_deleted()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
@@ -104,7 +104,10 @@ public sealed partial class JobsControllerTests
             await AssertOkNoStoreAsync(archived);
         }
 
-        await AssertCustomerDeletedAsync(client, provider, customerId);
+        using var response = await DeleteCustomerAsync(client, provider, customerId);
+
+        await AssertCustomerCannotBeDeletedAsync(response);
+        await GetOkAsync(client, provider, CustomerOf(customerId));
     }
 
     [Fact]

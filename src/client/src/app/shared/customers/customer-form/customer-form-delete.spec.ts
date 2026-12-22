@@ -15,6 +15,7 @@ import { CustomerForm } from './customer-form';
 const ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
 
 const HAS_A_JOB = "This customer has a job now and can't be deleted. You can archive instead.";
+const IS_ARCHIVED = "This customer is archived now and can't be deleted.";
 const DELETE_NETWORK_ERROR = "Couldn't delete. Check your signal and try again.";
 
 function saved(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
@@ -28,7 +29,8 @@ function saved(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
     onSiteContactPhone: undefined,
     privateNotes: undefined,
     version: 4,
-    archivedAt: undefined,
+    // The API sends null for an active Customer, although the generated type says `undefined`.
+    archivedAt: null as unknown as undefined,
     canBeDeleted: true,
     ...overrides,
   };
@@ -504,6 +506,35 @@ describe('CustomerForm: Delete customer', () => {
       expect(document.activeElement).toBe(banner());
       expectTypedTextKept();
     });
+  });
+
+  it('when the Customer was archived meanwhile, the banner says so once the read answers; what was typed stays', async () => {
+    create(saved());
+    await type(name(), 'Typed Name');
+    deleteCustomer.mockReturnValue(REFUSED());
+    const read = new Subject<CustomerResponse>();
+    getCustomer.mockReturnValue(read);
+
+    await confirmDelete();
+    expectRefused();
+
+    const latest = saved({
+      version: 5,
+      archivedAt: '2026-12-22T10:00:00Z',
+      canBeDeleted: false,
+    });
+    read.next(latest);
+    read.complete();
+    await settle();
+
+    expect(banner()!.classList).toContain('banner-warning');
+    expect(banner()!.querySelector('.text')!.textContent?.trim()).toBe(IS_ARCHIVED);
+    expect(banner()!.querySelector('button, a')).toBeNull();
+    expect(document.activeElement).toBe(banner());
+    expect(deleteButton()).toBeNull();
+    expect(archiveButton()).not.toBeNull();
+    expectTypedTextKept();
+    expect(rereadEvents).toEqual([latest]);
   });
 
   it('follows the answer of Reload and of a save', async () => {
