@@ -929,7 +929,7 @@ describe('MyItemsPage', () => {
       await expectNextBackReachesMore();
     });
 
-    it('Back while the Delete item dialog shows over a changed Edit form is Keep item: the form stays as typed, with nothing inert', async () => {
+    it('Back while the Delete item dialog shows over a changed Edit form is Keep: the form stays as typed, with nothing inert', async () => {
       const opened = await openEditForm('Paint touch-up');
       const name = opened.querySelector<HTMLInputElement>('input#item-name')!;
       name.value = 'Paint touch-up, 2 coats';
@@ -1019,7 +1019,7 @@ describe('MyItemsPage', () => {
         await expectNextBackReachesMore();
       });
 
-      it('Back with the Delete item dialog from the menu is Keep item: nothing is sent, the item stays, and the next Back reaches More', async () => {
+      it('Back with the Delete item dialog from the menu is Keep: nothing is sent, the item stays, and the next Back reaches More', async () => {
         await openMenuDialog('Paint touch-up');
 
         location().back();
@@ -1064,10 +1064,10 @@ describe('MyItemsPage', () => {
           },
         ],
         [
-          'Keep item in the dialog from the menu',
+          'Keep in the dialog from the menu',
           async () => {
             await openMenuDialog('Paint touch-up');
-            pageButton('Keep item').click();
+            pageButton('Keep').click();
           },
         ],
         [

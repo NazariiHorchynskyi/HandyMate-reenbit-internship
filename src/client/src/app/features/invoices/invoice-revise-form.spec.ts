@@ -320,7 +320,7 @@ describe('DocumentFormPage: the Revise invoice form', () => {
       ]),
       whole,
     ).toBe(true);
-    expect(button('Delete')).toBeNull();
+    expect(button('Delete invoice')).toBeNull();
     expect(whole).not.toContain('Rejected');
     expect(whole).not.toContain('Pending');
     expect(isInactive(save())).toBe(false);

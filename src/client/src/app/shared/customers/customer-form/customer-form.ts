@@ -50,7 +50,6 @@ import {
   DELETE_ARCHIVED_CUSTOMER_MESSAGE,
   DELETE_CUSTOMER_ERROR_MESSAGE,
   DELETE_CUSTOMER_EXPLANATION,
-  DELETE_CUSTOMER_LABEL,
   archiveQuestion,
   deleteCustomerQuestion,
   duplicatePhoneMessage,
@@ -263,7 +262,6 @@ export class CustomerForm {
   /** The confirm dialog "Archive Linda Carter?" is open. */
   protected readonly confirmingArchive = signal(false);
 
-  protected readonly deleteLabel = DELETE_CUSTOMER_LABEL;
   protected readonly deleteText = DELETE_CUSTOMER_EXPLANATION;
   /** The dialog names the Customer as saved, not as typed. */
   protected readonly deleteHeading = computed(() =>
@@ -573,7 +571,7 @@ export class CustomerForm {
   }
 
   /**
-   * **Keep it**, Esc or the scrim of the delete dialog: nothing is lost, and the focus goes back to Delete customer (as
+   * **Keep**, Esc or the scrim of the delete dialog: nothing is lost, and the focus goes back to Delete customer (as
    * in `keepCustomer`). The banner of a delete that failed before goes with its Try again: the Customer is kept now.
    */
   protected keepFromDelete(): void {
@@ -584,7 +582,7 @@ export class CustomerForm {
     afterNextRender(() => this.actions()?.focusDelete(), { injector: this.injector });
   }
 
-  /** **Delete customer** in the dialog. */
+  /** **Delete** in the dialog. */
   protected confirmDelete(): void {
     this.banner.set(null);
     void this.delete();

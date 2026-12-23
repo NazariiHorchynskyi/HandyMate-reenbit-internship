@@ -162,10 +162,10 @@ describe('CustomerForm: Delete customer', () => {
     await settle();
   }
 
-  /** **Delete customer**, then **Delete customer** in the dialog. */
+  /** **Delete customer**, then **Delete** in the dialog. */
   async function confirmDelete(): Promise<void> {
     await click(deleteButton());
-    await click(buttonIn(dialog(), 'Delete customer'));
+    await click(buttonIn(dialog(), 'Delete'));
   }
 
   function expectTypedTextKept(): void {
@@ -216,7 +216,7 @@ describe('CustomerForm: Delete customer', () => {
     expect(dialog()).toBeNull();
   });
 
-  it('asks first, naming the saved Customer and nothing else, with Keep it on top and focused; Keep it, Esc and the scrim keep what was typed and give the focus back', async () => {
+  it('asks first, naming the saved Customer and nothing else, with Keep on top and focused; Keep, Esc and the scrim keep what was typed and give the focus back', async () => {
     create(saved());
     await type(name(), 'Typed Name');
 
@@ -228,19 +228,19 @@ describe('CustomerForm: Delete customer', () => {
     ]);
     expect(
       [...dialog()!.querySelectorAll('button')].map((each) => each.textContent?.trim()),
-    ).toEqual(['Keep it', 'Delete customer']);
-    expect(buttonIn(dialog(), 'Delete customer').classList).toContain('danger');
-    expect(document.activeElement).toBe(buttonIn(dialog(), 'Keep it'));
+    ).toEqual(['Keep', 'Delete']);
+    expect(buttonIn(dialog(), 'Delete').classList).toContain('danger');
+    expect(document.activeElement).toBe(buttonIn(dialog(), 'Keep'));
     expect(dialog()!.closest('app-sheet')).not.toBeNull();
 
-    await click(buttonIn(dialog(), 'Keep it'));
+    await click(buttonIn(dialog(), 'Keep'));
     expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(deleteButton());
     expectTypedTextKept();
 
     // Esc closes the dialog only: the sheet does not ask "Discard changes?" and stays open.
     await click(deleteButton());
-    await pressEscape(buttonIn(dialog(), 'Keep it'));
+    await pressEscape(buttonIn(dialog(), 'Keep'));
     expect(dialog()).toBeNull();
     expect(discardDialog(root())).toBeNull();
     expect(document.activeElement).toBe(deleteButton());
@@ -263,7 +263,7 @@ describe('CustomerForm: Delete customer', () => {
 
     await confirmDelete();
 
-    const confirm = buttonIn(dialog(), 'Delete customer');
+    const confirm = buttonIn(dialog(), 'Delete');
     expect(deleteCustomer).toHaveBeenCalledExactlyOnceWith(ID);
     expect(confirm.getAttribute('aria-busy')).toBe('true');
     expect(confirm.querySelector('app-spinner')).not.toBeNull();
@@ -278,7 +278,7 @@ describe('CustomerForm: Delete customer', () => {
     );
 
     await click(confirm);
-    await click(buttonIn(dialog(), 'Keep it'));
+    await click(buttonIn(dialog(), 'Keep'));
     await pressEscape(confirm);
     await click(query<HTMLElement>('app-confirm-dialog .scrim'));
     expect(dialog()).not.toBeNull();
@@ -339,7 +339,7 @@ describe('CustomerForm: Delete customer', () => {
     expect(deletedEvents).toBe(1);
   });
 
-  it('Keep it after a failed delete takes its Try again away: the Customer is kept', async () => {
+  it('Keep after a failed delete takes its Try again away: the Customer is kept', async () => {
     create(saved());
     await type(name(), 'Typed Name');
     deleteCustomer.mockReturnValue(NETWORK());
@@ -347,7 +347,7 @@ describe('CustomerForm: Delete customer', () => {
     expect(buttonIn(banner(), 'Try again')).not.toBeNull();
 
     await click(deleteButton());
-    await click(buttonIn(dialog(), 'Keep it'));
+    await click(buttonIn(dialog(), 'Keep'));
 
     expect(banner()).toBeNull();
     expect(document.activeElement).toBe(deleteButton());
@@ -355,14 +355,14 @@ describe('CustomerForm: Delete customer', () => {
     expect(deleteCustomer).toHaveBeenCalledTimes(1);
   });
 
-  it('Keep it leaves a banner about something else alone', async () => {
+  it('Keep leaves a banner about something else alone', async () => {
     create(saved());
     await type(name(), 'Typed Name');
     updateCustomer.mockReturnValue(throwError(() => problem(409, 'resource.changed_elsewhere')));
     await click(buttonIn(root(), 'Save'));
 
     await click(deleteButton());
-    await click(buttonIn(dialog(), 'Keep it'));
+    await click(buttonIn(dialog(), 'Keep'));
 
     expect(buttonIn(banner(), 'Reload')).not.toBeNull();
     expectTypedTextKept();

@@ -282,7 +282,7 @@ describe('DocumentFormPage in revise mode', () => {
       ]),
       whole,
     ).toBe(true);
-    expect(button('Delete')).toBeNull();
+    expect(button('Delete estimate')).toBeNull();
     expect(whole).not.toContain('Rejected');
     expect(whole).not.toContain('Pending');
     expect(isInactive(save())).toBe(false);
