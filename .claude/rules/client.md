@@ -251,7 +251,8 @@ src/client/
             │                         #   are one `Record<FormMode, ModeSpec>` (MODES); "‹ Job" on a new form (or the list it was opened from), "‹ Estimate" or "‹ Invoice" on an edit or revise form (BUG-030), through `HeaderBack.run`, Cancel and Save,
             │                         #   "Discard changes?", the save, conflict and refused banners, "Set up tax rate"), document-sheet/ (the printed form of the form, the Estimate
             │                         #   screen and the Customer's page; `kind` ('estimate' or 'invoice') for its words; `items` model; `callablePhones`; `emptyCustomerText`; two placeholder rows with no items;
-            │                         #   an end slot `[appSheetEnd]` after the totals),
+            │                         #   an end slot `[appSheetEnd]` after the totals; with no business name and no logo that shows, no company block and no divider,
+            │                         #   and on `editable` the grey hint on a dashed panel in their place, BUG-065),
             │                         #   document-line/ (a Line item row: read-only, or editable with the − / + stepper and ✕; S amber and M blue on every row),
             │                         #   document-footer/ (the link footer of the Estimate and Invoice screens: Generate link, or "works until" and Copy link),
             │                         #   document-link-field/ (after a refused copy: the hint and the read-only box with the link, right after the sheet, as tall as the link),
@@ -262,7 +263,7 @@ src/client/
             │                         #   with its `kind` and its DRAFT_KEYS mark; provided by the shell), document-form.service.ts (the form's calls: create, get, update, revise and delete of
             │                         #   an Estimate, createInvoice, getInvoice, updateInvoice, reviseInvoice and deleteInvoice, the Job, the profile),
             │                         #   choose-job/ (Choose job, a sheet over the form: reads the Jobs on each opening, only those its `kind` (estimate by default, invoice, 5.6) allows by canAddEstimate or canAddInvoice, search), choose-job-card/,
-            │                         #   job-choice.ts (JobChoice, jobsToChoose(items, kind), searchJobs, jobChoiceOf, jobChoiceFromJob: pure), documents.testing.ts (document fixtures for specs; the shell stand-ins
+            │                         #   job-choice.ts (JobChoice, jobsToChoose(items, kind), searchJobs, jobChoiceOf, jobChoiceFromJob: pure), documents.testing.ts (document fixtures for specs, with NO_COMPANY, NO_COMPANY_HINT and sheetStart for the no-header specs; the shell stand-ins
             │                         #   with the real header are EstimatesHost and InvoicesHost in the features' testing files),
             │                         #   customer-link/ (the parts of the Customer's Estimate and Invoice pages, 5.9-T2: CustomerVersionWatch (provided by a page: the 60-second
             │                         #   check while visible, on a return to the tab, one at a time, stopped while paused and after 60 idle minutes, `wake`, `check`; it

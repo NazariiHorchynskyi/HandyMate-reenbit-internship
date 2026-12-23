@@ -21,11 +21,14 @@ import {
   VERSION_CHECK_INTERVAL_MS,
 } from '../../../shared/documents/customer-link/customer-version-watch';
 import {
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   controlsNamed,
   inOrder,
   isInactive,
+  sheetStart,
   text,
 } from '../../../shared/documents/documents.testing';
 import { CUSTOMER_INVOICE_ROUTES } from '../customer-invoice.routes';
@@ -202,6 +205,15 @@ describe('CustomerInvoicePage', () => {
       await harness.navigateByUrl('/other');
       await open();
       expect(TestBed.inject(Title).getTitle()).toBe('Invoice');
+    });
+
+    // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved.
+    it('with no business name and no logo starts the sheet with "Invoice I-0001": no header and no hint', async () => {
+      getPublicInvoice.mockReturnValueOnce(of(publicInvoice({ company: NO_COMPANY })));
+      await open();
+
+      expect(text(sheetStart(root())!)).toBe('Invoice I-0001');
+      expect(text(root())).not.toContain(NO_COMPANY_HINT);
     });
 
     it('shows the company, "Invoice I-0001", the Created date with Due on receipt, the Job title, the For card, the items and the totals in order', async () => {

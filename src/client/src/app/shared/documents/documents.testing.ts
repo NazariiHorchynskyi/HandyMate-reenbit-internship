@@ -250,6 +250,27 @@ export function isInactive(control: HTMLElement): boolean {
   );
 }
 
+/** The grey line a form shows in place of the Document header until the Company profile is saved (BUG-065). */
+export const NO_COMPANY_HINT =
+  'Your business name and logo appear after you add them in Company profile.';
+
+/** The company block of a Provider who tapped Skip for now: no name, no logo, no phones, no address (BUG-065). */
+export const NO_COMPANY = {
+  logoUrl: undefined,
+  businessName: undefined,
+  phones: [] as string[],
+  address: undefined,
+};
+
+/**
+ * The first part of the Document sheet under `scope`: the company block, the hint or the number line (BUG-065). The
+ * empty monogram and the divider have no text, so a spec looks at what comes first.
+ */
+export function sheetStart(scope: ParentNode): HTMLElement | null {
+  return (scope.querySelector('app-document-sheet article')?.firstElementChild ??
+    null) as HTMLElement | null;
+}
+
 /** The texts appear in this order in `whole` (each after the one before it). */
 export function inOrder(whole: string, texts: readonly string[]): boolean {
   let from = 0;

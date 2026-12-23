@@ -26,6 +26,15 @@ h3 {
   margin: 0;
 }
 
+// A white panel with a dashed edge: the empty For card and the hint with no business name (DESIGN.md Document header,
+// "as the empty For block"; BUG-065). Longhands, so jsdom reads them in the specs.
+@mixin empty-panel {
+  border-width: 1px;
+  border-style: dashed;
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface-base);
+}
+
 // The company block (DESIGN.md Document header): the logo or the initials, the business name, the phones, the address.
 .company {
   display: flex;
@@ -72,6 +81,18 @@ h3 {
 
 .phone-text {
   min-width: 0;
+}
+
+// No business name and no logo yet (BUG-065): on a form the grey line in place of the company block and the divider,
+// on the look of the empty For card; the divider's space stays under it.
+.no-company {
+  @include typography('body');
+  @include empty-panel;
+
+  margin-block-end: var(--spacing-4);
+  padding: var(--spacing-4);
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-secondary);
 }
 
 // A 48 px initials tile on light blue, or the logo up to 56 px tall.
@@ -164,8 +185,7 @@ h3 {
 // No Job chosen yet (layouts/estimate-from-list/new_estimate_no_job_360): a white card with a dashed edge and the grey
 // text in place of the Customer. With no title row above it, it keeps its distance from the number line.
 .for.empty {
-  border: 1px dashed var(--color-border-strong);
-  background-color: var(--color-surface-base);
+  @include empty-panel;
 }
 
 .meta + .for {
