@@ -10,12 +10,6 @@
   display: block;
 }
 
-// The empty counter row (loading, error) takes no space; the skeleton has its own counter line.
-.bar.blank {
-  min-height: 0;
-  margin-block: 0;
-}
-
 // A day: its heading, then the cards.
 .group-title {
   @include typography('label');
