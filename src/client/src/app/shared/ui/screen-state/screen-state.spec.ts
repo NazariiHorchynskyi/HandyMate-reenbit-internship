@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Icon } from '../icon/icon';
+import { Icon, IconName } from '../icon/icon';
 import { Skeleton } from '../skeleton/skeleton';
 import {
   DEFAULT_ERROR_TEXT,
@@ -38,6 +38,7 @@ class ContentProbe {
   template: `
     <app-screen-state
       [state]="state()"
+      [emptyIcon]="emptyIcon"
       [emptyText]="emptyText"
       [errorLook]="errorLook"
       (retry)="retries = retries + 1"
@@ -54,6 +55,7 @@ class ContentProbe {
 })
 class Host {
   readonly state = signal<ScreenLoadState>('loading');
+  emptyIcon: IconName | undefined = 'customers';
   emptyText = 'No customers yet.';
   withAction = true;
   errorLook: 'banner' | 'centered' = 'banner';
@@ -282,11 +284,26 @@ describe('ScreenState', () => {
       expect(host().querySelector('button.add')).toBeNull();
     });
 
-    it('has no icon and no title unless the screen sets them', () => {
+    it('has no title unless the screen sets one', () => {
       set('empty');
 
-      expect(host().querySelector('.empty-icon')).toBeNull();
       expect(host().querySelector('h2')).toBeNull();
+    });
+
+    // Nazarii's review of BUG-061: every empty state has its icon, and a list that forgets it fails its spec.
+    it('throws in dev mode when the screen sets no icon', () => {
+      fixture.componentInstance.emptyIcon = undefined;
+      fixture.componentInstance.state.set('empty');
+
+      expect(() => fixture.detectChanges()).toThrow(/needs an icon\. Set emptyIcon/);
+    });
+
+    it('needs no icon in the other states', () => {
+      fixture.componentInstance.emptyIcon = undefined;
+
+      for (const state of ['loading', 'error', 'content'] as const) {
+        expect(() => set(state), state).not.toThrow();
+      }
     });
 
     it('has no sentence when the screen gives an empty one', () => {

@@ -6124,10 +6124,11 @@ export interface ApiFieldError {
     [key: string]: any;
 }
 
-/** The Customer's saved answer of an Invoice: `paidOn`, or `rejectedOn` with `customerComment`. */
+/** The Customer's saved answer of an Invoice: `paidOn` with `paymentMethod`, or `rejectedOn` with `customerComment`. */
 export interface ApiInvoiceAnswer {
     /** The day the Customer paid, in the Provider's time zone; null for a rejection. */
     paidOn: string | undefined;
+    paymentMethod: PaymentMethod | undefined;
     /** The day the Customer rejected it, in the Provider's time zone; null for a payment. */
     rejectedOn: string | undefined;
     /** The comment of the rejection, only while `rejectedOn` is set; else null. */
@@ -7109,6 +7110,7 @@ export interface PublicInvoiceResponse {
     version: number;
     /** The day the Customer paid; null until then. */
     paidOn: string | undefined;
+    paymentMethod: PaymentMethod | undefined;
     /** The day the Customer rejected the Invoice; null until then, and again after the Provider revised it. */
     rejectedOn: string | undefined;
     /** The Customer's comment with a rejection; only while `rejectedOn` is set, else null, so a revise hides it. */

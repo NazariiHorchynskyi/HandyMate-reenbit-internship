@@ -8,6 +8,7 @@ import { NEVER, Observable, Subject, TimeoutError, of, throwError } from 'rxjs';
 import {
   ApiProblemDetailsCode,
   PayInvoiceRequest,
+  PaymentMethod,
   RejectInvoiceRequest,
   PublicInvoiceResponse,
   PublicInvoiceVersionResponse,
@@ -29,7 +30,12 @@ import {
 } from '../../../shared/documents/documents.testing';
 import { CUSTOMER_INVOICE_ROUTES } from '../customer-invoice.routes';
 import { PAY_CHECK_TIMEOUT_MS } from '../customer-invoice.service';
-import { INVOICE_JOB_TITLE, INVOICE_TOKEN, publicInvoice } from '../invoices.testing';
+import {
+  INVOICE_JOB_TITLE,
+  INVOICE_TOKEN,
+  paidPublicInvoice,
+  publicInvoice,
+} from '../invoices.testing';
 
 /*
  * The Customer's page from the Invoice link (Design Note 5.9-T2, section 4 item 11; layouts `layouts/customer-invoice/`)
@@ -401,19 +407,24 @@ describe('CustomerInvoicePage', () => {
       expect(pageText()).not.toContain('You rejected');
     });
 
-    it('Paid: "Paid 11/24/2026." with the check above the sheet, and no buttons', async () => {
-      getPublicInvoice.mockReturnValue(of(publicInvoice({ paidOn: '2026-11-24' })));
+    // BUG-058: the green block says who paid and how (BA decision, 22 Dec 2026; was: "Paid 11/24/2026.").
+    it.each([
+      [PaymentMethod.Online, 'You paid this invoice on 11/24/2026.'],
+      [PaymentMethod.Cash, 'You paid this invoice in cash on 11/24/2026.'],
+      // An answer with no method (an older server during a deploy): the online words, never "Paid".
+      [undefined, 'You paid this invoice on 11/24/2026.'],
+    ])('Paid %s: "%s" with the check above the sheet, and no buttons', async (method, said) => {
+      getPublicInvoice.mockReturnValue(of(paidPublicInvoice('2026-11-24', method)));
 
       await open();
 
       const whole = pageText();
-      expect(inOrder(whole, ['Paid 11/24/2026.', 'Brightline Plumbing', 'Total']), whole).toBe(
-        true,
-      );
+      expect(inOrder(whole, [said, 'Brightline Plumbing', 'Total']), whole).toBe(true);
       const line = [...root().querySelectorAll('[role="status"]')].find(
-        (element) => text(element) === 'Paid 11/24/2026.',
+        (element) => text(element) === said,
       );
       expect(line?.querySelector('app-icon')).not.toBeNull();
+      expect(whole).not.toContain('Paid 11/24/2026.');
       expect(answerButtons()).toEqual([]);
       expect(root().querySelectorAll('button')).toHaveLength(0);
     });
@@ -1099,7 +1110,9 @@ describe('CustomerInvoicePage', () => {
         })),
       );
       await open();
-      getPublicInvoice.mockReturnValue(of(publicInvoice({ paidOn: '2026-11-24', version: 4 })));
+      getPublicInvoice.mockReturnValue(
+        of(paidPublicInvoice('2026-11-24', PaymentMethod.Cash, { version: 4 })),
+      );
       await openSheet();
       await typeComment(COMMENT);
 
@@ -1107,7 +1120,7 @@ describe('CustomerInvoicePage', () => {
 
       expect(getPublicInvoice).toHaveBeenCalledTimes(2);
       expect(sheet()).toBeNull();
-      expect(pageText()).toContain('Paid 11/24/2026.');
+      expect(pageText()).toContain('You paid this invoice in cash on 11/24/2026.');
       expect(answerButtons()).toEqual([]);
     });
 
@@ -1115,7 +1128,7 @@ describe('CustomerInvoicePage', () => {
       rejectPublicInvoice.mockReturnValue(
         throwError(() => ({
           ...problem(409, ApiProblemDetailsCode.Invoice_already_answered),
-          invoiceAnswer: { paidOn: '2026-11-22' },
+          invoiceAnswer: { paidOn: '2026-11-22', paymentMethod: 'Cash' },
         })),
       );
       await open();
@@ -1126,7 +1139,7 @@ describe('CustomerInvoicePage', () => {
       await tap(sendButton(), 'Send');
 
       expect(sheet()).toBeNull();
-      expect(pageText()).toContain('Paid 11/22/2026.');
+      expect(pageText()).toContain('You paid this invoice in cash on 11/22/2026.');
       expect(answerButtons()).toEqual([]);
     });
 

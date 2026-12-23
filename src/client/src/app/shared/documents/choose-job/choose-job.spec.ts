@@ -9,6 +9,7 @@ import {
 } from '../../../api/generated/api-client';
 import { JobListService } from '../../jobs/job-list.service';
 import { SKELETON_DELAY_MS } from '../../ui/screen-state/screen-state';
+import { emptyIconName } from '../../ui/screen-state/screen-state.testing';
 import { jobListItem, jobListVisit } from '../../jobs/jobs.testing';
 import { accessibleName, text } from '../documents.testing';
 import { DocumentKind } from '../document-views';
@@ -372,9 +373,10 @@ describe('ChooseJob', () => {
     }
   });
 
-  it('with no Job to choose says so, with no search field', async () => {
+  it('with no Job to choose says so under the jobs icon, with no search field', async () => {
     await open(answer([TAKEN, CANCELED, COMPLETED]));
 
+    expect(emptyIconName(fixture), 'BUG-061').toBe('jobs');
     const shown = text(dialog()!);
     expect(shown).toContain('No jobs without an estimate or an invoice.');
     expect(shown).toContain('Create a new job first.');

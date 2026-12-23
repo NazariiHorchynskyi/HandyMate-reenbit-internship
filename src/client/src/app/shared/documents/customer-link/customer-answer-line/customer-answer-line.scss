@@ -5,7 +5,8 @@
   display: block;
 }
 
-// "You approved this estimate on MM/DD/YYYY." or "Paid MM/DD/YYYY.": a green block with a check, above the sheet.
+// "You approved this estimate on MM/DD/YYYY." or "You paid this invoice (in cash) on MM/DD/YYYY.": a green block
+// with a check, above the sheet.
 .answer {
   @include typography('body-strong');
 

@@ -24,7 +24,7 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
 const EMPTY_TEXTS: Readonly<Record<JobTab, { title: string; text: string }>> = {
   active: { title: 'No active jobs yet.', text: 'Tap Add job to create one.' },
   completed: { title: 'No completed jobs yet.', text: 'Paid jobs show up here.' },
-  canceled: { title: 'No canceled jobs yet.', text: '' },
+  canceled: { title: 'No canceled jobs yet.', text: 'Jobs you cancel show up here.' },
 };
 
 /**

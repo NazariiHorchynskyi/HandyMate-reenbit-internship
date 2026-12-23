@@ -1,4 +1,6 @@
-﻿namespace ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
+﻿using ServiceProvider.Domain.Invoices;
+
+namespace ServiceProvider.Application.Invoices.PublicInvoices.PayInvoice;
 
 /// <summary>
 /// Outcome of the Customer's payment (Design Note 5.9-T1, section 2): the view read back, or why nothing was saved. Expected
@@ -51,5 +53,5 @@ public enum PayInvoiceOutcome
     ChangedElsewhere,
 }
 
-/// <summary>The Customer's saved answer: <c>PaidOn</c>, or <c>RejectedOn</c> with the comment (only while <c>RejectedOn</c> is set).</summary>
-public sealed record PublicInvoiceAnswer(DateOnly? PaidOn, DateOnly? RejectedOn, string? CustomerComment);
+/// <summary>The Customer's saved answer: <c>PaidOn</c> with <c>PaymentMethod</c>, or <c>RejectedOn</c> with the comment (only while <c>RejectedOn</c> is set).</summary>
+public sealed record PublicInvoiceAnswer(DateOnly? PaidOn, PaymentMethod? PaymentMethod, DateOnly? RejectedOn, string? CustomerComment);

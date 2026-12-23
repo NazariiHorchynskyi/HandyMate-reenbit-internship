@@ -89,7 +89,7 @@ public sealed class PublicInvoicesController(
             PayInvoiceOutcome.Paid => PublicInvoiceResponse.From(result.View!),
             PayInvoiceOutcome.Canceled => ToProblem(PublicInvoiceOutcome.Canceled),
             PayInvoiceOutcome.AlreadyAnswered => ApiProblems.ToResult(ApiProblems.InvoiceAlreadyAnswered(
-                new ApiInvoiceAnswer(result.Answer!.PaidOn, result.Answer.RejectedOn, result.Answer.CustomerComment))),
+                new ApiInvoiceAnswer(result.Answer!.PaidOn, result.Answer.PaymentMethod, result.Answer.RejectedOn, result.Answer.CustomerComment))),
             PayInvoiceOutcome.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             PayInvoiceOutcome.LinkExpired => ToProblem(PublicInvoiceOutcome.LinkExpired),
             _ => throw new UnreachableException($"Unknown pay outcome {result.Outcome}."),
@@ -119,7 +119,7 @@ public sealed class PublicInvoicesController(
             RejectInvoiceOutcome.Rejected => PublicInvoiceResponse.From(result.View!),
             RejectInvoiceOutcome.Canceled => ToProblem(PublicInvoiceOutcome.Canceled),
             RejectInvoiceOutcome.AlreadyAnswered => ApiProblems.ToResult(ApiProblems.InvoiceAlreadyAnswered(
-                new ApiInvoiceAnswer(result.Answer!.PaidOn, result.Answer.RejectedOn, result.Answer.CustomerComment))),
+                new ApiInvoiceAnswer(result.Answer!.PaidOn, result.Answer.PaymentMethod, result.Answer.RejectedOn, result.Answer.CustomerComment))),
             RejectInvoiceOutcome.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             RejectInvoiceOutcome.Invalid => ApiProblems.ToResult(ApiProblems.ValidationFailed([.. result.Errors.Select(error => new ApiFieldError(error.Field, error.Code))])),
             RejectInvoiceOutcome.LinkExpired => ToProblem(PublicInvoiceOutcome.LinkExpired),
