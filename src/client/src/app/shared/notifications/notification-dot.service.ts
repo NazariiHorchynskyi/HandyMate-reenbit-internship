@@ -29,8 +29,9 @@ export const NOTIFICATION_DOT_REFRESH_MS = 60 * 1000;
  * It reads `GET /api/notifications/has-new` on every `NavigationEnd` to another screen (a change of the query or the
  * fragment alone, such as a search typed into `?q=` or a tab in `?tab=`, is not one), when the app turns visible again,
  * and every 60 seconds while it is visible (no timer while it is hidden). The reads go through one `switchMap`, so only the latest
- * answer counts. A failed read changes nothing, and the next trigger reads again. `clear()` turns the dot off and
- * cancels a read in flight, so an older answer cannot bring it back after the Notifications screen has read the rows.
+ * answer counts. A failed read changes nothing, and the next trigger reads again. `clear()` turns the dot off, drops a
+ * read in flight, whose older answer cannot bring it back, and reads again at once: a notification that arrived after
+ * the Notifications screen read its list turns the dot on again.
  */
 @Injectable()
 export class NotificationDotService {
@@ -42,8 +43,8 @@ export class NotificationDotService {
   /** `false` until a read says `true`, and again after `clear()`. */
   readonly hasNew = this.current.asReadonly();
 
-  /** A `clear()`: switches the reads to nothing, which cancels the one in flight. */
-  private readonly cancelled = new Subject<void>();
+  /** A `clear()`: a new read, which drops the one in flight. */
+  private readonly cleared = new Subject<void>();
 
   constructor() {
     const isVisible = () => this.document.visibilityState === 'visible';
@@ -57,25 +58,14 @@ export class NotificationDotService {
         map((event) => this.pathOf(event.urlAfterRedirects)),
         // The same screen with another `?q=` or `?tab=` is no new screen.
         distinctUntilChanged(),
-        map(() => 'read' as const),
       ),
-      changes.pipe(
-        filter((now) => now),
-        map(() => 'read' as const),
-      ),
-      visible.pipe(
-        switchMap((now) => (now ? interval(NOTIFICATION_DOT_REFRESH_MS) : EMPTY)),
-        map(() => 'read' as const),
-      ),
-      this.cancelled.pipe(map(() => 'cancel' as const)),
+      changes.pipe(filter((now) => now)),
+      visible.pipe(switchMap((now) => (now ? interval(NOTIFICATION_DOT_REFRESH_MS) : EMPTY))),
+      this.cleared,
     )
       .pipe(
-        switchMap((action) =>
-          action === 'cancel'
-            ? EMPTY
-            : // A failed read shows nothing and changes nothing.
-              this.client.getHasNewNotifications().pipe(catchError(() => EMPTY)),
-        ),
+        // A failed read shows nothing and changes nothing.
+        switchMap(() => this.client.getHasNewNotifications().pipe(catchError(() => EMPTY))),
         takeUntilDestroyed(),
       )
       .subscribe((answer) => this.current.set(answer.hasNew));
@@ -89,9 +79,9 @@ export class NotificationDotService {
     return this.router.serializeUrl(tree);
   }
 
-  /** The Notifications screen has read the rows: no dot, and no read already on its way can bring it back. */
+  /** The cards on the Notifications screen are read: no dot, unless a fresh read finds a newer unread one. */
   clear(): void {
-    this.cancelled.next();
     this.current.set(false);
+    this.cleared.next();
   }
 }

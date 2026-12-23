@@ -159,7 +159,7 @@ public sealed partial class EstimateRepositoryTests
         var seed = await SeedAsync();
         var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
         var (_, token, _) = await GenerateAsync(seed.Provider.Id, estimate.Id, DateTimeOffset.UtcNow);
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any));
 
         await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.MoveToActive());
 
@@ -177,7 +177,7 @@ public sealed partial class EstimateRepositoryTests
         var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
         var (_, token, _) = await GenerateAsync(seed.Provider.Id, estimate.Id, DateTimeOffset.UtcNow);
 
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any));
 
         var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
         Assert.Equal((Domain.Estimates.EstimateStatus.Canceled, null, null), (read.Status, read.Link, read.LinkExpiresAt));
@@ -249,7 +249,7 @@ public sealed partial class EstimateRepositoryTests
         var jobRepository = new JobRepository(dbContext);
         var stale = (await jobRepository.FindAsync(seed.JobId, CancellationToken.None))!;
         var (_, token, _) = await GenerateAsync(seed.Provider.Id, estimate.Id, DateTimeOffset.UtcNow);
-        stale.Cancel(new DateOnly(2026, 12, 1));
+        stale.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
 
         Assert.False(await jobRepository.SaveChangesAsync(CancellationToken.None));
 

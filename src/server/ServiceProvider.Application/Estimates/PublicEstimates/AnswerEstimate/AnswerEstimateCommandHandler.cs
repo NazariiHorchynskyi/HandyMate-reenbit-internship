@@ -84,12 +84,12 @@ public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repos
                     return await LostSaveAsync(command.Token, now, cancellationToken);
                 }
 
-                repository.AddEvent(estimate.Approve(now, target.TimeZoneId));
+                repository.AddEvent(estimate.Approve(now, target.TimeZoneId, target.Details));
 
                 // Inside the loop with the event (Story 6.7, Design Note 6.7-T1, risk 4): a lost save forgets it, so a retried
                 // save writes exactly one row.
                 repository.AddNotification(
-                    NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateApproved, target.JobTitle, now));
+                    NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateApproved, target.Details, now));
 
                 // One Invoice per Job: approved again after Cancel and Move to Active keeps the one it has (decision 1).
                 if (source.Job.Invoice is null)
@@ -101,7 +101,7 @@ public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repos
             {
                 repository.AddEvent(estimate.Reject(command.Comment, now, target.TimeZoneId));
                 repository.AddNotification(
-                    NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateNotApproved, target.JobTitle, now));
+                    NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateNotApproved, target.Details, now));
             }
 
             if (await repository.SaveChangesAsync(cancellationToken) != EstimateSaveResult.Saved)

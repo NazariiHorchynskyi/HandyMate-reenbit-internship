@@ -4,6 +4,7 @@ using ServiceProvider.Application.Invoices;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
@@ -20,7 +21,7 @@ public sealed partial class EstimateRepositoryTests
         var (seed, invoiceId) = await ApprovedInvoiceAsync();
         var (_, token, _) = await GenerateInvoiceLinkAsync(seed.Provider.Id, invoiceId, DateTimeOffset.UtcNow);
 
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any));
 
         var canceled = (await ReadInvoiceAsync(seed.Provider.Id, invoiceId))!;
         Assert.Equal((InvoiceStatus.Canceled, null, null, 1), (canceled.Status, canceled.Link, canceled.LinkExpiresAt, canceled.Version));
@@ -42,7 +43,7 @@ public sealed partial class EstimateRepositoryTests
         var jobRepository = new JobRepository(dbContext);
         var stale = (await jobRepository.FindAsync(seed.JobId, CancellationToken.None))!;
         var (_, token, _) = await GenerateInvoiceLinkAsync(seed.Provider.Id, invoiceId, DateTimeOffset.UtcNow);
-        stale.Cancel(new DateOnly(2026, 12, 1));
+        stale.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
 
         Assert.False(await jobRepository.SaveChangesAsync(CancellationToken.None));
 
@@ -62,7 +63,7 @@ public sealed partial class EstimateRepositoryTests
         var (seed, invoiceId) = await ApprovedInvoiceAsync();
         if (moveToActive)
         {
-            await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+            await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any));
         }
 
         var before = await LoadJobAsync(seed.Provider.Id, seed.JobId);
@@ -81,7 +82,7 @@ public sealed partial class EstimateRepositoryTests
         }
         else
         {
-            stale.Cancel(new DateOnly(2026, 12, 1));
+            stale.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
         }
 
         Assert.False(await jobRepository.SaveChangesAsync(CancellationToken.None));

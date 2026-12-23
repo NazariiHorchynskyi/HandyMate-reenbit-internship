@@ -61,22 +61,6 @@ public sealed partial class EstimateRepositoryTests
     }
 
     [Fact]
-    public async Task The_list_shows_the_Jobs_current_title_and_the_copied_Customer_name()
-    {
-        var seed = await SeedAsync();
-        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
-        await using (var plain = await CreateContextAsync(currentProviderId: null))
-        {
-            await plain.Database.ExecuteSqlAsync($"UPDATE Jobs SET Description = 'Renamed job' WHERE Id = {seed.JobId}");
-            await plain.Database.ExecuteSqlAsync($"UPDATE Customers SET Name = 'Renamed Customer' WHERE Id = {seed.CustomerId}");
-        }
-
-        var row = Assert.Single(await ListEstimatesAsync(seed.Provider.Id));
-
-        Assert.Equal((estimate.Id, "Renamed job", "Test Customer"), (row.Id, row.JobTitle, row.CustomerName));
-    }
-
-    [Fact]
     public async Task The_list_never_has_another_Providers_Estimates_or_any_without_a_current_Provider()
     {
         var seed = await SeedAsync();

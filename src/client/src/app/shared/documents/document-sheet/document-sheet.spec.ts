@@ -429,12 +429,13 @@ describe('DocumentSheet kind (5.2-T2)', () => {
     expect(text(root())).not.toContain('Number and date after Save');
   });
 
-  it('a new Estimate keeps no heading before Save and no "Due on receipt"', async () => {
+  // BUG-055: as a new Invoice.
+  it('a new Estimate has the heading "Estimate" before Save, and no "Due on receipt"', async () => {
     fixture.componentInstance.kind.set('estimate');
     await render();
 
-    expect(headings()).toEqual([]);
-    expect(text(root())).toMatch(/Number and date after Save\s*Spring cleanup/);
+    expect(headings()).toEqual(['Estimate']);
+    expect(text(root())).toMatch(/Estimate\s*Number and date after Save\s*Spring cleanup/);
     expect(text(root())).not.toContain('Due on receipt');
   });
 

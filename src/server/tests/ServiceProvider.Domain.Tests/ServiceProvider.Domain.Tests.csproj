@@ -6,4 +6,9 @@
     <ProjectReference Include="..\..\ServiceProvider.Domain\ServiceProvider.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The details an answer or a cancel keeps, for tests that don't look at them (see ..\Shared\TestDocumentDetails.cs). -->
+    <Compile Include="..\Shared\TestDocumentDetails.cs" Link="Shared\TestDocumentDetails.cs" />
+  </ItemGroup>
+
 </Project>

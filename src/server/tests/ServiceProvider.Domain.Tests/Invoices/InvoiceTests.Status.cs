@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Invoices;
 
@@ -20,7 +21,7 @@ public sealed partial class InvoiceTests
 
         foreach (var invoice in new[] { pending, rejected, paid, canceled })
         {
-            invoice.Cancel();
+            invoice.Cancel(TestDocumentDetails.Any);
         }
 
         Assert.Equal(
@@ -37,7 +38,7 @@ public sealed partial class InvoiceTests
         var token = invoice.LinkToken;
         var before = (invoice.Number, string.Join(",", invoice.Items.Select(item => $"{item.Id}:{item.Name}:{item.Quantity}")));
 
-        invoice.Cancel();
+        invoice.Cancel(TestDocumentDetails.Any);
 
         Assert.Equal((InvoiceStatus.Canceled, token), (invoice.Status, invoice.LinkToken));
         Assert.Equal(before, (invoice.Number, string.Join(",", invoice.Items.Select(item => $"{item.Id}:{item.Name}:{item.Quantity}"))));
@@ -47,7 +48,7 @@ public sealed partial class InvoiceTests
     public void Reactivate_brings_only_a_Canceled_Invoice_back_to_Pending_with_the_link_stopped_and_the_token_kept()
     {
         var canceled = LinkedInvoice(InvoiceStatus.Pending);
-        canceled.Cancel();
+        canceled.Cancel(TestDocumentDetails.Any);
         var token = canceled.LinkToken;
         var pending = LinkedInvoice(InvoiceStatus.Pending);
         var paid = LinkedInvoice(InvoiceStatus.Paid);
@@ -70,7 +71,7 @@ public sealed partial class InvoiceTests
         var invoice = LinkedInvoice(InvoiceStatus.Rejected);
         var token = invoice.LinkToken;
 
-        invoice.Cancel();
+        invoice.Cancel(TestDocumentDetails.Any);
         invoice.Reactivate();
 
         Assert.Equal(
@@ -83,7 +84,7 @@ public sealed partial class InvoiceTests
     {
         var invoice = LinkedInvoice(InvoiceStatus.Pending);
         var token = invoice.LinkToken;
-        invoice.Cancel();
+        invoice.Cancel(TestDocumentDetails.Any);
         invoice.Reactivate();
         var later = GeneratedAt.AddHours(1);
 

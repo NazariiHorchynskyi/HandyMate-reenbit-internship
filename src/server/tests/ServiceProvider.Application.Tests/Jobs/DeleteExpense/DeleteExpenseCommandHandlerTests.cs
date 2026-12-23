@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.DeleteExpense;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Jobs.DeleteExpense;
 
@@ -120,7 +121,7 @@ public sealed class DeleteExpenseCommandHandlerTests
     {
         if (status == JobStatus.Canceled)
         {
-            _job.Cancel(new DateOnly(2026, 12, 15));
+            _job.Cancel(new DateOnly(2026, 12, 15), TestDocumentDetails.Any);
         }
         else
         {

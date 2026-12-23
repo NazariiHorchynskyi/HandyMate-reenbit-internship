@@ -1,5 +1,6 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.PayInvoiceInCash;
@@ -11,6 +12,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Invoices.PayInvoiceInCash;
 
@@ -28,6 +30,7 @@ public sealed class PayInvoiceInCashCommandHandlerTests
 
     private readonly IInvoiceRepository _repository = Substitute.For<IInvoiceRepository>();
     private readonly IJobRepository _jobs = Substitute.For<IJobRepository>();
+    private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>();
     private readonly IProviderReader _providers = Substitute.For<IProviderReader>();
     private readonly IInvoiceReader _reader = Substitute.For<IInvoiceReader>();
     private readonly PayInvoiceInCashCommandHandler _handler;
@@ -35,7 +38,7 @@ public sealed class PayInvoiceInCashCommandHandlerTests
 
     public PayInvoiceInCashCommandHandlerTests()
     {
-        _handler = new PayInvoiceInCashCommandHandler(_repository, _jobs, _providers, _reader, new FixedTimeProvider(Now));
+        _handler = new PayInvoiceInCashCommandHandler(_repository, _jobs, _customers, _providers, _reader, new FixedTimeProvider(Now));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.Saved);
         _providers.FindTimeZoneAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(LosAngeles);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_readBack);
@@ -86,6 +89,7 @@ public sealed class PayInvoiceInCashCommandHandlerTests
     public async Task Paid_in_cash_saves_once_the_Invoice_Paid_in_Cash_and_the_Job_Completed_on_the_Providers_day_with_no_event_also_with_no_link(bool withLink)
     {
         var (invoice, job) = Stored(withLink);
+        job.Update("Fix bathroom sink", "9 New Rd");
         var version = invoice.Version;
         var jobVersion = job.Version;
 
@@ -96,6 +100,9 @@ public sealed class PayInvoiceInCashCommandHandlerTests
         Assert.Equal(
             (InvoiceStatus.Paid, PaymentMethod.Cash, new DateOnly(2026, 12, 5), (DateTimeOffset?)Now, version + 1),
             (invoice.Status, invoice.PaymentMethod, invoice.PaidOn, invoice.PaidAt, invoice.Version));
+        Assert.Equal(
+            ("Fix bathroom sink", "9 New Rd", "Test Customer", "5552345678"),
+            (invoice.JobTitle, invoice.Address, invoice.CustomerName, invoice.CustomerPhone));
         Assert.Equal((JobStatus.Completed, new DateOnly(2026, 12, 5), jobVersion + 1), (job.Status, job.PaidOn, job.Version));
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _reader.Received(1).GetAsync(invoice.Id, Now, Arg.Any<CancellationToken>());
@@ -110,12 +117,24 @@ public sealed class PayInvoiceInCashCommandHandlerTests
         var gone = await _handler.HandleAsync(new PayInvoiceInCashCommand(invoice.Id, invoice.Version), CancellationToken.None);
 
         _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns(job);
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
         Set(invoice, nameof(Invoice.Status), InvoiceStatus.Pending);
         var notActive = await _handler.HandleAsync(new PayInvoiceInCashCommand(invoice.Id, invoice.Version), CancellationToken.None);
 
         Assert.Equal((PayInvoiceInCashStatus.NotFound, PayInvoiceInCashStatus.ChangedElsewhere), (gone.Status, notActive.Status));
         Assert.Equal(InvoiceStatus.Pending, invoice.Status);
+        await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_Customer_gone_meanwhile_is_changed_elsewhere_and_nothing_is_saved()
+    {
+        var (invoice, job) = Stored();
+        _customers.FindAsync(job.CustomerId, Arg.Any<CancellationToken>()).Returns((Customer?)null);
+
+        var result = await _handler.HandleAsync(new PayInvoiceInCashCommand(invoice.Id, invoice.Version), CancellationToken.None);
+
+        Assert.Equal((PayInvoiceInCashStatus.ChangedElsewhere, InvoiceStatus.Pending), (result.Status, invoice.Status));
         await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -164,6 +183,7 @@ public sealed class PayInvoiceInCashCommandHandlerTests
 
         _repository.FindAsync(invoice.Id, Arg.Any<CancellationToken>()).Returns(invoice);
         _jobs.FindToCompleteAsync(invoice.JobId, Arg.Any<CancellationToken>()).Returns(job);
+        _customers.FindAsync(job.CustomerId, Arg.Any<CancellationToken>()).Returns(customer);
         return (invoice, job);
     }
 

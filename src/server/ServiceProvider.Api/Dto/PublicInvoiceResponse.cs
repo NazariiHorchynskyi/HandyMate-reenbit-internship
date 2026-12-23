@@ -6,7 +6,7 @@ namespace ServiceProvider.Api.Dto;
 
 /// <summary>The Invoice as the Customer sees it through the link: no status, Notes, Provider email, Expenses, Profit or ids.</summary>
 /// <param name="Number">The number in the Provider's sequence, e.g. <c>I-0001</c>.</param>
-/// <param name="JobTitle">The Job's description, read live.</param>
+/// <param name="JobTitle">The Job's description: the current one while the Invoice is open (<c>Pending</c> or <c>Rejected</c>), the one kept when it was paid or canceled after that.</param>
 /// <param name="CreatedOn">The day the Invoice was made in the Provider's time zone, e.g. <c>2026-12-01</c>.</param>
 /// <param name="Company">The company block, read live from the Provider's profile.</param>
 /// <param name="Customer">The "For" card.</param>

@@ -23,11 +23,11 @@ internal sealed class EstimateReader(
 
     public async Task<EstimateDetails?> GetAsync(Guid estimateId, DateTimeOffset asOf, CancellationToken cancellationToken)
     {
-        // One no-tracking query that joins the Job (through its own filter) for the live title. The Line items are sorted in
-        // SQL by Position.
+        // One no-tracking query that joins the Job and its Customer (through their own filters) for the details to show
+        // (EstimateDetailsQuery, BUG-054). The Line items are sorted in SQL by Position.
         var row = await (
-            from estimate in dbContext.Estimates.AsNoTracking()
-            join job in dbContext.Jobs.AsNoTracking() on estimate.JobId equals job.Id
+            from shown in dbContext.Estimates.AsNoTracking().WithDetails(dbContext.Jobs, dbContext.Customers)
+            let estimate = shown.Estimate
             where estimate.Id == estimateId
             select new
             {
@@ -37,10 +37,10 @@ internal sealed class EstimateReader(
                 estimate.Number,
                 estimate.Status,
                 estimate.CreatedOn,
-                estimate.CustomerName,
-                estimate.CustomerPhone,
-                estimate.Address,
-                JobDescription = job.Description,
+                shown.CustomerName,
+                shown.CustomerPhone,
+                shown.Address,
+                shown.JobTitle,
                 estimate.Subtotal,
                 estimate.TaxName,
                 estimate.TaxRate,
@@ -95,7 +95,7 @@ internal sealed class EstimateReader(
             row.CustomerName,
             row.CustomerPhone,
             row.Address,
-            row.JobDescription,
+            row.JobTitle,
             row.Subtotal,
             row.TaxName,
             row.TaxRate,

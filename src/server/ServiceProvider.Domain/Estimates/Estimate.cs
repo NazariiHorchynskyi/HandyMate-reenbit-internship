@@ -6,7 +6,7 @@ namespace ServiceProvider.Domain.Estimates;
 
 /// <summary>
 /// The Estimate of a <see cref="Job"/> (Story 4.1, Design Note 4.1-T1): a number, a status, the day it was made in the
-/// Provider's time zone, a copy of the Customer's name and first phone and of the Job's address, a copy of the Provider's tax
+/// Provider's time zone, once closed a copy of the Job and Customer details (<see cref="DocumentDetails"/>, BUG-054), a copy of the Provider's tax
 /// name and rate and the worked-out subtotal, tax and total (Design Note 4.3-T1), the edit-conflict version and the Line items. A Job has at most one. It belongs to exactly one Provider: <see cref="ProviderId"/> is set once, by
 /// <see cref="Create"/>. The company block of the document is not stored; it is read live from the Provider's profile.
 /// </summary>
@@ -18,7 +18,6 @@ public sealed class Estimate : IProviderOwned
     private Estimate()
     {
         Number = string.Empty;
-        CustomerName = string.Empty;
     }
 
     public Guid Id { get; private set; }
@@ -38,13 +37,20 @@ public sealed class Estimate : IProviderOwned
     /// <summary>The day the Estimate was made, in the Provider's time zone.</summary>
     public DateOnly CreatedOn { get; private set; }
 
-    /// <summary>A copy of the Customer's name; editing the Customer later does not change it.</summary>
-    public string CustomerName { get; private set; }
+    /// <summary>
+    /// The Job's title kept when the Estimate was closed (<see cref="Approve"/> or <see cref="Cancel"/>); null while it is open (Draft
+    /// or NotApproved), as <see cref="CustomerName"/>, <see cref="CustomerPhone"/> and <see cref="Address"/>: an open Estimate shows
+    /// the current details of its Job and Customer. The status decides which ones to show, never a null check (BUG-054).
+    /// </summary>
+    public string? JobTitle { get; private set; }
 
-    /// <summary>A copy of the Customer's first phone by <see cref="Customers.CustomerPhone.Position"/> (10 digits); null when the Customer has none.</summary>
+    /// <summary>The Customer's name kept when the Estimate was closed; null while it is open.</summary>
+    public string? CustomerName { get; private set; }
+
+    /// <summary>The Customer's first phone (10 digits) kept when the Estimate was closed; null while it is open, or when the Customer had none.</summary>
     public string? CustomerPhone { get; private set; }
 
-    /// <summary>A copy of the Job's address; null when none.</summary>
+    /// <summary>The Job's address kept when the Estimate was closed; null while it is open, or when the Job had none.</summary>
     public string? Address { get; private set; }
 
     /// <summary>The tax name copied from the Provider's Tax settings when the Estimate was made and again at each <see cref="Update"/>; null with no Taxable item, or when the settings had no name.</summary>
@@ -90,7 +96,7 @@ public sealed class Estimate : IProviderOwned
     /// </summary>
     /// <param name="provider">The signed-in Provider, who owns <paramref name="job"/>; its time zone gives <see cref="CreatedOn"/>.</param>
     /// <param name="job">An Active Job without an Estimate.</param>
-    /// <param name="customer">The Customer of <paramref name="job"/>.</param>
+    /// <param name="customer">The Customer of <paramref name="job"/>, checked only: a Draft stores no details (<see cref="DocumentDetails"/>).</param>
     /// <param name="utcNow">The creation time, with a zero offset.</param>
     /// <param name="items">1 to <see cref="EstimateRules.MaxItems"/>; each name trimmed, one line, up to 100 characters; price 0 to 999,999.99 with at most 2 decimals; quantity from 1 to <see cref="EstimateRules.QuantityMax"/>.</param>
     /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the Provider's tax rate is 0 (<see cref="EstimateRules.IsTaxRateMissing"/>), or the Job and Customer are not the Provider's own.</exception>
@@ -135,9 +141,6 @@ public sealed class Estimate : IProviderOwned
             Number = provider.TakeNextEstimateNumber(),
             Status = EstimateStatus.Draft,
             CreatedOn = today,
-            CustomerName = customer.Name,
-            CustomerPhone = customer.Phones.Select(phone => phone.Number).FirstOrDefault(),
-            Address = job.Address,
             Version = 0,
         };
         estimate.ApplyItems(state, utcNow);
@@ -148,7 +151,7 @@ public sealed class Estimate : IProviderOwned
     /// <summary>
     /// Replaces the Line items of a Draft with <paramref name="items"/> (new ids, <see cref="EstimateLineItem.Position"/> = the order
     /// sent), copies the Provider's current tax name and rate, works out the money again and raises <see cref="Version"/> by 1
-    /// (Story 4.4, Design Note 4.4-T1). The number, the day, the Customer and Job copies, the status and the Provider stay.
+    /// (Story 4.4, Design Note 4.4-T1). The number, the day, the status and the Provider stay.
     /// Every check runs before anything changes, so a refused edit keeps the old Line items.
     /// </summary>
     /// <param name="provider">The signed-in Provider, who owns the Estimate; its Tax settings are the current ones.</param>
@@ -206,7 +209,7 @@ public sealed class Estimate : IProviderOwned
     /// <see cref="NotApprovedOn"/> (a Not approved Estimate has no <see cref="ApprovedOn"/>), sets <see cref="LinkExpiresAt"/> to <paramref name="utcNow"/> +
     /// <see cref="DocumentRules.LinkLifetime"/> (a new 7 days even while the old link works) and raises <see cref="Version"/> by 1.
     /// <see cref="LinkToken"/>, <see cref="CustomerComment"/> (shown only while Not approved, replaced by the next rejection), the
-    /// number, the day and the Customer and Job copies stay. Every check runs before anything changes, so a refused Revise changes
+    /// number and the day stay. Every check runs before anything changes, so a refused Revise changes
     /// nothing. No event: the events record the Customer's answers only.
     /// </summary>
     /// <param name="provider">The signed-in Provider, who owns the Estimate; its Tax settings are the current ones.</param>
@@ -272,14 +275,17 @@ public sealed class Estimate : IProviderOwned
 
     /// <summary>
     /// The Customer approves a Draft from the link (Story 4.8, Design Note 4.8-T1): Approved, <see cref="ApprovedOn"/> = today in
-    /// the Provider's time zone, <see cref="Version"/> raised by 1. The link fields don't change.
+    /// the Provider's time zone, <paramref name="details"/> kept, <see cref="Version"/> raised by 1. The link fields don't change.
     /// </summary>
     /// <param name="utcNow">The time of the answer, with a zero offset.</param>
     /// <param name="timeZoneId">The Provider's time zone (the day of the answer).</param>
+    /// <param name="details">The current details of the Job and its Customer, which the Estimate keeps from now on.</param>
     /// <returns>The <see cref="EstimateEventType.EstimateApproved"/> event to save with the Estimate.</returns>
     /// <exception cref="EstimateRuleException">Canceled (<see cref="EstimateRule.NotDraft"/>) or already answered (<see cref="EstimateRule.AlreadyAnswered"/>); nothing changes.</exception>
-    public EstimateEvent Approve(DateTimeOffset utcNow, string timeZoneId)
+    public EstimateEvent Approve(DateTimeOffset utcNow, string timeZoneId, DocumentDetails details)
     {
+        ArgumentNullException.ThrowIfNull(details);
+
         GuardAnswerable();
 
         var today = JobRules.TodayIn(utcNow, timeZoneId);
@@ -288,6 +294,7 @@ public sealed class Estimate : IProviderOwned
         ApprovedOn = today;
         NotApprovedOn = null;
         CustomerComment = null;
+        KeepDetails(details);
         Version++;
         return EstimateEvent.For(this, EstimateEventType.EstimateApproved, utcNow, today, null);
     }
@@ -332,13 +339,22 @@ public sealed class Estimate : IProviderOwned
     /// of FR20 (BA decision, 24 Nov 2026): canceling a Job cancels its Estimate, and moving the Job back to Active makes the
     /// Estimate a Draft, so the earlier approval no longer counts (see <see cref="Reactivate"/>). The link stops working at once:
     /// <see cref="LinkExpiresAt"/> is cleared and <see cref="LinkToken"/> kept, as by <see cref="Reactivate"/>, so the Customer page
-    /// finds the token with no time (review of PR #426; Design Note 4.6-T1).
+    /// finds the token with no time (review of PR #426; Design Note 4.6-T1). An Approved Estimate keeps the details of its approval;
+    /// an open one keeps <paramref name="details"/> (BUG-054).
     /// </remarks>
-    internal void Cancel()
+    /// <param name="details">The current details of the Job and its Customer.</param>
+    internal void Cancel(DocumentDetails details)
     {
+        ArgumentNullException.ThrowIfNull(details);
+
         if (Status == EstimateStatus.Canceled)
         {
             return;
+        }
+
+        if (Status != EstimateStatus.Approved)
+        {
+            KeepDetails(details);
         }
 
         Status = EstimateStatus.Canceled;
@@ -352,7 +368,7 @@ public sealed class Estimate : IProviderOwned
     /// is the rule of FR20 (BA decision, 24 Nov 2026), not a loss by accident. The link stays stopped: <see cref="LinkExpiresAt"/>
     /// is cleared (already by <see cref="Cancel"/>; cleared here too, so a link can never come back with the status) and
     /// <see cref="LinkToken"/> kept, so the next <see cref="GenerateLink"/> gives the same link for a new 7 days
-    /// (the BA's decision, 4 Dec 2026; Design Note 4.6-T1).
+    /// (the BA's decision, 4 Dec 2026; Design Note 4.6-T1). The kept details are cleared: a Draft shows the current ones (BUG-054).
     /// </remarks>
     internal void Reactivate()
     {
@@ -367,6 +383,10 @@ public sealed class Estimate : IProviderOwned
         ApprovedOn = null;
         NotApprovedOn = null;
         CustomerComment = null;
+        JobTitle = null;
+        CustomerName = null;
+        CustomerPhone = null;
+        Address = null;
         Version++;
     }
 
@@ -379,6 +399,15 @@ public sealed class Estimate : IProviderOwned
         }
 
         GuardDraft();
+    }
+
+    // The one writer of the kept details (Approve and Cancel), together with the closing status.
+    private void KeepDetails(DocumentDetails details)
+    {
+        JobTitle = details.JobTitle;
+        CustomerName = details.CustomerName;
+        CustomerPhone = details.CustomerPhone;
+        Address = details.Address;
     }
 
     // Sets the tax copy, the money and the new Line items from checked values.

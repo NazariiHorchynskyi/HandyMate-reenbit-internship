@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Invoices;
 
@@ -16,7 +17,7 @@ public sealed partial class InvoiceTests
         var link = (invoice.LinkToken, invoice.LinkExpiresAt);
 
         // 07:30 UTC on Dec 6 is 11:30 PM on Dec 5 in Los Angeles; in Tokyo it is already Dec 6.
-        var paidEvent = invoice.Pay(LateEveningInLosAngeles, LosAngeles);
+        var paidEvent = invoice.Pay(LateEveningInLosAngeles, LosAngeles, TestDocumentDetails.Any);
 
         Assert.Equal((InvoiceStatus.Paid, new DateOnly(2026, 12, 5), (DateTimeOffset?)LateEveningInLosAngeles, 1), (invoice.Status, invoice.PaidOn, invoice.PaidAt, invoice.Version));
         Assert.Equal(link, (invoice.LinkToken, invoice.LinkExpiresAt));
@@ -34,7 +35,7 @@ public sealed partial class InvoiceTests
     {
         var invoice = NewPendingInvoice();
 
-        var paidEvent = invoice.Pay(LateEveningInLosAngeles, "Asia/Tokyo");
+        var paidEvent = invoice.Pay(LateEveningInLosAngeles, "Asia/Tokyo", TestDocumentDetails.Any);
 
         Assert.Equal((new DateOnly(2026, 12, 6), new DateOnly(2026, 12, 6)), (invoice.PaidOn, paidEvent.On));
     }
@@ -47,7 +48,7 @@ public sealed partial class InvoiceTests
     {
         var invoice = LinkedInvoice(status);
 
-        var exception = Assert.Throws<InvoiceRuleException>(() => invoice.Pay(LateEveningInLosAngeles, LosAngeles));
+        var exception = Assert.Throws<InvoiceRuleException>(() => invoice.Pay(LateEveningInLosAngeles, LosAngeles, TestDocumentDetails.Any));
 
         Assert.Equal(rule, exception.Rule);
         Assert.Equal((status, (DateOnly?)null, (DateTimeOffset?)null, (PaymentMethod?)null, 0), (invoice.Status, invoice.PaidOn, invoice.PaidAt, invoice.PaymentMethod, invoice.Version));
@@ -57,10 +58,10 @@ public sealed partial class InvoiceTests
     public void A_Paid_Invoice_cannot_be_paid_twice_and_Cancel_still_leaves_it_Paid()
     {
         var invoice = LinkedInvoice(InvoiceStatus.Pending);
-        invoice.Pay(LateEveningInLosAngeles, LosAngeles);
+        invoice.Pay(LateEveningInLosAngeles, LosAngeles, TestDocumentDetails.Any);
 
-        Assert.Throws<InvoiceRuleException>(() => invoice.Pay(LateEveningInLosAngeles.AddHours(1), LosAngeles));
-        invoice.Cancel();
+        Assert.Throws<InvoiceRuleException>(() => invoice.Pay(LateEveningInLosAngeles.AddHours(1), LosAngeles, TestDocumentDetails.Any));
+        invoice.Cancel(TestDocumentDetails.Any);
 
         Assert.Equal((InvoiceStatus.Paid, 1, new DateOnly(2026, 12, 5)), (invoice.Status, invoice.Version, invoice.PaidOn));
     }

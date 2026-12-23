@@ -156,7 +156,7 @@ public sealed partial class EstimateRepositoryTests
         var seed = await SeedAsync();
         var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
 
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any));
 
         Assert.Equal(EstimateStatus.Canceled, (await ReadAsync(seed.Provider.Id, estimate.Id))!.Status);
         Assert.Equal(1, (await LoadJobAsync(seed.Provider.Id, seed.JobId)).Version);
@@ -180,7 +180,7 @@ public sealed partial class EstimateRepositoryTests
         Assert.Equal(
             new EstimateSummary(estimate.Id, "E-0001", EstimateStatus.Draft, estimate.CreatedOn, 178.49m, 0),
             job.Estimate);
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, each => each.Cancel(new DateOnly(2026, 12, 1)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, each => each.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any));
         Assert.Equal(EstimateStatus.Canceled, (await ReadJobAsync(seed.Provider.Id, seed.JobId))!.Estimate!.Status);
     }
 
@@ -505,7 +505,7 @@ public sealed partial class EstimateRepositoryTests
         var providerOfEdit = (await new ProviderRepository(staleEdit).FindAsync(seed.Provider.Id, CancellationToken.None))!;
 
         // The winner changes only the status and the Version of the Estimate; its Line items are untouched.
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any));
 
         forEdit.Update(providerOfEdit, DateTimeOffset.UtcNow, [Labor]);
         deleteRepository.Remove(forDelete);

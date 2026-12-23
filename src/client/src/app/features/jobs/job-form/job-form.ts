@@ -119,7 +119,7 @@ function sameValues(a: JobFormModel, b: JobFormModel): boolean {
  *   sheet asks "Discard changes?" first after changes).
  *
  * **Edit job** (Design Note 3.6-T2, decisions A1 and B1; `layouts/job-edit/edit_job*`; Story 3.6): with `job` set, the
- * title is "Edit job", Address and Job description start with the Job's values, and the Customer and Visits parts are
+ * title is "Edit" (BUG-052), Address and Job description start with the Job's values, and the Customer and Visits parts are
  * hidden. The Job page renders it over the Job screen and keeps its history entry. Save checks the same rules; values
  * equal to the Job's (once cleaned) send nothing and emit `closed`, changed ones send `JobService.update` once with the
  * Job's `version` and emit `saved` with the returned Job; no toast. A failure keeps what was typed: no signal or a
@@ -147,7 +147,7 @@ function sameValues(a: JobFormModel, b: JobFormModel): boolean {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobForm {
-  /** The Job to edit: the sheet is "Edit job". Left out, it is "New job". */
+  /** The Job to edit: the sheet is titled "Edit". Left out, it is "New job". */
   readonly job = input<JobResponse>();
   /** Edit job saved the Job: the page shows the returned Job and closes the sheet. */
   readonly saved = output<JobResponse>();
@@ -175,7 +175,7 @@ export class JobForm {
 
   /** Edit job: the sheet edits `job`, with no Customer or Visits part. */
   protected readonly editing = computed(() => this.job() !== undefined);
-  protected readonly heading = computed(() => (this.editing() ? 'Edit job' : 'New job'));
+  protected readonly heading = computed(() => (this.editing() ? 'Edit' : 'New job'));
   protected readonly conflictText = errorMessageFor(
     ApiProblemDetailsCode.Resource_changed_elsewhere,
   );
@@ -206,7 +206,7 @@ export class JobForm {
   protected readonly canDeleteVisit = computed(() => this.visits().length > 1);
   /**
    * Every Visit is view only (a Completed or Canceled Job, Story 3.5): never on a new Job. The Visits part hides Add
-   * visit with it, and the Visit sheet shows every Visit view only.
+   * visit with it.
    */
   protected readonly visitsReadOnly = false;
   /** Save is on its way (and stays so once the Job is saved: the sheet is about to go). */

@@ -4,6 +4,7 @@ using ServiceProvider.Application.Invoices;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 using static ServiceProvider.Infrastructure.Tests.Persistence.DirectInvoiceTestData;
 
@@ -26,7 +27,7 @@ public sealed class InvoiceRepositoryPaidInCashTests
             var repository = new InvoiceRepository(dbContext);
             var tracked = (await repository.FindAsync(invoice.Id, CancellationToken.None))!;
             var job = (await new JobRepository(dbContext).FindToCompleteAsync(tracked.JobId, CancellationToken.None))!;
-            tracked.PayInCash(now, "America/Chicago");
+            tracked.PayInCash(now, "America/Chicago", TestDocumentDetails.Any);
             job.Complete(tracked.PaidOn!.Value);
             Assert.Equal(InvoiceSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
         }
@@ -97,7 +98,7 @@ public sealed class InvoiceRepositoryPaidInCashTests
     {
         var tracked = (await repository.FindAsync(invoiceId, CancellationToken.None))!;
         var job = (await new JobRepository(dbContext).FindToCompleteAsync(tracked.JobId, CancellationToken.None))!;
-        tracked.PayInCash(DateTimeOffset.UtcNow, "America/Chicago");
+        tracked.PayInCash(DateTimeOffset.UtcNow, "America/Chicago", TestDocumentDetails.Any);
         job.Complete(tracked.PaidOn!.Value);
     }
 

@@ -8,6 +8,7 @@ using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Estimates.ReviseEstimate;
 
@@ -271,10 +272,10 @@ public sealed class ReviseEstimateCommandHandlerTests
                 _estimate.Reject("Can you do $150?", UtcNow.AddDays(-1), Chicago);
                 break;
             case EstimateStatus.Approved:
-                _estimate.Approve(UtcNow.AddDays(-1), Chicago);
+                _estimate.Approve(UtcNow.AddDays(-1), Chicago, TestDocumentDetails.Any);
                 break;
             case EstimateStatus.Canceled:
-                _job.Cancel(new DateOnly(2026, 12, 3));
+                _job.Cancel(new DateOnly(2026, 12, 3), TestDocumentDetails.Any);
                 break;
             default:
                 break;

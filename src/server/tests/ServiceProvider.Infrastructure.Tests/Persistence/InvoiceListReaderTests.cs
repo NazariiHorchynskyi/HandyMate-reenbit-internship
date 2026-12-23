@@ -15,8 +15,8 @@ using static ServiceProvider.Infrastructure.Tests.Persistence.DirectInvoiceTestD
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// The Invoices list on SQL Server (Story 5.5, Design Note 5.5-T1): every status, the order, the row content, the live Job title,
-/// the isolation between Providers. Every test seeds rows of its own, so tests share the database.
+/// The Invoices list on SQL Server (Story 5.5, Design Note 5.5-T1): every status, the order, the row content,
+/// the isolation between Providers. Which Job and Customer details a row shows is tested in <see cref="DocumentDetailsReadTests"/>. Every test seeds rows of its own, so tests share the database.
 /// </summary>
 public sealed class InvoiceListReaderTests
 {
@@ -90,37 +90,6 @@ public sealed class InvoiceListReaderTests
         var rows = await ListInvoicesAsync(seed.ProviderId);
 
         Assert.Equal(["I-10000", "I-1001", "I-1000"], rows.Select(row => row.Number));
-    }
-
-    [Fact]
-    public async Task The_list_shows_the_Jobs_current_title_and_the_copied_Customer_name()
-    {
-        var seed = await SeedAsync();
-        var (_, invoice) = await CreateAsync(seed.ProviderId, seed.JobId, Valve);
-        await using (var plain = await CreateContextAsync(currentProviderId: null))
-        {
-            await plain.Database.ExecuteSqlAsync($"UPDATE Jobs SET Description = 'Renamed job' WHERE Id = {seed.JobId}");
-            await plain.Database.ExecuteSqlAsync($"UPDATE Customers SET Name = 'Renamed Customer' WHERE Id = {seed.CustomerId}");
-        }
-
-        var row = Assert.Single(await ListInvoicesAsync(seed.ProviderId));
-
-        Assert.Equal((invoice.Id, "Renamed job", "Test Customer"), (row.Id, row.JobTitle, row.CustomerName));
-    }
-
-    [Fact]
-    public async Task The_address_is_the_copy_on_the_Invoice_not_the_Jobs_current_address()
-    {
-        var seed = await SeedAsync();
-        await CreateAsync(seed.ProviderId, seed.JobId, Valve);
-        await using (var plain = await CreateContextAsync(currentProviderId: null))
-        {
-            await plain.Database.ExecuteSqlAsync($"UPDATE Jobs SET Address = '99 New St' WHERE Id = {seed.JobId}");
-        }
-
-        var row = Assert.Single(await ListInvoicesAsync(seed.ProviderId));
-
-        Assert.Equal("12 Main St", row.Address);
     }
 
     [Fact]
@@ -221,7 +190,8 @@ public sealed class InvoiceListReaderTests
             // A Rejected Invoice needs its day and comment (CK_Invoices_Rejection).
             DateOnly? rejectedOn = status == InvoiceStatus.Rejected ? new DateOnly(2026, 12, 4) : null;
             string? comment = status == InvoiceStatus.Rejected ? "Too high" : null;
-            await plain.Database.ExecuteSqlAsync($"UPDATE Invoices SET Status = {status.ToString()}, RejectedOn = {rejectedOn}, CustomerComment = {comment} WHERE Id = {invoice.Id}");
+            var (title, name) = status == InvoiceStatus.Rejected ? ((string?)null, (string?)null) : ("Fix kitchen sink", "Test Customer");
+            await plain.Database.ExecuteSqlAsync($"UPDATE Invoices SET Status = {status.ToString()}, JobTitle = {title}, CustomerName = {name}, RejectedOn = {rejectedOn}, CustomerComment = {comment} WHERE Id = {invoice.Id}");
         }
 
         return invoice;

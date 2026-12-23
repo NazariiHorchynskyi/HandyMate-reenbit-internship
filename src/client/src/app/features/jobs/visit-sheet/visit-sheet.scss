@@ -60,7 +60,7 @@
   overflow-wrap: anywhere;
 }
 
-.over {
+.lock {
   @include typography('meta');
 
   display: flex;
@@ -70,7 +70,7 @@
   color: var(--color-ink-secondary);
 }
 
-.over-icon {
+.lock-icon {
   width: rem(20px);
   height: rem(20px);
 }

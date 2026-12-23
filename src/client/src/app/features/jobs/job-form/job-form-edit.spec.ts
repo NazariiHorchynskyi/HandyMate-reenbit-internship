@@ -136,9 +136,9 @@ describe('JobForm: Edit job', () => {
   }
 
   function sheet(): HTMLElement {
-    const found = findDialogIn(root(), 'Edit job');
+    const found = findDialogIn(root(), 'Edit');
     if (!found) {
-      throw new Error('No dialog named "Edit job" is shown');
+      throw new Error('No dialog named "Edit" is shown');
     }
     return found;
   }
@@ -199,7 +199,7 @@ describe('JobForm: Edit job', () => {
     return update.mock.calls.map(([, body]) => body);
   }
 
-  it('is a sheet "Edit job" with Address, then Job description, filled from the Job, and no Customer or Visits', () => {
+  it('is a sheet "Edit" with Address, then Job description, filled from the Job, and no Customer or Visits', () => {
     const names = fields();
     expect(names).toHaveLength(2);
     expect(names[0]).toBe('Address');

@@ -4,6 +4,7 @@ using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.AddExpense;
 using ServiceProvider.Domain;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Jobs.AddExpense;
 
@@ -125,7 +126,7 @@ public sealed class AddExpenseCommandHandlerTests
     {
         if (status == JobStatus.Canceled)
         {
-            _job.Cancel(new DateOnly(2026, 12, 14));
+            _job.Cancel(new DateOnly(2026, 12, 14), TestDocumentDetails.Any);
         }
         else
         {

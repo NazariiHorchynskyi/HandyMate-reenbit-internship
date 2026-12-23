@@ -13,9 +13,9 @@ namespace ServiceProvider.Application.Invoices.ListInvoices;
 /// <param name="CreatedOn">The day the Invoice was made, in the Provider's time zone.</param>
 /// <param name="Total">The stored total, tax included.</param>
 /// <param name="JobId">The Job the Invoice belongs to.</param>
-/// <param name="JobTitle">The Job's current description, read live.</param>
-/// <param name="CustomerName">The Customer's name as copied on the Invoice.</param>
-/// <param name="Address">The Job's address as copied on the Invoice; null when none.</param>
+/// <param name="JobTitle">The Job's description, chosen as the name.</param>
+/// <param name="CustomerName">The Customer's name: the current one while the Invoice is open, its own copy once closed (BUG-054).</param>
+/// <param name="Address">The Job's address, chosen as the name; null when none.</param>
 public sealed record InvoiceListItem(
     Guid Id,
     string Number,

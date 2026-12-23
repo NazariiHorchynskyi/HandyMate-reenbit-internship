@@ -4,6 +4,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
@@ -26,7 +27,7 @@ public sealed class JobInvoiceStatusTests
         var (job, invoice) = JobWithLinkedInvoice(fromEstimate);
         var token = invoice.LinkToken;
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
 
         Assert.Equal(
             (InvoiceStatus.Canceled, (DateTimeOffset?)null, token, "I-0001", 1),
@@ -43,7 +44,7 @@ public sealed class JobInvoiceStatusTests
     {
         var (job, invoice) = JobWithLinkedInvoice(fromEstimate: true);
         var token = invoice.LinkToken;
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
         Assert.Equal((InvoiceStatus.Canceled, 1), (invoice.Status, invoice.Version));
 
         job.MoveToActive();
@@ -65,10 +66,10 @@ public sealed class JobInvoiceStatusTests
         Assert.Throws<JobStatusRuleException>(job.MoveToActive);
         Assert.Equal((InvoiceStatus.Pending, 0), (invoice.Status, invoice.Version));
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
         Assert.Equal((InvoiceStatus.Canceled, 1), (invoice.Status, invoice.Version));
 
-        Assert.Throws<JobStatusRuleException>(() => job.Cancel(Today));
+        Assert.Throws<JobStatusRuleException>(() => job.Cancel(Today, TestDocumentDetails.Any));
         Assert.Equal((InvoiceStatus.Canceled, 1), (invoice.Status, invoice.Version));
     }
 
@@ -80,7 +81,7 @@ public sealed class JobInvoiceStatusTests
         typeof(Invoice).GetProperty(nameof(Invoice.Status))!.SetValue(invoice, InvoiceStatus.Paid);
         var link = (invoice.LinkToken, invoice.LinkExpiresAt);
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
 
         Assert.Equal((InvoiceStatus.Paid, 0), (invoice.Status, invoice.Version));
         Assert.Equal(link, (invoice.LinkToken, invoice.LinkExpiresAt));
@@ -108,7 +109,7 @@ public sealed class JobInvoiceStatusTests
         {
             var estimate = Estimate.Create(provider, job, customer, UtcNow, items);
             estimate.GenerateLink(UtcNow);
-            estimate.Approve(UtcNow, TimeZone);
+            estimate.Approve(UtcNow, TimeZone, TestDocumentDetails.Any);
             invoice = Invoice.CreateFromEstimate(provider, job, estimate, UtcNow);
         }
         else

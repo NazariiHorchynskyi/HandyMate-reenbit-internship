@@ -8,10 +8,13 @@ import { jobDeleteText } from './job-delete-text';
 describe('jobDeleteText', () => {
   it.each([
     [false, false, null],
-    [true, false, 'Its draft documents will be deleted too.'],
+    [true, false, 'Its pending documents will be deleted too.'],
     [false, true, 'Its expenses will be deleted too.'],
-    [true, true, 'Its draft documents and expenses will be deleted too.'],
-  ])('with draft documents %s and expenses %s gives %s', (hasDraftDocuments, hasExpenses, text) => {
-    expect(jobDeleteText({ hasDraftDocuments, hasExpenses })).toBe(text);
-  });
+    [true, true, 'Its pending documents and expenses will be deleted too.'],
+  ])(
+    'with pending documents %s and expenses %s gives %s',
+    (hasDraftDocuments, hasExpenses, text) => {
+      expect(jobDeleteText({ hasDraftDocuments, hasExpenses })).toBe(text);
+    },
+  );
 });

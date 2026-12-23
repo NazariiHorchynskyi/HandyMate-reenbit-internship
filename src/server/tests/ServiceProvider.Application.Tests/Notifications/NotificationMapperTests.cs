@@ -7,18 +7,21 @@ using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Notifications;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Notifications;
 
 /// <summary>
 /// <see cref="NotificationMapper"/> (Story 6.7, Design Note 6.7-T1, section 2, step 2): one notification per event, the four
-/// types, the values copied from the document and the Job title, the comment of a rejection only, and the list of the known
+/// types, the values copied from the document and the current details, the comment of a rejection only, and the list of the known
 /// types a later event type has to join (risk 8).
 /// </summary>
 public sealed class NotificationMapperTests
 {
     private const string LosAngeles = "America/Los_Angeles";
     private const string JobTitle = "Fix kitchen sink";
+
+    private static readonly DocumentDetails CurrentDetails = new(JobTitle, null, "Renamed Customer", null);
 
     private static readonly DateTimeOffset Now = new(2026, 12, 6, 7, 30, 0, TimeSpan.Zero);
 
@@ -48,15 +51,15 @@ public sealed class NotificationMapperTests
     public void An_approval_copies_the_number_the_Customer_name_the_Job_title_and_the_total_with_no_comment()
     {
         var (estimate, _) = NewEstimate();
-        estimate.Approve(Now, LosAngeles);
+        estimate.Approve(Now, LosAngeles, TestDocumentDetails.Any);
 
-        var notification = NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateApproved, JobTitle, Now);
+        var notification = NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateApproved, CurrentDetails, Now);
 
         Assert.Equal(NotificationType.EstimateApproved, notification.Type);
         Assert.Equal(estimate.ProviderId, notification.ProviderId);
         Assert.Equal(estimate.Id, notification.DocumentId);
         Assert.Equal("E-0001", notification.DocumentNumber);
-        Assert.Equal("Test Customer", notification.CustomerName);
+        Assert.Equal("Renamed Customer", notification.CustomerName);
         Assert.Equal(JobTitle, notification.JobTitle);
         Assert.Equal(estimate.Total, notification.Total);
         Assert.Null(notification.Comment);
@@ -73,19 +76,20 @@ public sealed class NotificationMapperTests
         var (estimate, _) = NewEstimate();
         estimate.Reject("Can you do $150?", Now, LosAngeles);
 
-        var notification = NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateNotApproved, JobTitle, Now);
+        var notification = NotificationMapper.ForEstimate(estimate, EstimateEventType.EstimateNotApproved, CurrentDetails, Now);
 
         Assert.Equal(NotificationType.EstimateRejected, notification.Type);
         Assert.Equal("Can you do $150?", notification.Comment);
+        Assert.Equal("Renamed Customer", notification.CustomerName);
     }
 
     [Fact]
     public void A_paid_Invoice_is_InvoicePaid_with_the_stored_total_and_no_comment()
     {
         var invoice = NewInvoice();
-        invoice.Pay(Now, LosAngeles);
+        invoice.Pay(Now, LosAngeles, TestDocumentDetails.Any);
 
-        var notification = NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoicePaid, JobTitle, Now);
+        var notification = NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoicePaid, CurrentDetails, Now);
 
         Assert.Equal(NotificationType.InvoicePaid, notification.Type);
         Assert.Equal("I-0001", notification.DocumentNumber);
@@ -100,7 +104,7 @@ public sealed class NotificationMapperTests
         var invoice = NewInvoice();
         invoice.Reject("Too high", Now, LosAngeles);
 
-        var notification = NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoiceRejected, JobTitle, Now);
+        var notification = NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoiceRejected, CurrentDetails, Now);
 
         Assert.Equal(NotificationType.InvoiceRejected, notification.Type);
         Assert.Equal("Too high", notification.Comment);
@@ -112,8 +116,8 @@ public sealed class NotificationMapperTests
         var (estimate, _) = NewEstimate();
         var invoice = NewInvoice();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => NotificationMapper.ForEstimate(estimate, (EstimateEventType)42, JobTitle, Now));
-        Assert.Throws<ArgumentOutOfRangeException>(() => NotificationMapper.ForInvoice(invoice, (InvoiceEventType)42, JobTitle, Now));
+        Assert.Throws<ArgumentOutOfRangeException>(() => NotificationMapper.ForEstimate(estimate, (EstimateEventType)42, CurrentDetails, Now));
+        Assert.Throws<ArgumentOutOfRangeException>(() => NotificationMapper.ForInvoice(invoice, (InvoiceEventType)42, CurrentDetails, Now));
     }
 
     private static (Estimate Estimate, Job Job) NewEstimate()

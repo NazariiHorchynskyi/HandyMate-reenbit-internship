@@ -181,7 +181,6 @@ class VisitSheetStub {
   /** The real sheet's inputs; the stand-in always acts as New visit. */
   readonly visit = input<unknown>(null);
   readonly canDelete = input(false);
-  readonly locked = input(false);
   readonly unsaved = input(false);
   readonly otherVisits = input<unknown>([]);
 

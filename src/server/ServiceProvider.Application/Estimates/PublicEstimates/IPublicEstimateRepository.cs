@@ -13,7 +13,7 @@ namespace ServiceProvider.Application.Estimates.PublicEstimates;
 /// </summary>
 public interface IPublicEstimateRepository
 {
-    /// <summary>The Estimate with that exact token, tracked, with its Provider's time zone; null when none has it (also a deleted one).</summary>
+    /// <summary>The Estimate with that exact token, tracked, with its Provider's time zone and the details to show; null when none has it (also a deleted one).</summary>
     Task<PublicEstimateTarget?> FindByTokenAsync(string token, CancellationToken cancellationToken);
 
     /// <summary>Adds the event of an answer; the next save writes it with the Estimate in one transaction.</summary>
@@ -41,8 +41,8 @@ public interface IPublicEstimateRepository
     Task<EstimateSaveResult> SaveChangesAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>An Estimate found by its token, tracked, with the time zone of its Provider (the day of an answer) and the live title of its Job (the notification's copy, Story 6.7).</summary>
-public sealed record PublicEstimateTarget(Estimate Estimate, string TimeZoneId, string JobTitle);
+/// <summary>An Estimate found by its token, tracked, with the time zone of its Provider (the day of an answer) and the details to show of its Job and Customer (BUG-054): the current ones, as only an open document can be answered; the answer keeps them and its notification copies them.</summary>
+public sealed record PublicEstimateTarget(Estimate Estimate, string TimeZoneId, DocumentDetails Details);
 
 /// <summary>What an approval needs to make the Invoice: the Estimate's Provider (the number) and Job (one Invoice per Job), tracked.</summary>
 public sealed record InvoiceSource(Provider Provider, Job Job);

@@ -12,6 +12,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Invoices.CreateInvoice;
 
@@ -81,14 +82,14 @@ public sealed class CreateInvoiceCommandHandlerTests
     }
 
     [Fact]
-    public async Task The_Invoice_copies_the_Customer_and_the_Job_address_stores_the_tax_and_the_money_and_is_dated_in_the_Providers_time_zone()
+    public async Task The_Invoice_stores_no_Job_or_Customer_details_stores_the_tax_and_the_money_and_is_dated_in_the_Providers_time_zone()
     {
         await _handler.HandleAsync(
             new CreateInvoiceCommand(Guid.NewGuid(), [Valve, new EstimateItemInput(" Labor ", 80.5m, CatalogItemType.Service, false, 1)]),
             CancellationToken.None);
 
         var invoice = Assert.Single(_added);
-        Assert.Equal(("Linda Carter", "5552345678", "12 Main St", new DateOnly(2026, 12, 1)), (invoice.CustomerName, invoice.CustomerPhone, invoice.Address, invoice.CreatedOn));
+        Assert.Equal((null, null, null, null, new DateOnly(2026, 12, 1)), (invoice.JobTitle, invoice.CustomerName, invoice.CustomerPhone, invoice.Address, invoice.CreatedOn));
         Assert.Equal(("Sales tax", 8.875m), (invoice.TaxName, invoice.TaxRate));
         Assert.Equal((170.5m, 7.99m, 178.49m), (invoice.Subtotal, invoice.Tax, invoice.Total));
         Assert.Equal(["Valve", "Labor"], invoice.Items.Select(item => item.Name));
@@ -347,7 +348,7 @@ public sealed class CreateInvoiceCommandHandlerTests
         switch (_jobStatus)
         {
             case JobStatus.Canceled:
-                _job.Cancel(new DateOnly(2026, 12, 1));
+                _job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
                 break;
             case JobStatus.Completed:
                 _job.Complete(new DateOnly(2026, 12, 1));

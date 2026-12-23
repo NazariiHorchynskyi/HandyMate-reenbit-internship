@@ -24,16 +24,17 @@ internal sealed class PublicInvoiceRepository(AppDbContext dbContext) : IPublicI
         // Tracked, by the exact token (a binary collation: case-sensitive), with the Provider's time zone in the same query. No
         // AsNoTracking anywhere: in a join it would stop the tracking of the whole query; only the time zone is read from the Provider.
         var found = await (
-            from invoice in dbContext.Invoices.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
-            join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
-                on invoice.ProviderId equals provider.Id
+            from shown in dbContext.Invoices.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
 
-            // The Job's title, a joined scalar for the notification of Story 6.7 (Design Note 6.7-T1, decision D1): no entity
-            // load and no extra round trip, and the Job is never written here.
-            join job in dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
-                on invoice.JobId equals job.Id
-            where invoice.LinkToken == token
-            select new { Invoice = invoice, provider.TimeZoneId, JobTitle = job.Description })
+                // The details of its Job and Customer as scalars (BUG-054): no entity load and no extra round trip, and neither row
+                // is written here.
+                .WithDetails(
+                    dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]),
+                    dbContext.Customers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]))
+            join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
+                on shown.Invoice.ProviderId equals provider.Id
+            where shown.Invoice.LinkToken == token
+            select new { Shown = shown, provider.TimeZoneId })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (found is null)
@@ -42,8 +43,8 @@ internal sealed class PublicInvoiceRepository(AppDbContext dbContext) : IPublicI
         }
 
         // From here on the filter and the save guard act as the Invoice's own Provider.
-        dbContext.ActAsProvider(found.Invoice.ProviderId);
-        return new PublicInvoiceTarget(found.Invoice, found.TimeZoneId, found.JobTitle);
+        dbContext.ActAsProvider(found.Shown.Invoice.ProviderId);
+        return new PublicInvoiceTarget(found.Shown.Invoice, found.TimeZoneId, found.Shown.ToDetails());
     }
 
     // Forgets everything tracked, so the next find reads the rows as they are now, not the instances loaded before.

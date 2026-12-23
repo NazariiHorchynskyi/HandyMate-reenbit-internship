@@ -5,21 +5,21 @@ using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Api.Dto;
 
-/// <summary>An Invoice, as <c>GET /api/invoices/{id}</c> returns it (Story 5.1): a copy of the approved Estimate, never worked out again.</summary>
+/// <summary>An Invoice, as <c>GET /api/invoices/{id}</c> returns it (Story 5.1). Its Line items, tax and money are copied from the approved Estimate, or worked out from the Line items sent and the Provider's Tax settings when it is made directly, edited or revised.</summary>
 /// <param name="Id">The Invoice id.</param>
 /// <param name="JobId">The Job of the Invoice.</param>
 /// <param name="Number">The number in the Provider's Invoice sequence, e.g. <c>I-0001</c>.</param>
 /// <param name="Status"><c>Pending</c> for a new Invoice; later <c>Rejected</c>, <c>Paid</c> or <c>Canceled</c>.</param>
-/// <param name="CreatedOn">The day the Invoice was made (the approval day) in the Provider's time zone, e.g. <c>2026-12-07</c>.</param>
-/// <param name="CustomerName">The Customer's name, copied from the Estimate.</param>
-/// <param name="CustomerPhone">The Customer's phone as 10 digits, copied from the Estimate; null when none. The client formats it.</param>
-/// <param name="Address">The Job's address, copied from the Estimate; null when none.</param>
-/// <param name="JobDescription">The Job's description (the Job title), read live (Story 5.3).</param>
-/// <param name="Subtotal">The subtotal in USD, copied from the Estimate.</param>
-/// <param name="TaxName">The tax name, copied from the Estimate; null with no Taxable Line item or no name.</param>
-/// <param name="TaxRate">The tax rate in percent, copied from the Estimate, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
-/// <param name="Tax">The tax in USD, copied from the Estimate; null with no Taxable Line item.</param>
-/// <param name="Total">The total in USD, copied from the Estimate.</param>
+/// <param name="CreatedOn">The day the Invoice was made in the Provider's time zone, e.g. <c>2026-12-07</c>: the approval day for one made by an approval.</param>
+/// <param name="CustomerName">The Customer's name: the current one while the Invoice is open (<c>Pending</c> or <c>Rejected</c>), the one kept when it was paid or canceled after that.</param>
+/// <param name="CustomerPhone">The Customer's first phone as 10 digits, chosen as <c>customerName</c>; null when the Customer has none. The client formats it.</param>
+/// <param name="Address">The Job's address, chosen as <c>customerName</c>; null when none.</param>
+/// <param name="JobDescription">The Job's description (the Job title), chosen as <c>customerName</c>.</param>
+/// <param name="Subtotal">The stored sum of unit price times quantity of the Line items in USD, without tax.</param>
+/// <param name="TaxName">The stored tax name; null with no Taxable Line item or no name.</param>
+/// <param name="TaxRate">The stored tax rate in percent, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
+/// <param name="Tax">The stored tax on the Taxable Line items in USD; null with no Taxable Line item.</param>
+/// <param name="Total">The stored subtotal plus the tax in USD.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Invoice.</param>
 /// <param name="Items">The Line items in the order they were entered in.</param>
 /// <param name="Company">The company block, read live from the Provider's profile, as on the Estimate (Story 5.3).</param>

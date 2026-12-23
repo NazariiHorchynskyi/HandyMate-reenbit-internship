@@ -103,7 +103,7 @@ public sealed partial class EstimateRepositoryTests
 
         Assert.Equal(1, await CountNotificationsAsync(seed.Provider.Id, estimate.Id));
 
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 6)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 6), TestDocumentDetails.Any));
         await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.MoveToActive());
         await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
         {
@@ -214,7 +214,7 @@ public sealed partial class EstimateRepositoryTests
             Assert.Equal(EstimateSaveResult.Saved, await approval.SaveAsync());
         }
 
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 6)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 6), TestDocumentDetails.Any));
         await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.MoveToActive());
         var read = (await ReadJobAsync(seed.Provider.Id, seed.JobId))!;
         Assert.Equal((EstimateStatus.Draft, InvoiceStatus.Pending, true, true), (read.Estimate!.Status, read.Invoice!.Status, read.CanBeDeleted, read.HasDraftDocuments));
@@ -243,7 +243,7 @@ public sealed partial class EstimateRepositoryTests
             Assert.Equal(EstimateSaveResult.Saved, await approval.SaveAsync());
         }
 
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 6)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 6), TestDocumentDetails.Any));
         await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.MoveToActive());
         await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
         {
@@ -265,7 +265,7 @@ public sealed partial class EstimateRepositoryTests
         var repository = new PublicEstimateRepository(dbContext);
         var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
         var source = (await repository.FindInvoiceSourceAsync(target.Estimate, CancellationToken.None))!;
-        repository.AddEvent(target.Estimate.Approve(ApprovedAt, target.TimeZoneId));
+        repository.AddEvent(target.Estimate.Approve(ApprovedAt, target.TimeZoneId, target.Details));
         repository.AddInvoice(Invoice.CreateFromEstimate(source.Provider, source.Job, target.Estimate, ApprovedAt));
         return new Prepared(dbContext, repository.SaveChangesAsync);
     }

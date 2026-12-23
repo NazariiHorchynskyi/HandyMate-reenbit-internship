@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.UpdateJob;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Jobs.UpdateJob;
 
@@ -113,7 +114,7 @@ public sealed class UpdateJobCommandHandlerTests
     {
         // A Job canceled on another device has version 1; this screen still holds version 0 and is told to reload.
         Given(Nov26Visit);
-        _job.Cancel(new DateOnly(2026, 11, 24));
+        _job.Cancel(new DateOnly(2026, 11, 24), TestDocumentDetails.Any);
 
         var result = await _handler.HandleAsync(new UpdateJobCommand(_job.Id, "Replace the water heater", null, Version: 0), CancellationToken.None);
 
@@ -185,7 +186,7 @@ public sealed class UpdateJobCommandHandlerTests
     {
         if (status == JobStatus.Canceled)
         {
-            _job.Cancel(new DateOnly(2026, 11, 24));
+            _job.Cancel(new DateOnly(2026, 11, 24), TestDocumentDetails.Any);
         }
         else
         {

@@ -270,7 +270,7 @@ describe('JobPage: Edit job', () => {
 
   /** The Edit job sheet, or `null` when it is closed. */
   function editSheet(): HTMLElement | null {
-    return findDialogIn(document, 'Edit job');
+    return findDialogIn(document, 'Edit');
   }
 
   function field(name: string): HTMLInputElement | HTMLTextAreaElement {
@@ -304,7 +304,7 @@ describe('JobPage: Edit job', () => {
     return text(root().querySelector('app-job-card')!);
   }
 
-  it('Edit in the menu closes it and opens "Edit job" over the Job, filled from the Job shown, with no Customer or Visits part', async () => {
+  it('Edit in the menu closes it and opens "Edit" over the Job, filled from the Job shown, with no Customer or Visits part', async () => {
     await open(activeJob());
 
     await openEdit();

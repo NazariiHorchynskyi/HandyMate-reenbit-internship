@@ -20,10 +20,10 @@
           <dd class="value purpose-value">{{ values.purpose }}</dd>
         </div>
       </dl>
-      @if (values.over) {
-        <p class="over">
-          <app-icon class="over-icon" name="lock" />
-          <span>This visit is over. It can't be changed.</span>
+      @if (values.lockText; as lockText) {
+        <p class="lock">
+          <app-icon class="lock-icon" name="lock" />
+          <span>{{ lockText }}</span>
         </p>
       }
     }

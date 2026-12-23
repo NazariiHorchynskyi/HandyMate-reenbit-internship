@@ -332,6 +332,7 @@ describe('DocumentFormPage', () => {
       '(555) 014-2290',
       '(555) 014-7731',
       '77 Birch Road, Springfield, IL 62704',
+      'Estimate',
       'Number and date after Save',
       JOB_TITLE,
       'For',

@@ -1,4 +1,4 @@
-// The Migrations folder is treated as generated code (.editorconfig), where nullable annotations need this directive.
+﻿// The Migrations folder is treated as generated code (.editorconfig), where nullable annotations need this directive.
 #nullable enable
 
 using Microsoft.Data.SqlClient;
@@ -59,10 +59,11 @@ public sealed class AddEstimatesMigrationTests
                 new ColumnRow("ApprovedOn", "date", "YES", null),
                 new ColumnRow("CreatedOn", "date", "NO", null),
                 new ColumnRow("CustomerComment", "nvarchar", "YES", null),
-                new ColumnRow("CustomerName", "nvarchar", "NO", null),
+                new ColumnRow("CustomerName", "nvarchar", "YES", null),
                 new ColumnRow("CustomerPhone", "varchar", "YES", null),
                 new ColumnRow("Id", "uniqueidentifier", "NO", null),
                 new ColumnRow("JobId", "uniqueidentifier", "NO", null),
+                new ColumnRow("JobTitle", "nvarchar", "YES", null),
                 new ColumnRow("LinkExpiresAt", "datetimeoffset", "YES", null),
                 new ColumnRow("LinkToken", "varchar", "YES", null),
                 new ColumnRow("NotApprovedOn", "date", "YES", null),

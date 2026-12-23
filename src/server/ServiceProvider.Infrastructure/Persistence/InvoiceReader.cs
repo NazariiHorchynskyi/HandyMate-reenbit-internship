@@ -11,9 +11,9 @@ namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
 /// Reads an Invoice with its Line items by Position through the isolation filter (Story 5.1, Design Note 5.1-T1), and its full
-/// Customer link while it works (Design Note 5.3-T1). As the Estimate read (<see cref="EstimateReader"/>), the Job title is read
-/// live through the Job's own filter and the company block live from the Provider's profile, with the logo link signed here (no
-/// storage call for a Provider without a logo).
+/// Customer link while it works (Design Note 5.3-T1). As the Estimate read (<see cref="EstimateReader"/>), the Job and
+/// Customer details follow the one rule (<see cref="InvoiceDetailsQuery"/>) and the company block is read live from the Provider's
+/// profile, with the logo link signed here (no storage call for a Provider without a logo).
 /// </summary>
 internal sealed class InvoiceReader(
     AppDbContext dbContext,
@@ -24,13 +24,13 @@ internal sealed class InvoiceReader(
     public Task<InvoiceDetails?> GetAsync(Guid invoiceId, CancellationToken cancellationToken) =>
         GetAsync(invoiceId, timeProvider.GetUtcNow(), cancellationToken);
 
-    // One no-tracking query that joins the Job for the live title; another Provider's Invoice is a miss, as a missing one. The
-    // Line items are sorted in SQL by Position.
+    // One no-tracking query that joins the Job and its Customer for the details to show (InvoiceDetailsQuery, BUG-054);
+    // another Provider's Invoice is a miss, as a missing one. The Line items are sorted in SQL by Position.
     public async Task<InvoiceDetails?> GetAsync(Guid invoiceId, DateTimeOffset asOf, CancellationToken cancellationToken)
     {
         var row = await (
-            from invoice in dbContext.Invoices.AsNoTracking()
-            join job in dbContext.Jobs.AsNoTracking() on invoice.JobId equals job.Id
+            from shown in dbContext.Invoices.AsNoTracking().WithDetails(dbContext.Jobs, dbContext.Customers)
+            let invoice = shown.Invoice
             where invoice.Id == invoiceId
             select new
             {
@@ -40,10 +40,10 @@ internal sealed class InvoiceReader(
                 invoice.Number,
                 invoice.Status,
                 invoice.CreatedOn,
-                invoice.CustomerName,
-                invoice.CustomerPhone,
-                invoice.Address,
-                JobDescription = job.Description,
+                shown.CustomerName,
+                shown.CustomerPhone,
+                shown.Address,
+                shown.JobTitle,
                 invoice.Subtotal,
                 invoice.TaxName,
                 invoice.TaxRate,
@@ -96,7 +96,7 @@ internal sealed class InvoiceReader(
             row.CustomerName,
             row.CustomerPhone,
             row.Address,
-            row.JobDescription,
+            row.JobTitle,
             row.Subtotal,
             row.TaxName,
             row.TaxRate,

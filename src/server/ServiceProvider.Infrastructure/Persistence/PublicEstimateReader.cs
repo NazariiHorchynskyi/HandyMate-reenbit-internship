@@ -10,9 +10,9 @@ namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
 /// Reads an Estimate by the token of its link, for the Customer (Story 4.7, Design Note 4.7-T1). Nobody is signed in, so this is
-/// the one place that ignores <see cref="AppDbContext.ProviderIsolationFilter"/> (on Estimates, Jobs and Providers). Every query
-/// starts from the token and projects a small model, so no other Provider's data can come in. The token is compared with plain
-/// equality: the column is <c>Latin1_General_BIN2</c>, so the match is exact and case-sensitive. The company block is read live,
+/// the one place that ignores <see cref="AppDbContext.ProviderIsolationFilter"/> (on Estimates, Jobs, Customers and Providers). Every query
+/// starts from the token and projects a small model, and the Job and the Customer are joined through the document's
+/// own Provider, so no other Provider's data can come in. The token is compared with plain equality: the column is <c>Latin1_General_BIN2</c>, so the match is exact and case-sensitive. The company block is read live,
 /// with the logo link signed by the code of the Provider's own Estimate.
 /// </summary>
 internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage fileStorage) : IPublicEstimateReader
@@ -20,8 +20,11 @@ internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage 
     public async Task<PublicEstimateRecord?> FindAsync(string token, CancellationToken cancellationToken)
     {
         var row = await (
-            from estimate in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
-            join job in dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking() on estimate.JobId equals job.Id
+            from shown in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
+                .WithDetails(
+                    dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]),
+                    dbContext.Customers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]))
+            let estimate = shown.Estimate
             join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking() on estimate.ProviderId equals provider.Id
             where estimate.LinkToken == token
             select new
@@ -29,11 +32,11 @@ internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage 
                 estimate.Status,
                 estimate.LinkExpiresAt,
                 estimate.Number,
-                JobTitle = job.Description,
+                shown.JobTitle,
                 estimate.CreatedOn,
-                estimate.CustomerName,
-                estimate.Address,
-                estimate.CustomerPhone,
+                shown.CustomerName,
+                shown.Address,
+                shown.CustomerPhone,
                 Items = estimate.Items
                     .OrderBy(item => item.Position)
                     .Select(item => new PublicEstimateItem(

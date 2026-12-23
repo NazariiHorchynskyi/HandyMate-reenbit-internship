@@ -46,20 +46,22 @@ internal sealed class InvoiceAnswerEmailOutbox(AppDbContext dbContext, IJobLinkB
 
     public async Task<AnswerEmailToSend?> FindAsync(Guid eventId, CancellationToken cancellationToken)
     {
-        // Nobody is signed in, so the isolation filter is ignored; every join matches the event's own Provider instead, and the
-        // address is the account email of that Provider's user (never the Company profile email).
+        // Nobody is signed in, so the isolation filter is ignored; every join matches the event's own Provider instead (the
+        // details' joins match the document's, which is the same), and the address is the account email of that Provider's user (never the
+        // Company profile email).
         var data = await (
             from answer in dbContext.InvoiceEvents.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
-            join invoice in dbContext.Invoices.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
-                on answer.InvoiceId equals invoice.Id
-            join job in dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
-                on invoice.JobId equals job.Id
+            join shown in dbContext.Invoices.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
+                .WithDetails(
+                    dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]),
+                    dbContext.Customers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]))
+                on answer.InvoiceId equals shown.Invoice.Id
+            let invoice = shown.Invoice
             join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
                 on answer.ProviderId equals provider.Id
             join user in dbContext.Users.AsNoTracking() on provider.UserId equals user.Id
             where answer.Id == eventId
                 && invoice.ProviderId == answer.ProviderId
-                && job.ProviderId == answer.ProviderId
                 && user.Email != null
             select new Row(
                 answer.Id,
@@ -68,9 +70,9 @@ internal sealed class InvoiceAnswerEmailOutbox(AppDbContext dbContext, IJobLinkB
                 answer.On,
                 answer.Comment,
                 invoice.Number,
-                invoice.CustomerName,
-                job.Id,
-                job.Description,
+                shown.CustomerName,
+                invoice.JobId,
+                shown.JobTitle,
                 invoice.Total,
                 user.Email!))
             .SingleOrDefaultAsync(cancellationToken);

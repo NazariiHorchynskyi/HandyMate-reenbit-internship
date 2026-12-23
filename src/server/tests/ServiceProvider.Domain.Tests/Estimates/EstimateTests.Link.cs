@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Estimates;
 
@@ -116,7 +117,7 @@ public sealed partial class EstimateTests
         estimate.GenerateLink(UtcNow);
         var token = estimate.LinkToken;
 
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
 
         Assert.Equal(EstimateStatus.Canceled, estimate.Status);
         Assert.Equal(token, estimate.LinkToken);
@@ -132,7 +133,7 @@ public sealed partial class EstimateTests
         var (provider, job, customer) = Given();
         var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
 
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
 
         Assert.Equal(((string?)null, (DateTimeOffset?)null), (estimate.LinkToken, estimate.LinkExpiresAt));
     }
@@ -144,7 +145,7 @@ public sealed partial class EstimateTests
         var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
         estimate.GenerateLink(UtcNow);
         var token = estimate.LinkToken;
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
 
         job.MoveToActive();
 
@@ -165,7 +166,7 @@ public sealed partial class EstimateTests
     {
         var (provider, job, customer) = Given();
         var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
 
         job.MoveToActive();
 

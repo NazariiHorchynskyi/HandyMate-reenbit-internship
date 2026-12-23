@@ -135,7 +135,7 @@ type Attempt =
  * no Invoice) opens `invoices/new`, the Invoice's row `invoices/{id}`.
  *
  * **Add visit** and a Visit card open the Visit sheet over the screen (Design Note 3.3-T3): `canDelete` with more
- * than one Visit, `locked` for a Job that is not Active, never `unsaved`, so a Visit that is over is view only. The
+ * than one Visit, `jobStatus` (the sheet works out the lock and its line, BUG-051), never `unsaved`, so a Visit that is over is view only. The
  * page sends each Save and Delete through `JobService` (`addVisit`, `updateVisit` with the Visit's `version`,
  * `deleteVisit`) and applies the answer to the Job it shows: appends, replaces or removes the Visit, sorts, closes the
  * sheet; no second request, no toast. A failed request (`toVisitError`) stays in the sheet with what was typed: no

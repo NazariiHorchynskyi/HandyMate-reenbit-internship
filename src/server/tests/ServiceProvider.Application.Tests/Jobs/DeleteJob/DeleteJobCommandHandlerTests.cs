@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.DeleteJob;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Jobs.DeleteJob;
 
@@ -60,7 +61,7 @@ public sealed class DeleteJobCommandHandlerTests
         Given(Nov26Visit);
         if (status == JobStatus.Canceled)
         {
-            _job.Cancel(new DateOnly(2026, 11, 24));
+            _job.Cancel(new DateOnly(2026, 11, 24), TestDocumentDetails.Any);
         }
         else
         {

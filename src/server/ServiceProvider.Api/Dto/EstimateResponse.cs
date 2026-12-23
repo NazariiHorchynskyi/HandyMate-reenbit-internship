@@ -11,10 +11,10 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Number">The number in the Provider's sequence, e.g. <c>E-0001</c>.</param>
 /// <param name="Status"><c>Draft</c> for a new Estimate; later <c>Approved</c>, <c>NotApproved</c> or <c>Canceled</c>.</param>
 /// <param name="CreatedOn">The day the Estimate was made in the Provider's time zone, e.g. <c>2026-12-01</c>.</param>
-/// <param name="CustomerName">The Customer's name, copied when the Estimate was made.</param>
-/// <param name="CustomerPhone">The Customer's first phone as 10 digits, copied when the Estimate was made; null when the Customer had none. The client formats it.</param>
-/// <param name="Address">The Job's address, copied when the Estimate was made; null when none.</param>
-/// <param name="JobDescription">The Job's description, read live.</param>
+/// <param name="CustomerName">The Customer's name: the current one while the Estimate is open (<c>Draft</c> or <c>NotApproved</c>), after that the one kept at the approval, or at the cancel for one that was never approved (a cancel after an approval keeps the details of the approval).</param>
+/// <param name="CustomerPhone">The Customer's first phone as 10 digits, chosen as <c>customerName</c>; null when the Customer has none. The client formats it.</param>
+/// <param name="Address">The Job's address, chosen as <c>customerName</c>; null when none.</param>
+/// <param name="JobDescription">The Job's description (the Job title), chosen as <c>customerName</c>.</param>
 /// <param name="Subtotal">The sum of unit price times quantity of the Line items in USD, without tax, as of the last edit.</param>
 /// <param name="TaxName">The Provider's tax name copied when the Estimate was made and again at each edit; null with no Taxable Line item or when the settings had no name.</param>
 /// <param name="TaxRate">The Provider's tax rate in percent copied when the Estimate was made and again at each edit, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
