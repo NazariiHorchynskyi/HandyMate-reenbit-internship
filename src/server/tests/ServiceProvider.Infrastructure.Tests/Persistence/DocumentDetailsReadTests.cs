@@ -2,6 +2,7 @@
 
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
+using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence;
@@ -184,6 +185,26 @@ public sealed class DocumentDetailsReadTests
         await EditThroughAppAsync(seed, editsJob);
 
         Assert.Equal(before with { Invoice = before.Invoice + 1 }, (await VersionAsync(estimateId), await VersionAsync(invoiceId), await VersionAsync(otherId)));
+    }
+
+    // The same Provider, so the isolation filter hides nothing: only the condition on the Customer keeps these documents out. One of each
+    // kind, as each has an UPDATE of its own.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_edit_of_the_shown_details_leaves_the_documents_of_another_Customer_of_the_same_Provider(bool editsJob)
+    {
+        var (seed, invoiceId, _) = await SeedInvoiceAsync(InvoiceStatus.Pending);
+        var otherCustomerId = await SaveCustomerAsync(seed.ProviderId);
+        var estimateJobId = await SaveJobAsync(seed.ProviderId, otherCustomerId);
+        Assert.Equal(EstimateSaveResult.Saved, await CreateEstimateAsync(seed.ProviderId, estimateJobId));
+        var otherEstimateId = await IdAsync($"SELECT Id AS Value FROM Estimates WHERE JobId = {estimateJobId}");
+        var (_, otherInvoice) = await CreateAsync(seed.ProviderId, await SaveJobAsync(seed.ProviderId, otherCustomerId), Valve);
+        var before = (Own: await VersionAsync(invoiceId), Estimate: await VersionAsync(otherEstimateId), Invoice: await VersionAsync(otherInvoice.Id));
+
+        await EditThroughAppAsync(seed, editsJob);
+
+        Assert.Equal(before with { Own = before.Own + 1 }, (await VersionAsync(invoiceId), await VersionAsync(otherEstimateId), await VersionAsync(otherInvoice.Id)));
     }
 
     [Theory]
@@ -427,6 +448,15 @@ public sealed class DocumentDetailsReadTests
         var customer = (await repository.FindAsync(seed.CustomerId, CancellationToken.None))!;
         customer.Update(After.CustomerName, customer.Email, [After.CustomerPhone!], [], null, null, null);
         return await repository.SaveShownDetailsAsync(seed.CustomerId, CancellationToken.None);
+    }
+
+    private static async Task<Guid> SaveCustomerAsync(Guid providerId)
+    {
+        await using var owned = await CreateContextAsync(providerId);
+        var customer = Customer.Create(providerId, DateTimeOffset.UtcNow, "Other Customer", "other@example.com", ["5554445555"], [], null, null, null);
+        owned.Customers.Add(customer);
+        await owned.SaveChangesAsync();
+        return customer.Id;
     }
 
     private static async Task<int> VersionAsync(Guid documentId)
