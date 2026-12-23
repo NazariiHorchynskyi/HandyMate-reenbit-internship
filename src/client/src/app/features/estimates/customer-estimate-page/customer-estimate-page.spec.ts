@@ -22,6 +22,9 @@ import {
   isInactive,
   publicEstimate,
   text,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
+  sheetStart,
 } from '../estimates.testing';
 import { IDLE_STOP_MS, VERSION_CHECK_INTERVAL_MS } from './customer-estimate-page';
 
@@ -183,6 +186,15 @@ describe('CustomerEstimatePage', () => {
       await harness.navigateByUrl('/other');
       await open();
       expect(TestBed.inject(Title).getTitle()).toBe('Estimate');
+    });
+
+    // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved.
+    it('with no business name and no logo starts the sheet with "Estimate E-0001": no header and no hint', async () => {
+      getPublicEstimate.mockReturnValueOnce(of(publicEstimate({ company: NO_COMPANY })));
+      await open();
+
+      expect(text(sheetStart(root())!)).toBe('Estimate E-0001');
+      expect(text(root())).not.toContain(NO_COMPANY_HINT);
     });
 
     it('shows the company, the number, the Created date, the Job title, the For card, the items and the totals in order', async () => {

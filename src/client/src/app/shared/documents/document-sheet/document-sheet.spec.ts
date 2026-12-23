@@ -3,10 +3,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CatalogItemType } from '../../../api/generated/api-client';
 import {
   LINE_ITEMS,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   TAX_LINE,
   accessibleName,
   controlsNamed,
   isInactive,
+  sheetStart,
   text,
 } from '../documents.testing';
 import { DocumentKind, DocumentLineItem } from '../document-views';
@@ -629,4 +632,120 @@ describe('DocumentSheet end slot (5.3-T2)', () => {
       expect(text(root())).toMatch(new RegExp(`Total\\s*\\$275\\.00\\s*${label}\\s*11/24/2026$`));
     },
   );
+});
+
+@Component({
+  selector: 'app-document-sheet-no-company-host',
+  imports: [DocumentSheet],
+  template: `
+    <app-document-sheet
+      [company]="company()"
+      [heading]="heading()"
+      title="Spring cleanup"
+      [customer]="{ name: 'Maple Grove Townhomes' }"
+      [editable]="editable()"
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class NoCompanyHost {
+  readonly company = signal<DocumentSheetCompany>(NO_COMPANY);
+  readonly heading = signal<DocumentSheetHeading | null>({
+    number: 'E-0001',
+    createdOn: '2026-12-01',
+  });
+  readonly editable = signal(false);
+}
+
+/*
+ * No Document header until the Company profile is saved (Design Note BUG-065): with no business name and no logo the
+ * forms show the grey hint on a dashed panel in place of the company block and the divider, and the screens and the
+ * Customer's pages start with the number. With a business name or a logo the header is as before.
+ */
+describe('DocumentSheet with no business name (BUG-065)', () => {
+  let fixture: ComponentFixture<NoCompanyHost>;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(NoCompanyHost);
+    document.body.appendChild(fixture.nativeElement as HTMLElement);
+  });
+
+  afterEach(() => (fixture.nativeElement as HTMLElement).remove());
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  async function render(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  it('on a form shows the hint on a dashed panel first, with no link, then the number line: no square and no divider', async () => {
+    fixture.componentInstance.editable.set(true);
+    fixture.componentInstance.heading.set(null);
+    await render();
+
+    const start = sheetStart(root());
+    expect(start, 'the first part of the sheet').not.toBeNull();
+    expect(text(start!)).toBe(NO_COMPANY_HINT);
+    expect(start!.querySelector('a'), 'no link').toBeNull();
+    expect(getComputedStyle(start!).borderTopStyle, 'a dashed panel').toBe('dashed');
+    expect(text(start!.nextElementSibling as HTMLElement)).toBe('Number and date after Save');
+  });
+
+  it('on a saved form shows the hint, then "Estimate E-0001"', async () => {
+    fixture.componentInstance.editable.set(true);
+    await render();
+
+    expect(text(sheetStart(root())!)).toBe(NO_COMPANY_HINT);
+    expect(text(sheetStart(root())!.nextElementSibling as HTMLElement)).toBe('Estimate E-0001');
+  });
+
+  it('on a screen or a Customer page starts with "Estimate E-0001": no header, no square, no divider and no hint', async () => {
+    await render();
+
+    expect(text(sheetStart(root())!)).toBe('Estimate E-0001');
+    expect(text(root())).not.toContain(NO_COMPANY_HINT);
+  });
+
+  it('with a logo and no name shows the logo, then the divider and the number, and no hint', async () => {
+    fixture.componentInstance.editable.set(true);
+    fixture.componentInstance.company.set({
+      ...NO_COMPANY,
+      logoUrl: 'https://blob.example.com/logos/p-1.png?sig=x',
+    });
+    await render();
+
+    expect(sheetStart(root())!.querySelector('img'), 'the logo first').not.toBeNull();
+    expect(text(root())).not.toContain(NO_COMPANY_HINT);
+  });
+
+  it('with no name and a logo whose link no longer opens leaves no empty square: the hint on a form, nothing on a screen', async () => {
+    fixture.componentInstance.editable.set(true);
+    fixture.componentInstance.company.set({
+      ...NO_COMPANY,
+      logoUrl: 'https://blob.example.com/logos/p-1.png?sig=x',
+    });
+    await render();
+    root().querySelector('img')!.dispatchEvent(new Event('error'));
+    await render();
+
+    expect(text(sheetStart(root())!)).toBe(NO_COMPANY_HINT);
+
+    fixture.componentInstance.editable.set(false);
+    await render();
+
+    expect(text(sheetStart(root())!)).toBe('Estimate E-0001');
+  });
+
+  it('with a business name shows the initials, the name and the phones first, as before, and no hint', async () => {
+    fixture.componentInstance.editable.set(true);
+    fixture.componentInstance.company.set(COMPANY);
+    await render();
+
+    expect(text(sheetStart(root())!)).toMatch(/^GL\s*Green Lawn Care\s*\(555\) 014-2290/);
+    expect(text(root())).not.toContain(NO_COMPANY_HINT);
+  });
 });
