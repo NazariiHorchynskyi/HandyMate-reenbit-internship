@@ -222,7 +222,7 @@
       </fieldset>
 
       <div class="field">
-        <label class="label" for="customer-notes">Notes (only you see these)</label>
+        <label class="label" for="customer-notes">Notes</label>
         <textarea
           id="customer-notes"
           class="input notes"
@@ -231,9 +231,12 @@
           [attr.aria-invalid]="notesErrors().length > 0 ? 'true' : null"
           [attr.aria-describedby]="notesDescribedBy()"
         ></textarea>
-        @if (notesCounter(); as counter) {
-          <p class="counter" [class.over]="notesOver()" [id]="notesCounterId">{{ counter }}</p>
-        }
+        <div class="under-notes">
+          <app-lock-line [id]="notesLockId">Only you see these notes.</app-lock-line>
+          @if (notesCounter(); as counter) {
+            <p class="counter" [class.over]="notesOver()" [id]="notesCounterId">{{ counter }}</p>
+          }
+        </div>
         @if (notesErrors().length > 0) {
           <app-field-error [errorId]="notesErrorId" [messages]="notesErrors()" />
         }

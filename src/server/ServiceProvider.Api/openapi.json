@@ -874,7 +874,7 @@
           "Customers"
         ],
         "summary": "Lists the signed-in Provider's active or archived Customers, A to Z by name, with the archived count (Stories 2.2, 2.3 and 3.2).",
-        "description": "Without `archived`, or with `archived=false`, only the active Customers; with `archived=true`, only the archived ones. All of them in one answer: the id, the name, the email, every phone and the first Address. The On-site contact and the private notes are never included. Names are ordered ignoring case, and equal names by id. There are no search or paging parameters: the client searches these rows itself. A Provider with no matching Customers gets an empty `items` list. Every answer carries `archivedCount`, the number of the Provider's archived Customers, whatever `archived` says. A value of `archived` that is not a boolean returns `400 validation.failed`.",
+        "description": "Without `archived`, or with `archived=false`, only the active Customers; with `archived=true`, only the archived ones. All of them in one answer: the id, the name, the email, every phone and the first Address. The On-site contact and the private notes are never included. Names are ordered ignoring case, and equal names by id. There are no search or paging parameters: the client sorts and searches these rows itself. A Provider with no matching Customers gets an empty `items` list. Every answer carries `archivedCount`, the number of the Provider's archived Customers, whatever `archived` says. A value of `archived` that is not a boolean returns `400 validation.failed`.",
         "operationId": "ListCustomers",
         "parameters": [
           {
@@ -7086,7 +7086,7 @@
           },
           "privateNotes": {
             "type": "string",
-            "description": "\"Notes (only you see these)\"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints.",
+            "description": "\"Notes\"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints.",
             "nullable": true
           },
           "saveAnyway": {
@@ -7322,7 +7322,7 @@
             "items": {
               "$ref": "#/components/schemas/CustomerListItemResponse"
             },
-            "description": "The rows, A to Z by name (case ignored), equal names in a stable order; empty when there are none."
+            "description": "The rows, A to Z by name (case ignored), equal names in a stable order; the client sorts them itself; empty when there are none."
           },
           "archivedCount": {
             "type": "integer",
@@ -7387,7 +7387,7 @@
           },
           "privateNotes": {
             "type": "string",
-            "description": "\"Notes (only you see these)\"; null when none. Never shown outside the Customer card.",
+            "description": "\"Notes\"; null when none. Never shown outside the Customer card.",
             "nullable": true
           },
           "version": {

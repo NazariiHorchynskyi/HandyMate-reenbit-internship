@@ -143,10 +143,12 @@ describe('ProfitPart', () => {
 
     const card = root().querySelector('dl')!.parentElement!;
     const caption = lineOf('Only you see the profit.');
-    expect(card.contains(caption), 'not in the card').toBe(false);
-    expect(card.nextElementSibling, 'right after the card').toBe(caption);
+    const line = caption.closest('app-lock-line')!;
+    expect(line, 'the shared lock line').not.toBeNull();
+    expect(card.contains(line), 'not in the card').toBe(false);
+    expect(card.nextElementSibling, 'right after the card').toBe(line);
     expect(plainLine(caption), 'no padding and no border').toBe(true);
-    expect(getComputedStyle(caption).marginTop, 'a gap under the card').not.toMatch(/^(0(px)?)?$/);
+    expect(getComputedStyle(line).marginTop, 'a gap under the card').not.toMatch(/^(0(px)?)?$/);
   });
 
   // BUG-032: a divider between the rows and none under the last one, so it never doubles the card's border.
@@ -173,7 +175,7 @@ describe('ProfitPart', () => {
     const lock = root().querySelector('app-icon');
     expect(lock, 'the lock').not.toBeNull();
     expect(lock!.getAttribute('aria-hidden')).toBe('true');
-    expect(text(lock!.parentElement!)).toBe('Only you see the profit.');
+    expect(text(lock!.closest('app-lock-line')!)).toBe('Only you see the profit.');
   });
 
   it('follows the Job it is given', async () => {

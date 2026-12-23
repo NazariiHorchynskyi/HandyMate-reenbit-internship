@@ -1,0 +1,28 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+:host {
+  display: block;
+}
+
+.line {
+  @include typography('meta');
+
+  display: flex;
+  gap: var(--spacing-1);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+// In rem, so it grows with the text. Pushed down to the middle of the first line, where it stays when the text wraps:
+// `1lh` is the height of a line of this text, whatever its text style.
+app-icon {
+  width: rem(16px);
+  height: rem(16px);
+  margin-block-start: calc((1lh - #{rem(16px)}) / 2);
+}
+
+.words {
+  min-width: 0;
+}

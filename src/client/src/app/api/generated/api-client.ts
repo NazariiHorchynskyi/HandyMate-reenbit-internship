@@ -6262,7 +6262,7 @@ export interface CreateCustomerRequest {
     onSiteContactName: string | undefined;
     /** Optional, the same rules as a phone. A name or a phone alone is fine. */
     onSiteContactPhone: string | undefined;
-    /** "Notes (only you see these)"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints. */
+    /** "Notes"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints. */
     privateNotes: string | undefined;
     /** Optional. Save although another Customer of the Provider has one of the phone numbers: without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name. */
     saveAnyway?: boolean;
@@ -6362,7 +6362,7 @@ export interface CustomerListItemResponse {
 
 /** The signed-in Provider's active or archived Customers for the Customers tab, the Archived customers screen and Choose customer (Stories 2.2, 2.3 and 3.2), in an object so later fields do not break the contract. */
 export interface CustomerListResponse {
-    /** The rows, A to Z by name (case ignored), equal names in a stable order; empty when there are none. */
+    /** The rows, A to Z by name (case ignored), equal names in a stable order; the client sorts them itself; empty when there are none. */
     items: CustomerListItemResponse[];
     /** How many of the Provider's Customers are archived, the same number for both lists; 0 when none. */
     archivedCount: number;
@@ -6386,7 +6386,7 @@ export interface CustomerResponse {
     onSiteContactName: string | undefined;
     /** The On-site contact's phone as 10 digits; null when none. */
     onSiteContactPhone: string | undefined;
-    /** "Notes (only you see these)"; null when none. Never shown outside the Customer card. */
+    /** "Notes"; null when none. Never shown outside the Customer card. */
     privateNotes: string | undefined;
     /** The edit-conflict version: 0 for a new card, raised by 1 on every edit, archive and restore; send it back with `PUT`. */
     version: number;

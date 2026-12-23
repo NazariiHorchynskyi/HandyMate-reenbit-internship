@@ -48,6 +48,7 @@ import {
   searchCustomers,
 } from '../../../shared/customers/customer-search';
 import { CustomerService } from '../../../shared/customers/customer.service';
+import { compareNames } from '../../../shared/formatting/name-order';
 import { SearchField } from '../../../shared/ui/search-field/search-field';
 
 /** A restore that failed and can be tried again: the row and the text of the banner. */
@@ -121,9 +122,11 @@ export class ArchivedCustomersPage {
   /** The search text without the spaces around it; empty when there is no search. */
   protected readonly search = computed(() => this.text().trim());
 
-  protected readonly rows = computed(() =>
-    searchCustomers(this.customers.value()?.items ?? [], this.text()),
+  /** The list in the order of every list of names; sorted once, not on every key of the search. */
+  private readonly sorted = computed(() =>
+    [...(this.customers.value()?.items ?? [])].sort(compareNames),
   );
+  protected readonly rows = computed(() => searchCustomers(this.sorted(), this.text()));
 
   /** "3 archived customers"; while searching "2 archived customers found"; the empty list has no search to count. */
   protected readonly counter = computed(() =>

@@ -15,6 +15,7 @@ import { CustomerForm } from '../../../shared/customers/customer-form/customer-f
 import { CustomerResponse, CustomersClient } from '../../../api/generated/api-client';
 import { ALL_ARCHIVED_MESSAGE } from '../../../shared/customers/customer-messages';
 import { counterText, searchCustomers } from '../../../shared/customers/customer-search';
+import { compareNames } from '../../../shared/formatting/name-order';
 import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
@@ -97,9 +98,11 @@ export class CustomersPage {
   /** The search text without the spaces around it; empty when there is no search. */
   protected readonly search = this.urlSearch.search;
 
-  protected readonly rows = computed(() =>
-    searchCustomers(this.customers.value()?.items ?? [], this.text()),
+  /** The list in the order of every list of names; sorted once, not on every key of the search. */
+  private readonly sorted = computed(() =>
+    [...(this.customers.value()?.items ?? [])].sort(compareNames),
   );
+  protected readonly rows = computed(() => searchCustomers(this.sorted(), this.text()));
 
   protected readonly counter = computed(() =>
     counterText(this.rows().length, this.search() !== ''),

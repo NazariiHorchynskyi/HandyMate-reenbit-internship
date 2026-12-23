@@ -804,6 +804,22 @@ describe('ScreenHeader', () => {
       expect(twoRow, 'the two-row rule').not.toContain('--bar-column-gap');
     });
 
+    // BUG-062: the header of Choose customer copies this spacing. back-header.spec.ts expects the same values, so a change
+    // to one of the two fails a test.
+    it("has the spacing of Choose customer's header on two rows", async () => {
+      await withBack('Estimates');
+      const css = [...document.querySelectorAll('style')]
+        .map((style) => style.textContent ?? '')
+        .join('');
+
+      expect(css).toMatch(
+        /\.centred[^{},]*\.wrapped[^{},]*\{[^}]*padding-block\s*:\s*0(px)? 0?\.625rem/,
+      );
+      expect(css).toMatch(
+        /\.centred[^{},]*\.wrapped[^{},]* \.title[^{},]*\{[^}]*margin-block-start\s*:\s*calc\(var\(--spacing-2\) \* -1\)/,
+      );
+    });
+
     it('scales the gaps with the text size: at a 32 px root they take 32 px, not 16', async () => {
       layout.word = 142;
       layout.back = 64; // 2 × 64 + 142 = 270: fits at 16 px (≤ 278), not at 32 px (≤ 262)

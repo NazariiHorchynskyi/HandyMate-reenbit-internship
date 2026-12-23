@@ -45,7 +45,7 @@ public sealed class Customer : IProviderOwned
     public string? OnSiteContactPhone { get; private set; }
 
     /// <summary>
-    /// The Provider's private notes ("Notes (only you see these)", FR13); null when none. Only the full Customer card
+    /// The Provider's private notes ("Notes", FR13); null when none. Only the full Customer card
     /// reads them: no Document, Version, email, Customer link, list row or log may carry them.
     /// </summary>
     public string? PrivateNotes { get; private set; }

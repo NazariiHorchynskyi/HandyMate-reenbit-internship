@@ -707,3 +707,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-637-speed-up-server-tests.md`
   summary: Add a check that every RateLimiting policy is raised on the shared ApiFactory hosts (the test-project/filter check is done: TestInfrastructureSyncTests).
   evidence: Both lists are kept by hand (a comment and a string list); a new test project or policy would be skipped or fail by order without a signal.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-gh-713-list-order-lock-lines-and-spacing.md`
+  summary: Check in a real browser that the Taxable label of a Line item row is as tall as the one of a My Items row.
+  evidence: Review of #713: jsdom drops a `padding` with variables, so `document-line.spec.ts` and `item-row.spec.ts` read the stylesheet text. A more specific rule would bring BUG-063 back with the tests green. The client has no browser-based tests.
