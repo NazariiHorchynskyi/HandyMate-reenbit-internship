@@ -175,12 +175,12 @@ interface FormData {
   readonly profile: ProviderProfileResponse;
 }
 
-/** The words of the Delete dialog by the document (Design Note 5.7/5.8-T2, decision 7). */
+/** The words of the form's delete button and of its dialog, by the document (Design Note 5.7/5.8-T2, decision 7; #700). */
 const DELETE_DIALOGS: Readonly<
-  Record<DocumentKind, { readonly heading: string; readonly keep: string }>
+  Record<DocumentKind, { readonly button: string; readonly heading: string; readonly keep: string }>
 > = {
-  estimate: { heading: 'Delete this estimate?', keep: 'Keep estimate' },
-  invoice: { heading: 'Delete this invoice?', keep: 'Keep invoice' },
+  estimate: { button: 'Delete estimate', heading: 'Delete this estimate?', keep: 'Keep' },
+  invoice: { button: 'Delete invoice', heading: 'Delete this invoice?', keep: 'Keep' },
 };
 
 /**
@@ -230,7 +230,7 @@ interface ModeSpec {
   readonly closesTo: 'job' | 'saved' | 'origin';
   /** Where Save goes: back to the saved document's screen, back to the origin, or the new document in its place. */
   readonly savesTo: 'saved' | 'origin' | 'opensNew';
-  /** **Delete** shows above the footer. */
+  /** **Delete estimate** or **Delete invoice** shows above the footer. */
   readonly canDelete: boolean;
   /** The Customer's comment is pinned above the sheet. */
   readonly pinsComment: boolean;
@@ -448,8 +448,8 @@ function unhandledMode(mode: never): never {
  * rate or name in Settings that is not the saved one (BUG-021, `taxChanged`: Save is active, so the new rate can be
  * saved). Save sends `PUT` once with the `version` as read. Save,
  * Cancel, Discard and `estimate.not_draft` leave with `AppHistoryService.backTo(estimateUrl)`, so the history stays
- * Job → Estimate; the Reload of the conflict banner reads both again and drops what was typed. **Delete** (above the
- * footer) asks "Delete this estimate?" in the shared danger dialog, sends `DELETE ?version=N` and, on `204` or
+ * Job → Estimate; the Reload of the conflict banner reads both again and drops what was typed. **Delete estimate**
+ * (above the footer) asks "Delete this estimate?" in the shared danger dialog, sends `DELETE ?version=N` and, on `204` or
  * `404`, goes to the origin (the return target in the router state, else the Job): two entries back when the
  * recorded history shows it there, else in place of the form. An Estimate that left the Draft status while the form
  * was open (Save or Delete refused with `estimate.not_draft` or `estimate.invoiced`, or Reload reads another status)
@@ -508,8 +508,8 @@ function unhandledMode(mode: never): never {
  * Edit invoice mode (Design Note 5.7/5.8-T2; route `/jobs/:jobId/invoices/:id/edit` with `data.kind` 'invoice';
  * layouts `layouts/invoice-edit/`): the edit form of a Pending Invoice, as the Estimate's edit form with the Invoice's
  * words. It reads `GET /api/invoices/{id}`, its title is "Invoice I-0001", Save sends `PUT /api/invoices/{id}` with the
- * version as read and goes back to the Invoice screen, which reads again. **Delete** asks "Delete this invoice?" with
- * **Keep invoice** first and sends `DELETE ?version=N`, then goes to the origin (the Job, or the return target the
+ * version as read and goes back to the Invoice screen, which reads again. **Delete invoice** asks "Delete this invoice?"
+ * with **Keep** first and sends `DELETE ?version=N`, then goes to the origin (the Job, or the return target the
  * Invoice screen passed on). An Invoice that is not Pending opens its screen in place of the form, with no toast;
  * `invoice.not_pending` on Save or Delete, and a Reload that reads another status, go back to the Invoice screen with
  * no banner and the toast "This invoice can't be changed any more."; a `409` on Delete goes back with no toast. A tax
@@ -860,7 +860,7 @@ export class DocumentFormPage {
       : this.items().length > 0 || this.chosenJob() !== null,
   );
   protected readonly busy = computed(() => this.saving() || this.reloading() || this.deleting());
-  /** **Delete** shows on the edit form once the Estimate is read. */
+  /** **Delete estimate** or **Delete invoice** shows on the edit form once the document is read. */
   protected readonly canDelete = computed(() => this.spec.canDelete && this.state() === 'content');
   /**
    * Save is inactive with no rows, as on the new form (an edit that removed every row is for Delete), and from the
@@ -1652,7 +1652,7 @@ export class DocumentFormPage {
     }
   }
 
-  /** **Delete** above the footer: "Delete this estimate?" or "Delete this invoice?" opens, with its Back entry. */
+  /** **Delete estimate** or **Delete invoice** above the footer: "Delete this estimate?" or "Delete this invoice?" opens, with its Back entry. */
   protected askDelete(): void {
     if (!this.spec.canDelete || this.deleteOpen() || this.busy() || this.sending || this.leaving) {
       return;
@@ -1661,7 +1661,7 @@ export class DocumentFormPage {
     this.history.enter();
   }
 
-  /** **Keep estimate** or **Keep invoice**, Esc, the scrim or Back: nothing is sent (the dialog ignores them while busy). */
+  /** **Keep**, Esc, the scrim or Back: nothing is sent (the dialog ignores them while busy). */
   protected closeDelete(): void {
     if (!this.deleteOpen() || this.deleting()) {
       return;

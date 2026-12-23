@@ -44,6 +44,8 @@ public sealed class CustomerRulesTests
 
     [Theory]
     [InlineData("John #2")]
+    [InlineData("Smith: Sons")]
+    [InlineData("Smith; Sons")]
     [InlineData("a@b")]
     [InlineData("name@example.com")]
     [InlineData("Linda \U0001F600")] // an emoji
@@ -63,13 +65,13 @@ public sealed class CustomerRulesTests
     [InlineData("1500 Calle Peña, San Antonio, TX 78201")]
     [InlineData("\"The Barn\" (back gate) & shed / 5 Elm Rd!")]
     [InlineData("Lake house")]
-    public void IsValidAddressText_accepts_letters_digits_the_profile_signs_and_hash(string address)
+    [InlineData("12 Oak St, Apt 4; gate code: 1234")]
+    public void IsValidAddressText_accepts_letters_digits_and_the_address_signs(string address)
     {
         Assert.True(CustomerRules.IsValidAddressText(address));
     }
 
     [Theory]
-    [InlineData("12 Main St; Apt 4")]
     [InlineData("12 Main St @ corner")]
     [InlineData("50% off street")]
     [InlineData("１２ Main St")] // full-width digits

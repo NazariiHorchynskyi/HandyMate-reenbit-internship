@@ -67,7 +67,7 @@ export class CustomerService {
     return this.save(() => this.api.restoreCustomer(id));
   }
 
-  /** `DELETE /api/customers/{id}`: for good; refused (`cannotBeDeleted`) when the Customer has a Job. */
+  /** `DELETE /api/customers/{id}`: for good; refused (`cannotBeDeleted`) when the Customer has a Job or is archived. */
   delete(id: string): Promise<DeleteResult> {
     return this.send(() => this.api.deleteCustomer(id).pipe(map(() => ({ kind: 'deleted' }))));
   }

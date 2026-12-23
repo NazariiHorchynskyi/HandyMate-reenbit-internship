@@ -1,6 +1,7 @@
 ﻿using System.Text.Json.Serialization;
 
 using ServiceProvider.Application.Invoices.PublicInvoices;
+using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Api.Dto;
 
@@ -18,6 +19,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Total">The subtotal plus the tax in USD.</param>
 /// <param name="Version">The edit version; the page polls the version route and reloads when it changes. While the Invoice is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too.</param>
 /// <param name="PaidOn">The day the Customer paid; null until then.</param>
+/// <param name="PaymentMethod"><c>Online</c> (the Customer paid through the link) or <c>Cash</c> (the Provider recorded it); null until the Invoice is Paid (BUG-058).</param>
 /// <param name="RejectedOn">The day the Customer rejected the Invoice; null until then, and again after the Provider revised it.</param>
 /// <param name="CustomerComment">The Customer's comment with a rejection; only while <c>rejectedOn</c> is set, else null, so a revise hides it.</param>
 public sealed record PublicInvoiceResponse(
@@ -34,6 +36,7 @@ public sealed record PublicInvoiceResponse(
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Total,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
     DateOnly? PaidOn,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<PaymentMethod>))] PaymentMethod? PaymentMethod,
     DateOnly? RejectedOn,
     string? CustomerComment)
 {
@@ -55,6 +58,7 @@ public sealed record PublicInvoiceResponse(
             view.Total,
             view.Version,
             view.PaidOn,
+            view.PaymentMethod,
             view.RejectedOn,
             view.CustomerComment);
     }

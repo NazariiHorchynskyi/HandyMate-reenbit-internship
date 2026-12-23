@@ -128,10 +128,13 @@ describe('CustomerPage: Delete customer', () => {
     await settle();
   }
 
-  /** The button of the sheet, then the same words in its confirm dialog. */
+  /** The button of the sheet, then the action of its confirm dialog: Delete, or the same words for Archive customer. */
   async function confirm(action: 'Delete customer' | 'Archive customer'): Promise<void> {
     await tap(root().querySelector('app-customer-actions')!, action);
-    await tap(root().querySelector('[role="alertdialog"]')!, action);
+    await tap(
+      root().querySelector('[role="alertdialog"]')!,
+      action === 'Delete customer' ? 'Delete' : action,
+    );
   }
 
   /** The form is closed and the card says the Customer is gone, with the focus there and no Edit. */

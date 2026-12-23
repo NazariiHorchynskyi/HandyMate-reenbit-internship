@@ -128,7 +128,7 @@ src/server/
 │       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version, the last Estimate and Invoice numbers (TakeNextEstimateNumber and TakeNextInvoiceNumber raise one and Version)
 │       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
 │       ├── TaxSettings.cs, TaxRules.cs  # Tax name and rate (EF complex type) and their rules; rate 0 means no tax
-│       ├── TimeZoneRules.cs          # The 11 US time zones a Provider can pick
+│       ├── TimeZoneRules.cs          # The 11 US time zones a Provider can pick, and Find: the listed zone for an IANA id, also by the same UTC offsets (sign-up and the tax and time zone edit)
 │       ├── ProviderTabSeen.cs, ProviderTab.cs  # When the Provider last opened one tab of the Estimates and Invoices screen (IProviderOwned, Story 6.7): a row per Provider and tab (Estimates, Invoices), keyed by both, with SeenAt; never a column on Provider, so Provider.Version does not move; the database CHECK CK_ProviderTabSeen_Tab allows only the tab names
 │       └── IProviderOwned.cs         # Marks an entity that belongs to one Provider (isolation)
 │
@@ -156,7 +156,7 @@ src/server/
 │   │   └── CatalogItemInput.cs, CatalogItemDetails.cs, CatalogItemChangeResult.cs, CatalogItemChangeStatus.cs, CatalogItemError.cs, CatalogItemErrorCodes.cs, ICatalogItemRepository.cs
 │   ├── Customers/
 │   │   ├── CreateCustomer/, UpdateCustomer/  # Command + handler for each card change
-│   │   ├── DeleteCustomer/           # DeleteCustomerCommand (no version) + handler: deletes a Customer with no Jobs, active or archived (2.3-T6); when nothing was deleted, not found or cannot be deleted (a Job in any status)
+│   │   ├── DeleteCustomer/           # DeleteCustomerCommand (no version) + handler: deletes an active Customer with no Jobs (2.3-T6); when nothing was deleted, not found or cannot be deleted (a Job in any status, or archived)
 │   │   ├── GetCustomer/              # GetCustomerQuery + handler, ICustomerReader port, CustomerDetails (the only read model with PrivateNotes; From(customer, hasJobs) is the one place of CanBeDeleted: no Jobs and not archived)
 │   │   ├── ListCustomers/            # ListCustomersQuery + handler, ICustomerListReader port, CustomerListItem (list row, no private data), CustomerList (rows + archived count)
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
@@ -238,7 +238,7 @@ src/server/
 │   │   ├── ProviderIsolation.cs, ProviderIsolationSaveChangesInterceptor.cs, IProviderIsolatedContext.cs
 │   │   │                             # Global query filter and write guard for IProviderOwned entities
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
-│   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs  # DeleteWithoutJobsAsync is one ExecuteDelete with "no Jobs" in its WHERE (phones and Addresses go by the cascade); a Job added at the same moment breaks FK_Jobs_Customers_CustomerId, so nothing is deleted; SaveShownDetailsAsync saves a new name or first phone and raises the Version of the open Estimates and Invoices in one transaction (BUG-054)
+│   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs  # DeleteWithoutJobsAsync is one ExecuteDelete with "not archived" and "no Jobs" in its WHERE (phones and Addresses go by the cascade); a Job added at the same moment breaks FK_Jobs_Customers_CustomerId, so nothing is deleted; SaveShownDetailsAsync saves a new name or first phone and raises the Version of the open Estimates and Invoices in one transaction (BUG-054)
 │   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, HasEstimate and HasInvoice; then sorted once in memory: newest creation day first, then within a day by the creation time in each v7 id (GuidV7), newest first; an id of another version last in its day
 │   │   ├── NotificationReader.cs     # The unread list, newest first, the bell (an EXISTS over the unread rows) and the tab dots (the tabs' saved times, then one EXISTS per tab over its types) through the isolation filter
 │   │   ├── NotificationRepository.cs # Marks the unread notifications among the ids sent read with one ExecuteUpdate (the ids as one JSON parameter through EF.Parameter, so there is no 2,100 limit) under a per-Provider sp_getapplock (never sets ProviderId); writes a tab's "opened now" (an ExecuteUpdate, else an INSERT, else the UPDATE again when another request won)
@@ -280,7 +280,7 @@ src/server/
 │   ├── Program.cs                    # Startup and middleware pipeline
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # PublicEstimatesController (anonymous, GET /api/public/estimates/{token}[/version], POST .../approve and .../reject; headers middleware before the rate limiter in UsePresentation), PublicInvoicesController (anonymous, GET /api/public/invoices/{token}[/version] and POST .../pay and .../reject (the comment's 16 KB limit gives invoice.comment_too_long); the same rate limit policy, so one counter with the Estimate routes), AuthController, EmailConfirmationController, PasswordResetController, MeController,
-│   │                                 #   ProvidersController, CustomersController (DELETE /api/customers/{id}: 204, 409 customer.cannot_be_deleted with a Job, 404), CatalogItemsController, JobsController,
+│   │                                 #   ProvidersController, CustomersController (DELETE /api/customers/{id}: 204, 409 customer.cannot_be_deleted with a Job or archived, 404), CatalogItemsController, JobsController,
 │   │                                 #   NotificationsController (GET /api/notifications: the unread cards, newest first, nothing marked; POST /api/notifications/read with { ids }: 204, only those become read, BUG-057; GET /api/notifications/has-new), EstimatesAndInvoicesController (GET /api/estimates-and-invoices/news; POST /api/estimates-and-invoices/{tab}/seen, where tab is estimates or invoices and anything else is 404),
 │   │                                 #   EstimatesController, InvoicesController (GET /api/invoices, GET, PUT and DELETE /api/invoices/{id}, POST /api/jobs/{jobId}/invoices, POST /api/jobs/{jobId}/invoices/from-estimate, POST /api/invoices/{id}/link, POST /api/invoices/{id}/paid-in-cash, POST /api/invoices/{id}/revise), HomeController, VisitsController (GET /api/visits?date=), StatusController,
 │   │                                 #   ExpensesController (POST /api/jobs/{jobId}/expenses, Story 6.1; PUT /api/jobs/{jobId}/expenses/{expenseId} and DELETE /api/jobs/{jobId}/expenses/{expenseId}?version=n, Story 6.2; a negative or missing version is a bare validation.failed, through [Range] and [BindRequired])

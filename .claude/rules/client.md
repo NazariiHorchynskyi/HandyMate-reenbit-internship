@@ -127,7 +127,7 @@ src/client/
         │   │                         #   `invoices/new` for a Job with no Estimate (5.2-T2), else `from-estimate` once and the new Invoice's screen with "‹ Job" (5.7/5.8-T2));
         │   │                         #   expenses-part/ (the Expenses part after the Invoice part, in every status, 6.1-T2: "No expenses yet." in the white empty card or a row per
         │   │                         #   expense (a button with ›, 6.2-T2) and the Total row under the list (not in it), then Add expense; with more than 3 expenses the 3 newest and "Show all N expenses" (6.3/6.4/6.5-T1: `expanded`, `toggled`; job-page/ keeps the state, folded for each Job and each opening), no Add expense at `MAX_EXPENSES` (20); `expenses`, `total`, `add`, `opened`, `focus()` (Add expense, else "Show all"), `focusRow(id)`), expense-sheet/ (New expense over the Job
-        │   │                         #   screen: Expense name and Amount, sends `JobService.addExpense` itself; with the `expense` input it is Edit expense (6.2-T2): saved values, no hints, Save sends `updateExpense`, **Delete** with "Delete this expense?" sends `deleteExpense`; `jobId`, `expense`, `saved`, `deleted`, `closed`, `reloadRequested`,
+        │   │                         #   screen: Expense name and Amount, sends `JobService.addExpense` itself; with the `expense` input it is Edit expense (6.2-T2): saved values, no hints, Save sends `updateExpense`, **Delete expense** with "Delete this expense?" sends `deleteExpense`; `jobId`, `expense`, `saved`, `deleted`, `closed`, `reloadRequested`,
         │   │                         #   `requestClose()`; the page merges the answer: the row at the end, the Total in whole cents, `version` + 1; after an edit or delete likewise),
         │   │                         #   expense-rules.ts (the Expense name and Amount rules in the server's order, `addAmount`, `subtractAmount` in whole cents, `sameExpense`, `MAX_EXPENSES`),
         │   │                         #   expense-errors.ts (toExpenseError: network, conflict, gone, tooMany, fields or banner),
@@ -174,7 +174,7 @@ src/client/
         │   │                         #   the status chip, the sheet as an Invoice, Paid in cash in the sheet's end slot (the confirm dialog "Paid in cash?", its own save banner with Try again, 5.10-T2), Generate link and Copy link
         │   │                         #   in the shared footer, Edit for a Pending Invoice; Rejected: the Customer's comment and Revise in the sticky bar, which opens `:id/revise` with the screen's return target (5.11-T2); Paid: "Paid" or "Paid in cash" under Total; "‹ Job" or another return target on its own row, from the Invoices tab "‹ Invoices" stacked with More active (documentBackOf)), `:id/edit` (the shared document form
         │   │                         #   as the Edit invoice form, `data` fullScreen and kind 'invoice', 5.7/5.8-T2), `:id/revise` (the same form as the Revise invoice form of a Rejected Invoice, `data` fullScreen, kind 'invoice' and `REVISE_DATA_KEY`, 5.11-T2), invoice.service.ts (get, generateLink, payInCash), invoice-page-answers.spec.ts (the Rejected and Paid screens and Paid in cash, 5.10-T2), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoice-form-from-list.spec.ts (the new Invoice form from the Invoices list, 5.6, mounting PROVIDER_ROUTES), invoice-edit-form.spec.ts (the Edit invoice form and its Delete), invoice-revise-form.spec.ts (the Revise invoice form), invoices.testing.ts (InvoicesHost, header finders,
-        │   │                         #   the Customer's page data publicInvoice and INVOICE_TOKEN);
+        │   │                         #   the Customer's page data publicInvoice, paidPublicInvoice and INVOICE_TOKEN);
         │   │                         #   the Customer's pages of an Invoice link (5.9-T2): customer-invoice.routes.ts (`/i/:token`, public: the layout with `''` and `pay`),
         │   │                         #   customer-invoice-layout/ (CustomerInvoiceLayout: provides CustomerInvoiceStore, no toast, the robots and install tags
         │   │                         #   while on /i/, reads again when the token changes), customer-invoice.store.ts (CustomerInvoiceStore: the Invoice both pages show, the
@@ -182,9 +182,9 @@ src/client/
         │   │                         #   load, refresh, reload, a quiet read for Pay's outcomes, show, end, seen, markUpdated(sentVersion), and markPaymentShown /
         │   │                         #   takePaymentShown: the Invoice page, shown again after the Payment page showed a Pending Invoice, checks its version at once),
         │   │                         #   customer-invoice-navigation.ts (FROM_INVOICE_STATE and isFromInvoice, the state of Pay $X), customer-invoice-page/
-        │   │                         #   (`''`: the sheet as an Invoice with call links, "Paid MM/DD/YYYY." or "You rejected this invoice on …", the banner from the version
+        │   │                         #   (`''`: the sheet as an Invoice with call links, "You paid this invoice on …" ("… in cash on …" for Cash, BUG-058) or "You rejected this invoice on …", the banner from the version
         │   │                         #   check it provides, the three cards; Reject (the shared reject sheet; its `send` uses the outcomes of Pay, 5.10-T2) and Pay $X, which opens `pay` with the state `fromInvoice`
-        │   │                         #   and is inactive while the banner is up or Refresh reads; tab title "Invoice I-0001 from {business}"), payment-page/ (`pay`: the
+        │   │                         #   (both inactive while the banner is up or Refresh reads, BUG-056); tab title "Invoice I-0001 from {business}"), payment-page/ (`pay`: the
         │   │                         #   simulated Payment page, "Payment", the amount and the test notice, Cancel and Pay, "Couldn't pay." with Try again; only a Pending
         │   │                         #   Invoice that is not marked updated; every return (Cancel, Pay's outcomes, the redirect) by Location.back() when opened from the
         │   │                         #   Invoice page, else /i/{token} in place), customer-invoice-footer/ (the two-button sticky bar of both pages; `busy` and `inactive`),
@@ -197,7 +197,7 @@ src/client/
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
         │   │                         #   service, draft service (kept on "‹ More"), validators, errors, logo-image.ts (shrinks the logo)
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
-        │   │                         #   rate-input.ts, us-time-zones.ts (keep equal to the server's TimeZoneRules), errors, routes
+        │   │                         #   rate-input.ts, errors, routes
         │   ├── my-items/             # My Items (/more/my-items): my-items-page/ (list, search, states, editing and deleting signals,
         │   │                         #   one history entry for Back while the form, ⋮ menu or delete dialog is open (shared/history/), Delete item: confirm dialog, failure banner with Try again),
         │   │                         #   item-menu/ (⋮ menu in a compact sheet), my-items.routes.ts; the form and service are in shared/items/
@@ -221,7 +221,9 @@ src/client/
             │                         #   initials.ts (initialsOf, the business monogram); fold.ts (case and accents, and phoneDigits, shared by the searches); date.ts also gives dayNumberOf and
             │                         #   mondayWeekday for the weeks of the Jobs list (weeks start on Monday)
             ├── time/                 # visit-now.ts (VISIT_NOW: the Provider's date and time now; `provideVisitNow()` reads the zone from
-            │                         #   CurrentUserService), used by Home, the Job screen and the Estimates and Invoices tabs
+            │                         #   CurrentUserService), used by Home, the Job screen and the Estimates and Invoices tabs;
+            │                         #   us-time-zones.ts (the 11 US zones and `matchTimeZone`; keep equal to the server's TimeZoneRules);
+            │                         #   default-time-zone-notice.service.ts (Eastern was only set by default at sign-up: the banner of Home and Tax & Time zone; cleared by a save and by AuthService when the session ends)
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
             │                         #   `onBack`, `onAway`, `exit` before a page leaves by its own navigation; used by My Items, the Job screen (its Visit and Edit job sheets),
             │                         #   the document form (the Item picker and Choose job), the Estimates tab's no-Job message and the provider shell's sheet), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
@@ -245,7 +247,7 @@ src/client/
             │                         #   (DocumentFormPage, the one routed page in shared/: the new, edit and revise Estimate form, the new Estimate form from the Estimates list
             │                         #   (route `data.fromList`, Choose job), the new Invoice form from the Invoices list (5.6: route `data.fromList` with `kind` 'invoice', mode `invoiceFromList`; the mode's `choosesJob` is the one "no Job in the URL" test) and the new Invoice form (route `data` key `KIND_DATA_KEY` 'invoice', 5.2-T2: canAddInvoice its gate,
             │                         #   Save opens the Invoice in place of the form, invoice.estimate_exists and invoice.already_exists go back to the Job with a toast; and the Edit invoice form,
-            │                         #   5.7/5.8-T2: a Pending Invoice, Delete "Delete this invoice?" with Keep invoice, invoice.not_pending back to the Invoice screen; and the Revise invoice form, 5.11-T2: a Rejected Invoice with the Customer's comment pinned, no Delete, Save always active, `POST …/revise`, invoice.not_revisable back to the Invoice screen); the modes
+            │                         #   5.7/5.8-T2: a Pending Invoice, Delete invoice "Delete this invoice?" with Keep, invoice.not_pending back to the Invoice screen; and the Revise invoice form, 5.11-T2: a Rejected Invoice with the Customer's comment pinned, no Delete, Save always active, `POST …/revise`, invoice.not_revisable back to the Invoice screen); the modes
             │                         #   are one `Record<FormMode, ModeSpec>` (MODES); "‹ Job" on a new form (or the list it was opened from), "‹ Estimate" or "‹ Invoice" on an edit or revise form (BUG-030), through `HeaderBack.run`, Cancel and Save,
             │                         #   "Discard changes?", the save, conflict and refused banners, "Set up tax rate"), document-sheet/ (the printed form of the form, the Estimate
             │                         #   screen and the Customer's page; `kind` ('estimate' or 'invoice') for its words, "Estimate" or "Invoice" the heading before Save; `items` model; `callablePhones`; `emptyCustomerText`; two placeholder rows with no items;
@@ -275,7 +277,7 @@ src/client/
             ├── screen-header/        # screen-header.ts (SCREEN_HEADER, ScreenHeaderControl: the header calls of the shared document form; ProviderShell provides its
             │                         #   ScreenHeaderService as it, as it provides APP_HISTORY, so shared/ never imports the shell)
             ├── testing/              # dom.testing.ts (text, textOfIds, accessibleName: spec finders by visible text and accessible name)
-            ├── invoices/             # invoice-statuses.ts (INVOICE_STATUSES, invoiceStatusLook: Pending, Rejected, Paid, Canceled with their word and chip family, and "Status unavailable" for any other value; no API), payment-methods.ts (paidLabelOf: "Paid" for Online, "Paid in cash" for Cash, "Paid" for any other or missing method; 5.10-T2),
+            ├── invoices/             # invoice-statuses.ts (INVOICE_STATUSES, invoiceStatusLook: Pending, Rejected, Paid, Canceled with their word and chip family, and "Status unavailable" for any other value; no API), payment-methods.ts (paidLabelOf: "Paid" for Online, "Paid in cash" for Cash, "Paid" for any other or missing method; 5.10-T2; customerPaidLineOf: the Customer's line, "You paid this invoice on MM/DD/YYYY." or "… in cash on …" for Cash, BUG-058),
             │                         #   invoice-rules.ts (canAddInvoice(status, hasEstimate, hasInvoice, estimateStatus?): an Active Job with no Invoice and no Estimate or an Approved one
             │                         #   (5.7/5.8-T2); the Job screen's invoice-part takes canAdd from it; the new Invoice form uses it with no Estimate status as its only gate)
             ├── jobs/                 # Job code shared by every screen that shows a Job: job-url.ts (jobUrlOf), job-messages.ts (JOB_NOT_FOUND_MESSAGE, "This job no longer exists.": the Job screen's text, also the document form's failed load when its way back to a deleted Job does not happen), job-statuses.ts (JOB_STATUSES, jobStatusLook:

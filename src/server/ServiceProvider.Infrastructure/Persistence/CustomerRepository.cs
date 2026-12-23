@@ -25,14 +25,14 @@ internal sealed class CustomerRepository(AppDbContext dbContext) : ICustomerRepo
     public Task<bool> HasJobsAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Jobs.AnyAsync(job => job.CustomerId == customerId, cancellationToken);
 
-    // One DELETE with the isolation filter and the rule in its WHERE; the phones and Addresses go by the database's ON DELETE
+    // One DELETE with the isolation filter and the rules in its WHERE; the phones and Addresses go by the database's ON DELETE
     // CASCADE. It runs at once, past the save interceptor, so the filter alone keeps it to the current Provider.
     public async Task<bool> DeleteWithoutJobsAsync(Guid customerId, CancellationToken cancellationToken)
     {
         try
         {
             return await dbContext.Customers
-                .Where(c => c.Id == customerId && !dbContext.Jobs.Any(job => job.CustomerId == c.Id))
+                .Where(c => c.Id == customerId && c.ArchivedAt == null && !dbContext.Jobs.Any(job => job.CustomerId == c.Id))
                 .ExecuteDeleteAsync(cancellationToken) > 0;
         }
         catch (SqlException exception) when (SaveFailure.IsForeignKeyViolation(exception, JobConfiguration.CustomerForeignKeyName))

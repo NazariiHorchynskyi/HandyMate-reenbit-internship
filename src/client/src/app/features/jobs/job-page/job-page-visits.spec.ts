@@ -598,7 +598,7 @@ describe('JobPage: Visits', () => {
       await tap(openSheet(), 'Delete visit');
       await tap(root().querySelector<HTMLElement>('[role="alertdialog"]')!, 'Delete');
 
-      const failure = banner(SAVE_NETWORK_ERROR_MESSAGE)!;
+      const failure = banner("Couldn't delete. Check your signal and try again.")!;
       expect(failure).not.toBeNull();
       expect(failure.classList.contains('banner-danger')).toBe(true);
       expect(sheet()).not.toBeNull();

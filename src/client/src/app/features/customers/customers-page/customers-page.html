@@ -1,16 +1,18 @@
 <div class="page">
-  <app-search-field
-    label="Search customers"
-    fieldId="customer-search"
-    placeholder="Name or phone"
-    [value]="text()"
-    (typed)="onSearch($event)"
-  />
+  @if (state() !== 'empty') {
+    <app-search-field
+      label="Search customers"
+      fieldId="customer-search"
+      placeholder="Name or phone"
+      [value]="text()"
+      (typed)="onSearch($event)"
+    />
+  }
 
   @if (state() !== 'loading') {
     <div class="bar">
-      @if (state() === 'error') {
-        <!-- No counter and no second retry (Try again is under the message): the empty span keeps the link on the right. -->
+      @if (state() === 'error' || state() === 'empty') {
+        <!-- No counter (and no second retry on an error: Try again is under the message): the empty span keeps the link on the right. -->
         <span></span>
       } @else {
         <span class="counter" role="status">{{ counter() }}</span>

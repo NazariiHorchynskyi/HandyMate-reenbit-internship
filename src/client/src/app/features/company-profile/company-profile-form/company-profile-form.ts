@@ -36,6 +36,7 @@ import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { cleanAddress, phonesToSend } from '../../../shared/validation/contact-rules';
+import { cleanBusinessName } from '../../onboarding/onboarding-validators';
 import { errorMessages } from '../../../shared/validation/validation-messages';
 import { CompanyProfileDraftService, StagedLogo } from '../company-profile-draft.service';
 import { CompanyProfileField } from '../company-profile-errors';
@@ -434,7 +435,7 @@ export class CompanyProfileForm {
       }
     };
     const trim = (value: string) => value.trim();
-    clean(this.form.businessName, trim);
+    clean(this.form.businessName, cleanBusinessName);
     clean(this.form.phone1, trim);
     clean(this.form.phone2, trim);
     clean(this.form.address, cleanAddress);

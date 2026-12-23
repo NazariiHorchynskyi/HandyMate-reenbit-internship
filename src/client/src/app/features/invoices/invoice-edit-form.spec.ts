@@ -358,15 +358,15 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       ).toEqual(ITEMS.map((item) => item.quantity));
     });
 
-    it('shows the saved totals with the tax line, Choose items, then Delete under the totals, above Cancel and Save; Save inactive', async () => {
+    it('shows the saved totals with the tax line, Choose items, then Delete invoice under the totals, above Cancel and Save; Save inactive', async () => {
       await openEdit();
 
       const whole = text(root());
       expect(whole).toMatch(total('Subtotal', '$275.00'));
       expect(whole).toMatch(/Sales tax \(8\.25%\)\s*\$7\.43/);
-      expect(inOrder(whole, ['Choose items', 'Total', '$282.43', 'Delete', 'Cancel', 'Save'])).toBe(
-        true,
-      );
+      expect(
+        inOrder(whole, ['Choose items', 'Total', '$282.43', 'Delete invoice', 'Cancel', 'Save']),
+      ).toBe(true);
       expect(isInactive(save())).toBe(true);
     });
 
@@ -389,7 +389,7 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       await settle();
 
       expect(button('Cancel')).not.toBeNull();
-      expect(button('Delete')).toBeNull();
+      expect(button('Delete invoice')).toBeNull();
     });
 
     it.each([InvoiceStatus.Rejected, InvoiceStatus.Paid, InvoiceStatus.Canceled])(
@@ -948,23 +948,23 @@ describe('DocumentFormPage: the Edit invoice form', () => {
   describe('Delete', () => {
     async function openDelete(returnTarget?: { label: string; url: string }): Promise<HTMLElement> {
       await openEdit(returnTarget);
-      await tap(button('Delete'), 'Delete');
+      await tap(button('Delete invoice'), 'Delete invoice');
       const confirm = dialog('Delete this invoice?');
       expect(confirm).not.toBeNull();
       return confirm!;
     }
 
-    it('opens "Delete this invoice?" with Keep invoice first and in focus, Delete under it; Keep invoice sends nothing', async () => {
+    it('opens "Delete this invoice?" with Keep first and in focus, Delete under it; Keep sends nothing', async () => {
       const confirm = await openDelete();
 
       expect(
         [...confirm.querySelectorAll('button')].map((control) => accessibleName(control)),
-      ).toEqual(['Keep invoice', 'Delete']);
+      ).toEqual(['Keep', 'Delete']);
       expect(document.activeElement && accessibleName(document.activeElement as HTMLElement)).toBe(
-        'Keep invoice',
+        'Keep',
       );
 
-      await tap(button('Keep invoice', confirm), 'Keep invoice');
+      await tap(button('Keep', confirm), 'Keep');
 
       expect(remove).not.toHaveBeenCalled();
       expect(dialog('Delete this invoice?')).toBeNull();
@@ -1060,7 +1060,7 @@ describe('DocumentFormPage: the Edit invoice form', () => {
         expect(url()).toBe(EDIT_URL);
         expect(toast()).toBeNull();
         expect(dialog('Delete this invoice?')).toBeNull();
-        expect(button('Delete')).not.toBeNull();
+        expect(button('Delete invoice')).not.toBeNull();
       } finally {
         backTo.mockRestore();
       }

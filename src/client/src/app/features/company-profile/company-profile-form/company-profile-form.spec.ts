@@ -276,6 +276,23 @@ describe('CompanyProfileForm', () => {
       expect(toast.toast()?.message).toBe('Saved.');
     });
 
+    it('does not count a curly apostrophe or more spaces in the business name as a change', async () => {
+      await type(input('business-name'), '  Frank’s   Heating & Air ');
+      await save();
+
+      expect(updateProvider).not.toHaveBeenCalled();
+      expect(input('business-name').value).toBe("Frank's Heating & Air");
+    });
+
+    it('sends the cleaned business name', async () => {
+      updateProvider.mockReturnValue(of(profile({ version: 5 })));
+
+      await type(input('business-name'), ' Joe’s   Plumbing — Austin ');
+      await save();
+
+      expect(updateProvider.mock.calls[0][1].businessName).toBe("Joe's Plumbing - Austin");
+    });
+
     it('clears the email by sending it empty', async () => {
       updateProvider.mockReturnValue(of(profile({ email: undefined, version: 5 })));
 
@@ -350,7 +367,7 @@ describe('CompanyProfileForm', () => {
     });
 
     it('refuses a bad address and a bad email after Save, without a request', async () => {
-      await type(input('address'), 'Apt #4');
+      await type(input('address'), 'Apt @4');
       await type(input('email'), 'abc');
       await save();
 
@@ -363,7 +380,7 @@ describe('CompanyProfileForm', () => {
     });
 
     it('shows two address errors under the field when the address breaks both rules', async () => {
-      await type(input('address'), `#${'a'.repeat(100)}`);
+      await type(input('address'), `@${'a'.repeat(100)}`);
       await save();
 
       const items = [...query('#company-profile-address-error')!.querySelectorAll('li')];

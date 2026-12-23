@@ -223,10 +223,10 @@ export class JobScreen {
     await this.tap('Save', this.openSheet());
   }
 
-  /** A tap on the row named `row`, **Delete**, and **Delete** in "Delete this expense?". */
+  /** A tap on the row named `row`, **Delete expense**, and **Delete** in "Delete this expense?". */
   async deleteExpense(row: string): Promise<void> {
     await this.tap(row);
-    await this.tap('Delete', this.openSheet());
+    await this.tap('Delete expense', this.openSheet());
     await this.tap('Delete', this.confirmDialog('Delete this expense?'));
   }
 

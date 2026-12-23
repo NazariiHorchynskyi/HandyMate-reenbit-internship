@@ -87,12 +87,17 @@ public sealed class TaxAndTimeZoneValidatorTests
     [InlineData("")]
     [InlineData("Europe/Kyiv")]
     [InlineData("america/chicago")]
-    [InlineData("America/Detroit")]
-    public void A_zone_that_is_missing_or_not_on_the_list_is_time_zone_invalid(string? timeZoneId)
+    public void A_zone_that_is_missing_or_matches_no_US_zone_is_time_zone_invalid(string? timeZoneId)
     {
         var error = Assert.Single(TaxAndTimeZoneValidator.Validate("Sales tax", 5m, timeZoneId));
 
         Assert.Equal(new ProfileError(ProfileErrorCodes.TimeZoneInvalid, "timeZoneId"), error);
+    }
+
+    [Fact]
+    public void Another_name_of_a_US_zone_is_valid()
+    {
+        Assert.Empty(TaxAndTimeZoneValidator.Validate("Sales tax", 5m, "America/Detroit"));
     }
 
     [Theory]

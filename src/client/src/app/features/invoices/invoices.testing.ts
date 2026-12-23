@@ -12,7 +12,11 @@ import { DocumentDraftService } from '../../shared/documents/document-draft.serv
 import { APP_HISTORY } from '../../shared/history/app-history';
 import { SCREEN_HEADER } from '../../shared/screen-header/screen-header';
 import { ToastService } from '../../shared/ui/toast/toast.service';
-import { CatalogItemType, PublicInvoiceResponse } from '../../api/generated/api-client';
+import {
+  CatalogItemType,
+  PaymentMethod,
+  PublicInvoiceResponse,
+} from '../../api/generated/api-client';
 
 export {
   headerBack,
@@ -92,8 +96,18 @@ export function publicInvoice(more: Partial<PublicInvoiceResponse> = {}): Public
     total: 187.43,
     version: 3,
     paidOn: undefined,
+    paymentMethod: undefined,
     rejectedOn: undefined,
     customerComment: undefined,
     ...more,
   };
+}
+
+/** The Customer's view of a Paid Invoice (BUG-058): `publicInvoice` paid on `paidOn`, online or in cash. */
+export function paidPublicInvoice(
+  paidOn: string,
+  paymentMethod: PaymentMethod | undefined,
+  more: Partial<PublicInvoiceResponse> = {},
+): PublicInvoiceResponse {
+  return publicInvoice({ ...more, paidOn, paymentMethod });
 }

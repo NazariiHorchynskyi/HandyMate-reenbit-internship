@@ -2,7 +2,7 @@ import { errorMessageFor } from '../../api/error-messages';
 import { ApiFieldErrorCode, ApiProblemDetailsCode } from '../../api/generated/api-client';
 
 /** The red banner of a failed Delete (Design Note 6.2-T2, decision 7). */
-export const EXPENSE_DELETE_ERROR_MESSAGE = "Couldn't save. Check your signal and try again.";
+export const EXPENSE_DELETE_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
 
 /** The fields of the New expense sheet, in screen order, by the names the server gives them in a `400`. */
 export const EXPENSE_FIELDS = ['name', 'amount'] as const;

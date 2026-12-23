@@ -110,7 +110,7 @@ export class ItemForm {
   readonly gone = output<void>();
   /** Edit only: **Delete item** was tapped; the page owns the delete flow and its confirm dialog (2.4-T6c). */
   readonly deleteRequested = output<void>();
-  /** The delete the page sent for this item failed: the danger banner "Couldn't save…" with Try again shows at the top. */
+  /** The delete the page sent for this item failed: the danger banner "Couldn't delete…" with Try again shows at the top. */
   readonly deleteFailed = input(false);
   /** Try again of that banner is on its way: a spinner on it, and **Delete item** waits. */
   readonly deleteRetrying = input(false);

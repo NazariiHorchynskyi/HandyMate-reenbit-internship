@@ -29,9 +29,9 @@ export const COMPANY_PROFILE_ERROR = {
   server: 'server',
 } as const;
 
-/** Mirrors `CompanyProfileRules.IsValidAddressText`: Latin letters, digits, the space and `. , ' " & / ( ) ! -`. */
+/** Mirrors `CompanyProfileRules.IsValidAddressText`: Latin letters, digits, the space and `. , ' " & / ( ) ! - # : ;`. */
 export function isValidAddressText(address: string): boolean {
-  return /^[A-Za-z0-9 .,'"&/()!-]*$/.test(address);
+  return /^[A-Za-z0-9 .,'"&/()!#:;-]*$/.test(address);
 }
 
 /**

@@ -16,7 +16,7 @@
 |---|---|---|
 | 1 | Paste the 899-character text into **Notes (only you see these)** | No counter |
 | 2 | Replace it with the 900-character text | A counter "900 / 1,000" under the field |
-| 3 | Replace it with the 1,001-character text, tap **Save** | The counter shows "1,001 / 1,000" and "Use up to 1,000 characters." under the field; the form stays open |
+| 3 | Replace it with the 1,001-character text, tap **Save** | The counter shows "1,001 / 1,000" and "This is too long. Please shorten it." under the field; the form stays open |
 | 4 | Replace it with the 1,000-character text, tap **Save** | "Saved."; the card shows the notes under "Notes · only you see these" with a lock |
 
 **Test run**

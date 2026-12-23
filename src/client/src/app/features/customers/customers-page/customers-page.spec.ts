@@ -249,8 +249,9 @@ describe('CustomersPage', () => {
     create(of({ items: [], archivedCount: 0 }));
     await settle();
 
-    expect(counter()).toBe('0 customers');
-    expect(query('.empty-title')?.textContent?.trim()).toBe('No customers yet');
+    expect(query('#customer-search')).toBeNull();
+    expect(query('.bar .counter')).toBeNull();
+    expect(query('.empty-title')?.textContent?.trim()).toBe('No customers yet.');
     expect(query('.empty-text')?.textContent?.trim()).toBe('Add your first customer.');
     expect(newButton()).toBeDefined();
   });
@@ -296,7 +297,8 @@ describe('CustomersPage', () => {
 
       expect(query('.empty-title')?.textContent?.trim()).toBe('All your customers are archived.');
       expect(query('.empty-text')).toBeNull();
-      expect(counter()).toBe('0 customers');
+      expect(query('#customer-search')).toBeNull();
+      expect(query('.bar .counter')).toBeNull();
       expect(archivedLink()?.textContent?.trim()).toBe('Archived (2)');
       expect(newButton()).toBeDefined();
     });

@@ -6,6 +6,7 @@ import {
   UpdateTaxAndTimeZoneRequest,
 } from '../../api/generated/api-client';
 import { CurrentUserService } from '../../auth/current-user.service';
+import { DefaultTimeZoneNoticeService } from '../../shared/time/default-time-zone-notice.service';
 import {
   COULD_NOT_SAVE_MESSAGE,
   TaxAndTimeZoneError,
@@ -35,6 +36,7 @@ export type TaxAndTimeZoneSaveResult =
 export class TaxAndTimeZoneService {
   private readonly providersClient = inject(ProvidersClient);
   private readonly currentUser = inject(CurrentUserService);
+  private readonly timeZoneNotice = inject(DefaultTimeZoneNoticeService);
 
   private readonly sending = signal(false);
   private readonly kept = signal<TaxAndTimeZoneDraft | null>(null);
@@ -78,6 +80,8 @@ export class TaxAndTimeZoneService {
         this.providersClient.updateTaxAndTimeZone(providerId, toRequest(values, version)),
       );
       this.drop();
+      // The Provider has chosen a zone, so Home no longer says that Eastern was set by default.
+      this.timeZoneNotice.clear();
       // Not awaited: the save is done, and a failed read keeps the old user (it never throws).
       void this.currentUser.reload();
       return { kind: 'success', profile };

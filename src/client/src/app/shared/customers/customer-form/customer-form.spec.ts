@@ -272,7 +272,7 @@ describe('CustomerForm', () => {
 
       expect(text('label[for="customer-notes"]')).toBe('Notes (only you see these)');
       expect(text('.contact legend')).toBe('On-site contact');
-      expect(text('.contact .hint')).toBe('Whoever meets you there.');
+      expect(text('.contact .hint')).toBe('Fill in if someone else meets you there.');
       expect(input('email').type).toBe('email');
       for (const id of ['phone-1', 'on-site-phone']) {
         expect(input(id).type).toBe('tel');
@@ -450,7 +450,7 @@ describe('CustomerForm', () => {
       await type(input('name'), 'Ana');
       await type(input('email'), 'nope');
       await type(input('phone-1'), '123');
-      await type(input('address-1'), 'a;b');
+      await type(input('address-1'), 'a@b');
       await type(input('notes'), 'a'.repeat(1001));
       expect(root().querySelectorAll('app-field-error')).toHaveLength(0);
       expect(input('email').getAttribute('aria-invalid')).toBeNull();
@@ -589,7 +589,7 @@ describe('CustomerForm', () => {
 
         await save();
 
-        expect(errorText('notes')).toBe('Use up to 1,000 characters.');
+        expect(errorText('notes')).toBe('This is too long. Please shorten it.');
         expect(counter()?.textContent?.trim()).toBe('1,001 / 1,000');
         expect(counter()?.classList).toContain('over');
         expect(input('notes').getAttribute('aria-describedby')).toBe(
@@ -985,7 +985,7 @@ describe('CustomerForm', () => {
         expect(errorText('address-2')).toContain('Use only letters, numbers');
         expect(errorText('address-2-other-label')).toBe('Add a label.');
         expect(errorText('on-site-phone')).toBe('Enter a valid US phone number.');
-        expect(errorText('notes')).toBe('Use up to 1,000 characters.');
+        expect(errorText('notes')).toBe('This is too long. Please shorten it.');
         expect(document.activeElement).toBe(input('phone-2'));
       });
     });

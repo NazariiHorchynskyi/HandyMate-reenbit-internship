@@ -81,7 +81,7 @@ public sealed partial class JobsControllerTests
         { "Fix\nsink", null, [("description", ErrorCodes.JobDescriptionInvalid)] },
         { "Fix kitchen sink", new string('a', 251), [("address", ErrorCodes.JobAddressTooLong)] },
         { "Fix kitchen sink", "12 Main St @ the back", [("address", ErrorCodes.JobAddressInvalid)] },
-        { "", "12 Main St; Apt 4", [("description", ErrorCodes.JobDescriptionRequired), ("address", ErrorCodes.JobAddressInvalid)] },
+        { "", "12 Main St @ Apt 4", [("description", ErrorCodes.JobDescriptionRequired), ("address", ErrorCodes.JobAddressInvalid)] },
     };
 
     [Theory]

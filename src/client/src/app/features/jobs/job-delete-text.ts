@@ -1,3 +1,6 @@
+/** The red banner of a failed Delete job, with Try again (BUG-050). */
+export const JOB_DELETE_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
+
 /** What `jobDeleteText` reads of the Job (`JobResponse` has both). */
 export interface JobDeleteFlags {
   readonly hasDraftDocuments: boolean;

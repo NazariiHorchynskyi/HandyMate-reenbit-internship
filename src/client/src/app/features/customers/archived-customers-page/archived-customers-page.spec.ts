@@ -154,7 +154,7 @@ describe('ArchivedCustomersPage', () => {
 
     const note = query('.note')!;
     expect(note.textContent?.trim()).toBe(
-      'Archived customers stay on their past jobs and invoices. Restore one to use it on new estimates again.',
+      'Archived customers stay on their past jobs, estimates and invoices. Restore a customer to add new jobs for them.',
     );
     expect(note.querySelector('app-icon')).not.toBeNull();
     expect(query('.rows')!.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

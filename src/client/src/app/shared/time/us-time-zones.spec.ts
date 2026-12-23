@@ -55,42 +55,45 @@ describe('offsetPairOf', () => {
 
 describe('matchTimeZone', () => {
   it.each(US_TIME_ZONES.map((zone) => [zone.id]))('keeps the listed zone %s', (id) => {
-    expect(matchTimeZone(id, YEAR)).toEqual({ id, defaulted: false });
+    expect(matchTimeZone(id)).toEqual({ id, defaulted: false });
   });
 
   it('trims the ends, as TimeZoneRules.Find', () => {
-    expect(matchTimeZone('  America/Chicago ', YEAR)).toEqual({
+    expect(matchTimeZone('  America/Chicago ')).toEqual({
       id: 'America/Chicago',
       defaulted: false,
     });
   });
 
+  // The same examples as in the server's TimeZoneRulesTests, so the two copies of the rule stay equal.
   it.each([
     ['America/Detroit', 'America/New_York'],
     ['America/Indiana/Indianapolis', 'America/New_York'],
     ['America/Kentucky/Louisville', 'America/New_York'],
     ['America/Boise', 'America/Denver'],
+    ['US/Central', 'America/Chicago'],
     ['US/Pacific', 'America/Los_Angeles'],
     ['America/Juneau', 'America/Anchorage'],
     // Outside the US with the same offsets: accepted (Design Note 1.8-T2, 4.5).
     ['America/Toronto', 'America/New_York'],
     ['Australia/Brisbane', 'Pacific/Guam'],
   ])('preselects %s as %s with no banner (the same offsets)', (stored, id) => {
-    expect(matchTimeZone(stored, YEAR)).toEqual({ id, defaulted: false });
+    expect(matchTimeZone(stored)).toEqual({ id, defaulted: false });
   });
 
-  it.each([['Europe/Kyiv'], ['Asia/Tokyo'], ['Mars/Olympus_Mons'], ['']])(
-    'falls back to Eastern with the banner for %j',
-    (stored) => {
-      expect(matchTimeZone(stored, YEAR)).toEqual({ id: DEFAULT_TIME_ZONE_ID, defaulted: true });
-    },
-  );
-
-  it('compares the case exactly, as the server does', () => {
-    expect(matchTimeZone('america/chicago', YEAR).id).not.toBe('america/chicago');
+  it.each([
+    ['Europe/Kyiv'],
+    ['Asia/Tokyo'],
+    ['Eastern Standard Time'],
+    ['Mars/Olympus_Mons'],
+    ['UTC'],
+    [''],
+  ])('falls back to Eastern with the banner for %j', (stored) => {
+    expect(matchTimeZone(stored)).toEqual({ id: DEFAULT_TIME_ZONE_ID, defaulted: true });
   });
 
-  it('uses the current year by default', () => {
-    expect(matchTimeZone('America/Boise')).toEqual({ id: 'America/Denver', defaulted: false });
+  // The server refuses this one and stores Eastern; DefaultTimeZoneNoticeService then goes by what is stored.
+  it('does not take an id in another case as a listed one', () => {
+    expect(matchTimeZone('america/chicago').id).not.toBe('america/chicago');
   });
 });

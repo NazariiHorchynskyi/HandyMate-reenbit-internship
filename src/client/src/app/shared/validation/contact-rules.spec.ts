@@ -1,6 +1,7 @@
 import {
   EMAIL_MAX_LENGTH,
   cleanAddress,
+  cleanName,
   isValidEmail,
   normalizeEmail,
   normalizePhone,
@@ -95,5 +96,16 @@ describe('phonesToSend', () => {
       '5125550188',
     ]);
     expect(phonesToSend([])).toEqual([]);
+  });
+});
+
+describe('cleanName', () => {
+  it('cleans like an address: curly quotes, trimmed ends, one space per run, a decomposed é composed', () => {
+    expect(cleanName('  Mary   O’Brien \n')).toBe("Mary O'Brien");
+
+    const decomposed = 'José';
+    expect(decomposed).toHaveLength(5);
+    expect(cleanName(decomposed)).toBe('José');
+    expect(cleanName(decomposed)).toHaveLength(4);
   });
 });

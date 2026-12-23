@@ -30,7 +30,7 @@ export const ARCHIVE_UNSAVED_WARNING = "Changes you haven't saved will be lost."
 // Delete (Design Note 2.3-T6), in the same sheet and with the same rule: none of these texts is logged. The text of a
 // Customer who has a Job now is the one of its error code (`customer.cannot_be_deleted`).
 
-/** The button above Archive customer, and the action of its confirm dialog. */
+/** The button above Archive customer; its confirm dialog has Keep and Delete (#700). */
 export const DELETE_CUSTOMER_LABEL = 'Delete customer';
 
 /** The title of the confirm dialog. */
@@ -43,6 +43,10 @@ export const DELETE_CUSTOMER_EXPLANATION = "This can't be undone.";
 
 /** The danger banner when a delete fails for no connection or a server error, with Try again. */
 export const DELETE_CUSTOMER_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
+
+/** The amber banner of a refused delete once the Customer read again says they are archived. */
+export const DELETE_ARCHIVED_CUSTOMER_MESSAGE =
+  "This customer is archived now and can't be deleted.";
 
 /** The toast after a restore, on the Archived customers screen or the card. */
 export function restoredMessage(name: string): string {
@@ -70,4 +74,4 @@ export function noArchivedMatchMessage(search: string): string {
 
 /** The note under the Archived customers list. */
 export const ARCHIVED_NOTE =
-  'Archived customers stay on their past jobs and invoices. Restore one to use it on new estimates again.';
+  'Archived customers stay on their past jobs, estimates and invoices. Restore a customer to add new jobs for them.';

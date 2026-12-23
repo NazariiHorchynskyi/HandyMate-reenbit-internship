@@ -558,14 +558,14 @@ describe('VisitSheet', () => {
       expect(findButton(sheet(), 'Save')).not.toBeNull();
     });
 
-    it('asks "Delete this visit?": Keep visit keeps the sheet and emits nothing, Delete emits deleted', async () => {
+    it('asks "Delete this visit?": Keep keeps the sheet and emits nothing, Delete emits deleted', async () => {
       await open(LATER_VISIT, { canDelete: true });
 
       await tap(sheet(), 'Delete visit');
       const confirm = findAlertDialog('Delete this visit?');
       expect(confirm).not.toBeNull();
 
-      await tap(confirm!, 'Keep visit');
+      await tap(confirm!, 'Keep');
 
       expect(root().querySelector('[role="alertdialog"]')).toBeNull();
       expect(findDialog('Edit visit')).not.toBeNull();

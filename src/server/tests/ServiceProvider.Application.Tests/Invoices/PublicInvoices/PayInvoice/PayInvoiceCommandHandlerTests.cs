@@ -106,8 +106,8 @@ public sealed partial class PayInvoiceCommandHandlerTests
         Assert.Equal(PayInvoiceOutcome.AlreadyAnswered, result.Outcome);
         Assert.Equal(
             status == InvoiceStatus.Paid
-                ? new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), null, null)
-                : new PublicInvoiceAnswer(null, new DateOnly(2026, 12, 4), "Too high"),
+                ? new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), PaymentMethod.Online, null, null)
+                : new PublicInvoiceAnswer(null, null, new DateOnly(2026, 12, 4), "Too high"),
             result.Answer);
         await AssertNotSavedAsync();
     }
@@ -118,11 +118,12 @@ public sealed partial class PayInvoiceCommandHandlerTests
         var (invoice, _) = StoredUntil(Now.AddDays(1));
         Set(invoice, nameof(Invoice.Status), InvoiceStatus.Paid);
         Set(invoice, nameof(Invoice.PaidOn), (DateOnly?)new DateOnly(2026, 12, 5));
+        Set(invoice, nameof(Invoice.PaymentMethod), (PaymentMethod?)PaymentMethod.Cash);
         Set(invoice, nameof(Invoice.CustomerComment), "Old comment");
 
         var result = await HandleAsync(invoice.Version);
 
-        Assert.Equal(new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), null, null), result.Answer);
+        Assert.Equal(new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), PaymentMethod.Cash, null, null), result.Answer);
     }
 
     [Theory]
@@ -181,7 +182,7 @@ public sealed partial class PayInvoiceCommandHandlerTests
         var result = await HandleAsync(invoice.Version);
 
         Assert.Equal(PayInvoiceOutcome.AlreadyAnswered, result.Outcome);
-        Assert.Equal(new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), null, null), result.Answer);
+        Assert.Equal(new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), PaymentMethod.Online, null, null), result.Answer);
     }
 
     [Fact]
@@ -211,7 +212,7 @@ public sealed partial class PayInvoiceCommandHandlerTests
         var result = await HandleAsync(invoice.Version);
 
         Assert.Equal(PayInvoiceOutcome.AlreadyAnswered, result.Outcome);
-        Assert.Equal(new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), null, null), result.Answer);
+        Assert.Equal(new PublicInvoiceAnswer(new DateOnly(2026, 12, 5), PaymentMethod.Online, null, null), result.Answer);
     }
 
     // The Job was changed between the load and the save: the next attempt loads again and saves, with one event each time.
@@ -340,7 +341,7 @@ public sealed partial class PayInvoiceCommandHandlerTests
 
     private static PublicInvoiceView View() => new(
         "I-0001", "Fix kitchen sink", new DateOnly(2026, 11, 28), new DocumentCompany(null, "Acme", ["5551112222"], null),
-        "Test Customer", "12 Main St", "5552345678", [], 90m, null, null, null, 90m, 1, new DateOnly(2026, 12, 5), null, null);
+        "Test Customer", "12 Main St", "5552345678", [], 90m, null, null, null, 90m, 1, new DateOnly(2026, 12, 5), PaymentMethod.Online, null, null);
 
     private sealed class FixedClock(DateTimeOffset utcNow) : TimeProvider
     {

@@ -56,9 +56,9 @@ describe('change password texts (P-26)', () => {
 
 describe('Company profile texts', () => {
   it.each([
-    [ApiProblemDetailsCode.Profile_business_name_required, 'Add your business name'],
-    [ApiProblemDetailsCode.Profile_phone_required, 'Add your phone number'],
-    [ApiProblemDetailsCode.Profile_phones_required, 'Add at least one phone number'],
+    [ApiProblemDetailsCode.Profile_business_name_required, 'Add your business name.'],
+    [ApiProblemDetailsCode.Profile_phone_required, 'Add your phone number.'],
+    [ApiProblemDetailsCode.Profile_phones_required, 'Add your phone number.'],
     [ApiProblemDetailsCode.Profile_too_many_phones, 'You can add up to 2 phone numbers.'],
     [ApiProblemDetailsCode.Profile_email_invalid, 'Enter an email like name@example.com.'],
     [
@@ -72,18 +72,24 @@ describe('Company profile texts', () => {
   it('lists every character the address may have', () => {
     const text = ERROR_MESSAGES[ApiProblemDetailsCode.Profile_address_invalid];
 
-    for (const sign of ['.', ',', "'", '"', '&', '/', '(', ')', '!', '-']) {
+    for (const sign of ['.', ',', "'", '"', '&', '/', '(', ')', '!', '-', '#', ':', ';']) {
       expect(text).toContain(sign);
     }
   });
 
-  it('names the allowed types and the limits of the logo', () => {
+  it('lists the signs of the business name without the ones only an address has', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_business_name_invalid]).toBe(
+      'Use only English letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+    );
+  });
+
+  it('names the allowed types of the logo and asks for a smaller picture', () => {
     expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_logo_type_invalid]).toBe(
       'Use a JPG or PNG image.',
     );
-    const tooLarge = ERROR_MESSAGES[ApiProblemDetailsCode.Profile_logo_too_large];
-    expect(tooLarge).toContain('1 MB');
-    expect(tooLarge).toContain('4096');
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_logo_too_large]).toBe(
+      'This picture is too big. Please choose a smaller one.',
+    );
   });
 
   it('has no texts for the removed state and ZIP codes', () => {
@@ -157,7 +163,7 @@ describe('Customer card texts (Story 2.1)', () => {
     [ApiProblemDetailsCode.Customer_email_required, 'Enter an email like name@example.com.'],
     [ApiProblemDetailsCode.Customer_phone_invalid, 'Enter a valid US phone number.'],
     [ApiProblemDetailsCode.Customer_other_label_required, 'Add a label.'],
-    [ApiProblemDetailsCode.Customer_notes_too_long, 'Use up to 1,000 characters.'],
+    [ApiProblemDetailsCode.Customer_notes_too_long, 'This is too long. Please shorten it.'],
   ])('uses the form design text (2.1-T1) for %s', (code, text) => {
     expect(ERROR_MESSAGES[code]).toBe(text);
   });
@@ -205,7 +211,7 @@ describe('Estimate texts', () => {
       "This job has an invoice, so the estimate can't be changed.",
     ],
     [ApiProblemDetailsCode.Estimate_item_name_required, 'Add an item name.'],
-    [ApiProblemDetailsCode.Estimate_item_name_too_long, 'Use 100 characters or fewer.'],
+    [ApiProblemDetailsCode.Estimate_item_name_too_long, 'This is too long. Please shorten it.'],
     [ApiProblemDetailsCode.Estimate_item_name_invalid, 'Keep the item name on one line.'],
     [ApiProblemDetailsCode.Estimate_item_price_required, 'Enter a price.'],
     [

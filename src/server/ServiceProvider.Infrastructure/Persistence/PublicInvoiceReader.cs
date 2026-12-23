@@ -54,6 +54,7 @@ internal sealed class PublicInvoiceReader(AppDbContext dbContext, IFileStorage f
                 invoice.Total,
                 invoice.Version,
                 invoice.PaidOn,
+                invoice.PaymentMethod,
                 invoice.RejectedOn,
                 // The comment stays stored after a revise; it is shown only while RejectedOn is set, which a revise clears.
                 CustomerComment = invoice.RejectedOn != null ? invoice.CustomerComment : null,
@@ -83,6 +84,7 @@ internal sealed class PublicInvoiceReader(AppDbContext dbContext, IFileStorage f
             row.Total,
             row.Version,
             row.PaidOn,
+            row.PaymentMethod,
             row.RejectedOn,
             row.CustomerComment);
 

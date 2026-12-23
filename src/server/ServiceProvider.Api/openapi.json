@@ -1128,8 +1128,8 @@
         "tags": [
           "Customers"
         ],
-        "summary": "Deletes a Customer who has no Jobs, for good (Story 2.3).",
-        "description": "No body and no `version`: only a Job stops the delete, never a change of the details. The answer is `204`; the phones and Addresses go with the Customer. A Customer with a Job, in any status, is `409 customer.cannot_be_deleted`, also when the Job was added at the same moment: nothing is deleted, and they can only be archived. An archived Customer with no Jobs is deleted, although `canBeDeleted` on the card is false and the client does not offer it. A Customer that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "summary": "Deletes an active Customer who has no Jobs, for good (Story 2.3).",
+        "description": "No body and no `version`: only a Job or an archive stops the delete, never a change of the details. The answer is `204`; the phones and Addresses go with the Customer. A Customer with a Job, in any status, is `409 customer.cannot_be_deleted`, also when the Job was added at the same moment: nothing is deleted, and they can only be archived. An archived Customer, with or without Jobs, is the same `409 customer.cannot_be_deleted`: nothing is deleted. A Customer that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`.",
         "operationId": "DeleteCustomer",
         "parameters": [
           {
@@ -6551,6 +6551,7 @@
               "auth.account_not_found",
               "auth.refresh_token_invalid",
               "profile.business_name_required",
+              "profile.business_name_invalid",
               "profile.phone_required",
               "profile.phones_required",
               "profile.phone_invalid",
@@ -6660,6 +6661,7 @@
       "ApiInvoiceAnswer": {
         "required": [
           "paidOn",
+          "paymentMethod",
           "rejectedOn",
           "customerComment"
         ],
@@ -6670,6 +6672,19 @@
             "description": "The day the Customer paid, in the Provider's time zone; null for a rejection.",
             "format": "date",
             "nullable": true
+          },
+          "paymentMethod": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
           },
           "rejectedOn": {
             "type": "string",
@@ -6683,7 +6698,7 @@
             "nullable": true
           }
         },
-        "description": "The Customer's saved answer of an Invoice: `paidOn`, or `rejectedOn` with `customerComment`."
+        "description": "The Customer's saved answer of an Invoice: `paidOn` with `paymentMethod`, or `rejectedOn` with `customerComment`."
       },
       "ApiProblemDetails": {
         "required": [
@@ -6723,6 +6738,7 @@
               "auth.account_not_found",
               "auth.refresh_token_invalid",
               "profile.business_name_required",
+              "profile.business_name_invalid",
               "profile.phone_required",
               "profile.phones_required",
               "profile.phone_invalid",
@@ -7201,7 +7217,7 @@
           },
           "address": {
             "type": "string",
-            "description": "Where the work is done; optional. The Customer Address rules: cleaned up first, up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' \" / ( ) ! - #`. Saved as a copy: editing the Customer's Address later does not change it.",
+            "description": "Where the work is done; optional. The Customer Address rules: cleaned up first, up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' \" / ( ) ! - # : ;`. Saved as a copy: editing the Customer's Address later does not change it.",
             "nullable": true
           },
           "description": {
@@ -7274,7 +7290,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "description": "The Address as one line of text; required. Cleaned up first (curly quotes become straight ones, the ends are trimmed, every run of whitespace becomes one space); up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' \" / ( ) ! - #`.",
+            "description": "The Address as one line of text; required. Cleaned up first (curly quotes become straight ones, the ends are trimmed, every run of whitespace becomes one space); up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' \" / ( ) ! - # : ;`.",
             "nullable": true
           },
           "label": {
@@ -8821,7 +8837,7 @@
         "properties": {
           "businessName": {
             "type": "string",
-            "description": "The business or brand name, up to 30 characters; required.",
+            "description": "The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters without accents (A-Z, a-z), digits, the space, the ampersand and `. , ' \" / ( ) ! -`, with at least one letter or digit.",
             "nullable": true
           },
           "phone": {
@@ -9191,6 +9207,7 @@
           "total",
           "version",
           "paidOn",
+          "paymentMethod",
           "rejectedOn",
           "customerComment"
         ],
@@ -9259,6 +9276,19 @@
             "description": "The day the Customer paid; null until then.",
             "format": "date",
             "nullable": true
+          },
+          "paymentMethod": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
           },
           "rejectedOn": {
             "type": "string",
@@ -9504,7 +9534,7 @@
           },
           "timeZoneId": {
             "type": "string",
-            "description": "IANA time zone from the browser, e.g. `America/Chicago`; a default is stored when it is missing or unknown.",
+            "description": "IANA time zone from the browser, e.g. `America/Chicago`; stored as the matching US time zone, or as `America/New_York` when it is missing, unknown or outside the US.",
             "nullable": true
           }
         },
@@ -9795,7 +9825,7 @@
         "properties": {
           "businessName": {
             "type": "string",
-            "description": "The business or brand name, up to 30 characters; required.",
+            "description": "The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters without accents (A-Z, a-z), digits, the space, the ampersand and `. , ' \" / ( ) ! -`, with at least one letter or digit.",
             "nullable": true
           },
           "phones": {
@@ -9808,7 +9838,7 @@
           },
           "address": {
             "type": "string",
-            "description": "The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' \" / ( ) ! -`. Saved and returned in its cleaned-up form.",
+            "description": "The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' \" / ( ) ! - # : ;`. Saved and returned in its cleaned-up form.",
             "nullable": true
           },
           "email": {
@@ -9846,7 +9876,7 @@
           },
           "timeZoneId": {
             "type": "string",
-            "description": "One of the US time zones: `America/New_York`, `America/Chicago`, `America/Denver`, `America/Phoenix`, `America/Los_Angeles`, `America/Anchorage`, `America/Adak`, `Pacific/Honolulu`, `Pacific/Pago_Pago`, `Pacific/Guam` or `America/Puerto_Rico`.",
+            "description": "One of the US time zones: `America/New_York`, `America/Chicago`, `America/Denver`, `America/Phoenix`, `America/Los_Angeles`, `America/Anchorage`, `America/Adak`, `Pacific/Honolulu`, `Pacific/Pago_Pago`, `Pacific/Guam` or `America/Puerto_Rico`. Another IANA id with the same UTC offsets in January and July is stored as the matching one of these, e.g. `America/Detroit` as `America/New_York`.",
             "nullable": true
           },
           "version": {

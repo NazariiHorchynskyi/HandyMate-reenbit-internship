@@ -5,12 +5,13 @@ describe('ADDRESS_PATTERN', () => {
     '',
     '1208 Oak St, Austin, TX 78704',
     'Apt #4',
+    '12 Oak St, Apt 4; gate code: 1234',
     `Calle Peña 12 (rear) 1/2 - "A&B" Frank's!`,
   ])('accepts %j', (value) => {
     expect(ADDRESS_PATTERN.test(value)).toBe(true);
   });
 
-  it.each(['a@b', 'a;b', 'a_b', 'a*b', 'a’b', 'a\nb'])('rejects %j', (value) => {
+  it.each(['a@b', 'a_b', 'a*b', 'a’b', 'a\nb'])('rejects %j', (value) => {
     expect(ADDRESS_PATTERN.test(value)).toBe(false);
   });
 

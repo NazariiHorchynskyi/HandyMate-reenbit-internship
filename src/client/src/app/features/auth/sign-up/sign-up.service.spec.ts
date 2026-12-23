@@ -10,6 +10,7 @@ import {
   SignUpRequest,
 } from '../../../api/generated/api-client';
 import { AuthService } from '../../../auth/auth.service';
+import { DefaultTimeZoneNoticeService } from '../../../shared/time/default-time-zone-notice.service';
 import { AFTER_SIGN_UP_PATH, SignUpService, browserTimeZone } from './sign-up.service';
 
 const RESPONSE: AuthSessionResponse = {
@@ -76,6 +77,49 @@ describe('SignUpService', () => {
     expect(setSession.mock.invocationCallOrder[0]).toBeLessThan(
       navigateByUrl.mock.invocationCallOrder[0],
     );
+  });
+
+  describe('the "Eastern Time is set by default" notice (BUG-040)', () => {
+    function browserReports(timeZone: string): void {
+      const options = Intl.DateTimeFormat().resolvedOptions();
+      vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+        ...options,
+        timeZone,
+      });
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+      ['Europe/Kyiv', true],
+      ['', true],
+      // The server should have stored Central: Eastern means it could not match the zone.
+      ['America/Chicago', true],
+      ['America/Detroit', false],
+      ['America/New_York', false],
+    ])(
+      'after a sign-up in the browser zone %j, a stored Eastern is a default: %s',
+      async (timeZone, shown) => {
+        browserReports(timeZone);
+        const result = service.signUp('frank@x.com', 'Abcdefg1');
+        respond();
+        await result;
+
+        expect(TestBed.inject(DefaultTimeZoneNoticeService).isDefault('America/New_York')).toBe(
+          shown,
+        );
+      },
+    );
+
+    it('is not there when the sign-up fails', async () => {
+      browserReports('Europe/Kyiv');
+      signUp.mockReturnValue(throwError(() => problem(400, 'auth.sign_up_failed')));
+      await service.signUp('taken@x.com', 'Abcdefg1');
+
+      expect(TestBed.inject(DefaultTimeZoneNoticeService).isDefault('America/New_York')).toBe(
+        false,
+      );
+    });
   });
 
   it('is busy while the request is on its way and sends only one at a time', async () => {
