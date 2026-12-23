@@ -6596,6 +6596,7 @@
       "ApiInvoiceAnswer": {
         "required": [
           "paidOn",
+          "paymentMethod",
           "rejectedOn",
           "customerComment"
         ],
@@ -6606,6 +6607,19 @@
             "description": "The day the Customer paid, in the Provider's time zone; null for a rejection.",
             "format": "date",
             "nullable": true
+          },
+          "paymentMethod": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
           },
           "rejectedOn": {
             "type": "string",
@@ -6619,7 +6633,7 @@
             "nullable": true
           }
         },
-        "description": "The Customer's saved answer of an Invoice: `paidOn`, or `rejectedOn` with `customerComment`."
+        "description": "The Customer's saved answer of an Invoice: `paidOn` with `paymentMethod`, or `rejectedOn` with `customerComment`."
       },
       "ApiProblemDetails": {
         "required": [
@@ -9111,6 +9125,7 @@
           "total",
           "version",
           "paidOn",
+          "paymentMethod",
           "rejectedOn",
           "customerComment"
         ],
@@ -9179,6 +9194,19 @@
             "description": "The day the Customer paid; null until then.",
             "format": "date",
             "nullable": true
+          },
+          "paymentMethod": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
           },
           "rejectedOn": {
             "type": "string",

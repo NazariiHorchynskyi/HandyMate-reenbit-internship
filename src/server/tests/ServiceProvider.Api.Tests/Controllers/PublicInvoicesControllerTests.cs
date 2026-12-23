@@ -26,7 +26,7 @@ public sealed partial class PublicInvoicesControllerTests
     private static readonly string[] ItemNames = ["name", "quantity", "taxable", "type", "unitPrice"];
     private static readonly string[] VersionNames = ["version"];
     private static readonly string[] ViewNames =
-        ["company", "createdOn", "customer", "customerComment", "items", "jobTitle", "number", "paidOn", "rejectedOn", "subtotal", "tax", "taxName", "taxRate", "total", "version"];
+        ["company", "createdOn", "customer", "customerComment", "items", "jobTitle", "number", "paidOn", "paymentMethod", "rejectedOn", "subtotal", "tax", "taxName", "taxRate", "total", "version"];
 
     [Fact]
     public async Task A_working_link_returns_200_with_the_Customer_view_only_without_signing_in_and_the_version_route_the_same_version()
@@ -51,8 +51,8 @@ public sealed partial class PublicInvoicesControllerTests
         Assert.Equal(("I-0001", "Fix kitchen sink"), (view.GetProperty("number").GetString(), view.GetProperty("jobTitle").GetString()));
         Assert.Equal(("Test Customer", "12 Main St", "5552345678"), (view.GetProperty("customer").GetProperty("name").GetString(), view.GetProperty("customer").GetProperty("address").GetString(), view.GetProperty("customer").GetProperty("phone").GetString()));
         Assert.Equal(90m, view.GetProperty("subtotal").GetDecimal());
-        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null, JsonValueKind.Null), (
-            view.GetProperty("paidOn").ValueKind, view.GetProperty("rejectedOn").ValueKind, view.GetProperty("customerComment").ValueKind));
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null, JsonValueKind.Null, JsonValueKind.Null), (
+            view.GetProperty("paidOn").ValueKind, view.GetProperty("paymentMethod").ValueKind, view.GetProperty("rejectedOn").ValueKind, view.GetProperty("customerComment").ValueKind));
         var items = view.GetProperty("items").EnumerateArray().Single();
         Assert.Equal(ItemNames, Names(items));
         var raw = view.ToString();
@@ -246,7 +246,7 @@ public sealed partial class PublicInvoicesControllerTests
 
             var view = await ReadAsync(response, HttpStatusCode.OK);
             Assert.Equal(("2026-12-04", "Too high"), (view.GetProperty("rejectedOn").GetString(), view.GetProperty("customerComment").GetString()));
-            Assert.Equal(JsonValueKind.Null, view.GetProperty("paidOn").ValueKind);
+            Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (view.GetProperty("paidOn").ValueKind, view.GetProperty("paymentMethod").ValueKind));
         }
     }
 
