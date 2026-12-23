@@ -3,23 +3,18 @@ import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
 /** How long a toast stays on screen (EXPERIENCE.md: toasts last 6 s). */
 export const TOAST_DURATION_MS = 6000;
 
-/** What happened, which sets the toast's icon (BUG-066). The contract only: `show` doesn't keep it yet. */
+/**
+ * What happened, which sets the toast's icon (DESIGN.md › Toast; BUG-066): `done`, the action is done (the green check);
+ * `changed`, it wasn't done because something changed on another device (the blue "i"); `no-signal`, there is no signal
+ * (the amber "!"). Every toast has one.
+ */
 export type ToastKind = 'done' | 'changed' | 'no-signal';
 
 /** The toast on screen. The id changes with every `show`, also for the same text. */
 export interface Toast {
   readonly id: number;
   readonly message: string;
-  /** The green check before the text: true for a success, false for a failure or a notice (Design Note 4.2-T2, D2). */
-  readonly icon: boolean;
-  /** What happened (BUG-066); not set yet. */
-  readonly kind?: ToastKind;
-}
-
-/** How a toast shows. */
-export interface ToastOptions {
-  /** The green check before the text; `false` for a failure or a notice ("Couldn't load…", "Coming soon"). */
-  readonly icon?: boolean;
+  readonly kind: ToastKind;
 }
 
 /**
@@ -42,11 +37,10 @@ export class ToastService {
     inject(DestroyRef).onDestroy(() => this.clearTimer());
   }
 
-  /** Shows `message`, with the green check unless `options.icon` is `false`. */
-  show(message: string, options?: ToastOptions | ToastKind): void {
+  /** Shows `message` with the icon of `kind`: the green check of a done action unless the call says otherwise. */
+  show(message: string, kind: ToastKind = 'done'): void {
     this.clearTimer();
-    const icon = typeof options === 'object' ? (options.icon ?? true) : true;
-    this.current.set({ id: this.nextId++, message, icon });
+    this.current.set({ id: this.nextId++, message, kind });
     this.timer = setTimeout(() => {
       this.timer = undefined;
       this.current.set(null);
