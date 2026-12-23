@@ -215,7 +215,7 @@ The product's brand voice lives in DESIGN.md (Brand & Style). This section cover
 | Expense | Expense |
 | Profit overview, Payments log | "Profit & payments", with the tabs "Profit" and "Payments". Out of the MVP (MVP Scope v1.1) |
 | Read-only mode | "Your trial has ended" or "Your subscription has ended"; blocked actions say "Subscribe to continue" (FR-9). Release 2 |
-| Private note | "Notes (only you see these)" in the New customer and Edit customer forms (BA decision, 22 Dec 2026; BUG-029; was: the Add and Edit customer form); a lock and "Notes · only you see these" on the Customer card (BA decision, 17 Dec 2026) |
+| Private note | The field "Notes" in the New customer and Edit customer forms (BA decision, 22 Dec 2026; BUG-029; was: the Add and Edit customer form), with the lock line "Only you see these notes." under it; the heading "Notes" on the Customer card, with the same lock line under the card (BA decision, 23 Dec 2026; was: "Notes (only you see these)" in the forms and a lock and "Notes · only you see these" on the Customer card) |
 | Company profile | Company profile |
 
 **Customer pages:**
