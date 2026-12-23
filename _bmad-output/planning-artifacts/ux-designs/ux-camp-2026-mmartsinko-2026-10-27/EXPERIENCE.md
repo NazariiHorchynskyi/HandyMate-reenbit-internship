@@ -377,7 +377,7 @@ There's no Void action: an Invoice is canceled automatically when its Job is can
 | Situation | What the Provider sees |
 |---|---|
 | Email not verified | Banner: "Confirm your email to send documents." with **Resend confirmation** (FR-1). It blocks nothing (BA decision, 21 Dec 2026; OQ-56 closed). |
-| Business name or phone missing | Nothing is blocked and there is no "Add your phone number to send"; the Document header is empty until the Company profile is filled in (FR-2; BA decision, 21 Dec 2026; OQ-56 closed; was: "Add your phone number to send" linked to P-21). |
+| Business name or phone missing | Nothing is blocked and there is no "Add your phone number to send"; until the Company profile is filled in, the Document header isn't shown and the Document starts with its number, and the Estimate and Invoice forms show "Your business name and logo appear after you add them in Company profile." in its place (FR-2; BA decision, 21 Dec 2026; OQ-56 closed; header: BA decision, 23 Dec 2026; was: "Add your phone number to send" linked to P-21). |
 | Tap Generate link | **Copy link** replaces **Generate link**, with the line "The link works until MM/DD/YYYY." (MVP Scope v1.1 Send an estimate, Send an invoice; E4S 4.6; client meeting #4, 4 Dec 2026). |
 | Tap Copy link | The link is copied, and the toast "Link copied." shows (E4S 4.6; client meeting #4, 4 Dec 2026). The Provider pastes the link into any app. The status stays as it was: there's no Sent status (Release 2). |
 

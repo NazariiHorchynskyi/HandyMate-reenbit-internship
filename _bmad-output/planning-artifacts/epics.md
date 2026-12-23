@@ -827,7 +827,7 @@ So that I can get to my first Estimate in minutes.
 
 **Given** the Provider has no business name or phone
 **When** I create Documents and generate their links
-**Then** nothing is blocked and there is no "Add your phone number to send"; the Document header is empty until the profile is filled in, as in Story 1.7 (FR2; BA decision, 21 Dec 2026; OQ-56 closed; was: the account reported not ready, so send actions could be disabled with "Add your phone number to send")
+**Then** nothing is blocked and there is no "Add your phone number to send"; until the profile is filled in, the Document header isn't shown and the Document starts with its number, and the Estimate and Invoice forms show "Your business name and logo appear after you add them in Company profile." in its place, as in Story 1.7 (FR2; BA decision, 21 Dec 2026; OQ-56 closed; header: BA decision, 23 Dec 2026; was: the account reported not ready, so send actions could be disabled with "Add your phone number to send")
 
 ### Story 1.6: App shell: navigation, header and More menu
 
@@ -917,7 +917,7 @@ So that my documents look professional and customers can reach me.
 **Given** I change the profile after sending Documents
 **When** I look at those sent Documents later
 **Then** they keep the details they were sent with; the changes apply to unsent and new Documents, because the details are taken when a Document is sent (FR3, FR29; M05 slide 8); without a Sent status, when the details are taken `[OPEN — OQ-48]`
-**And** until the profile is filled in, I can still create Documents, but their header is empty (FR4; M05 slide 8)
+**And** until the profile is filled in, I can still create Documents, but their header isn't shown: the Document starts with its number, and the Estimate and Invoice forms show "Your business name and logo appear after you add them in Company profile." in its place (FR4; M05 slide 8; BA decision, 23 Dec 2026; was: their header is empty)
 
 **Given** the network fails while saving
 **When** the save is attempted

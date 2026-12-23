@@ -268,7 +268,7 @@ Rules:
 - **Out of scope:** license number (T 1:28:27).
 
 #### FR-4: Company profile on Documents
-Every Document shows the business name, the logo if set (otherwise the business initials), phone numbers, the address if set and the email if set (M05 slide 7, D3). Until the Company profile is filled in, the Provider can still create Documents, but their header is empty (M05 slide 8).
+Every Document shows the business name, the logo if set (otherwise the business initials), phone numbers, the address if set and the email if set (M05 slide 7, D3). Until the Company profile is filled in, the Provider can still create Documents, but their header isn't shown: the Document starts with its number, and the Estimate and Invoice forms show "Your business name and logo appear after you add them in Company profile." in its place (M05 slide 8; BA decision, 23 Dec 2026; was: their header is empty).
 - MVP Scope v1.1 Estimate card and Invoice card list the header as "provider name, phone number, address", without the logo and email; which details stay in the header is open `[OPEN — OQ-57]`.
 
 ### 4.2 Trial, Subscription and access
