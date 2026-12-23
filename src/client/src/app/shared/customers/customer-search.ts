@@ -1,6 +1,5 @@
 import { CustomerListItemResponse } from '../../api/generated/api-client';
 import { fold, phoneDigits } from '../../shared/formatting/fold';
-import { compareNames } from '../../shared/formatting/name-order';
 import { formatPhone } from '../../shared/formatting/phone';
 
 /** One row of the Customers list as the screen shows it (Design Note 2.3-T4, data flow 4). */
@@ -19,9 +18,9 @@ export interface CustomerMatch {
 }
 
 /**
- * The Customers that match the search text, in the order of every list of names (`compareNames`, BUG-048). Nothing is
- * sent to the server: the list is sorted and filtered in the browser (Design Note 2.3-T4, data flow 3). The Customers
- * tab, Archived customers and Choose customer share this rule.
+ * The Customers that match the search text, in the order they were given, as `searchItems`: the screen sorts its list
+ * once with `compareNames` (BUG-048), not on every key. Nothing is sent to the server: the list is filtered in the
+ * browser (Design Note 2.3-T4, data flow 3). The Customers tab, Archived customers and Choose customer share this rule.
  *
  * - The text is trimmed; an empty text keeps every Customer.
  * - Name: contains the text, ignoring case and accents. The email is never searched.
@@ -35,7 +34,7 @@ export function matchCustomers(
   const search = fold(text.trim());
   const digits = phoneDigits(text);
   const matches: CustomerMatch[] = [];
-  for (const item of [...items].sort(compareNames)) {
+  for (const item of items) {
     const matched = digits ? item.phones.find((p) => p.includes(digits)) : undefined;
     if (matched !== undefined || fold(item.name).includes(search)) {
       matches.push({ customer: item, phone: matched ?? item.phones[0] });

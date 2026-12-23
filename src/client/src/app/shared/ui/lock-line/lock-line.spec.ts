@@ -52,9 +52,20 @@ describe('LockLine', () => {
       document.documentElement.style.fontSize = '';
     }
     expect(getComputedStyle(root.querySelector('p')!).alignItems).toBe('flex-start');
-    // Pushed down to the middle of the first line: half of what the line is taller than the lock.
-    expect(getComputedStyle(lock).getPropertyValue('margin-block-start')).toMatch(
-      /^calc\(\s*\(var\(--typography-meta-font-size\) \* var\(--typography-meta-line-height\) - 1rem\) \/ 2\s*\)$/,
-    );
+    // Pushed down to the middle of the first line: half of what a line (`1lh`) is taller than the lock, in any text style.
+    const css = [...document.querySelectorAll('style')].map((style) => style.textContent).join('');
+    expect(css).toMatch(/margin-block-start:\s*calc\(\(1lh - 1rem\) \/ 2\)/);
+  });
+
+  // The words are one box beside the lock, so a wrapped line starts under the first word and never under the lock.
+  it('keeps all the words in one column beside the lock, so wrapped lines start under the first word', () => {
+    const line = render().querySelector('p')!;
+
+    expect(getComputedStyle(line).display).toBe('flex');
+    expect(getComputedStyle(line).flexWrap, 'the words never go under the lock').not.toBe('wrap');
+    expect([...line.children].map((child) => child.tagName)).toEqual(['APP-ICON', 'SPAN']);
+    const words = line.querySelector<HTMLElement>('.words')!;
+    expect(words.textContent).toBe('Only you see the profit.');
+    expect(getComputedStyle(words).minWidth, 'the words shrink and wrap').toMatch(/^0(px)?$/);
   });
 });

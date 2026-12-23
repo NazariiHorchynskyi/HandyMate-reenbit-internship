@@ -209,6 +209,12 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
     const line = root().querySelector('app-lock-line')!;
     expect(line.textContent?.trim()).toBe('Only you see these notes.');
     expect(card.contains(line)).toBe(false);
+    // The region's name for a screen reader says that the notes are private.
+    const name = card
+      .getAttribute('aria-labelledby')!
+      .split(' ')
+      .map((id) => text(`#${id}`));
+    expect(name).toEqual(['Notes', 'Only you see these notes.']);
     expect(card.nextElementSibling).toBe(line);
     const marginUnder = (element: Element) =>
       getComputedStyle(element).getPropertyValue('margin-block-end');

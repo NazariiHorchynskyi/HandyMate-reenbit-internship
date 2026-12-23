@@ -1,0 +1,23 @@
+// The spacing of a header with the worded back ("‹ New job") on a row of its own, the title centred under it (BUG-018):
+// the shell's header (`two-row-bar` in screen-header.scss) and the header of Choose customer (back-header.scss). One
+// place, so the two never drift apart (BUG-062). The space above the word, between the word and the title and under the
+// title looks the same, about 16 px each at 360 px (measured on the text): no gap between the rows, the title pulled
+// 8 px up into the back's 48 px target, and 10 px under the title.
+@use 'functions' as *;
+
+// The bar that holds both rows.
+@mixin back-row-bar {
+  gap: 0;
+  padding-block: 0 rem(10px);
+}
+
+// The back stays above the title that overlaps it, so all of its target takes the tap.
+@mixin back-row-back {
+  position: relative;
+  z-index: 1;
+}
+
+@mixin back-row-title {
+  margin-block-start: calc(var(--spacing-2) * -1);
+  text-align: center;
+}

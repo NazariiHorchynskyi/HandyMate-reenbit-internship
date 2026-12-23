@@ -1,3 +1,4 @@
+@use 'back-row' as *;
 @use 'breakpoints' as *;
 @use 'fields' as *;
 @use 'functions' as *;
@@ -147,30 +148,27 @@
 
 // The worded back on a row of its own, the title centred under it (BUG-018): when the whole back no longer fits beside
 // the centred title (`wrapped`, measured by `ScreenHeader` at any width and text size), and at any width for a
-// `stacked` back (the Estimate screen opened from the list, Tax & Time zone opened from the form). The space above the
-// word, between the word and the title and under the title looks the same, about 16 px each at 360 px (measured on
-// the text): no gap between the rows, the title pulled 8 px up into the back's 48 px target (the back stays on top,
-// so all of its target still takes the tap), and 10 px under the title.
+// `stacked` back (the Estimate screen opened from the list, Tax & Time zone opened from the form). The spacing is
+// shared with Choose customer (`back-row-*` in styles/_back-row.scss, BUG-062).
 // No column gap: with no right side (bell off) the empty column takes no width, so the back's row is the whole bar; a
 // right side keeps its 8 px from the back through its own margin.
-// `shared/ui/back-header/back-header.scss` (Choose customer) copies this spacing (BUG-062): change both together.
 @mixin two-row-bar {
+  @include back-row-bar;
+
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0;
-  padding-block: 0 rem(10px);
 
   .worded-back {
-    position: relative;
-    z-index: 1;
+    @include back-row-back;
+
     grid-row: 1;
     grid-column: 1;
   }
 
   .title {
+    @include back-row-title;
+
     grid-row: 2;
     grid-column: 1 / -1;
-    margin-block-start: calc(var(--spacing-2) * -1);
-    text-align: center;
   }
 
   .bell,

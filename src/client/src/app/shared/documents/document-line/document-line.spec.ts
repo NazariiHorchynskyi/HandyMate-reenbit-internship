@@ -28,7 +28,7 @@ class LineHost {
 }
 
 describe('DocumentLine Tax status', () => {
-  // BUG-063: as tall as the label of a My Items row (item-row.scss). jsdom draws nothing and drops a `padding` with
+  // BUG-063: as tall as the label of a My Items row (`tax-chip`, styles/_tax-chip.scss). jsdom draws nothing and drops a `padding` with
   // variables from the computed style, so these read the component's own styles.
   function styles(): string {
     TestBed.createComponent(LineHost).detectChanges();

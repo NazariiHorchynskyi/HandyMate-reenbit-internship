@@ -117,6 +117,15 @@ Pass 1, 23 Dec 2026 (BH blind hunter, EC edge cases, VG verification gaps).
 | VG4 Lock alignment has a test name but no assertion | medium | patch | Pre-verified |
 | VG5 TC-2.1-01 and TC-2.1-06 quote the old texts | low | reject | The design note gives them to the BA |
 
+Pass 2, 23 Dec 2026 (review of the pull request).
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| Customers are sorted again on every key, My Items once | low | patch (reverses BH2 and BH3) | Each Customer screen sorts once in a `computed`; `matchCustomers` keeps the given order, as `searchItems` |
+| The Notes region's name does not say the notes are private | medium | patch | The region is named by the heading and the lock line |
+| Two spacings are copied in two places each | low | patch (replaces BH5 and BH6) | `styles/_back-row.scss` and `styles/_tax-chip.scss`, used by both sides |
+| The lock's place depends on the `meta` metrics, and wrapped lines are not checked | low | patch | The lock uses `1lh`; the spec checks that all the words are one column beside the lock |
+
 ## Design Notes
 
 - "A–Z" is tested on the folded name (`/^[a-z]/`), so `É` counts as E, while letters that do not split (`Ø`, `Ł`) go to the last group with the non-Latin ones.

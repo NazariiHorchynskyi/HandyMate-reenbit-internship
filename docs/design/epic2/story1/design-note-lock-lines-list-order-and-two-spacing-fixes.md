@@ -11,11 +11,11 @@
 ## 1. What this touches
 Four small client fixes where the app differs from `DESIGN.md`, `EXPERIENCE.md` and `epics.md` on `main` (`feature/regression` doesn't have the newest rules yet).
 
-- **List order:** every list uses letters A–Z, then digits 0–9, then everything else, including non-Latin letters. Case and accents are ignored. `compareItemNames` moves from `shared/items/item-search.ts` to `shared/formatting/name-order.ts` as `compareNames`, and `matchCustomers` sorts with it, so Customers, Archived customers and Choose customer get the same order as My Items and Choose items.
+- **List order:** every list uses letters A–Z, then digits 0–9, then everything else, including non-Latin letters. Case and accents are ignored. `compareItemNames` moves from `shared/items/item-search.ts` to `shared/formatting/name-order.ts` as `compareNames`. Customers, Archived customers and Choose customer sort their list with it once, as My Items and Choose items do, and `matchCustomers` only filters.
 - **Lock lines:** a new `shared/ui/lock-line/` (`meta` text, `ink-secondary`, a 16 px lock that grows with the text, a 4 px gap, the lock beside the first line) replaces five separate copies: the Customer form, the Customer card, Profit, the Estimate screen and the view-only Visit.
-- **Notes:** the form label and the card heading become "Notes". "Only you see these notes." goes under the field, with the counter on the right of the same line and an error below, and under the white card on the Customer card. Server comments that quote the old label change too, so `openapi.json` and the generated client change in descriptions only.
-- **Taxable label** (`document-line.scss`): the padding becomes `var(--spacing-1) var(--spacing-3)`, as in My Items. In the large-text layout the radius becomes `calc(0.7em + var(--spacing-1))`, or the label would stop being a pill.
-- **Choose customer header** (`back-header.scss`): no padding above the back, the title pulled 8 px up, 10 px under it. The back stays above the title (`z-index: 1`), so its whole 48 px target takes the tap.
+- **Notes:** the form label and the card heading become "Notes". "Only you see these notes." goes under the field, with the counter on the right of the same line and an error below, and under the white card on the Customer card, where it is also part of the region's name for a screen reader. Server comments that quote the old label change too, so `openapi.json` and the generated client change in descriptions only.
+- **Taxable label** (`document-line.scss`): the padding becomes `var(--spacing-1) var(--spacing-3)`, as in My Items; both take the label from one mixin (`styles/_tax-chip.scss`). In the large-text layout the radius becomes `calc(0.7em + var(--spacing-1))`, or the label would stop being a pill.
+- **Choose customer header** (`back-header.scss`): no padding above the back, the title pulled 8 px up, 10 px under it. The back stays above the title (`z-index: 1`), so its whole 48 px target takes the tap. The shell's header and this one take the spacing from one place (`styles/_back-row.scss`).
 - **Layouts drawn again:** the Customer card, its three form states, the four layouts of `layouts/delete-customer/` and the view-only Visit. Layouts that differ by a few pixels of spacing stay.
 
 **Not changed:** the database, the API contract and the server's order of the lists; the two rows of the Choose customer header; the two lines for a future Visit of a Completed or Canceled Job, which belong to [their own task](https://github.com/Reenbit/camp-2026-mmartsinko/issues/716).
@@ -51,7 +51,7 @@ Four small client fixes where the app differs from `DESIGN.md`, `EXPERIENCE.md` 
 ### The Choose customer header
 #### Option C1: Change the spacing in `BackHeader`
 - **Pros:** a few lines in a component only this screen uses.
-- **Cons:** the same values live in two files.
+- **Cons:** two headers need the same values, so they move to a shared partial.
 
 #### Option C2: Use the shell's header
 - **Pros:** one header for every screen.

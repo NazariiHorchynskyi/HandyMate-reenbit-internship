@@ -1,5 +1,6 @@
 @use 'fields' as *;
 @use 'functions' as *;
+@use 'tax-chip' as *;
 
 // Layouts: layouts/estimate-line-items/form_items_added_360, form_quantity_360, form_quantity_max_360,
 // form_large_text_360. One white card in the look of the My Items row and the picker row (no button over it); the chip
@@ -84,21 +85,10 @@
 }
 
 .tax {
-  @include typography('meta');
-
   grid-area: tax;
   justify-self: start;
-  // As the label of a My Items row (item-row.scss), so both are as tall (BUG-063).
-  padding: var(--spacing-1) var(--spacing-3);
-  border-radius: var(--rounded-full);
-  color: var(--color-neutral-chip);
-  background-color: var(--color-neutral-tint);
-  white-space: nowrap;
 
-  &.taxable {
-    color: var(--color-success);
-    background-color: var(--color-success-tint);
-  }
+  @include tax-chip;
 }
 
 // ✕: a 48 px tap target whose glyph sits in the corner of the card.

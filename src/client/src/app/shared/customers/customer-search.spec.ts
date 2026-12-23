@@ -69,23 +69,18 @@ describe('searchCustomers', () => {
 });
 
 describe('matchCustomers', () => {
-  // BUG-048: the order of My Items, so every list of names is sorted the same way.
-  it('sorts letters A–Z, then digits, then everything else, and leaves the given list as it was', () => {
-    const given = [item('(1) Cleaning'), item('7 Stars'), item('Zed'), item('Жук'), item('apple')];
-    const before = [...given];
+  // The screens sort their list once (`compareNames`, BUG-048); the search runs on every key and must not sort again.
+  it('keeps the order it was given, as searchItems', () => {
+    const given = [item('Zed'), item('7 Stars'), item('apple')];
 
     expect(matchCustomers(given, '').map((match) => match.customer.name)).toEqual([
-      'apple',
       'Zed',
       '7 Stars',
-      '(1) Cleaning',
-      'Жук',
-    ]);
-    expect(given).toEqual(before);
-    expect(matchCustomers(given, 'e').map((match) => match.customer.name)).toEqual([
       'apple',
+    ]);
+    expect(matchCustomers(given, 'e').map((match) => match.customer.name)).toEqual([
       'Zed',
-      '(1) Cleaning',
+      'apple',
     ]);
   });
 

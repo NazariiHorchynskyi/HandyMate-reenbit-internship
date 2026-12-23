@@ -15,13 +15,12 @@
   color: var(--color-ink-secondary);
 }
 
-// In rem, so it grows with the text. Pushed down to the middle of the first line, where it stays when the text wraps.
+// In rem, so it grows with the text. Pushed down to the middle of the first line, where it stays when the text wraps:
+// `1lh` is the height of a line of this text, whatever its text style.
 app-icon {
   width: rem(16px);
   height: rem(16px);
-  margin-block-start: calc(
-    (var(--typography-meta-font-size) * var(--typography-meta-line-height) - #{rem(16px)}) / 2
-  );
+  margin-block-start: calc((1lh - #{rem(16px)}) / 2);
 }
 
 .words {

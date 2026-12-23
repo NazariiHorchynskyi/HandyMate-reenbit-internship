@@ -49,7 +49,7 @@ describe('BackHeader', () => {
     ).toBe('flex-start');
   });
 
-  // BUG-062: the spacing of the shell's header when its back is on a row of its own (screen-header.scss, two-row-bar).
+  // BUG-062: the spacing of the shell's header when its back is on a row of its own (styles/_back-row.scss).
   it('has no space above the back, the title 8 px up into its target and 10 px under it, with the back on top (BUG-062)', () => {
     create({ backLabel: 'New job', heading: 'Choose customer' });
 

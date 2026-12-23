@@ -60,7 +60,7 @@ src/client/
     ├── main.ts                       # Bootstrap; loads runtime config first
     ├── index.html
     ├── styles.scss                   # Global styles
-    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields (incl. `field-button`, the look of the date and time fields), _focus, _auth-card, _tab-page, _list-page, _document-row (the mixin of the Estimate and Invoice row of the Job screen), _card (`card-surface`: the white card of the Job screen, its border, radius and background as longhands so jsdom reads them; `action-under-card`: an Add link's text 12 px under a card), _empty-part (the empty line of a Job screen part as a white card), _see-all (the light blue "See all …" link: Home's See all jobs and Notifications' See all estimates & invoices), _functions,
+    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields (incl. `field-button`, the look of the date and time fields), _focus, _auth-card, _tab-page, _list-page, _document-row (the mixin of the Estimate and Invoice row of the Job screen), _card (`card-surface`: the white card of the Job screen, its border, radius and background as longhands so jsdom reads them; `action-under-card`: an Add link's text 12 px under a card), _empty-part (the empty line of a Job screen part as a white card), _see-all (the light blue "See all …" link: Home's See all jobs and Notifications' See all estimates & invoices), _tax-chip (the Taxable label of a My Items row and a Line item), _back-row (the spacing of a header with the worded back on its own row: the shell's header and back-header), _functions,
     │                                 #   _search-field (the search field's look, used only by shared/ui/search-field/)
     ├── environments/                 # Build-time settings (environment.ts, environment.development.ts)
     │
@@ -234,7 +234,7 @@ src/client/
             ├── url-search/           # url-search.ts: injectUrlSearch(), a search text kept in the URL as `?q=` (typing filters at once, the URL
             │                         #   follows 300 ms later, `writePending`, `take`); used by the Customers and Jobs tabs and by Estimates & Invoices
             │                         #   (one `?q=` for its Estimates and Invoices tabs)
-            ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers, sorted by compareNames,
+            ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers keeps the given order: each screen sorts its list once with compareNames,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
             │                         #   customer-messages.ts, customer-urls.ts (CUSTOMERS_URL, ARCHIVED_CUSTOMERS_URL, FROM_ARCHIVED, customerUrlOf: the URLs of both lists, the card and the form's "Open existing customer"), customer-form/ (New and Edit sheet; customer-actions.ts: Delete customer, only while `canBeDeleted`, and Archive customer; `archived`, `deleted`, `gone` (any `404`), `reread` (the Customer read again after a refused delete or by Reload); `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
