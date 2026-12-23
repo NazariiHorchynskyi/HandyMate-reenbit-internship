@@ -70,11 +70,11 @@ public sealed class CustomerDeleteTests
         Assert.True(await DeleteAsync(database, providerId, customerId));
     }
 
-    // Only a Job stops the delete: neither an edit nor an archive on another device does, and the version is not looked at.
+    // An edit on another device does not stop the delete, as the version is not looked at; an archive does (BUG-046).
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task A_Customer_edited_or_archived_on_another_device_meanwhile_is_still_deleted(bool archived)
+    public async Task An_edit_on_another_device_meanwhile_does_not_stop_the_delete_and_an_archive_does(bool archived)
     {
         var database = await SharedDatabaseAsync();
         var providerId = await SaveProviderAsync(database);
@@ -96,9 +96,9 @@ public sealed class CustomerDeleteTests
         var card = (await ReadAsync(database, providerId, customerId))!;
         Assert.Equal((1, !archived), (card.Version, card.CanBeDeleted));
 
-        Assert.True(await repository.DeleteWithoutJobsAsync(customerId, CancellationToken.None));
+        Assert.Equal(!archived, await repository.DeleteWithoutJobsAsync(customerId, CancellationToken.None));
 
-        Assert.Equal((0, 0, 0), await CountRowsAsync(database, customerId));
+        Assert.Equal(archived ? (1, 2, 1) : (0, 0, 0), await CountRowsAsync(database, customerId));
     }
 
     [Fact]
@@ -140,6 +140,31 @@ public sealed class CustomerDeleteTests
         Assert.False(await deleting);
         Assert.Equal((1, 2, 1), await CountRowsAsync(database, customerId));
         Assert.True(await other.Jobs.AnyAsync(job => job.CustomerId == customerId));
+    }
+
+    // Another device's archive is written and not committed yet when the delete runs: the delete waits for the row and then sees
+    // ArchivedAt, with locking reads and with row versions alike.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_archive_during_the_delete_stops_it(bool rowVersions)
+    {
+        var database = rowVersions ? await RowVersionsDatabaseAsync() : await SharedDatabaseAsync();
+        var providerId = await SaveProviderAsync(database);
+        var customerId = await SaveCustomerAsync(database, providerId);
+        await using var other = CreateContext(database, providerId);
+        await using var transaction = await other.Database.BeginTransactionAsync();
+        var repository = new CustomerRepository(other);
+        (await repository.FindAsync(customerId, CancellationToken.None))!.Archive(DateTimeOffset.UtcNow);
+        Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        var session = await other.Database.SqlQuery<int>($"SELECT CAST(@@SPID AS int) AS [Value]").SingleAsync();
+
+        var deleting = DeleteAsync(database, providerId, customerId);
+        await WaitUntilBlockedByAsync(database, session, deleting);
+        await transaction.CommitAsync();
+
+        Assert.False(await deleting);
+        Assert.Equal((1, 2, 1), await CountRowsAsync(database, customerId));
     }
 
     [Fact]
@@ -252,7 +277,7 @@ public sealed class CustomerDeleteTests
         }
         else if (status == JobStatus.Canceled)
         {
-            job.Cancel(Day);
+            job.Cancel(Day, TestDocumentDetails.Any);
         }
 
         Assert.Equal(status, job.Status);
@@ -312,11 +337,11 @@ public sealed class CustomerDeleteTests
                 return;
             }
 
-            Assert.False(deleting.IsCompleted, "The delete ended before it met the other device's new Job.");
+            Assert.False(deleting.IsCompleted, "The delete ended before it met the other device's change.");
             await Task.Delay(50);
         }
 
-        Assert.Fail("The delete was never blocked by the other device's new Job.");
+        Assert.Fail("The delete was never blocked by the other device's change.");
     }
 
     private sealed class SignedIn(Guid providerId) : ICurrentProvider

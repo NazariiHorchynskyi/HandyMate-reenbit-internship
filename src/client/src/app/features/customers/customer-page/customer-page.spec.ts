@@ -198,6 +198,30 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
     expect(text('.notes')).toBe('Gate code 4412.\nBig dog.');
   });
 
+  // BUG-064: the heading is "Notes", and the lock line is a caption under the card, as under the Profit.
+  it('shows the Notes under the heading "Notes", and "Only you see these notes." under the card, not in it', async () => {
+    getCustomer.mockReturnValue(of(customer({ privateNotes: 'Gate code 4412.' })));
+    await create();
+
+    expect(text('#notes-label')).toBe('Notes');
+    expect(root().querySelector('#notes-label app-icon')).toBeNull();
+    const card = root().querySelector('.notes')!.closest('.block')!;
+    const line = root().querySelector('app-lock-line')!;
+    expect(line.textContent?.trim()).toBe('Only you see these notes.');
+    expect(card.contains(line)).toBe(false);
+    // The region's name for a screen reader says that the notes are private.
+    const name = card
+      .getAttribute('aria-labelledby')!
+      .split(' ')
+      .map((id) => text(`#${id}`));
+    expect(name).toEqual(['Notes', 'Only you see these notes.']);
+    expect(card.nextElementSibling).toBe(line);
+    const marginUnder = (element: Element) =>
+      getComputedStyle(element).getPropertyValue('margin-block-end');
+    expect(marginUnder(card), '8 px between the card and the line').toBe('var(--spacing-2)');
+    expect(marginUnder(line), 'under the line').toBe('var(--spacing-3)');
+  });
+
   it('hides a block that has nothing to show', async () => {
     getCustomer.mockReturnValue(
       of(customer({ phones: [], addresses: [], privateNotes: undefined })),
@@ -205,6 +229,7 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
     await create();
 
     expect(root().querySelectorAll('.block').length).toBe(1);
+    expect(root().querySelector('app-lock-line')).toBeNull();
     expect(text('.block')).toContain('ana@example.com');
   });
 

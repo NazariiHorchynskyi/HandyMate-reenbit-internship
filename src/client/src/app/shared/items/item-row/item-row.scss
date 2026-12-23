@@ -1,5 +1,6 @@
 @use 'fields' as *;
 @use 'functions' as *;
+@use 'tax-chip' as *;
 
 // Layout: layouts/my-items/my_items_list_360.png. The card is the host; the button inside is the tap target.
 :host {
@@ -127,20 +128,10 @@
 }
 
 .tax {
-  @include typography('meta');
-
   grid-area: tax;
   justify-self: end;
-  padding: var(--spacing-1) var(--spacing-3);
-  border-radius: var(--rounded-full);
-  color: var(--color-neutral-chip);
-  background-color: var(--color-neutral-tint);
-  white-space: nowrap;
 
-  &.taxable {
-    color: var(--color-success);
-    background-color: var(--color-success-tint);
-  }
+  @include tax-chip;
 }
 
 // Under 20 rem (a narrow phone, or large text) the price and the chip do not fit side by side: the chip goes under.

@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
@@ -33,7 +34,7 @@ public sealed class JobStatusTests
     {
         var job = NewJob();
 
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
 
         Assert.Equal(JobStatus.Canceled, job.Status);
         Assert.Equal(CanceledDay, job.CanceledOn);
@@ -47,7 +48,7 @@ public sealed class JobStatusTests
         var job = NewJob(FirstVisit, SecondVisit);
         var before = Snapshot(job);
 
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
 
         Assert.Equal(before, Snapshot(job));
     }
@@ -58,7 +59,7 @@ public sealed class JobStatusTests
         var job = NewJob();
         job.Complete(PaidDay);
 
-        var exception = Assert.Throws<JobStatusRuleException>(() => job.Cancel(CanceledDay));
+        var exception = Assert.Throws<JobStatusRuleException>(() => job.Cancel(CanceledDay, TestDocumentDetails.Any));
 
         Assert.Equal(JobStatusRule.CompletedLocked, exception.Rule);
         Assert.Equal(JobStatus.Completed, job.Status);
@@ -71,9 +72,9 @@ public sealed class JobStatusTests
     public void Cancel_on_a_Canceled_Job_throws_AlreadyCanceled_and_changes_nothing()
     {
         var job = NewJob();
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
 
-        var exception = Assert.Throws<JobStatusRuleException>(() => job.Cancel(CanceledDay.AddDays(1)));
+        var exception = Assert.Throws<JobStatusRuleException>(() => job.Cancel(CanceledDay.AddDays(1), TestDocumentDetails.Any));
 
         Assert.Equal(JobStatusRule.AlreadyCanceled, exception.Rule);
         Assert.Equal(JobStatus.Canceled, job.Status);
@@ -85,7 +86,7 @@ public sealed class JobStatusTests
     public void MoveToActive_makes_a_Canceled_Job_Active_clears_CanceledOn_and_raises_the_version_by_1()
     {
         var job = NewJob();
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
 
         job.MoveToActive();
 
@@ -99,7 +100,7 @@ public sealed class JobStatusTests
     public void MoveToActive_does_not_touch_the_Visits_or_their_versions()
     {
         var job = NewJob(FirstVisit, SecondVisit);
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
         var before = Snapshot(job);
 
         job.MoveToActive();
@@ -137,10 +138,10 @@ public sealed class JobStatusTests
     public void A_Job_canceled_and_moved_to_Active_can_be_canceled_again()
     {
         var job = NewJob();
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
         job.MoveToActive();
 
-        job.Cancel(CanceledDay.AddDays(2));
+        job.Cancel(CanceledDay.AddDays(2), TestDocumentDetails.Any);
 
         Assert.Equal(JobStatus.Canceled, job.Status);
         Assert.Equal(CanceledDay.AddDays(2), job.CanceledOn);
@@ -175,7 +176,7 @@ public sealed class JobStatusTests
     public void Complete_on_a_Canceled_Job_throws_NotActive_and_changes_nothing()
     {
         var job = NewJob();
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
 
         var exception = Assert.Throws<JobStatusRuleException>(() => job.Complete(PaidDay));
 

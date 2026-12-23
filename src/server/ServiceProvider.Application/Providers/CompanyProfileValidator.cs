@@ -16,7 +16,7 @@ public static class CompanyProfileValidator
     public const string AddressField = "address";
     public const string EmailField = "email";
 
-    /// <summary>The onboarding input: a name up to the limit and one valid phone, both required.</summary>
+    /// <summary>The onboarding input: a name up to the limit with only allowed characters and one valid phone, both required.</summary>
     public static IReadOnlyList<ProfileError> ValidateOnboarding(string? businessName, string? phone)
     {
         var errors = new List<ProfileError>();
@@ -36,7 +36,7 @@ public static class CompanyProfileValidator
     }
 
     /// <summary>
-    /// The edit input: a required name up to the limit, 1 to <see cref="CompanyProfileRules.MaxPhones"/> valid phones and
+    /// The edit input: a required name up to the limit with only allowed characters, 1 to <see cref="CompanyProfileRules.MaxPhones"/> valid phones and
     /// an optional address that, once cleaned up (<see cref="CompanyProfileRules.CleanAddress"/>), is up to the limit and
     /// has only allowed characters, and an optional email that, once trimmed, is up to <see cref="CompanyProfileRules.EmailMaxLength"/>
     /// characters and a valid email address.
@@ -58,14 +58,21 @@ public static class CompanyProfileValidator
 
     private static void ValidateBusinessName(string? businessName, List<ProfileError> errors)
     {
-        var name = CompanyProfileRules.Clean(businessName);
-        if (name is null)
+        if (CompanyProfileRules.CleanBusinessName(businessName) is not { } name)
         {
             errors.Add(new ProfileError(ProfileErrorCodes.BusinessNameRequired, BusinessNameField));
+            return;
         }
-        else if (name.Length > CompanyProfileRules.BusinessNameMaxLength)
+
+        // Both rules are checked, so a name that breaks both gets both errors, as the address does.
+        if (name.Length > CompanyProfileRules.BusinessNameMaxLength)
         {
             errors.Add(new ProfileError(ProfileErrorCodes.TooLong, BusinessNameField));
+        }
+
+        if (!CompanyProfileRules.IsValidBusinessNameText(name))
+        {
+            errors.Add(new ProfileError(ProfileErrorCodes.BusinessNameInvalid, BusinessNameField));
         }
     }
 

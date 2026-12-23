@@ -31,6 +31,8 @@ import {
   JOB_TITLE,
   LINE_ITEMS,
   ME,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   accessibleName,
@@ -40,6 +42,7 @@ import {
   inOrder,
   isInactive,
   savedInvoice,
+  sheetStart,
   text,
 } from '../../shared/documents/documents.testing';
 import { APP_HISTORY } from '../../shared/history/app-history';
@@ -318,6 +321,17 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(routeData()['kind']).toBe('invoice');
     });
 
+    // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved.
+    it('with no business name and no logo shows the hint in place of the company block, then "Invoice"', async () => {
+      readProfile.mockReturnValue(of(companyProfile(NO_COMPANY)));
+      await openForm();
+
+      const start = sheetStart(root());
+      expect(start, 'the sheet').not.toBeNull();
+      expect(text(start!)).toBe(NO_COMPANY_HINT);
+      expect(text(start!.nextElementSibling as HTMLElement)).toBe('Invoice');
+    });
+
     it('shows the sheet top to bottom as in invoice_new_empty: the company block, "Invoice", "Number and date after Save · Due on receipt", the title, For, the items, the totals, then Cancel and Save', async () => {
       await openForm();
 
@@ -376,7 +390,7 @@ describe('DocumentFormPage: the new Invoice form', () => {
           'input, textarea, select, [role="textbox"], [role="combobox"], [contenteditable="true"]',
         ),
       ).toHaveLength(0);
-      for (const name of ['Choose customer', 'Choose job', 'Change', 'Delete']) {
+      for (const name of ['Choose customer', 'Choose job', 'Change', 'Delete invoice']) {
         expect(controlsNamed(root(), name), name).toHaveLength(0);
       }
     });

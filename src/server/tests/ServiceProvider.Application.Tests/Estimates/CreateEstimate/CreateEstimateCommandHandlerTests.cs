@@ -11,6 +11,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Estimates.CreateEstimate;
 
@@ -82,14 +83,12 @@ public sealed class CreateEstimateCommandHandlerTests
     }
 
     [Fact]
-    public async Task The_Estimate_copies_the_Customer_and_the_Job_address_and_is_dated_in_the_Providers_time_zone()
+    public async Task The_Estimate_stores_no_Job_or_Customer_details_and_is_dated_in_the_Providers_time_zone()
     {
         await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
 
         var estimate = Assert.Single(_added);
-        Assert.Equal("Linda Carter", estimate.CustomerName);
-        Assert.Equal("5552345678", estimate.CustomerPhone);
-        Assert.Equal("12 Main St", estimate.Address);
+        Assert.Equal((null, null, null, null), (estimate.JobTitle, estimate.CustomerName, estimate.CustomerPhone, estimate.Address));
         Assert.Equal(new DateOnly(2026, 12, 1), estimate.CreatedOn);
     }
 
@@ -600,7 +599,7 @@ public sealed class CreateEstimateCommandHandlerTests
         switch (_jobStatus)
         {
             case JobStatus.Canceled:
-                _job.Cancel(new DateOnly(2026, 12, 1));
+                _job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
                 break;
             case JobStatus.Completed:
                 _job.Complete(new DateOnly(2026, 12, 1));

@@ -31,11 +31,13 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
+import { LockLine } from '../../../shared/ui/lock-line/lock-line';
 import { PhoneList, cutPastedCountryCode } from '../../../shared/ui/phone-list/phone-list';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import {
   cleanAddress,
+  cleanName,
   normalizePhone,
   phonesToSend,
 } from '../../../shared/validation/contact-rules';
@@ -46,9 +48,9 @@ import {
   ARCHIVE_EXPLANATION,
   ARCHIVE_UNSAVED_WARNING,
   CUSTOMER_LOAD_ERROR_MESSAGE,
+  DELETE_ARCHIVED_CUSTOMER_MESSAGE,
   DELETE_CUSTOMER_ERROR_MESSAGE,
   DELETE_CUSTOMER_EXPLANATION,
-  DELETE_CUSTOMER_LABEL,
   archiveQuestion,
   deleteCustomerQuestion,
   duplicatePhoneMessage,
@@ -63,7 +65,6 @@ import {
   CUSTOMER_NOTES_MAX_LENGTH,
   CustomerModel,
   addressIsEmpty,
-  cleanName,
   customerSchema,
   emptyCustomerModel,
   phoneForForm,
@@ -164,7 +165,8 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
  * - Edit only: **Delete customer** above it, only while the Customer can be deleted (Design Note 2.3-T6), asks and sends
  *   in the same way; `deleted` follows a success and the form stays busy. When the Customer has a Job meanwhile, the
  *   button goes at once, the amber banner says why, and the Customer is read again for the host (`reread`); the form
- *   takes only `canBeDeleted` from it, so what was typed stays.
+ *   takes only `canBeDeleted` from it, so what was typed stays. When the Customer was archived meanwhile, the delete is
+ *   refused the same way and the banner's text becomes that once the read says so.
  * - Edit only: a Save, Archive, Delete or Reload that finds the Customer gone (`404`) emits `gone` and the form stays
  *   busy: the host takes it away and says so on the card.
  *
@@ -180,6 +182,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
     FormField,
     FormFooter,
     FormRoot,
+    LockLine,
     PhoneList,
     Sheet,
   ],
@@ -261,7 +264,6 @@ export class CustomerForm {
   /** The confirm dialog "Archive Linda Carter?" is open. */
   protected readonly confirmingArchive = signal(false);
 
-  protected readonly deleteLabel = DELETE_CUSTOMER_LABEL;
   protected readonly deleteText = DELETE_CUSTOMER_EXPLANATION;
   /** The dialog names the Customer as saved, not as typed. */
   protected readonly deleteHeading = computed(() =>
@@ -282,6 +284,7 @@ export class CustomerForm {
   protected readonly onSiteNameErrorId = 'customer-on-site-name-error';
   protected readonly onSitePhoneErrorId = 'customer-on-site-phone-error';
   protected readonly notesErrorId = 'customer-notes-error';
+  protected readonly notesLockId = 'customer-notes-lock';
   protected readonly notesCounterId = 'customer-notes-counter';
 
   /** The last Customer the server confirmed (none for a new one): what is compared with and what Save updates. */
@@ -332,14 +335,14 @@ export class CustomerForm {
       ? `${NUMBER_FORMAT.format(length)} / ${NUMBER_FORMAT.format(CUSTOMER_NOTES_MAX_LENGTH)}`
       : null;
   });
-  /** The counter and the errors both describe the field. */
-  protected readonly notesDescribedBy = computed(() => {
-    const ids = [
+  /** The lock line, the counter and the errors all describe the field, in that order. */
+  protected readonly notesDescribedBy = computed(() =>
+    [
+      this.notesLockId,
       ...(this.notesCounter() !== null ? [this.notesCounterId] : []),
       ...(this.notesErrors().length > 0 ? [this.notesErrorId] : []),
-    ];
-    return ids.length > 0 ? ids.join(' ') : null;
-  });
+    ].join(' '),
+  );
   protected readonly notesOver = computed(
     () => this.model().notes.trim().length > CUSTOMER_NOTES_MAX_LENGTH,
   );
@@ -571,7 +574,7 @@ export class CustomerForm {
   }
 
   /**
-   * **Keep it**, Esc or the scrim of the delete dialog: nothing is lost, and the focus goes back to Delete customer (as
+   * **Keep**, Esc or the scrim of the delete dialog: nothing is lost, and the focus goes back to Delete customer (as
    * in `keepCustomer`). The banner of a delete that failed before goes with its Try again: the Customer is kept now.
    */
   protected keepFromDelete(): void {
@@ -582,7 +585,7 @@ export class CustomerForm {
     afterNextRender(() => this.actions()?.focusDelete(), { injector: this.injector });
   }
 
-  /** **Delete customer** in the dialog. */
+  /** **Delete** in the dialog. */
   protected confirmDelete(): void {
     this.banner.set(null);
     void this.delete();
@@ -616,7 +619,7 @@ export class CustomerForm {
     }
   }
 
-  /** A failed delete: the gone card on a `404`, no Delete any more when there is a Job now, else Try again. */
+  /** A failed delete: the gone card on a `404`, no Delete any more on a refusal (a Job or archived), else Try again. */
   private onDeleteFailed(id: string, error: CustomerError): void {
     switch (error.kind) {
       case 'notFound':
@@ -648,8 +651,9 @@ export class CustomerForm {
 
   /**
    * The Customer again after a refused delete, for the host. The form takes only `canBeDeleted` from it: when the Job is
-   * gone again, Delete customer comes back, and Try again in place of the banner that says why not. A failed read changes
-   * nothing here, and the host still learns that this Customer cannot be deleted.
+   * gone again, Delete customer comes back, and Try again in place of the banner that says why not. For an archived
+   * Customer that banner says so instead of naming a Job. A failed read changes nothing here, and the host still learns
+   * that this Customer cannot be deleted.
    */
   private async readAfterRefusal(id: string): Promise<void> {
     const result = await this.service.load(id);
@@ -659,7 +663,13 @@ export class CustomerForm {
     if (result.kind === 'loaded') {
       this.deletable.set(result.customer.canBeDeleted);
       this.reread.emit(result.customer);
-      if (result.customer.canBeDeleted) {
+      if (result.customer.archivedAt) {
+        this.showBanner({
+          variant: 'warning',
+          text: DELETE_ARCHIVED_CUSTOMER_MESSAGE,
+          action: null,
+        });
+      } else if (result.customer.canBeDeleted) {
         this.showBanner({
           variant: 'danger',
           text: DELETE_CUSTOMER_ERROR_MESSAGE,

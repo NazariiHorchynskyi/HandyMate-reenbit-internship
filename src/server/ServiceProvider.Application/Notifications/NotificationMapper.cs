@@ -6,7 +6,7 @@ namespace ServiceProvider.Application.Notifications;
 
 /// <summary>
 /// Builds the one <see cref="Notification"/> of a Customer's answer (Story 6.7, Design Note 6.7-T1, section 2, step 2) from the
-/// answered document and the Job's title, with every value copied. Called inside each answer handler's retry loop, beside
+/// answered document and the current details of its Job and Customer, with every value copied. Called inside each answer handler's retry loop, beside
 /// <c>AddEvent</c>, so a retried save writes exactly one row.
 /// </summary>
 public static class NotificationMapper
@@ -14,12 +14,13 @@ public static class NotificationMapper
     /// <summary>The notification of an Estimate answer; the comment is the Estimate's, kept only for a rejection.</summary>
     /// <param name="estimate">The Estimate the Customer answered, after the answer was applied.</param>
     /// <param name="type">The event the answer wrote.</param>
-    /// <param name="jobTitle">The Job's description as it reads now.</param>
+    /// <param name="details">The current details of its Job and Customer: a rejected document keeps none of its own (BUG-054).</param>
     /// <param name="occurredAt">When the Customer answered: the event's time.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="type"/> is not a known event type.</exception>
-    public static Notification ForEstimate(Estimate estimate, EstimateEventType type, string jobTitle, DateTimeOffset occurredAt)
+    public static Notification ForEstimate(Estimate estimate, EstimateEventType type, DocumentDetails details, DateTimeOffset occurredAt)
     {
         ArgumentNullException.ThrowIfNull(estimate);
+        ArgumentNullException.ThrowIfNull(details);
 
         var notificationType = type switch
         {
@@ -35,8 +36,8 @@ public static class NotificationMapper
             notificationType,
             estimate.Id,
             estimate.Number,
-            estimate.CustomerName,
-            jobTitle,
+            details.CustomerName,
+            details.JobTitle,
             estimate.Total,
             notificationType == NotificationType.EstimateRejected ? estimate.CustomerComment : null,
             occurredAt);
@@ -45,12 +46,13 @@ public static class NotificationMapper
     /// <summary>The notification of an Invoice answer; the comment is the Invoice's, kept only for a rejection.</summary>
     /// <param name="invoice">The Invoice the Customer answered, after the answer was applied.</param>
     /// <param name="type">The event the answer wrote.</param>
-    /// <param name="jobTitle">The Job's description as it reads now.</param>
+    /// <param name="details">The current details of its Job and Customer: a rejected document keeps none of its own (BUG-054).</param>
     /// <param name="occurredAt">When the Customer answered: the event's time.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="type"/> is not a known event type.</exception>
-    public static Notification ForInvoice(Invoice invoice, InvoiceEventType type, string jobTitle, DateTimeOffset occurredAt)
+    public static Notification ForInvoice(Invoice invoice, InvoiceEventType type, DocumentDetails details, DateTimeOffset occurredAt)
     {
         ArgumentNullException.ThrowIfNull(invoice);
+        ArgumentNullException.ThrowIfNull(details);
 
         var notificationType = type switch
         {
@@ -64,8 +66,8 @@ public static class NotificationMapper
             notificationType,
             invoice.Id,
             invoice.Number,
-            invoice.CustomerName,
-            jobTitle,
+            details.CustomerName,
+            details.JobTitle,
             invoice.Total,
             notificationType == NotificationType.InvoiceRejected ? invoice.CustomerComment : null,
             occurredAt);

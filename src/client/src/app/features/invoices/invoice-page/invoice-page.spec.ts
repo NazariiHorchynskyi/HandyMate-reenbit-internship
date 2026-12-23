@@ -15,12 +15,15 @@ import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import {
   JOB_ID,
   JOB_TITLE,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   accessibleName,
   controlsNamed,
   inOrder,
   savedInvoice,
+  sheetStart,
   text,
 } from '../../../shared/documents/documents.testing';
 import { returnStateOf } from '../../../shared/history/return-target';
@@ -158,6 +161,15 @@ describe('InvoicePage', () => {
     expect(whole).toMatch(/Total\s*\$282\.43/);
     expect(whole).not.toContain('Estimate');
     expect(whole).not.toContain('Number and date after Save');
+  });
+
+  // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved.
+  it('with no business name and no logo starts the sheet with "Invoice I-0001": no header and no hint', async () => {
+    get.mockReturnValue(of({ ...savedInvoice(), company: NO_COMPANY }));
+    await open();
+
+    expect(text(sheetStart(root())!)).toBe('Invoice I-0001');
+    expect(text(root())).not.toContain(NO_COMPANY_HINT);
   });
 
   it('puts the status chip above the sheet, not inside it', async () => {

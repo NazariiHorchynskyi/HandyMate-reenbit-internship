@@ -14,7 +14,7 @@
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Open `Patch drywall`; tap **⋯** › **Delete job** | The Delete job dialog of Story 3.6 for a Job with draft documents |
+| 1 | Open `Patch drywall`; tap **⋯** › **Delete job** | The dialog "Delete this job?" with "Its pending documents will be deleted too." |
 | 2 | Confirm with **Delete job** | The Job is deleted; `Patch drywall` isn't in the Jobs list |
 | 3 | Open More › **Estimates & Invoices** | No `Patch drywall` card; the count line is one less than before |
 | 4 | Open the link in a private tab | Only "This link has expired." |

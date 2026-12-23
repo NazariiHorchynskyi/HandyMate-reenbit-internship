@@ -103,8 +103,7 @@ export function requestItemsOf(items: readonly DocumentLineItem[]): LineItemRequ
   }));
 }
 
-// Estimate-only, so it keeps its name: only an Estimate has Delete on the document form.
-/** "Couldn't delete…" of a failed Delete of an Estimate, with Try again (Design Note 4.4-T2, decision 7; the Job's and My Items' failure banners say "Couldn't save…" instead). */
+/** "Couldn't delete…" of a failed Delete of an Estimate or an Invoice on the document form, with Try again (Design Note 4.4-T2, decision 7), as every failed delete in the app (BUG-050). */
 export const ESTIMATE_DELETE_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
 
 /** The rows have the same Line items in the same order (name, price, kind, tax status and quantity; local ids don't count). */

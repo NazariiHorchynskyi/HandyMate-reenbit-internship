@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
@@ -24,7 +25,7 @@ public sealed partial class EstimateRepositoryTests
             var repository = new PublicEstimateRepository(dbContext);
             var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
             Assert.Equal((estimate.Id, Chicago), (target.Estimate.Id, target.TimeZoneId));
-            repository.AddEvent(target.Estimate.Approve(now, target.TimeZoneId));
+            repository.AddEvent(target.Estimate.Approve(now, target.TimeZoneId, target.Details));
             Assert.Equal(EstimateSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
         }
 
@@ -62,7 +63,7 @@ public sealed partial class EstimateRepositoryTests
         var secondRepository = new PublicEstimateRepository(second);
         var firstTarget = (await firstRepository.FindByTokenAsync(token, CancellationToken.None))!;
         var secondTarget = (await secondRepository.FindByTokenAsync(token, CancellationToken.None))!;
-        firstRepository.AddEvent(firstTarget.Estimate.Approve(DateTimeOffset.UtcNow, firstTarget.TimeZoneId));
+        firstRepository.AddEvent(firstTarget.Estimate.Approve(DateTimeOffset.UtcNow, firstTarget.TimeZoneId, firstTarget.Details));
         secondRepository.AddEvent(secondTarget.Estimate.Reject("Too much", DateTimeOffset.UtcNow, secondTarget.TimeZoneId));
 
         Assert.Equal(EstimateSaveResult.Saved, await firstRepository.SaveChangesAsync(CancellationToken.None));
@@ -80,7 +81,7 @@ public sealed partial class EstimateRepositoryTests
         await using var dbContext = await CreateContextAsync(currentProviderId: null);
         var repository = new PublicEstimateRepository(dbContext);
         var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
-        repository.AddEvent(target.Estimate.Approve(DateTimeOffset.UtcNow, target.TimeZoneId));
+        repository.AddEvent(target.Estimate.Approve(DateTimeOffset.UtcNow, target.TimeZoneId, target.Details));
         await using (var provider = await CreateContextAsync(seed.Provider.Id))
         {
             await provider.Estimates.Where(row => row.Id == estimate.Id).ExecuteDeleteAsync();
@@ -125,8 +126,8 @@ public sealed partial class EstimateRepositoryTests
     public async Task A_Job_whose_Draft_has_events_from_an_answer_before_Move_to_Active_is_removed_with_its_Estimate_Line_items_and_events()
     {
         var (seed, estimate, token) = await LinkedDraftAsync();
-        await AnswerAsync(token, target => target.Estimate.Approve(DateTimeOffset.UtcNow, target.TimeZoneId));
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+        await AnswerAsync(token, target => target.Estimate.Approve(DateTimeOffset.UtcNow, target.TimeZoneId, target.Details));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any));
         await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.MoveToActive());
         Assert.Single(await EventsAsync(estimate.Id));
         Assert.True((await ReadJobAsync(seed.Provider.Id, seed.JobId))!.HasDraftDocuments);

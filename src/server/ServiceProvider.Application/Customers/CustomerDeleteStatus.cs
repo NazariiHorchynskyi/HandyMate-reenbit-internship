@@ -9,6 +9,6 @@ public enum CustomerDeleteStatus
     /// <summary>The Customer does not exist, was already deleted, or is another Provider's; the cases are never told apart.</summary>
     NotFound,
 
-    /// <summary>The Customer has a Job, in any status; nothing was deleted.</summary>
+    /// <summary>The Customer has a Job, in any status, or is archived; nothing was deleted.</summary>
     CannotBeDeleted,
 }

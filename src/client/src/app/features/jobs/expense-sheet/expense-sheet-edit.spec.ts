@@ -196,7 +196,7 @@ describe('ExpenseSheet in edit mode', () => {
       expect(text(sheet())).not.toContain('What you paid for');
       expect(text(sheet())).not.toContain('The amount you paid');
 
-      const del = mustButton(sheet(), 'Delete');
+      const del = mustButton(sheet(), 'Delete expense');
       expect(
         amountField().compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
@@ -214,7 +214,7 @@ describe('ExpenseSheet in edit mode', () => {
       await settle();
 
       expect(accessibleName(sheet())).toBe('New expense');
-      expect(named(sheet(), 'Delete')).toBeNull();
+      expect(named(sheet(), 'Delete expense')).toBeNull();
     });
   });
 
@@ -418,15 +418,15 @@ describe('ExpenseSheet in edit mode', () => {
   });
 
   describe('Delete', () => {
-    it('asks "Delete this expense?" with its line, Keep expense in focus and Delete', async () => {
+    it('asks "Delete this expense?" with its line, Keep in focus and Delete', async () => {
       await create();
 
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
 
       const dialog = mustConfirm();
       expect(text(dialog)).toContain('It will be removed from this job.');
       expect(named(dialog, 'Delete')).not.toBeNull();
-      expect(document.activeElement).toBe(mustButton(dialog, 'Keep expense'));
+      expect(document.activeElement).toBe(mustButton(dialog, 'Keep'));
       expect(deleteExpense).not.toHaveBeenCalled();
     });
 
@@ -438,7 +438,7 @@ describe('ExpenseSheet in edit mode', () => {
 
       await save();
 
-      const button = mustButton(sheet(), 'Delete');
+      const button = mustButton(sheet(), 'Delete expense');
       expect(button.disabled).toBe(true);
       button.click();
       await settle();
@@ -452,12 +452,12 @@ describe('ExpenseSheet in edit mode', () => {
       expect(saved).toHaveLength(1);
     });
 
-    it('Keep expense closes the dialog, sends nothing and keeps the sheet and its values', async () => {
+    it('Keep closes the dialog, sends nothing and keeps the sheet and its values', async () => {
       await create();
       await changeAmount('16.00');
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
 
-      await tap(mustConfirm(), 'Keep expense');
+      await tap(mustConfirm(), 'Keep');
 
       expect(confirm()).toBeNull();
       expect(deleteExpense).not.toHaveBeenCalled();
@@ -468,13 +468,13 @@ describe('ExpenseSheet in edit mode', () => {
 
     it('Esc and Back close the dialog first, not the sheet', async () => {
       await create();
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
       mustConfirm().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await settle();
       expect(confirm()).toBeNull();
       expect(closed).toBe(0);
 
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
       fixture.componentInstance.requestClose();
       await settle();
       expect(confirm()).toBeNull();
@@ -486,7 +486,7 @@ describe('ExpenseSheet in edit mode', () => {
       const answer = new Subject<void>();
       deleteExpense.mockReturnValue(answer);
       await create();
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
 
       await tap(mustConfirm(), 'Delete');
 
@@ -512,7 +512,7 @@ describe('ExpenseSheet in edit mode', () => {
       const answer = new Subject<void>();
       deleteExpense.mockReturnValue(answer);
       await create();
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
       await tap(mustConfirm(), 'Delete');
 
       fixture.componentInstance.requestClose();
@@ -528,7 +528,7 @@ describe('ExpenseSheet in edit mode', () => {
       const answer = new Subject<void>();
       deleteExpense.mockReturnValue(answer);
       await create();
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
       await tap(mustConfirm(), 'Delete');
 
       await pressEscape();
@@ -549,7 +549,7 @@ describe('ExpenseSheet in edit mode', () => {
     it('with no signal closes the dialog, shows the red banner, and Try again sends the same DELETE', async () => {
       deleteExpense.mockReturnValueOnce(throwError(NO_SIGNAL));
       await create();
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
       await tap(mustConfirm(), 'Delete');
       await flush();
 
@@ -571,7 +571,7 @@ describe('ExpenseSheet in edit mode', () => {
         throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
       );
       await create();
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
       await tap(mustConfirm(), 'Delete');
       await flush();
 
@@ -585,7 +585,7 @@ describe('ExpenseSheet in edit mode', () => {
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
       );
       await create();
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
       await tap(mustConfirm(), 'Delete');
       await flush();
 
@@ -601,7 +601,7 @@ describe('ExpenseSheet in edit mode', () => {
         throwError(() => problem(429, ApiProblemDetailsCode.Rate_limit_exceeded)),
       );
       await create();
-      await tap(sheet(), 'Delete');
+      await tap(sheet(), 'Delete expense');
       await tap(mustConfirm(), 'Delete');
       await flush();
 

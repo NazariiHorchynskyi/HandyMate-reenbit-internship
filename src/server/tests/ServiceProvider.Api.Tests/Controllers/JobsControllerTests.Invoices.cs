@@ -25,7 +25,7 @@ public sealed partial class JobsControllerTests
     public static TheoryData<string> NoInvoiceAnswers => new() { "reject", "already answered", "stale version", "canceled", "expired link" };
 
     [Fact]
-    public async Task Approving_a_Draft_makes_the_Pending_Invoice_a_copy_of_the_Estimate_on_the_Job_and_by_its_id_that_later_changes_dont_touch()
+    public async Task Approving_a_Draft_makes_the_Pending_Invoice_a_copy_of_the_Estimate_on_the_Job_and_by_its_id_whose_items_and_money_later_changes_dont_touch()
     {
         using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
         using var client = factory.CreateClient();
@@ -66,7 +66,8 @@ public sealed partial class JobsControllerTests
             ("Test Customer", "5552345678", "12 Main St", "Sales tax", 2),
             (invoice.GetProperty("customerName").GetString(), invoice.GetProperty("customerPhone").GetString(), invoice.GetProperty("address").GetString(), invoice.GetProperty("taxName").GetString(), invoice.GetProperty("items").GetArrayLength()));
 
-        // Later changes to Settings, My Items and the Customer: the Invoice keeps every copied value.
+        // Later changes to Settings, My Items and the Customer: the Invoice keeps its items and money, and shows the Customer as they
+        // are now while it is Pending (BUG-054); the Approved Estimate keeps the Customer of the approval.
         await SetUpTaxAsync(client, provider, 9.5m);
         await ChangeMyItemPriceAsync(client, provider);
         using (var customer = await SendAsync(client, provider, HttpMethod.Put, $"{CustomersUrl}/{customerId}", new
@@ -81,7 +82,16 @@ public sealed partial class JobsControllerTests
             Assert.Equal(HttpStatusCode.OK, customer.StatusCode);
         }
 
-        Assert.Equal(invoice.ToString(), (await GetOkAsync(client, provider, invoiceUrl)).ToString());
+        var later = await GetOkAsync(client, provider, invoiceUrl);
+        Assert.Equal(("Renamed Customer", "5559876543"), (later.GetProperty("customerName").GetString(), later.GetProperty("customerPhone").GetString()));
+        // The new name and phone are a new version of it, so the Customer's open page is told.
+        Assert.Equal(invoice.GetProperty("version").GetInt32() + 1, later.GetProperty("version").GetInt32());
+        foreach (var name in PropertyNames(invoice).Except(["customerName", "customerPhone", "version"]))
+        {
+            Assert.Equal(invoice.GetProperty(name).GetRawText(), later.GetProperty(name).GetRawText());
+        }
+
+        Assert.Equal(estimate.ToString(), (await GetOkAsync(client, provider, EstimateUrl(estimateId))).ToString());
 
         var stranger = await SignUpAsync(client);
         using (var other = await SendAsync(client, stranger, HttpMethod.Get, invoiceUrl))

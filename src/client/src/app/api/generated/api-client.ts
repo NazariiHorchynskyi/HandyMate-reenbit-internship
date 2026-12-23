@@ -1102,7 +1102,7 @@ export class CustomersClient {
     }
 
     /**
-     * Deletes a Customer who has no Jobs, for good (Story 2.3).
+     * Deletes an active Customer who has no Jobs, for good (Story 2.3).
      * @return No Content
      */
     deleteCustomer(id: string): Observable<void> {
@@ -4314,10 +4314,10 @@ export class NotificationsClient {
     }
 
     /**
-     * Returns the notifications the Provider has not read, newest first, and marks exactly those read (Story 6.7).
+     * Returns the notifications the Provider has not read, newest first (Story 6.7).
      * @return OK
      */
-    readNotifications(): Observable<NotificationsResponse> {
+    listNotifications(): Observable<NotificationsResponse> {
         let url_ = this.baseUrl + "/api/notifications";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -4329,12 +4329,12 @@ export class NotificationsClient {
             })
         };
 
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processReadNotifications(response_);
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListNotifications(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processReadNotifications(response_ as any);
+                    return this.processListNotifications(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<NotificationsResponse>;
                 }
@@ -4343,7 +4343,7 @@ export class NotificationsClient {
         }));
     }
 
-    protected processReadNotifications(response: HttpResponseBase): Observable<NotificationsResponse> {
+    protected processListNotifications(response: HttpResponseBase): Observable<NotificationsResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -4355,6 +4355,76 @@ export class NotificationsClient {
             let result200: any = null;
             result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as NotificationsResponse;
             return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Marks the notifications sent read (Story 6.7).
+     * @return No Content
+     */
+    markNotificationsRead(body: MarkNotificationsReadRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/notifications/read";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processMarkNotificationsRead(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processMarkNotificationsRead(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processMarkNotificationsRead(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status === 401) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -6124,10 +6194,11 @@ export interface ApiFieldError {
     [key: string]: any;
 }
 
-/** The Customer's saved answer of an Invoice: `paidOn`, or `rejectedOn` with `customerComment`. */
+/** The Customer's saved answer of an Invoice: `paidOn` with `paymentMethod`, or `rejectedOn` with `customerComment`. */
 export interface ApiInvoiceAnswer {
     /** The day the Customer paid, in the Provider's time zone; null for a rejection. */
     paidOn: string | undefined;
+    paymentMethod: PaymentMethod | undefined;
     /** The day the Customer rejected it, in the Provider's time zone; null for a payment. */
     rejectedOn: string | undefined;
     /** The comment of the rejection, only while `rejectedOn` is set; else null. */
@@ -6261,7 +6332,7 @@ export interface CreateCustomerRequest {
     onSiteContactName: string | undefined;
     /** Optional, the same rules as a phone. A name or a phone alone is fine. */
     onSiteContactPhone: string | undefined;
-    /** "Notes (only you see these)"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints. */
+    /** "Notes"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints. */
     privateNotes: string | undefined;
     /** Optional. Save although another Customer of the Provider has one of the phone numbers: without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name. */
     saveAnyway?: boolean;
@@ -6269,7 +6340,7 @@ export interface CreateCustomerRequest {
     [key: string]: any;
 }
 
-/** Body of `POST /api/jobs/{jobId}/estimates`: the Line items of a new Draft Estimate. No Customer data, address, number, date or status is sent: the server copies the Customer and the Job address and numbers the Estimate. */
+/** Body of `POST /api/jobs/{jobId}/estimates`: the Line items of a new Draft Estimate. No Customer data, address, number, date or status is sent: the Estimate shows the current details of its Job and Customer, and the server numbers it. */
 export interface CreateEstimateRequest {
     /** 1 to 20 Line items, in the order to show them. A missing or empty list is `estimate.items_required` and more than 20 is `estimate.too_many_items`, both on `items` without item field errors. */
     items: LineItemRequest[] | undefined;
@@ -6277,7 +6348,7 @@ export interface CreateEstimateRequest {
     [key: string]: any;
 }
 
-/** Body of `POST /api/jobs/{jobId}/invoices`: the Line items of a new Pending Invoice made without an Estimate. No Customer data, address, number, date or status is sent: the server copies the Customer and the Job address and numbers the Invoice. */
+/** Body of `POST /api/jobs/{jobId}/invoices`: the Line items of a new Pending Invoice made without an Estimate. No Customer data, address, number, date or status is sent: the Invoice shows the current details of its Job and Customer, and the server numbers it. */
 export interface CreateInvoiceRequest {
     /** 1 to 20 Line items, in the order to show them, with the same fields and rules as the items of an Estimate. A missing or empty list is `estimate.items_required` and more than 20 is `estimate.too_many_items`, both on `items` without item field errors. */
     items: LineItemRequest[] | undefined;
@@ -6289,7 +6360,7 @@ export interface CreateInvoiceRequest {
 export interface CreateJobRequest {
     /** One of the signed-in Provider's Customers, archived ones included; any other id returns `job.customer_not_found` on this field. */
     customerId: string | undefined;
-    /** Where the work is done; optional. The Customer Address rules: cleaned up first, up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - #`. Saved as a copy: editing the Customer's Address later does not change it. */
+    /** Where the work is done; optional. The Customer Address rules: cleaned up first, up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - # : ;`. Saved as a copy: editing the Customer's Address later does not change it. */
     address: string | undefined;
     /** A short description; required, trimmed, one line, up to 100 characters, any other characters allowed. */
     description: string | undefined;
@@ -6323,7 +6394,7 @@ export enum CustomerAddressLabel {
 
 /** One Address of a Customer card, as typed. */
 export interface CustomerAddressRequest {
-    /** The Address as one line of text; required. Cleaned up first (curly quotes become straight ones, the ends are trimmed, every run of whitespace becomes one space); up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - #`. */
+    /** The Address as one line of text; required. Cleaned up first (curly quotes become straight ones, the ends are trimmed, every run of whitespace becomes one space); up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - # : ;`. */
     text: string | undefined;
     label: CustomerAddressLabel | undefined;
     /** The label text with `Other`: required (`customer.other_label_required`), up to 20 characters, the same characters as the Address. Ignored and saved as null with any other label. */
@@ -6361,7 +6432,7 @@ export interface CustomerListItemResponse {
 
 /** The signed-in Provider's active or archived Customers for the Customers tab, the Archived customers screen and Choose customer (Stories 2.2, 2.3 and 3.2), in an object so later fields do not break the contract. */
 export interface CustomerListResponse {
-    /** The rows, A to Z by name (case ignored), equal names in a stable order; empty when there are none. */
+    /** The rows, A to Z by name (case ignored), equal names in a stable order; the client sorts them itself; empty when there are none. */
     items: CustomerListItemResponse[];
     /** How many of the Provider's Customers are archived, the same number for both lists; 0 when none. */
     archivedCount: number;
@@ -6385,7 +6456,7 @@ export interface CustomerResponse {
     onSiteContactName: string | undefined;
     /** The On-site contact's phone as 10 digits; null when none. */
     onSiteContactPhone: string | undefined;
-    /** "Notes (only you see these)"; null when none. Never shown outside the Customer card. */
+    /** "Notes"; null when none. Never shown outside the Customer card. */
     privateNotes: string | undefined;
     /** The edit-conflict version: 0 for a new card, raised by 1 on every edit, archive and restore; send it back with `PUT`. */
     version: number;
@@ -6457,11 +6528,11 @@ export interface EstimateListItemResponse {
     total: number;
     /** The Job the Estimate was made in. */
     jobId: string;
-    /** The Job's current description, read live: it follows an edit of the Job. */
+    /** The Job's description: the current one while the Estimate is open (`Draft` or `NotApproved`), after that the one kept at the approval, or at the cancel for one that was never approved (a cancel after an approval keeps the details of the approval). */
     jobTitle: string;
-    /** The Customer's name as copied on the Estimate when it was made. */
+    /** The Customer's name, chosen as `jobTitle`. */
     customerName: string;
-    /** The Job's address as copied on the Estimate; null when none. */
+    /** The Job's address, chosen as `jobTitle`; null when none. */
     address: string | undefined;
 
     [key: string]: any;
@@ -6486,13 +6557,13 @@ export interface EstimateResponse {
     status: EstimateStatus;
     /** The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
-    /** The Customer's name, copied when the Estimate was made. */
+    /** The Customer's name: the current one while the Estimate is open (`Draft` or `NotApproved`), after that the one kept at the approval, or at the cancel for one that was never approved (a cancel after an approval keeps the details of the approval). */
     customerName: string;
-    /** The Customer's first phone as 10 digits, copied when the Estimate was made; null when the Customer had none. The client formats it. */
+    /** The Customer's first phone as 10 digits, chosen as `customerName`; null when the Customer has none. The client formats it. */
     customerPhone: string | undefined;
-    /** The Job's address, copied when the Estimate was made; null when none. */
+    /** The Job's address, chosen as `customerName`; null when none. */
     address: string | undefined;
-    /** The Job's description, read live. */
+    /** The Job's description (the Job title), chosen as `customerName`. */
     jobDescription: string;
     /** The sum of unit price times quantity of the Line items in USD, without tax, as of the last edit. */
     subtotal: number;
@@ -6504,7 +6575,7 @@ export interface EstimateResponse {
     tax: number | undefined;
     /** The subtotal plus the tax in USD. */
     total: number;
-    /** The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change. */
+    /** The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change, and, while the Estimate is open, by an edit of the Job title, the Job address, or the Customer's name or first phone. */
     version: number;
     /** The Line items in the order they were entered in; their ids are new after every edit. */
     items: EstimateItemResponse[];
@@ -6618,7 +6689,7 @@ export interface HomeVisitResponse {
     [key: string]: any;
 }
 
-/** One Line item of an Invoice, copied from the approved Estimate. */
+/** One Line item of an Invoice. */
 export interface InvoiceItemResponse {
     /** The Line item id. */
     id: string;
@@ -6648,11 +6719,11 @@ export interface InvoiceListItemResponse {
     total: number;
     /** The Job the Invoice belongs to. */
     jobId: string;
-    /** The Job's current description, read live: it follows an edit of the Job. */
+    /** The Job's description: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept when it was paid or canceled after that. */
     jobTitle: string;
-    /** The Customer's name as copied on the Invoice when it was made. */
+    /** The Customer's name, chosen as `jobTitle`. */
     customerName: string;
-    /** The Job's address as copied on the Invoice; null when none. */
+    /** The Job's address, chosen as `jobTitle`; null when none. */
     address: string | undefined;
 
     [key: string]: any;
@@ -6666,7 +6737,7 @@ export interface InvoiceListResponse {
     [key: string]: any;
 }
 
-/** An Invoice, as `GET /api/invoices/{id}` returns it (Story 5.1): a copy of the approved Estimate, never worked out again. */
+/** An Invoice, as `GET /api/invoices/{id}` returns it (Story 5.1). Its Line items, tax and money are copied from the approved Estimate, or worked out from the Line items sent and the Provider's Tax settings when it is made directly, edited or revised. */
 export interface InvoiceResponse {
     /** The Invoice id. */
     id: string;
@@ -6675,27 +6746,27 @@ export interface InvoiceResponse {
     /** The number in the Provider's Invoice sequence, e.g. `I-0001`. */
     number: string;
     status: InvoiceStatus;
-    /** The day the Invoice was made (the approval day) in the Provider's time zone, e.g. `2026-12-07`. */
+    /** The day the Invoice was made in the Provider's time zone, e.g. `2026-12-07`: the approval day for one made by an approval. */
     createdOn: string;
-    /** The Customer's name, copied from the Estimate. */
+    /** The Customer's name: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept when it was paid or canceled after that. */
     customerName: string;
-    /** The Customer's phone as 10 digits, copied from the Estimate; null when none. The client formats it. */
+    /** The Customer's first phone as 10 digits, chosen as `customerName`; null when the Customer has none. The client formats it. */
     customerPhone: string | undefined;
-    /** The Job's address, copied from the Estimate; null when none. */
+    /** The Job's address, chosen as `customerName`; null when none. */
     address: string | undefined;
-    /** The Job's description (the Job title), read live (Story 5.3). */
+    /** The Job's description (the Job title), chosen as `customerName`. */
     jobDescription: string;
-    /** The subtotal in USD, copied from the Estimate. */
+    /** The stored sum of unit price times quantity of the Line items in USD, without tax. */
     subtotal: number;
-    /** The tax name, copied from the Estimate; null with no Taxable Line item or no name. */
+    /** The stored tax name; null with no Taxable Line item or no name. */
     taxName: string | undefined;
-    /** The tax rate in percent, copied from the Estimate, e.g. `8.875`; null with no Taxable Line item. */
+    /** The stored tax rate in percent, e.g. `8.875`; null with no Taxable Line item. */
     taxRate: number | undefined;
-    /** The tax in USD, copied from the Estimate; null with no Taxable Line item. */
+    /** The stored tax on the Taxable Line items in USD; null with no Taxable Line item. */
     tax: number | undefined;
-    /** The total in USD, copied from the Estimate. */
+    /** The stored subtotal plus the tax in USD. */
     total: number;
-    /** The edit-conflict version: 0 for a new Invoice. */
+    /** The edit-conflict version: 0 for a new Invoice, raised by each edit and each status change, and, while the Invoice is open, by an edit of the Job title, the Job address, or the Customer's name or first phone. */
     version: number;
     /** The Line items in the order they were entered in. */
     items: InvoiceItemResponse[];
@@ -6734,7 +6805,7 @@ export interface InvoiceSummaryResponse {
     createdOn: string;
     /** The stored total without the sales tax, in USD: what the Job Profit is worked out from. */
     subtotal: number;
-    /** The stored total in USD, copied from the approved Estimate. */
+    /** The stored total in USD, with the tax. */
     total: number;
     /** The edit-conflict version of the Invoice as read now. */
     version: number;
@@ -6865,6 +6936,14 @@ export interface LineItemRequest {
     [key: string]: any;
 }
 
+/** Body of `POST /api/notifications/read`. */
+export interface MarkNotificationsReadRequest {
+    /** Required: the ids of the cards shown on the screen. A body without it, with null, or with an id that is not a GUID is unreadable (`validation.failed`). */
+    ids: string[];
+
+    [key: string]: any;
+}
+
 /** The signed-in user, as returned by `GET /api/me`. */
 export interface MeResponse {
     /** The address the user signed up with. */
@@ -6896,7 +6975,7 @@ export interface NotificationResponse {
     documentId: string;
     /** The document's number as it was then, e.g. `E-0001`. */
     documentNumber: string;
-    /** The Customer's name as the document copied it. */
+    /** The Customer's name as it read then. */
     customerName: string;
     /** The Job's title as it read then. */
     jobTitle: string;
@@ -6910,7 +6989,7 @@ export interface NotificationResponse {
     [key: string]: any;
 }
 
-/** The cards the Notifications screen shows (Story 6.7), in an object so later fields do not break the contract. The same rows are read from this moment on. */
+/** The cards the Notifications screen shows (Story 6.7), in an object so later fields do not break the contract. */
 export interface NotificationsResponse {
     /** The unread notifications, newest first; empty when there are none. */
     notifications: NotificationResponse[];
@@ -6928,7 +7007,7 @@ export enum NotificationType {
 
 /** Body of `POST /api/providers/{id}/onboarding`. */
 export interface OnboardingRequest {
-    /** The business or brand name, up to 30 characters; required. */
+    /** The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters without accents (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! -`, with at least one letter or digit. */
     businessName: string | undefined;
     /** The main phone number, a 10-digit US number in any common format, e.g. `(555) 234-5678`; required. */
     phone: string | undefined;
@@ -6987,7 +7066,7 @@ export interface ProviderProfileResponse {
     [key: string]: any;
 }
 
-/** The "For" card of the Customer's page: copies kept on the Estimate. */
+/** The "For" card of the Customer's page: the current details while the Estimate is open, the ones kept at the approval once it is approved. */
 export interface PublicEstimateCustomerResponse {
     /** The Customer's name. */
     name: string;
@@ -7018,7 +7097,7 @@ export interface PublicEstimateItemResponse {
 export interface PublicEstimateResponse {
     /** The number in the Provider's sequence, e.g. `E-0001`. */
     number: string;
-    /** The Job's description, read live. */
+    /** The Job's description: the current one while the Estimate is open (`Draft` or `NotApproved`), the one kept at the approval once it is `Approved`. */
     jobTitle: string;
     /** The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
@@ -7036,7 +7115,7 @@ export interface PublicEstimateResponse {
     tax: number | undefined;
     /** The subtotal plus the tax in USD. */
     total: number;
-    /** The edit version; the page polls the version route and reloads when it changes. A rename of the Job does not raise it. */
+    /** The edit version; the page polls the version route and reloads when it changes. While the Estimate is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too. */
     version: number;
     /** The day the Customer approved the Estimate (Story 4.8); null until then. */
     approvedOn: string | undefined;
@@ -7056,7 +7135,7 @@ export interface PublicEstimateVersionResponse {
     [key: string]: any;
 }
 
-/** The "For" card of the Customer's page: copies kept on the Invoice. */
+/** The "For" card of the Customer's page: the current details while the Invoice is open, the ones kept at the payment once it is paid. */
 export interface PublicInvoiceCustomerResponse {
     /** The Customer's name. */
     name: string;
@@ -7087,7 +7166,7 @@ export interface PublicInvoiceItemResponse {
 export interface PublicInvoiceResponse {
     /** The number in the Provider's sequence, e.g. `I-0001`. */
     number: string;
-    /** The Job's description, read live. */
+    /** The Job's description: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept at the payment once it is `Paid`. */
     jobTitle: string;
     /** The day the Invoice was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
@@ -7105,10 +7184,11 @@ export interface PublicInvoiceResponse {
     tax: number | undefined;
     /** The subtotal plus the tax in USD. */
     total: number;
-    /** The edit version; the page polls the version route and reloads when it changes. */
+    /** The edit version; the page polls the version route and reloads when it changes. While the Invoice is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too. */
     version: number;
     /** The day the Customer paid; null until then. */
     paidOn: string | undefined;
+    paymentMethod: PaymentMethod | undefined;
     /** The day the Customer rejected the Invoice; null until then, and again after the Provider revised it. */
     rejectedOn: string | undefined;
     /** The Customer's comment with a rejection; only while `rejectedOn` is set, else null, so a revise hides it. */
@@ -7227,7 +7307,7 @@ export interface SignUpRequest {
     email: string | undefined;
     /** At least 8 characters, with a capital letter and a digit (D2). */
     password: string | undefined;
-    /** IANA time zone from the browser, e.g. `America/Chicago`; a default is stored when it is missing or unknown. */
+    /** IANA time zone from the browser, e.g. `America/Chicago`; stored as the matching US time zone, or as `America/New_York` when it is missing, unknown or outside the US. */
     timeZoneId: string | undefined;
 
     [key: string]: any;
@@ -7345,11 +7425,11 @@ export interface UpdateJobRequest {
 
 /** Body of `PUT /api/providers/{id}`: the whole Company profile; an address or email that is left out is cleared. */
 export interface UpdateProfileRequest {
-    /** The business or brand name, up to 30 characters; required. */
+    /** The business or brand name; required. Cleaned up first: curly quotes become straight ones, long dashes become `-`, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters without accents (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! -`, with at least one letter or digit. */
     businessName: string | undefined;
     /** 1 to 2 phone numbers, 10-digit US numbers in any common format, in the order to save. */
     phones: string[] | undefined;
-    /** The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! -`. Saved and returned in its cleaned-up form. */
+    /** The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! - # : ;`. Saved and returned in its cleaned-up form. */
     address: string | undefined;
     /** The business email shown on Documents; optional. Trimmed and saved as typed; up to 254 characters and a valid email address (`profile.email_invalid` otherwise, `profile.too_long` when too long). Empty or missing clears it. Separate from the sign-in email. */
     email: string | undefined;
@@ -7365,7 +7445,7 @@ export interface UpdateTaxAndTimeZoneRequest {
     taxName: string | undefined;
     /** The tax rate in percent, e.g. `8.875`; required. From 0 to 100, both included, with up to 3 decimal places. 0 means no tax. Send the value as typed, not one made by floating-point arithmetic. */
     taxRate: number | undefined;
-    /** One of the US time zones: `America/New_York`, `America/Chicago`, `America/Denver`, `America/Phoenix`, `America/Los_Angeles`, `America/Anchorage`, `America/Adak`, `Pacific/Honolulu`, `Pacific/Pago_Pago`, `Pacific/Guam` or `America/Puerto_Rico`. */
+    /** One of the US time zones: `America/New_York`, `America/Chicago`, `America/Denver`, `America/Phoenix`, `America/Los_Angeles`, `America/Anchorage`, `America/Adak`, `Pacific/Honolulu`, `Pacific/Pago_Pago`, `Pacific/Guam` or `America/Puerto_Rico`. Another IANA id with the same UTC offsets in January and July is stored as the matching one of these, e.g. `America/Detroit` as `America/New_York`. */
     timeZoneId: string | undefined;
     /** The `version` of the profile as last read; an older one returns `409 resource.changed_elsewhere`. */
     version: number;
@@ -7422,6 +7502,7 @@ export enum ApiFieldErrorCode {
     Auth_account_not_found = "auth.account_not_found",
     Auth_refresh_token_invalid = "auth.refresh_token_invalid",
     Profile_business_name_required = "profile.business_name_required",
+    Profile_business_name_invalid = "profile.business_name_invalid",
     Profile_phone_required = "profile.phone_required",
     Profile_phones_required = "profile.phones_required",
     Profile_phone_invalid = "profile.phone_invalid",
@@ -7538,6 +7619,7 @@ export enum ApiProblemDetailsCode {
     Auth_account_not_found = "auth.account_not_found",
     Auth_refresh_token_invalid = "auth.refresh_token_invalid",
     Profile_business_name_required = "profile.business_name_required",
+    Profile_business_name_invalid = "profile.business_name_invalid",
     Profile_phone_required = "profile.phone_required",
     Profile_phones_required = "profile.phones_required",
     Profile_phone_invalid = "profile.phone_invalid",

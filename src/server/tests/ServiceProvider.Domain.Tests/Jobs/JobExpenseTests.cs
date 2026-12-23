@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
@@ -161,7 +162,7 @@ public sealed class JobExpenseTests
         var job = NewJob();
         if (status == JobStatus.Canceled)
         {
-            job.Cancel(Today);
+            job.Cancel(Today, TestDocumentDetails.Any);
         }
         else
         {
@@ -377,7 +378,7 @@ public sealed class JobExpenseTests
         var removed = job.AddExpense("Fuel", 12.40m, UtcNow);
         if (status == JobStatus.Canceled)
         {
-            job.Cancel(Today);
+            job.Cancel(Today, TestDocumentDetails.Any);
         }
         else
         {

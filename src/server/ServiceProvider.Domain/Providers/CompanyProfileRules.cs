@@ -27,8 +27,14 @@ public static class CompanyProfileRules
     /// <summary>The longest logo blob name (<c>{providerId}/{guid}.png</c> is 77 characters; the column has room to spare).</summary>
     public const int LogoBlobNameMaxLength = 200;
 
-    /// <summary>The characters an address may have besides Latin letters and digits.</summary>
-    public const string AddressPunctuation = " .,'\"&/()!-";
+    /// <summary>The characters a name may have besides letters and digits: the business name, and a Customer's names.</summary>
+    public const string NamePunctuation = " .,'\"&/()!-";
+
+    /// <summary>
+    /// The characters an address may have besides letters and digits: the signs of a name plus <c># : ;</c>. The Company
+    /// address, a Customer's Address and a Job's address share it.
+    /// </summary>
+    public const string AddressPunctuation = NamePunctuation + "#:;";
 
     /// <summary>Trims a text value; an empty or whitespace-only value becomes null.</summary>
     public static string? Clean(string? value)
@@ -78,8 +84,37 @@ public static class CompanyProfileRules
     }
 
     /// <summary>
+    /// Cleans a name, or another text with letters of any language: like <see cref="CleanAddress"/>, then in the composed
+    /// Unicode form, so an <c>é</c> typed as <c>e</c> plus an accent counts as one letter.
+    /// </summary>
+    /// <returns>The cleaned text, e.g. <c>"Mary-Jane O'Brien"</c>; null when nothing is left.</returns>
+    public static string? CleanText(string? value) => CleanAddress(value)?.Normalize(NormalizationForm.FormC);
+
+    /// <summary>
+    /// Cleans a business name as typed: <see cref="CleanText"/>, and the dashes phone keyboards make of <c>--</c>
+    /// (<c>–</c> and <c>—</c>) become <c>-</c>. Empty after cleanup means no name.
+    /// </summary>
+    /// <returns>The cleaned name, e.g. <c>"Joe's Plumbing - Austin"</c>; null when nothing is left.</returns>
+    public static string? CleanBusinessName(string? value) => CleanText(value)?.Replace('\u2013', '-').Replace('\u2014', '-');
+
+    /// <summary>
+    /// Whether a cleaned business name has only Latin letters without accents (A–Z, a–z), the digits 0–9, the space and
+    /// <c>. , ' " &amp; / ( ) ! -</c>, and at least one letter or digit: <c>Pena &amp; Sons</c> and <c>3M Property</c> are fine;
+    /// an accented letter (<c>Peña</c>), Cyrillic, an emoji, <c>Ace #1</c> and <c>-</c> are not (BUG-038). A Customer's name
+    /// also takes accents and other alphabets.
+    /// </summary>
+    public static bool IsValidBusinessNameText(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        // A–Z, a–z and 0–9 only. Keep equal to the client's onboarding-validators.ts.
+        return name.All(character => char.IsAsciiLetterOrDigit(character) || NamePunctuation.Contains(character))
+            && name.Any(char.IsAsciiLetterOrDigit);
+    }
+
+    /// <summary>
     /// Whether a cleaned address has only allowed characters: Latin letters (A–Z, a–z), digits, the space and
-    /// <c>. , ' " &amp; / ( ) ! -</c>. Letters such as <c>é</c> or <c>ñ</c> and signs such as <c>#</c> are not allowed.
+    /// <c>. , ' " &amp; / ( ) ! - # : ;</c>. Letters such as <c>é</c> or <c>ñ</c> are not allowed.
     /// </summary>
     public static bool IsValidAddressText(string address)
     {

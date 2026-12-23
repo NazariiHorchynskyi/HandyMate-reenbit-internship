@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
@@ -122,7 +123,7 @@ public sealed class JobLockedVisitTests
         var job = Job.Create(ProviderId, CustomerId, UtcNow.AddDays(-2), "America/Chicago", null, "Fix kitchen sink", visits);
         if (status == JobStatus.Canceled)
         {
-            job.Cancel(Today);
+            job.Cancel(Today, TestDocumentDetails.Any);
         }
         else
         {

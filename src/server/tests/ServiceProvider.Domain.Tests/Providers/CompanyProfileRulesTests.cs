@@ -75,6 +75,10 @@ public sealed class CompanyProfileRulesTests
     [InlineData(")")]
     [InlineData("!")]
     [InlineData("-")]
+    [InlineData("#")]
+    [InlineData(":")]
+    [InlineData(";")]
+    [InlineData("12 Oak St, Apt #4; gate code: 1234")]
     [InlineData("12-B O'Brien St. (rear), Apt 4/5 & \"The Barn\"!")]
     public void IsValidAddressText_accepts_Latin_letters_digits_space_and_the_listed_signs(string address)
     {
@@ -82,7 +86,6 @@ public sealed class CompanyProfileRulesTests
     }
 
     [Theory]
-    [InlineData("Apt #4")]
     [InlineData("5 Calle Pe\u00F1a")] // ñ
     [InlineData("12 Caf\u00E9 St")] // é
     [InlineData("\u0443\u043B. 5")] // Cyrillic
@@ -92,8 +95,6 @@ public sealed class CompanyProfileRulesTests
     [InlineData("a@b")]
     [InlineData("50%")]
     [InlineData("a_b")]
-    [InlineData("a:b")]
-    [InlineData("a;b")]
     [InlineData("a?b")]
     [InlineData("a+b")]
     [InlineData("a*b")]

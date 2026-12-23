@@ -5,7 +5,7 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 - Each case links the task that built the behaviour: #26 1.5-T1 onboarding and Company profile endpoints (field rules), #27 1.5-T2 onboarding screen.
 - AC numbers follow the order of the criteria in `epics.md`: AC1 one screen with two fields, tax 0% and the phone's time zone; AC2 empty phone; AC3 Continue; AC4 Skip for now; AC5 "ready to send".
 - **One new account per case.** "Set up your business" opens only right after sign-up, so each case signs up with its own email: `qa+ob1@[domain]` to `qa+ob7@[domain]`, password `Plumber2026`.
-- **Time zone (TC-1.5-06):** it is taken from the phone at sign-up. Only US time zones are supported; a phone outside the US (for example in Kyiv) gets Eastern Time with a banner, which is expected.
+- **Time zone (TC-1.5-06):** it is taken from the phone at sign-up. Only US time zones are supported; a phone outside the US (for example in Kyiv) gets Eastern Time with a banner on Home and on Tax & Time zone, which is expected. The banner goes after a save on Tax & Time zone, a sign-out or a page reload.
 - **After Continue or Skip the app opens the Jobs tab.** AC3 and AC4 say Home; Home comes with story 3.6, and until then Jobs is the first tab.
 - **Texts from the app:** the phone error is "Enter a valid US phone number." (it was "Enter 10 digits." until the fix of [BUG-001](../../../bugs/epic-1/1.5-onboarding/BUG-001.md); the design note of #27 still has an older text).
 - **Not tested:** AC5 "ready to send": it only matters when Estimates and Invoices are shared (Epics 4 and 5).

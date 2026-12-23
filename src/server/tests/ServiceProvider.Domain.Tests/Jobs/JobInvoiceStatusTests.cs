@@ -4,6 +4,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
@@ -26,7 +27,7 @@ public sealed class JobInvoiceStatusTests
         var (job, invoice) = JobWithLinkedInvoice(fromEstimate);
         var token = invoice.LinkToken;
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
 
         Assert.Equal(
             (InvoiceStatus.Canceled, (DateTimeOffset?)null, token, "I-0001", 1),
@@ -38,12 +39,27 @@ public sealed class JobInvoiceStatusTests
         }
     }
 
+    // BUG-054: open documents show the Job's title and address, so an edit of them is a new version of the document.
+    [Theory]
+    [InlineData("Another title", null, 1)]
+    [InlineData(null, "9 New Rd", 1)]
+    [InlineData(null, null, 0)]
+    public void An_edit_of_the_title_or_the_address_raises_the_version_of_a_Pending_Invoice(string? title, string? address, int raisedBy)
+    {
+        var (job, invoice) = JobWithLinkedInvoice(fromEstimate: false);
+        var before = invoice.Version;
+
+        job.Update(title ?? job.Description, address ?? job.Address);
+
+        Assert.Equal(before + raisedBy, invoice.Version);
+    }
+
     [Fact]
     public void Move_to_Active_brings_the_Canceled_Invoice_back_to_Pending_with_the_link_stopped_and_Complete_leaves_it()
     {
         var (job, invoice) = JobWithLinkedInvoice(fromEstimate: true);
         var token = invoice.LinkToken;
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
         Assert.Equal((InvoiceStatus.Canceled, 1), (invoice.Status, invoice.Version));
 
         job.MoveToActive();
@@ -65,10 +81,10 @@ public sealed class JobInvoiceStatusTests
         Assert.Throws<JobStatusRuleException>(job.MoveToActive);
         Assert.Equal((InvoiceStatus.Pending, 0), (invoice.Status, invoice.Version));
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
         Assert.Equal((InvoiceStatus.Canceled, 1), (invoice.Status, invoice.Version));
 
-        Assert.Throws<JobStatusRuleException>(() => job.Cancel(Today));
+        Assert.Throws<JobStatusRuleException>(() => job.Cancel(Today, TestDocumentDetails.Any));
         Assert.Equal((InvoiceStatus.Canceled, 1), (invoice.Status, invoice.Version));
     }
 
@@ -80,7 +96,7 @@ public sealed class JobInvoiceStatusTests
         typeof(Invoice).GetProperty(nameof(Invoice.Status))!.SetValue(invoice, InvoiceStatus.Paid);
         var link = (invoice.LinkToken, invoice.LinkExpiresAt);
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
 
         Assert.Equal((InvoiceStatus.Paid, 0), (invoice.Status, invoice.Version));
         Assert.Equal(link, (invoice.LinkToken, invoice.LinkExpiresAt));
@@ -108,7 +124,7 @@ public sealed class JobInvoiceStatusTests
         {
             var estimate = Estimate.Create(provider, job, customer, UtcNow, items);
             estimate.GenerateLink(UtcNow);
-            estimate.Approve(UtcNow, TimeZone);
+            estimate.Approve(UtcNow, TimeZone, TestDocumentDetails.Any);
             invoice = Invoice.CreateFromEstimate(provider, job, estimate, UtcNow);
         }
         else

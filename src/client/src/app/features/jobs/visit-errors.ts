@@ -1,6 +1,9 @@
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiFieldErrorCode, ApiProblemDetailsCode } from '../../api/generated/api-client';
 
+/** The red banner of a failed Delete visit, with Try again (BUG-050). */
+export const VISIT_DELETE_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
+
 /** The fields of the Visit sheet, in screen order. */
 export const VISIT_FIELDS = ['date', 'start', 'end', 'purpose'] as const;
 
@@ -14,7 +17,8 @@ export interface VisitFieldError {
 /**
  * Where a failed `addVisit`, `updateVisit` or `deleteVisit` of `JobService` is shown (Design Note 3.3-T3):
  * - `fields`: each text under its field, in the order the server sent them, a text once per field;
- * - `network`: the danger banner "Couldn't save…" with Try again, for no connection and a server error alike;
+ * - `network`: the danger banner "Couldn't save…" (a delete: "Couldn't delete…") with Try again, for no connection and a
+ *   server error alike;
  * - `conflict`: the amber banner "changed on another device" with Reload (`409`, and the `400` codes of a Job or a
  *   Visit that changed: `job.visits_required`, `visit.past_locked`, `job.too_many_visits`);
  * - `gone`: the Job or the Visit does not exist (`404`);

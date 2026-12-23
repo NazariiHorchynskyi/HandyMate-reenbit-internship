@@ -30,6 +30,11 @@ import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { ReturnTarget, returnTargetOf } from '../../../shared/history/return-target';
+import {
+  DEFAULTED_TIME_ZONE_MESSAGE,
+  DefaultTimeZoneNoticeService,
+} from '../../../shared/time/default-time-zone-notice.service';
+import { US_TIME_ZONES, matchTimeZone } from '../../../shared/time/us-time-zones';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { BannerVariant } from '../../../shared/ui/banner/app-banner';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
@@ -55,17 +60,12 @@ import {
   rateTextOf,
   taxAndTimeZoneSchema,
 } from '../tax-rules';
-import { US_TIME_ZONES, matchTimeZone } from '../us-time-zones';
 
 /** The text of the "Couldn't load" banner (Design Note 1.8-T2, 4.6: the shared text of M12 slide 7). */
 export const COULD_NOT_LOAD_MESSAGE = "Couldn't load. Check your signal and try again.";
 
 /** The toast after a successful save. */
 export const SAVED_MESSAGE = 'Saved.';
-
-/** The info banner for a stored zone outside the US list (Design Note 1.8-T2, 4.5). */
-export const DEFAULTED_TIME_ZONE_MESSAGE =
-  'Eastern Time is set by default. Please select the correct Time zone in Settings.';
 
 /** The reason under the disabled tax name at 0% (agreed with the BAs, 2026-11-16). */
 export const ZERO_RATE_HINT = 'Tax name is unavailable when the tax rate is 0%.';
@@ -137,6 +137,7 @@ export class TaxAndTimeZonePage {
   private readonly providersClient = inject(ProvidersClient);
   private readonly service = inject(TaxAndTimeZoneService);
   private readonly toast = inject(ToastService);
+  private readonly timeZoneNotice = inject(DefaultTimeZoneNoticeService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
@@ -185,8 +186,15 @@ export class TaxAndTimeZonePage {
 
   protected readonly submitting = this.service.submitting;
 
-  /** The stored zone is outside the list, so Eastern is shown: the info banner, until a save or Reload replaces it. */
-  protected readonly defaulted = computed(() => this.start()?.defaulted ?? false);
+  /**
+   * Eastern is shown only by default: sign-up stored it for a browser elsewhere, or an older account has a zone outside
+   * the list. The info banner, until a save or Reload replaces it.
+   */
+  protected readonly defaulted = computed(
+    () =>
+      (this.start()?.defaulted ?? false) ||
+      (this.profile.hasValue() && this.timeZoneNotice.isDefault(this.profile.value().timeZoneId)),
+  );
 
   /** The banner of the last failed Save or Reload, or null. */
   protected readonly notice = signal<ActionNotice | null>(null);

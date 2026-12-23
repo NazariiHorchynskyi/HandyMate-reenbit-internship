@@ -18,6 +18,8 @@ import {
   EstimatesHost,
   JOB_ID,
   JOB_TITLE,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   controlsNamed,
@@ -26,6 +28,7 @@ import {
   inOrder,
   isInactive,
   savedEstimate,
+  sheetStart,
   text,
 } from '../estimates.testing';
 
@@ -171,6 +174,15 @@ describe('EstimatePage', () => {
     expect(whole).not.toContain('Number and date after Save');
   });
 
+  // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved.
+  it('with no business name and no logo starts the sheet with "Estimate E-0001": no header and no hint', async () => {
+    get.mockImplementation((id: string) => of({ ...savedEstimate(id), company: NO_COMPANY }));
+    await open();
+
+    expect(text(sheetStart(root())!)).toBe('Estimate E-0001');
+    expect(text(root())).not.toContain(NO_COMPANY_HINT);
+  });
+
   it('shows the totals the server stored as they are, not worked out again from the items', async () => {
     get.mockImplementation((id: string) => of({ ...savedEstimate(id), tax: 7.42, total: 282.42 }));
 
@@ -266,6 +278,12 @@ describe('EstimatePage', () => {
         inOrder(whole, ['Estimate E-0001', word, INVOICED_LINE]),
         `in this order: Estimate E-0001 | ${word} | ${INVOICED_LINE}\nshown: ${whole}`,
       ).toBe(true);
+      const line = root().querySelector('app-lock-line')!;
+      expect(text(line)).toBe(INVOICED_LINE);
+      expect(
+        getComputedStyle(line).getPropertyValue('margin-block-end'),
+        'the gap over the sheet',
+      ).toBe('var(--spacing-3)');
       expect(headerAction(root(), 'Edit'), 'Edit').toBeNull();
       expect(controlsNamed(root(), hidden), hidden).toHaveLength(0);
       if (status === EstimateStatus.Draft) {

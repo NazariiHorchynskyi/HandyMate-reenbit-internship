@@ -7,7 +7,7 @@ namespace ServiceProvider.Api.Dto;
 
 // The summary stays on one line on purpose: a line break reaches openapi.json as \r\n on Windows and \n on Linux.
 /// <summary>The signed-in Provider's active or archived Customers for the Customers tab, the Archived customers screen and Choose customer (Stories 2.2, 2.3 and 3.2), in an object so later fields do not break the contract.</summary>
-/// <param name="Items">The rows, A to Z by name (case ignored), equal names in a stable order; empty when there are none.</param>
+/// <param name="Items">The rows, A to Z by name (case ignored), equal names in a stable order; the client sorts them itself; empty when there are none.</param>
 /// <param name="ArchivedCount">How many of the Provider's Customers are archived, the same number for both lists; 0 when none.</param>
 public sealed record CustomerListResponse(
     IReadOnlyList<CustomerListItemResponse> Items,

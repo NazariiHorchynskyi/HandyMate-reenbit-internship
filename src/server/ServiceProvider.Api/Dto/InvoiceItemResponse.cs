@@ -5,7 +5,7 @@ using ServiceProvider.Domain.CatalogItems;
 
 namespace ServiceProvider.Api.Dto;
 
-/// <summary>One Line item of an Invoice, copied from the approved Estimate.</summary>
+/// <summary>One Line item of an Invoice.</summary>
 /// <param name="Id">The Line item id.</param>
 /// <param name="Name">The item name.</param>
 /// <param name="UnitPrice">The Unit price in USD with 2 decimal places. The client formats it.</param>

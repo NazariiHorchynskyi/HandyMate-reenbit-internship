@@ -84,7 +84,7 @@ public sealed partial class EstimateRepositoryTests
         var seed = await SeedAsync();
         var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
         var (_, token, _) = await GenerateAsync(seed.Provider.Id, estimate.Id, DateTimeOffset.UtcNow);
-        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any));
 
         var state = (await PublicStateAsync(token))!;
 

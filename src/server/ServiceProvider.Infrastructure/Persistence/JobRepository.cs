@@ -203,6 +203,12 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
             dbContext.ChangeTracker.Clear();
             return false;
         }
+        catch (Exception exception) when (SaveFailure.IsDeadlockVictim(exception))
+        {
+            // Rolled back as the victim of a deadlock with another save of the same rows: a lost save, as any other.
+            dbContext.ChangeTracker.Clear();
+            return false;
+        }
         catch (DbUpdateException exception) when (SaveFailure.IsForeignKeyViolation(exception, ExpenseJobForeignKey))
         {
             // The Job was deleted after the load: the Expense INSERT runs before the Jobs UPDATE and hits the key, a lost save.

@@ -17,7 +17,7 @@
 | 1 | Open the Job | The Estimate part shows "No estimate yet." and **Add estimate** |
 | 2 | Tap **Add estimate** | A full screen (not a bottom sheet, no tab bar): "‹ Job" on the left, "New estimate" as the title |
 | 3 | Look at the top of the form | The logo or initials, the business name, phone and address from Company profile |
-| 4 | Look under the company block | "Number and date after Save" instead of a number and date; the Job J1 `Estimate test 1` in bold |
+| 4 | Look under the company block | "Estimate" in bold, and under it "Number and date after Save" instead of a number and date; the Job J1 `Estimate test 1` in bold |
 | 5 | Look at the **For** card | Customer A's name, address and phone; nothing to tap or change, no Customer picker |
 | 6 | Look at the items and the totals | Two empty grey rows ("Item", "$0.00 × 0"); **Choose items** filled blue; Subtotal and Total $0.00 |
 | 7 | Look at the bottom | **Cancel** and **Save** side by side, fixed at the bottom; **Save** is inactive |

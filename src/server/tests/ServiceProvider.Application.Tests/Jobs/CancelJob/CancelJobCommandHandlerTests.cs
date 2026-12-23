@@ -1,10 +1,15 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Domain.CatalogItems;
+using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Jobs.CancelJob;
 
@@ -20,10 +25,12 @@ public sealed class CancelJobCommandHandlerTests
     private static readonly VisitInput Nov27Visit = new(new DateOnly(2026, 11, 27), new TimeOnly(14, 30), new TimeOnly(16, 0), "Fit the new tap");
 
     private readonly IJobRepository _repository = Substitute.For<IJobRepository>();
+    private readonly ICustomerRepository _customerRepository = Substitute.For<ICustomerRepository>();
     private readonly IProviderRepository _providerRepository = Substitute.For<IProviderRepository>();
     private readonly ICurrentProvider _currentProvider = Substitute.For<ICurrentProvider>();
     private readonly CancelJobCommandHandler _handler;
     private Provider _provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago");
+    private Customer _customer = null!;
     private Job _job = null!;
 
     public CancelJobCommandHandlerTests()
@@ -32,7 +39,7 @@ public sealed class CancelJobCommandHandlerTests
         _providerRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<Guid>() == _provider.Id ? _provider : null);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
-        _handler = new CancelJobCommandHandler(_repository, _providerRepository, _currentProvider, new FixedTimeProvider(UtcNow));
+        _handler = new CancelJobCommandHandler(_repository, _customerRepository, _providerRepository, _currentProvider, new FixedTimeProvider(UtcNow));
     }
 
     [Fact]
@@ -102,7 +109,7 @@ public sealed class CancelJobCommandHandlerTests
     {
         // A Job canceled on another device has version 1; this screen still holds version 0 and is told to reload.
         Given(Nov26Visit);
-        _job.Cancel(new DateOnly(2026, 11, 24));
+        _job.Cancel(new DateOnly(2026, 11, 24), TestDocumentDetails.Any);
 
         var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, Version: 0), CancellationToken.None);
 
@@ -130,7 +137,7 @@ public sealed class CancelJobCommandHandlerTests
     public async Task A_Canceled_Job_is_already_canceled_on_id_and_saves_nothing()
     {
         Given(Nov26Visit);
-        _job.Cancel(new DateOnly(2026, 11, 20));
+        _job.Cancel(new DateOnly(2026, 11, 20), TestDocumentDetails.Any);
 
         var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, _job.Version), CancellationToken.None);
 
@@ -170,6 +177,37 @@ public sealed class CancelJobCommandHandlerTests
         Assert.Equal(new DateOnly(2026, 11, expectedDay), _job.CanceledOn);
     }
 
+    // BUG-054: the open documents keep the details as they are at the cancel.
+    [Fact]
+    public async Task The_open_Estimate_keeps_the_current_details_of_the_Job_and_the_Customer()
+    {
+        Given(Nov26Visit);
+        ReadBack();
+        var estimate = Estimate.Create(_provider, _job, _customer, UtcNow, [new EstimateLineItemInput("Valve", 45m, CatalogItemType.Material, TaxStatus.NotTaxable, 2)]);
+        _job.Update("Fix bathroom sink", "9 New Rd");
+        _customer.Update("Renamed Customer", "customer@example.com", ["5559998888", "5552345678"], [], null, null, null);
+
+        await _handler.HandleAsync(new CancelJobCommand(_job.Id, _job.Version), CancellationToken.None);
+
+        Assert.Equal(EstimateStatus.Canceled, estimate.Status);
+        Assert.Equal(
+            ("Fix bathroom sink", "9 New Rd", "Renamed Customer", "5559998888"),
+            (estimate.JobTitle, estimate.Address, estimate.CustomerName, estimate.CustomerPhone));
+    }
+
+    [Fact]
+    public async Task A_Customer_gone_meanwhile_is_changed_elsewhere_and_saves_nothing()
+    {
+        Given(Nov26Visit);
+        _customerRepository.FindAsync(_customer.Id, Arg.Any<CancellationToken>()).Returns((Customer?)null);
+
+        var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, Version: 0), CancellationToken.None);
+
+        Assert.Equal(JobChangeStatus.ChangedElsewhere, result.Status);
+        Assert.Equal(JobStatus.Active, _job.Status);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
     // What the repository reads back after the save; the Customer name shows that the answer comes from the read.
     private JobDetails ReadBack()
     {
@@ -196,7 +234,9 @@ public sealed class CancelJobCommandHandlerTests
     private void Given(params VisitInput[] visits)
     {
         // Created a day before the handler's clock: a Job can't be created with a Visit before its own day (a Job.Create rule).
-        _job = Job.Create(_provider.Id, Guid.NewGuid(), UtcNow.AddDays(-1), _provider.TimeZoneId, null, "Fix kitchen sink", visits);
+        _customer = Customer.Create(_provider.Id, UtcNow.AddDays(-1), "Test Customer", "customer@example.com", ["5552345678", "5559998888"], [], null, null, null);
+        _customerRepository.FindAsync(_customer.Id, Arg.Any<CancellationToken>()).Returns(_customer);
+        _job = Job.Create(_provider.Id, _customer.Id, UtcNow.AddDays(-1), _provider.TimeZoneId, "12 Main St", "Fix kitchen sink", visits);
         _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<Guid>() == _job.Id ? _job : null);
     }

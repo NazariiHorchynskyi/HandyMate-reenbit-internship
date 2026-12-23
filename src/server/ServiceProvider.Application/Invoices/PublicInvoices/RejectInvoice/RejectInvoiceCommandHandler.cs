@@ -63,7 +63,7 @@ public sealed class RejectInvoiceCommandHandler(
 
             // Inside the loop with the event (Story 6.7, Design Note 6.7-T1, risk 4): a lost save forgets it, so a retried save
             // writes exactly one row.
-            repository.AddNotification(NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoiceRejected, target.JobTitle, now));
+            repository.AddNotification(NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoiceRejected, target.Details, now));
 
             if (await repository.SaveChangesAsync(cancellationToken) != InvoiceSaveResult.Saved)
             {
@@ -115,5 +115,5 @@ public sealed class RejectInvoiceCommandHandler(
     }
 
     private static PublicInvoiceAnswer AnswerOf(Invoice invoice) =>
-        new(invoice.PaidOn, invoice.RejectedOn, invoice.RejectedOn is null ? null : invoice.CustomerComment);
+        new(invoice.PaidOn, invoice.PaymentMethod, invoice.RejectedOn, invoice.RejectedOn is null ? null : invoice.CustomerComment);
 }

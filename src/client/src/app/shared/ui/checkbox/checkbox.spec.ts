@@ -16,7 +16,7 @@ import { Checkbox } from './checkbox';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class Host {
-  readonly hint = signal<string | undefined>('Uncheck for a one-time item');
+  readonly hint = signal<string | undefined>('Uncheck if you need this item only once.');
   readonly checked = signal(true);
   readonly disabled = signal(false);
   readonly card = signal(false);
@@ -58,7 +58,9 @@ describe('Checkbox', () => {
 
   it('is named by its label and described by its hint', () => {
     expect(textOf(box().getAttribute('aria-labelledby'))).toBe('Save to My Items');
-    expect(textOf(box().getAttribute('aria-describedby'))).toBe('Uncheck for a one-time item');
+    expect(textOf(box().getAttribute('aria-describedby'))).toBe(
+      'Uncheck if you need this item only once.',
+    );
     expect(box().closest('label')).not.toBeNull();
   });
 
@@ -102,7 +104,7 @@ describe('Checkbox', () => {
     }
     expect(card.contains(box())).toBe(true);
     expect(card.textContent).toContain('Save to My Items');
-    expect(card.textContent).toContain('Uncheck for a one-time item');
+    expect(card.textContent).toContain('Uncheck if you need this item only once.');
 
     card.click();
     await settle();

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { DayVisitResponse } from '../../../api/generated/api-client';
+import { DayVisitResponse, JobStatus } from '../../../api/generated/api-client';
 import { JobService } from '../job.service';
 import { DIALOG_SELECTOR, accessibleName, text, textOfIds } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
@@ -49,7 +49,7 @@ const EDITED: VisitView = {
   template: `
     <app-visit-sheet
       [visit]="visit()"
-      [locked]="locked()"
+      [jobStatus]="jobStatus()"
       [unsaved]="unsaved()"
       [otherVisits]="otherVisits()"
       [visitId]="visitId()"
@@ -60,7 +60,7 @@ const EDITED: VisitView = {
 })
 class Host {
   readonly visit = signal<VisitView | null>(null);
-  readonly locked = signal(false);
+  readonly jobStatus = signal<JobStatus | null>(JobStatus.Active);
   readonly unsaved = signal(false);
   readonly otherVisits = signal<readonly VisitView[]>([]);
   readonly visitId = signal<string | null>(null);
@@ -91,7 +91,7 @@ describe('VisitSheet overlap warning', () => {
   async function open(
     visit: VisitView | null = null,
     {
-      locked = false,
+      jobStatus = JobStatus.Active as JobStatus | null,
       unsaved = false,
       otherVisits = [] as readonly VisitView[],
       visitId = null as string | null,
@@ -101,7 +101,7 @@ describe('VisitSheet overlap warning', () => {
     document.body.appendChild(fixture.nativeElement as HTMLElement);
     const host = fixture.componentInstance;
     host.visit.set(visit);
-    host.locked.set(locked);
+    host.jobStatus.set(jobStatus);
     host.unsaved.set(unsaved);
     host.otherVisits.set(otherVisits);
     host.visitId.set(visitId);
@@ -223,7 +223,10 @@ describe('VisitSheet overlap warning', () => {
     });
 
     it('loads nothing and warns of nothing in view only', async () => {
-      await open(EDITED, { locked: true, otherVisits: [{ ...EDITED, purpose: 'Other' }] });
+      await open(EDITED, {
+        jobStatus: JobStatus.Canceled,
+        otherVisits: [{ ...EDITED, purpose: 'Other' }],
+      });
 
       expect(visitsOn).not.toHaveBeenCalled();
       expect(statusTexts()).toEqual([]);

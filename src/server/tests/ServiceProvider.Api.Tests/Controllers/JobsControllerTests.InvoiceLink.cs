@@ -179,12 +179,14 @@ public sealed partial class JobsControllerTests
     private static string InvoiceLinkUrl(Guid invoiceId) => $"{InvoiceUrl(invoiceId)}/link";
 
     // Generate link never changes these (the card).
-    private static void AssertSameInvoiceContent(JsonElement expected, JsonElement actual)
+    private static void AssertSameInvoiceContent(JsonElement expected, JsonElement actual, int versionsLater = 0)
     {
-        foreach (var name in new[] { "id", "number", "status", "version", "total", "items" })
+        foreach (var name in new[] { "id", "number", "status", "total", "items" })
         {
             Assert.Equal(expected.GetProperty(name).ToString(), actual.GetProperty(name).ToString());
         }
+
+        Assert.Equal(expected.GetProperty("version").GetInt32() + versionsLater, actual.GetProperty("version").GetInt32());
     }
 
     // A new Job whose Estimate the Customer approved from its link; returns the id of the Pending Invoice it made.

@@ -1,15 +1,18 @@
-import { Location } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, fromEvent, startWith, take } from 'rxjs';
 import { NotificationResponse } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
@@ -39,7 +42,7 @@ const MINUTES_PER_DAY = 24 * 60;
  */
 const MAX_TIMER_MINUTES = 60;
 
-/** `POST /api/notifications`: on its way, answered with the unread cards, or failed. */
+/** `GET /api/notifications`: on its way, answered with the unread cards, or failed. */
 type NotificationsState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'loaded'; readonly notifications: readonly NotificationResponse[] }
@@ -50,10 +53,12 @@ type NotificationsState =
  * Customers answered and paid since the Provider last looked, as plain cards (`NotificationCard`), newest first as the
  * server sends them.
  *
- * - **One call.** `POST /api/notifications` returns the unread notifications and marks them read, so the page sends it
- *   once, from its constructor (never from a resolver, a guard or a timer), and **Try again** is the only repeat. A
- *   successful answer calls `NotificationDotService.clear()`: the bell's dot goes, and a read of `has-new` already on
- *   its way cannot bring it back. A failed answer clears nothing.
+ * - **Two calls (BUG-057).** `GET /api/notifications` returns the unread notifications and changes nothing; the page sends it
+ *   from its constructor, and **Try again** is the only repeat. Once the cards are drawn and the app is visible (a list that
+ *   arrives in the background waits for the return), `POST /api/notifications/read` marks exactly those cards read. It goes
+ *   on after the page is left. Its `204` calls `NotificationDotService.refresh()`: a fresh read of `has-new` turns the
+ *   bell's dot off, or keeps it for a notification that arrived after the list. If it fails, the cards stay with no error,
+ *   the dot stays, and the same cards show next time. An empty list marks nothing and only refreshes the dot.
  * - **Header.** "‹ <tab>" to the tab the bell was tapped on (router state, `notificationsTabOf`), that tab marked in
  *   the bottom menu (`setActiveTab`), no bell. Opened with no state (a reload, a typed URL): "‹ Home" and Home. The
  *   header is given back when the page is left.
@@ -62,7 +67,7 @@ type NotificationsState =
  * - **"Today" and "Yesterday"** count from the Provider's date, read again at midnight (a timer, at most an hour
  *   long, as Home), so a screen left open overnight moves its cards to "Yesterday" (6.7-T2 PR review).
  * - **See all estimates & invoices** in `StickyActionBar` in every state, inactive (`aria-disabled`, no `href`) while
- *   the call is on its way: leaving then would mark notifications read that the Provider never saw (6.7-T2 PR review).
+ *   the list is on its way (Story 6.7).
  *   Otherwise it opens `/more/estimates-and-invoices` in place of this entry (`replaceUrl`), so there is no way back to
  *   Notifications, with the state `{ from: 'notifications' }` that gives that screen its "‹ More".
  */
@@ -89,6 +94,8 @@ export class NotificationsPage {
   private readonly currentUser = inject(CurrentUserService, { optional: true });
   private readonly visitNow = inject(VISIT_NOW);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
 
   private readonly state = signal<NotificationsState>({ kind: 'loading' });
   /** Only the answer to the latest call is shown. */
@@ -136,7 +143,7 @@ export class NotificationsPage {
     return this.visitNow().date;
   });
 
-  /** The call is on its way: See all is inactive. */
+  /** The list is on its way: See all is inactive. */
   protected readonly loading = computed(() => this.state().kind === 'loading');
 
   protected readonly seeAllState = FROM_NOTIFICATIONS_STATE;
@@ -169,20 +176,51 @@ export class NotificationsPage {
     void this.load();
   }
 
-  /** The one `POST /api/notifications`: from the constructor, and again only from Try again. */
+  /** Reads the list: from the constructor, and again only from Try again. Changes nothing on the server. */
   private async load(): Promise<void> {
     const call = ++this.latestCall;
     let next: NotificationsState;
     try {
       const answer = await firstValueFrom(this.service.read());
-      // The server has marked these rows read, whether or not the page is still here: the dot is off.
-      this.dot.clear();
       next = { kind: 'loaded', notifications: answer.notifications };
     } catch {
       next = { kind: 'failed' };
     }
-    if (call === this.latestCall && !this.destroyRef.destroyed) {
-      this.state.set(next);
+    if (call !== this.latestCall || this.destroyRef.destroyed) {
+      return;
+    }
+    this.state.set(next);
+    if (next.kind === 'loaded') {
+      if (next.notifications.length > 0) {
+        this.markReadOnceSeen(next.notifications.map((notification) => notification.id));
+      } else {
+        // Read on another device meanwhile: the dot must not stay on over "No new notifications."
+        this.dot.refresh();
+      }
+    }
+  }
+
+  /** Marks `ids` read once their cards are drawn and the app is visible; never when the page is left before that. */
+  private markReadOnceSeen(ids: string[]): void {
+    const seen = () =>
+      fromEvent(this.document, 'visibilitychange')
+        .pipe(
+          startWith(null),
+          filter(() => this.document.visibilityState === 'visible'),
+          take(1),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(() => void this.markRead(ids));
+    afterNextRender({ read: seen }, { injector: this.injector });
+  }
+
+  /** Not tied to the page: leaving it does not cancel the request, and the dot (the shell's) still goes. */
+  private async markRead(ids: string[]): Promise<void> {
+    try {
+      await firstValueFrom(this.service.markRead(ids), { defaultValue: undefined });
+      this.dot.refresh();
+    } catch {
+      // The cards stay, the dot stays, and the same cards show next time.
     }
   }
 }

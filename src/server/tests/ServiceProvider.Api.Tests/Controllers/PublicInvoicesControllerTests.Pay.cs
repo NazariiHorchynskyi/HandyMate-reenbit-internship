@@ -36,6 +36,7 @@ public sealed partial class PublicInvoicesControllerTests
         Assert.Equal(ViewNames, Names(view));
         Assert.Equal(1, view.GetProperty("version").GetInt32());
         var paidOn = view.GetProperty("paidOn").GetString()!;
+        Assert.Equal("Online", view.GetProperty("paymentMethod").GetString());
         Assert.Equal(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId)).DateTime).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), paidOn);
 
         var invoice = await SendAsync(client, accessToken, HttpMethod.Get, $"/api/invoices/{invoiceId}");
@@ -48,7 +49,8 @@ public sealed partial class PublicInvoicesControllerTests
 
         // The paid page keeps showing, and the version poll gives the raised version.
         using var again = await client.GetAsync(Url(token));
-        Assert.Equal(paidOn, (await ReadAsync(again, HttpStatusCode.OK)).GetProperty("paidOn").GetString());
+        var shown = await ReadAsync(again, HttpStatusCode.OK);
+        Assert.Equal((paidOn, "Online"), (shown.GetProperty("paidOn").GetString(), shown.GetProperty("paymentMethod").GetString()));
         using var poll = await client.GetAsync($"{Url(token)}/version");
         Assert.Equal(1, (await ReadAsync(poll, HttpStatusCode.OK)).GetProperty("version").GetInt32());
     }
@@ -71,8 +73,8 @@ public sealed partial class PublicInvoicesControllerTests
             Assert.Equal(ErrorCodes.InvoiceAlreadyAnswered, problem.GetProperty("code").GetString());
             Assert.False(problem.TryGetProperty("answer", out _));
             var answer = problem.GetProperty("invoiceAnswer");
-            Assert.Equal(["customerComment", "paidOn", "rejectedOn"], Names(answer));
-            Assert.Equal((paidOn, JsonValueKind.Null, JsonValueKind.Null), (answer.GetProperty("paidOn").GetString(), answer.GetProperty("rejectedOn").ValueKind, answer.GetProperty("customerComment").ValueKind));
+            Assert.Equal(["customerComment", "paidOn", "paymentMethod", "rejectedOn"], Names(answer));
+            Assert.Equal((paidOn, "Online", JsonValueKind.Null, JsonValueKind.Null), (answer.GetProperty("paidOn").GetString(), answer.GetProperty("paymentMethod").GetString(), answer.GetProperty("rejectedOn").ValueKind, answer.GetProperty("customerComment").ValueKind));
         }
 
         Assert.Equal(1, await CountAsync(factory, $"SELECT COUNT(*) AS [Value] FROM InvoiceEvents WHERE InvoiceId = {invoiceId}"));
@@ -92,7 +94,7 @@ public sealed partial class PublicInvoicesControllerTests
         Assert.Equal(ErrorCodes.InvoiceAlreadyAnswered, problem.GetProperty("code").GetString());
         Assert.False(problem.TryGetProperty("answer", out _));
         var answer = problem.GetProperty("invoiceAnswer");
-        Assert.Equal((JsonValueKind.Null, "2026-12-04", "Too high"), (answer.GetProperty("paidOn").ValueKind, answer.GetProperty("rejectedOn").GetString(), answer.GetProperty("customerComment").GetString()));
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null, "2026-12-04", "Too high"), (answer.GetProperty("paidOn").ValueKind, answer.GetProperty("paymentMethod").ValueKind, answer.GetProperty("rejectedOn").GetString(), answer.GetProperty("customerComment").GetString()));
         Assert.Equal(0, await CountAsync(factory, $"SELECT COUNT(*) AS [Value] FROM InvoiceEvents WHERE InvoiceId = {invoiceId}"));
         Assert.Equal(1, await CountAsync(factory, $"SELECT COUNT(*) AS [Value] FROM Invoices WHERE Id = {invoiceId} AND Status = 'Rejected'"));
     }

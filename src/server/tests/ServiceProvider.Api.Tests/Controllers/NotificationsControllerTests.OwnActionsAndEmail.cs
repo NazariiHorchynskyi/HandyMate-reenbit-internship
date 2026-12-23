@@ -31,7 +31,7 @@ public sealed partial class NotificationsControllerTests
         // A rejection writes one card; reading the list clears it, and the Revise that follows writes no second one.
         var rejected = await MakeEstimateLinkAsync(client, draft.AccessToken);
         await PostAsync(client, $"/api/public/estimates/{rejected.Token}/reject", new { version = 0, comment = "Can you do $150?" });
-        Assert.Single(await ListAsync(client, rejected.AccessToken));
+        Assert.Single(await OpenAsync(client, rejected.AccessToken));
 
         await CallAsync(
             client,

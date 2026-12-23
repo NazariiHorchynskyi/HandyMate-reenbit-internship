@@ -1,39 +1,44 @@
 <article class="sheet">
-  <div class="company">
-    <div class="logo" [class.image]="logoUrl()" aria-hidden="true">
-      @if (logoUrl(); as url) {
-        <img class="logo-image" [src]="url" alt="" (error)="logoBroken.set(true)" />
-      } @else {
-        <span class="initials">{{ initials() }}</span>
+  @if (hasHeader()) {
+    <div class="company">
+      <div class="logo" [class.image]="logoUrl()" aria-hidden="true">
+        @if (logoUrl(); as url) {
+          <img class="logo-image" [src]="url" alt="" (error)="logoBroken.set(true)" />
+        } @else {
+          <span class="initials">{{ initials() }}</span>
+        }
+      </div>
+      @if (company().businessName) {
+        <p class="business">{{ company().businessName }}</p>
+      }
+      @for (phone of phones(); track $index) {
+        <p class="line">
+          @if (callablePhones()) {
+            <a class="phone-link" [href]="phone.href">
+              <app-icon class="phone-icon" name="phone" />
+              <span class="phone-text">
+                @for (part of phone.parts; track $index) {
+                  {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+                }
+              </span>
+            </a>
+          } @else {
+            @for (part of phone.parts; track $index) {
+              {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+            }
+          }
+        </p>
+      }
+      @if (company().address) {
+        <p class="line">{{ company().address }}</p>
       }
     </div>
-    @if (company().businessName) {
-      <p class="business">{{ company().businessName }}</p>
-    }
-    @for (phone of phones(); track $index) {
-      <p class="line">
-        @if (callablePhones()) {
-          <a class="phone-link" [href]="phone.href">
-            <app-icon class="phone-icon" name="phone" />
-            <span class="phone-text">
-              @for (part of phone.parts; track $index) {
-                {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
-              }
-            </span>
-          </a>
-        } @else {
-          @for (part of phone.parts; track $index) {
-            {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
-          }
-        }
-      </p>
-    }
-    @if (company().address) {
-      <p class="line">{{ company().address }}</p>
-    }
-  </div>
 
-  <div class="divider"></div>
+    <div class="divider"></div>
+  } @else if (editable()) {
+    <!-- Until the Company profile is saved (BUG-065): the grey line in place of the header, on the empty For card's look. -->
+    <p class="no-company">{{ noCompanyHint }}</p>
+  }
 
   @if (number(); as n) {
     <div class="number-row">
@@ -41,11 +46,9 @@
     </div>
     <p class="meta">{{ n.created }}</p>
   } @else {
-    @if (newHeading(); as heading) {
-      <div class="number-row">
-        <h2 class="number">{{ heading }}</h2>
-      </div>
-    }
+    <div class="number-row">
+      <h2 class="number">{{ kindName() }}</h2>
+    </div>
     <p class="meta">{{ newMeta() }}</p>
   }
 

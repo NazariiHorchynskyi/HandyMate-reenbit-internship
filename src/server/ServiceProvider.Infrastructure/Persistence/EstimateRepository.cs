@@ -42,7 +42,7 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
             dbContext.ChangeTracker.Clear();
             return EstimateSaveResult.ChangedElsewhere;
         }
-        catch (DbUpdateException exception) when (SaveFailure.IsDeadlockVictim(exception))
+        catch (Exception exception) when (SaveFailure.IsDeadlockVictim(exception))
         {
             // Rolled back as the victim of a deadlock with another save: it lost, like any lost save, with no repeat.
             dbContext.ChangeTracker.Clear();

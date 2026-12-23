@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ITEM_NOUN, counterText } from '../../customers/customer-search';
+import { compareNames } from '../../formatting/name-order';
 import { NoMatch } from '../../ui/no-match/no-match';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
 import { Sheet } from '../../ui/sheet/sheet';
@@ -16,7 +17,7 @@ import { ToastService } from '../../ui/toast/toast.service';
 import { CatalogItem, NewCatalogItem } from '../catalog-item';
 import { ItemForm } from '../item-form/item-form';
 import { ItemRow } from '../item-row/item-row';
-import { compareItemNames, searchItems } from '../item-search';
+import { searchItems } from '../item-search';
 import { ItemPickerResult, PickerItem } from './item-picker-result';
 import { SearchField } from '../../../shared/ui/search-field/search-field';
 
@@ -26,7 +27,7 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
  * adds them to an estimate or an invoice.
  *
  * - The field "Search items" (no visible label, placeholder "Search") filters the rows with `searchItems`; the rows
- *   come in My Items order (`compareItemNames`). The field does not take the focus on open, so the phone keyboard
+ *   come in My Items order (`compareNames`). The field does not take the focus on open, so the phone keyboard
  *   stays closed and the rows stay in view (E2).
  * - **Add new item**, under the search, is always shown; at the limit it is inactive (below).
  * - Each row is a checkbox (`aria-checked`) with a square box at the end; a tap anywhere on the row ticks or unticks
@@ -38,7 +39,8 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
  * - **Save** (inactive with nothing ticked: `aria-disabled`, the tap ignored) emits `done` with `added`; **Cancel**,
  *   ✕, Esc and the scrim emit `closed` at once. The caller removes the picker on either, so the next open starts with
  *   nothing ticked.
- * - "No items found for '<search>'." for a search with no match; "No items yet" and "Add your first item." for an empty list.
+ * - "No items found for '<search>'." for a search with no match; "No items yet." and "Add your first item." for an
+ *   empty list, with no search field (BUG-045).
  * - **Add new item** (Design Note 2.5-T2c) replaces the sheet with the empty New item form, with **Save to My
  *   Items** ticked on its card. After its Save the sheet comes back (the BA's answer of 2 Dec; Design Note 4.2-T2
  *   build, review fixes): the new item (the server's answer when the box is ticked, then also the toast "Saved to My
@@ -106,7 +108,7 @@ export class ItemPicker {
   /** The new items first (newest on top), then the Provider's items in My Items order. */
   private readonly listed = computed(() => [
     ...this.added(),
-    ...[...this.items()].sort(compareItemNames),
+    ...[...this.items()].sort(compareNames),
   ]);
   private readonly selected = computed(() => new Set(this.selection()));
   private readonly unavailable = computed(() => new Set(this.unavailableIds()));

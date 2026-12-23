@@ -26,9 +26,9 @@ public sealed record InvoiceListResponse(IReadOnlyList<InvoiceListItemResponse> 
 /// <param name="CreatedOn">The day the Invoice was made in the Provider's time zone, e.g. <c>2026-11-29</c>.</param>
 /// <param name="Total">The stored total, tax included.</param>
 /// <param name="JobId">The Job the Invoice belongs to.</param>
-/// <param name="JobTitle">The Job's current description, read live: it follows an edit of the Job.</param>
-/// <param name="CustomerName">The Customer's name as copied on the Invoice when it was made.</param>
-/// <param name="Address">The Job's address as copied on the Invoice; null when none.</param>
+/// <param name="JobTitle">The Job's description: the current one while the Invoice is open (<c>Pending</c> or <c>Rejected</c>), the one kept when it was paid or canceled after that.</param>
+/// <param name="CustomerName">The Customer's name, chosen as <c>jobTitle</c>.</param>
+/// <param name="Address">The Job's address, chosen as <c>jobTitle</c>; null when none.</param>
 public sealed record InvoiceListItemResponse(
     Guid Id,
     string Number,

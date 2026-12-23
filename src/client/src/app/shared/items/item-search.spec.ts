@@ -1,7 +1,8 @@
-import { NamedItem, compareItemNames, searchItems } from './item-search';
+import { Named } from '../formatting/name-order';
+import { searchItems } from './item-search';
 
 /** Deliberately not in A–Z order, so an unchanged list can't pass a sort or search test by chance. */
-const ITEMS: NamedItem[] = [
+const ITEMS: Named[] = [
   { id: '1', name: 'Paint touch-up' },
   { id: '2', name: 'AC repair' },
   { id: '3', name: '#2 filter' },
@@ -12,14 +13,6 @@ const ITEMS: NamedItem[] = [
 
 function found(text: string): string[] {
   return searchItems(ITEMS, text).map((item) => item.name);
-}
-
-function sorted(items: NamedItem[]): NamedItem[] {
-  return [...items].sort(compareItemNames);
-}
-
-function sortedNames(names: string[]): string[] {
-  return sorted(names.map((name, index) => ({ id: String(index), name }))).map((item) => item.name);
 }
 
 describe('searchItems', () => {
@@ -63,71 +56,5 @@ describe('searchItems', () => {
 
   it('finds nothing when no name matches', () => {
     expect(found('roofing')).toEqual([]);
-  });
-});
-
-describe('compareItemNames', () => {
-  it('sorts A–Z ignoring case', () => {
-    expect(sortedNames(['Drain cleaning', 'caulking', 'Attic fan'])).toEqual([
-      'Attic fan',
-      'caulking',
-      'Drain cleaning',
-    ]);
-  });
-
-  it('puts names that start with a symbol, then names that start with a digit, after Z', () => {
-    expect(sortedNames(['3/4" pipe', '#2 filter', 'Zinc', 'apple'])).toEqual([
-      'apple',
-      'Zinc',
-      '#2 filter',
-      '3/4" pipe',
-    ]);
-    // "@" comes after the digits in character code order, so this also fails a plain code order after Z.
-    expect(sortedNames(['1st floor', '@home visit', 'Zinc', 'apple'])).toEqual([
-      'apple',
-      'Zinc',
-      '@home visit',
-      '1st floor',
-    ]);
-  });
-
-  it('keeps items with the same name in a stable order by id', () => {
-    const items = [
-      { id: 'b', name: 'Deck staining' },
-      { id: 'a', name: 'Deck staining' },
-    ];
-    expect(sorted(items).map((item) => item.id)).toEqual(['a', 'b']);
-  });
-
-  it('treats names that differ only in case as the same name, ordered by id', () => {
-    const upperFirst = [
-      { id: 'b', name: 'Deck staining' },
-      { id: 'a', name: 'deck staining' },
-    ];
-    const lowerFirst = [
-      { id: 'b', name: 'deck staining' },
-      { id: 'a', name: 'Deck staining' },
-    ];
-    expect(sorted(upperFirst).map((item) => item.id)).toEqual(['a', 'b']);
-    expect(sorted(lowerFirst).map((item) => item.id)).toEqual(['a', 'b']);
-  });
-
-  // Design Note 2.4-T2b, decision 3: the accent is folded away before the group is chosen.
-  it('sorts a name that starts with an accented letter with its base letter', () => {
-    expect(sortedNames(['Fan repair', 'Éclair', '#2 filter', 'Drain cleaning'])).toEqual([
-      'Drain cleaning',
-      'Éclair',
-      'Fan repair',
-      '#2 filter',
-    ]);
-  });
-
-  it('treats names that differ only in accents as the same name, ordered by id', () => {
-    const items = [
-      // A plain character order would put "Emile" first; the ids prove the names are compared as equal.
-      { id: 'b', name: 'Emile' },
-      { id: 'a', name: 'Émile' },
-    ];
-    expect(sorted(items).map((item) => item.id)).toEqual(['a', 'b']);
   });
 });

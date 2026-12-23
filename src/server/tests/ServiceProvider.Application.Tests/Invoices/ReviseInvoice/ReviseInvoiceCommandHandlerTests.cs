@@ -10,6 +10,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Invoices.ReviseInvoice;
 
@@ -235,10 +236,10 @@ public sealed class ReviseInvoiceCommandHandlerTests
                 _invoice.Reject("Too high", UtcNow.AddDays(-1), Chicago);
                 break;
             case InvoiceStatus.Paid:
-                _invoice.Pay(UtcNow.AddDays(-1), Chicago);
+                _invoice.Pay(UtcNow.AddDays(-1), Chicago, TestDocumentDetails.Any);
                 break;
             case InvoiceStatus.Canceled:
-                _invoice.Cancel();
+                _invoice.Cancel(TestDocumentDetails.Any);
                 break;
             default:
                 break;

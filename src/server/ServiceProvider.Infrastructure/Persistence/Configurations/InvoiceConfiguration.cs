@@ -109,7 +109,9 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(invoice => invoice.Tax).HasPrecision(MoneyPrecision, CatalogItemRules.UnitPriceDecimals);
         builder.Property(invoice => invoice.Total).HasPrecision(MoneyPrecision, CatalogItemRules.UnitPriceDecimals).IsRequired();
 
-        builder.Property(invoice => invoice.CustomerName).HasMaxLength(CustomerRules.NameMaxLength).IsRequired();
+        // The details kept when the document closes (BUG-054); all four are null while it is open, so an old copy can't be read by mistake.
+        builder.Property(invoice => invoice.JobTitle).HasMaxLength(JobRules.DescriptionMaxLength);
+        builder.Property(invoice => invoice.CustomerName).HasMaxLength(CustomerRules.NameMaxLength);
         builder.Property(invoice => invoice.CustomerPhone).HasMaxLength(CompanyProfileRules.PhoneLength).IsUnicode(false);
         builder.Property(invoice => invoice.Address).HasMaxLength(JobRules.AddressMaxLength);
 

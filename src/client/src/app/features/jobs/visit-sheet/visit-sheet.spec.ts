@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ERROR_MESSAGES } from '../../../api/error-messages';
-import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
+import { ApiProblemDetailsCode, JobStatus } from '../../../api/generated/api-client';
 import { forceDate, pickDate } from '../../../shared/ui/date-field/date-field.testing';
 import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 import {
@@ -19,7 +19,7 @@ import { VisitSheet, VisitSheetError } from './visit-sheet';
 
 /*
  * The Visit sheet (Design Note 3.3-T2b, sections 1 and 2): Add visit, Edit visit and view only in one sheet. A host
- * binds `visit`, `canDelete` and `locked` and records `saved`, `deleted` and `closed`. "Now" is the Provider's
+ * binds `visit`, `canDelete` and `jobStatus` and records `saved`, `deleted` and `closed`. "Now" is the Provider's
  * Wed, 11/25/2026, 9:00 AM unless a test sets another. The Date and time fields are ours (BUG-014): the tests pick a
  * day in the calendar dialog and the hour, minute and AM or PM on the wheels, and set a value no picker gives (empty,
  * or a day before the earliest one) through the control. Everything is found by role, accessible name and visible
@@ -78,7 +78,7 @@ const FIELD_SELECTOR = 'input, textarea, button[aria-haspopup="dialog"]';
     <app-visit-sheet
       [visit]="visit()"
       [canDelete]="canDelete()"
-      [locked]="locked()"
+      [jobStatus]="jobStatus()"
       [unsaved]="unsaved()"
       [saving]="saving()"
       [error]="error()"
@@ -94,7 +94,7 @@ const FIELD_SELECTOR = 'input, textarea, button[aria-haspopup="dialog"]';
 class Host {
   readonly visit = signal<VisitView | null>(null);
   readonly canDelete = signal(false);
-  readonly locked = signal(false);
+  readonly jobStatus = signal<JobStatus | null>(JobStatus.Active);
   readonly unsaved = signal(false);
   readonly saving = signal(false);
   readonly error = signal<VisitSheetError | null>(null);
@@ -124,13 +124,13 @@ describe('VisitSheet', () => {
   /** Opens the sheet for `visit` (`null`: New visit). */
   async function open(
     visit: VisitView | null = null,
-    { canDelete = false, locked = false, unsaved = false } = {},
+    { canDelete = false, jobStatus = JobStatus.Active as JobStatus | null, unsaved = false } = {},
   ): Promise<void> {
     fixture = TestBed.createComponent(Host);
     document.body.appendChild(fixture.nativeElement as HTMLElement);
     host().visit.set(visit);
     host().canDelete.set(canDelete);
-    host().locked.set(locked);
+    host().jobStatus.set(jobStatus);
     host().unsaved.set(unsaved);
     await settle();
   }
@@ -558,14 +558,14 @@ describe('VisitSheet', () => {
       expect(findButton(sheet(), 'Save')).not.toBeNull();
     });
 
-    it('asks "Delete this visit?": Keep visit keeps the sheet and emits nothing, Delete emits deleted', async () => {
+    it('asks "Delete this visit?": Keep keeps the sheet and emits nothing, Delete emits deleted', async () => {
       await open(LATER_VISIT, { canDelete: true });
 
       await tap(sheet(), 'Delete visit');
       const confirm = findAlertDialog('Delete this visit?');
       expect(confirm).not.toBeNull();
 
-      await tap(confirm!, 'Keep visit');
+      await tap(confirm!, 'Keep');
 
       expect(root().querySelector('[role="alertdialog"]')).toBeNull();
       expect(findDialog('Edit visit')).not.toBeNull();
@@ -670,8 +670,11 @@ describe('VisitSheet', () => {
       expect(shown()).toContain(MONTH_END_OVERNIGHT_VISIT.purpose);
     });
 
-    it('opens a Visit dated today or later view only when locked', async () => {
-      await open({ ...LATER_VISIT, date: TODAY }, { canDelete: true, locked: true });
+    it('opens a Visit dated today or later view only for a Job that is not Active', async () => {
+      await open(
+        { ...LATER_VISIT, date: TODAY },
+        { canDelete: true, jobStatus: JobStatus.Canceled },
+      );
 
       expectViewOnly();
       expect(shown()).toContain(LATER_VISIT.purpose);
@@ -695,14 +698,42 @@ describe('VisitSheet', () => {
     it('shows the line "This visit is over" for a Visit that is over', async () => {
       await open(OLD, { canDelete: true });
 
-      expect(text(sheet())).toContain(OVER_LINE);
+      const line = sheet().querySelector('app-lock-line')!;
+      expect(text(line)).toBe(OVER_LINE);
+      expect(
+        getComputedStyle(line).getPropertyValue('margin-block-start'),
+        'the gap under the values',
+      ).toBe('var(--spacing-5)');
     });
 
-    it('has no such line for a Visit that is view only only because it is locked', async () => {
-      await open(LATER_VISIT, { canDelete: true, locked: true });
+    // BUG-051: the line names the Job's status when the Visit itself is not over.
+    it.each([
+      [JobStatus.Completed, "This job is completed. Its visits can't be changed."],
+      [JobStatus.Canceled, "This job is canceled. Its visits can't be changed."],
+    ])('says why a Visit of a %s Job that is not over is locked', async (jobStatus, line) => {
+      await open(LATER_VISIT, { canDelete: true, jobStatus });
 
       expectViewOnly();
+      expect(text(sheet().querySelector('app-lock-line')!)).toBe(line);
       expect(text(sheet())).not.toContain(OVER_LINE);
+    });
+
+    it.each([JobStatus.Completed, JobStatus.Canceled])(
+      'keeps the "over" line, and only it, for a Visit that is over on a %s Job',
+      async (jobStatus) => {
+        await open(OLD, { canDelete: true, jobStatus });
+
+        expectViewOnly();
+        expect(text(sheet())).toContain(OVER_LINE);
+        expect(text(sheet())).not.toContain('This job is');
+      },
+    );
+
+    it('is view only with no line for a status it does not know', async () => {
+      await open(LATER_VISIT, { jobStatus: 'Paused' as JobStatus });
+
+      expectViewOnly();
+      expect(text(sheet())).not.toContain("can't be changed");
     });
 
     it('shows the date as MM/DD/YYYY and the times as 12-hour times', async () => {
@@ -771,8 +802,8 @@ describe('VisitSheet', () => {
       expect(host().saved).toEqual([{ ...OLD, date: TODAY }]);
     });
 
-    it('is still view only when locked', async () => {
-      await open(OLD, { canDelete: true, unsaved: true, locked: true });
+    it('is still view only for a Job that is not Active', async () => {
+      await open(OLD, { canDelete: true, unsaved: true, jobStatus: JobStatus.Canceled });
 
       expectViewOnly();
     });

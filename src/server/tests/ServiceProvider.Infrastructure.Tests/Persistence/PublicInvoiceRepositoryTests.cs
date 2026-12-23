@@ -29,7 +29,7 @@ public sealed class PublicInvoiceRepositoryTests
             var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
             Assert.Equal((invoice.Id, "America/Chicago"), (target.Invoice.Id, target.TimeZoneId));
             var job = (await new JobRepository(dbContext).FindToCompleteAsync(target.Invoice.JobId, CancellationToken.None))!;
-            repository.AddEvent(target.Invoice.Pay(now, target.TimeZoneId));
+            repository.AddEvent(target.Invoice.Pay(now, target.TimeZoneId, target.Details));
             job.Complete(target.Invoice.PaidOn!.Value);
             Assert.Equal(InvoiceSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
         }
@@ -174,7 +174,7 @@ public sealed class PublicInvoiceRepositoryTests
     private static async Task PayAsync(AppDbContext dbContext, PublicInvoiceRepository repository, Application.Invoices.PublicInvoices.PublicInvoiceTarget target)
     {
         var job = (await new JobRepository(dbContext).FindToCompleteAsync(target.Invoice.JobId, CancellationToken.None))!;
-        repository.AddEvent(target.Invoice.Pay(DateTimeOffset.UtcNow, target.TimeZoneId));
+        repository.AddEvent(target.Invoice.Pay(DateTimeOffset.UtcNow, target.TimeZoneId, target.Details));
         job.Complete(target.Invoice.PaidOn!.Value);
     }
 

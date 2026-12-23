@@ -8,6 +8,7 @@ import { NEVER, Observable, Subject, TimeoutError, of, throwError } from 'rxjs';
 import {
   ApiProblemDetailsCode,
   PayInvoiceRequest,
+  PaymentMethod,
   RejectInvoiceRequest,
   PublicInvoiceResponse,
   PublicInvoiceVersionResponse,
@@ -20,16 +21,24 @@ import {
   VERSION_CHECK_INTERVAL_MS,
 } from '../../../shared/documents/customer-link/customer-version-watch';
 import {
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   controlsNamed,
   inOrder,
   isInactive,
+  sheetStart,
   text,
 } from '../../../shared/documents/documents.testing';
 import { CUSTOMER_INVOICE_ROUTES } from '../customer-invoice.routes';
 import { PAY_CHECK_TIMEOUT_MS } from '../customer-invoice.service';
-import { INVOICE_JOB_TITLE, INVOICE_TOKEN, publicInvoice } from '../invoices.testing';
+import {
+  INVOICE_JOB_TITLE,
+  INVOICE_TOKEN,
+  paidPublicInvoice,
+  publicInvoice,
+} from '../invoices.testing';
 
 /*
  * The Customer's page from the Invoice link (Design Note 5.9-T2, section 4 item 11; layouts `layouts/customer-invoice/`)
@@ -196,6 +205,15 @@ describe('CustomerInvoicePage', () => {
       await harness.navigateByUrl('/other');
       await open();
       expect(TestBed.inject(Title).getTitle()).toBe('Invoice');
+    });
+
+    // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved.
+    it('with no business name and no logo starts the sheet with "Invoice I-0001": no header and no hint', async () => {
+      getPublicInvoice.mockReturnValueOnce(of(publicInvoice({ company: NO_COMPANY })));
+      await open();
+
+      expect(text(sheetStart(root())!)).toBe('Invoice I-0001');
+      expect(text(root())).not.toContain(NO_COMPANY_HINT);
     });
 
     it('shows the company, "Invoice I-0001", the Created date with Due on receipt, the Job title, the For card, the items and the totals in order', async () => {
@@ -401,19 +419,24 @@ describe('CustomerInvoicePage', () => {
       expect(pageText()).not.toContain('You rejected');
     });
 
-    it('Paid: "Paid 11/24/2026." with the check above the sheet, and no buttons', async () => {
-      getPublicInvoice.mockReturnValue(of(publicInvoice({ paidOn: '2026-11-24' })));
+    // BUG-058: the green block says who paid and how (BA decision, 22 Dec 2026; was: "Paid 11/24/2026.").
+    it.each([
+      [PaymentMethod.Online, 'You paid this invoice on 11/24/2026.'],
+      [PaymentMethod.Cash, 'You paid this invoice in cash on 11/24/2026.'],
+      // An answer with no method (an older server during a deploy): the online words, never "Paid".
+      [undefined, 'You paid this invoice on 11/24/2026.'],
+    ])('Paid %s: "%s" with the check above the sheet, and no buttons', async (method, said) => {
+      getPublicInvoice.mockReturnValue(of(paidPublicInvoice('2026-11-24', method)));
 
       await open();
 
       const whole = pageText();
-      expect(inOrder(whole, ['Paid 11/24/2026.', 'Brightline Plumbing', 'Total']), whole).toBe(
-        true,
-      );
+      expect(inOrder(whole, [said, 'Brightline Plumbing', 'Total']), whole).toBe(true);
       const line = [...root().querySelectorAll('[role="status"]')].find(
-        (element) => text(element) === 'Paid 11/24/2026.',
+        (element) => text(element) === said,
       );
       expect(line?.querySelector('app-icon')).not.toBeNull();
+      expect(whole).not.toContain('Paid 11/24/2026.');
       expect(answerButtons()).toEqual([]);
       expect(root().querySelectorAll('button')).toHaveLength(0);
     });
@@ -610,7 +633,7 @@ describe('CustomerInvoicePage', () => {
       expect(document.activeElement).not.toBe(document.body);
     });
 
-    it('while the banner is up, Pay $187.43 stays but is inactive and a tap opens nothing; Reject still works', async () => {
+    it('while the banner is up, Reject and Pay $187.43 stay but are inactive, and a tap on either opens nothing (BUG-056)', async () => {
       getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
       await open();
       await wait(VERSION_CHECK_INTERVAL_MS);
@@ -621,11 +644,14 @@ describe('CustomerInvoicePage', () => {
       await tap(pay, 'Pay $187.43');
       expect(url()).toBe(INVOICE_URL);
 
-      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
-      expect(root().querySelector('[role="dialog"]')).not.toBeNull();
+      const reject = controlsNamed(root(), 'Reject')[0];
+      expect(isInactive(reject)).toBe(true);
+      await tap(reject, 'Reject');
+      expect(root().querySelector('[role="dialog"]')).toBeNull();
+      expect(rejectPublicInvoice).not.toHaveBeenCalled();
     });
 
-    it('Pay is inactive while Refresh reads, and active with the new total after it', async () => {
+    it('Reject and Pay are inactive while Refresh reads, and active after it, Pay with the new total (BUG-056)', async () => {
       getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
       await open();
       await wait(VERSION_CHECK_INTERVAL_MS);
@@ -634,15 +660,32 @@ describe('CustomerInvoicePage', () => {
 
       await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
       expect(isInactive(controlsNamed(root(), 'Pay $187.43')[0])).toBe(true);
+      const reject = controlsNamed(root(), 'Reject')[0];
+      expect(isInactive(reject)).toBe(true);
+      await tap(reject, 'Reject');
+      expect(root().querySelector('[role="dialog"]')).toBeNull();
 
       answer.next(publicInvoice({ version: 4, subtotal: 200, total: 207.43 }));
       answer.complete();
       await settle();
 
+      expect(isInactive(controlsNamed(root(), 'Reject')[0])).toBe(false);
       const pay = controlsNamed(root(), 'Pay $207.43')[0];
       expect(isInactive(pay)).toBe(false);
       await tap(pay, 'Pay $207.43');
       expect(url()).toBe(PAYMENT_URL);
+    });
+
+    it('after a successful Refresh, Reject opens the sheet again (BUG-056)', async () => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 4 })));
+
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
+
+      expect(root().querySelector('[role="dialog"]')).not.toBeNull();
     });
 
     it('a Refresh that answers after the page was left changes nothing there', async () => {
@@ -1021,25 +1064,53 @@ describe('CustomerInvoicePage', () => {
       expect(sheet()).toBeNull();
       expect(pageText()).toContain(UPDATED);
       expect(controlsNamed(root(), 'Refresh')).toHaveLength(1);
-      expect(document.activeElement).toBe(controlsNamed(root(), 'Reject')[0]);
+      const reject = controlsNamed(root(), 'Reject')[0];
+      expect(document.activeElement).toBe(reject);
+      expect(isInactive(reject)).toBe(true);
+
+      // Reject works again after Refresh (BUG-056), with the comment still there.
+      getPublicInvoice.mockReturnValue(of(publicInvoice({ version: 4 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
       await openSheet();
       expect(field().value).toBe(COMMENT);
     });
 
-    it('while the banner is up, Reject sends and its 409 shows the banner again', async () => {
-      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+    it('a sheet opened before the banner stays and sends; its 409 closes it to the banner, the comment kept (BUG-056)', async () => {
       await open();
+      await openSheet();
+      await typeComment(COMMENT);
+
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
       await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(sheet()).not.toBeNull();
+      expect(pageText()).toContain(UPDATED);
+      expect(isInactive(sendButton())).toBe(false);
+
       rejectPublicInvoice.mockReturnValue(
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
       );
-
-      await openSheet();
-      await typeComment(COMMENT);
       await tap(sendButton(), 'Send');
 
-      expect(rejectPublicInvoice).toHaveBeenCalledOnce();
+      expect(rejectPublicInvoice).toHaveBeenCalledExactlyOnceWith(INVOICE_TOKEN, {
+        version: 3,
+        comment: COMMENT,
+      });
       expect(sheet()).toBeNull();
+      expect(pageText()).toContain(UPDATED);
+      const reject = controlsNamed(root(), 'Reject')[0];
+      expect(document.activeElement).toBe(reject);
+      expect(isInactive(reject)).toBe(true);
+    });
+
+    it('while the banner is up, Reject opens no sheet and sends nothing (BUG-056)', async () => {
+      getPublicInvoiceVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+
+      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
+
+      expect(sheet()).toBeNull();
+      expect(rejectPublicInvoice).not.toHaveBeenCalled();
       expect(pageText()).toContain(UPDATED);
     });
 
@@ -1051,7 +1122,9 @@ describe('CustomerInvoicePage', () => {
         })),
       );
       await open();
-      getPublicInvoice.mockReturnValue(of(publicInvoice({ paidOn: '2026-11-24', version: 4 })));
+      getPublicInvoice.mockReturnValue(
+        of(paidPublicInvoice('2026-11-24', PaymentMethod.Cash, { version: 4 })),
+      );
       await openSheet();
       await typeComment(COMMENT);
 
@@ -1059,7 +1132,7 @@ describe('CustomerInvoicePage', () => {
 
       expect(getPublicInvoice).toHaveBeenCalledTimes(2);
       expect(sheet()).toBeNull();
-      expect(pageText()).toContain('Paid 11/24/2026.');
+      expect(pageText()).toContain('You paid this invoice in cash on 11/24/2026.');
       expect(answerButtons()).toEqual([]);
     });
 
@@ -1067,7 +1140,7 @@ describe('CustomerInvoicePage', () => {
       rejectPublicInvoice.mockReturnValue(
         throwError(() => ({
           ...problem(409, ApiProblemDetailsCode.Invoice_already_answered),
-          invoiceAnswer: { paidOn: '2026-11-22' },
+          invoiceAnswer: { paidOn: '2026-11-22', paymentMethod: 'Cash' },
         })),
       );
       await open();
@@ -1078,7 +1151,7 @@ describe('CustomerInvoicePage', () => {
       await tap(sendButton(), 'Send');
 
       expect(sheet()).toBeNull();
-      expect(pageText()).toContain('Paid 11/22/2026.');
+      expect(pageText()).toContain('You paid this invoice in cash on 11/22/2026.');
       expect(answerButtons()).toEqual([]);
     });
 

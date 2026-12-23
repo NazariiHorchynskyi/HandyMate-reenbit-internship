@@ -19,6 +19,8 @@
     <Compile Include="..\Shared\SqlServerTestDatabase.cs" Link="Shared\SqlServerTestDatabase.cs" />
     <!-- An in-memory IFileStorage (see ..\Shared\FakeFileStorage.cs). -->
     <Compile Include="..\Shared\FakeFileStorage.cs" Link="Shared\FakeFileStorage.cs" />
+    <!-- The details an answer or a cancel keeps, for tests that don't look at them (see ..\Shared\TestDocumentDetails.cs). -->
+    <Compile Include="..\Shared\TestDocumentDetails.cs" Link="Shared\TestDocumentDetails.cs" />
     <!-- The ICurrentProvider of a signed-in Provider (see ..\Shared\FixedCurrentProvider.cs). -->
     <Compile Include="..\Shared\FixedCurrentProvider.cs" Link="Shared\FixedCurrentProvider.cs" />
   </ItemGroup>

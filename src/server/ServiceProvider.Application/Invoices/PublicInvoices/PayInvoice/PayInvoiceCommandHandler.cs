@@ -64,11 +64,11 @@ public sealed class PayInvoiceCommandHandler(
                 return await LostSaveAsync(command.Token, now, cancellationToken);
             }
 
-            repository.AddEvent(invoice.Pay(now, target.TimeZoneId));
+            repository.AddEvent(invoice.Pay(now, target.TimeZoneId, target.Details));
 
             // Inside the loop with the event (Story 6.7, Design Note 6.7-T1, risk 4): a lost save forgets it, so a retried save
             // writes exactly one row.
-            repository.AddNotification(NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoicePaid, target.JobTitle, now));
+            repository.AddNotification(NotificationMapper.ForInvoice(invoice, InvoiceEventType.InvoicePaid, target.Details, now));
             job.Complete(invoice.PaidOn!.Value);
 
             if (await repository.SaveChangesAsync(cancellationToken) != InvoiceSaveResult.Saved)
@@ -122,5 +122,5 @@ public sealed class PayInvoiceCommandHandler(
     }
 
     private static PublicInvoiceAnswer AnswerOf(Invoice invoice) =>
-        new(invoice.PaidOn, invoice.RejectedOn, invoice.RejectedOn is null ? null : invoice.CustomerComment);
+        new(invoice.PaidOn, invoice.PaymentMethod, invoice.RejectedOn, invoice.RejectedOn is null ? null : invoice.CustomerComment);
 }

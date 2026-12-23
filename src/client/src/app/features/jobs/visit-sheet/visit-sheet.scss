@@ -1,5 +1,4 @@
 @use 'fields' as *;
-@use 'functions' as *;
 
 // Layouts: layouts/visits/ (add_visit_360, add_visit_next_day_360 without its "(next day)", decision of 27 Nov,
 // add_visit_errors_360, edit_visit_360, delete_visit_confirm_360, visit_discard_360, visit_past_view_360). The footer
@@ -60,19 +59,8 @@
   overflow-wrap: anywhere;
 }
 
-.over {
-  @include typography('meta');
-
-  display: flex;
-  gap: var(--spacing-2);
-  align-items: flex-start;
-  margin: var(--spacing-5) 0 0;
-  color: var(--color-ink-secondary);
-}
-
-.over-icon {
-  width: rem(20px);
-  height: rem(20px);
+.lock {
+  margin-block-start: var(--spacing-5);
 }
 
 .close-button {

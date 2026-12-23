@@ -34,6 +34,8 @@ import {
   ITEMS,
   JOB_ID,
   ME,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   accessibleName,
   companyProfile,
@@ -44,6 +46,7 @@ import {
   inOrder,
   isInactive,
   savedEstimate,
+  sheetStart,
   text,
 } from '../estimates.testing';
 
@@ -280,8 +283,19 @@ describe('DocumentFormPage in edit mode', () => {
         ITEMS.map((item) => item.name as string),
       ),
     ).toBe(true);
-    expect(inOrder(whole, ['Delete', 'Cancel', 'Save'])).toBe(true);
+    expect(inOrder(whole, ['Delete estimate', 'Cancel', 'Save'])).toBe(true);
     expect(isInactive(save())).toBe(true);
+  });
+
+  // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved (the card's step 5).
+  it('with no business name and no logo shows the hint in place of the company block, then "Estimate E-0001"', async () => {
+    readProfile.mockReturnValue(of(companyProfile(NO_COMPANY)));
+    await openEdit();
+
+    const start = sheetStart(root());
+    expect(start, 'the sheet').not.toBeNull();
+    expect(text(start!)).toBe(NO_COMPANY_HINT);
+    expect(text(start!.nextElementSibling as HTMLElement)).toBe('Estimate E-0001');
   });
 
   it('"‹ Estimate" returns to the Estimate screen, with "Discard changes?" first when something has changed (BUG-030)', async () => {
@@ -812,37 +826,37 @@ describe('DocumentFormPage in edit mode', () => {
   describe('Delete', () => {
     async function openDelete(): Promise<HTMLElement> {
       await openEdit();
-      await tap(button('Delete'), 'Delete');
+      await tap(button('Delete estimate'), 'Delete estimate');
       const confirm = dialog('Delete this estimate?');
       expect(confirm).not.toBeNull();
       return confirm!;
     }
 
-    it('opens "Delete this estimate?" with Keep estimate first and no text; Keep estimate sends nothing', async () => {
+    it('opens "Delete this estimate?" with Keep first and no text; Keep sends nothing', async () => {
       const confirm = await openDelete();
 
       expect(
         [...confirm.querySelectorAll('button')].map((control) => accessibleName(control)),
-      ).toEqual(['Keep estimate', 'Delete']);
+      ).toEqual(['Keep', 'Delete']);
       expect(confirm.querySelector('p')).toBeNull();
       expect(document.activeElement && accessibleName(document.activeElement as HTMLElement)).toBe(
-        'Keep estimate',
+        'Keep',
       );
 
-      await tap(inDialog(confirm, 'Keep estimate'), 'Keep estimate');
+      await tap(inDialog(confirm, 'Keep'), 'Keep');
 
       expect(remove).not.toHaveBeenCalled();
       expect(dialog('Delete this estimate?')).toBeNull();
       expect(url()).toBe(EDIT_URL);
     });
 
-    it('on a changed form, Keep estimate keeps the Back entry: Back still asks "Discard changes?"', async () => {
+    it('on a changed form, Keep keeps the Back entry: Back still asks "Discard changes?"', async () => {
       await openEdit();
       await changeQuantity();
-      await tap(button('Delete'), 'Delete');
+      await tap(button('Delete estimate'), 'Delete estimate');
       const confirm = dialog('Delete this estimate?');
       expect(confirm).not.toBeNull();
-      await tap(inDialog(confirm!, 'Keep estimate'), 'Keep estimate');
+      await tap(inDialog(confirm!, 'Keep'), 'Keep');
 
       location.back();
       await settleAfterBack();
@@ -854,7 +868,7 @@ describe('DocumentFormPage in edit mode', () => {
 
     it('Delete returns to the return target the form was opened with, not always to the Job', async () => {
       await openEdit({ label: 'Estimates', url: '/jobs' });
-      await tap(button('Delete'), 'Delete');
+      await tap(button('Delete estimate'), 'Delete estimate');
       const confirm = dialog('Delete this estimate?');
       expect(confirm).not.toBeNull();
 
@@ -945,7 +959,7 @@ describe('DocumentFormPage in edit mode', () => {
     it('with unsaved changes, Delete still opens the dialog, sends and leaves the form and its history entry', async () => {
       await openEdit();
       await changeQuantity();
-      await tap(button('Delete'), 'Delete');
+      await tap(button('Delete estimate'), 'Delete estimate');
       const confirm = dialog('Delete this estimate?');
       expect(confirm).not.toBeNull();
 
@@ -1063,7 +1077,7 @@ describe('DocumentFormPage in edit mode', () => {
         expect(url()).toBe(EDIT_URL);
         expect(toast()).toBeNull();
         expect(dialog('Delete this estimate?')).toBeNull();
-        expect(button('Delete')).not.toBeNull();
+        expect(button('Delete estimate')).not.toBeNull();
       } finally {
         backTo.mockRestore();
       }
@@ -1082,7 +1096,7 @@ describe('DocumentFormPage in edit mode', () => {
         expect(url()).toBe(EDIT_URL);
         expect(toast()).toBeNull();
         expect(dialog('Delete this estimate?')).toBeNull();
-        expect(button('Delete')).not.toBeNull();
+        expect(button('Delete estimate')).not.toBeNull();
       } finally {
         backTo.mockRestore();
       }

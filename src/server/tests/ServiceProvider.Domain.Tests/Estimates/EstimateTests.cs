@@ -5,6 +5,7 @@ using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Estimates;
 
@@ -74,39 +75,15 @@ public sealed partial class EstimateTests
         Assert.Equal(new DateOnly(2026, 12, 1), estimate.CreatedOn);
     }
 
+    // BUG-054: a Draft shows the current details of its Job and Customer, so it stores none.
     [Fact]
-    public void Create_copies_the_Customer_name_and_first_phone_by_Position_and_the_Job_address()
+    public void Create_stores_no_details_of_the_Job_or_the_Customer()
     {
         var (provider, job, customer) = Given(phones: ["(555) 234-5678", "555 345 6789"], address: "12 Main St");
 
         var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
 
-        Assert.Equal("Linda Carter", estimate.CustomerName);
-        Assert.Equal("5552345678", estimate.CustomerPhone);
-        Assert.Equal("12 Main St", estimate.Address);
-    }
-
-    [Fact]
-    public void A_Customer_without_a_phone_and_a_Job_without_an_address_give_none()
-    {
-        var (provider, job, customer) = Given(phones: [], address: null);
-
-        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
-
-        Assert.Null(estimate.CustomerPhone);
-        Assert.Null(estimate.Address);
-    }
-
-    [Fact]
-    public void Changing_the_Customer_later_does_not_change_the_copy()
-    {
-        var (provider, job, customer) = Given();
-        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
-
-        customer.Update("Someone Else", "else@example.com", ["5553456789"], [], null, null, null);
-
-        Assert.Equal("Linda Carter", estimate.CustomerName);
-        Assert.Equal("5552345678", estimate.CustomerPhone);
+        Assert.Equal((null, null, null, null), (estimate.JobTitle, estimate.CustomerName, estimate.CustomerPhone, estimate.Address));
     }
 
     [Fact]
@@ -274,7 +251,7 @@ public sealed partial class EstimateTests
     public void A_Canceled_or_Completed_Job_is_refused()
     {
         var (provider, canceled, customer) = Given();
-        canceled.Cancel(new DateOnly(2026, 12, 1));
+        canceled.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
         var completed = NewJob(provider, customer);
         completed.Complete(new DateOnly(2026, 12, 1));
 
@@ -518,7 +495,7 @@ public sealed partial class EstimateTests
     }
 
     [Fact]
-    public void Update_keeps_the_number_the_day_the_copies_the_Job_the_status_and_the_Providers_number_and_version()
+    public void Update_keeps_the_number_the_day_no_details_the_Job_the_status_and_the_Providers_number_and_version()
     {
         var (provider, job, customer) = Given(phones: ["(555) 234-5678"], address: "12 Main St");
         var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
@@ -529,7 +506,7 @@ public sealed partial class EstimateTests
         estimate.Update(provider, UtcNow.AddDays(3), [Labor]);
 
         Assert.Equal(("E-0001", new DateOnly(2026, 12, 1)), (estimate.Number, estimate.CreatedOn));
-        Assert.Equal(("Linda Carter", "5552345678", "12 Main St"), (estimate.CustomerName, estimate.CustomerPhone, estimate.Address));
+        Assert.Equal((null, null, null), (estimate.CustomerName, estimate.CustomerPhone, estimate.Address));
         Assert.Equal((job.Id, provider.Id, EstimateStatus.Draft), (estimate.JobId, estimate.ProviderId, estimate.Status));
         Assert.Same(estimate, job.Estimate);
         Assert.Equal(providerBefore, (provider.Version, provider.LastEstimateNumber));
@@ -657,7 +634,7 @@ public sealed partial class EstimateTests
     {
         var (provider, job, customer) = Given();
         var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
 
         Assert.Equal(EstimateStatus.Canceled, estimate.Status);
         Assert.Equal(EstimateRule.NotDraft, Assert.Throws<EstimateRuleException>(() => estimate.Update(provider, UtcNow, [])).Rule);

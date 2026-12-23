@@ -11,6 +11,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Estimates.PublicEstimates.AnswerEstimate;
 
@@ -26,6 +27,12 @@ public sealed partial class AnswerEstimateCommandHandlerTests
 
     /// <summary>The Job title the token lookup joins in, copied onto the notification (Story 6.7).</summary>
     private const string JobTitle = "Fix kitchen sink";
+
+    // What the Job and its Customer say now, which the answer keeps and its notification copies.
+    private static readonly DocumentDetails CurrentDetails = new(JobTitle, "9 New Rd", "Renamed Customer", "5550001111");
+
+    // What they say at the second load, after an edit in between: a retried answer uses these, never the first load's.
+    private static readonly DocumentDetails LaterDetails = new("Fix bathroom sink", "7 Later St", "Later Customer", "5552223333");
 
     // 07:30 UTC on Dec 6 is 11:30 PM on Dec 5 in Los Angeles.
     private static readonly DateTimeOffset Now = new(2026, 12, 6, 7, 30, 0, TimeSpan.Zero);
@@ -71,7 +78,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     public async Task A_Canceled_Estimate_is_canceled_whatever_the_comment(EstimateAnswer answer)
     {
         var (estimate, job) = Stored();
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
 
         var result = await HandleAsync(answer, estimate.Version, comment: "");
 
@@ -88,7 +95,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     {
         var (estimate, _) = StoredUntil(Now.AddDays(-30));
         var oldVersion = estimate.Version;
-        _ = approved ? estimate.Approve(Now, LosAngeles) : estimate.Reject("Can you do $150?", Now, LosAngeles);
+        _ = approved ? estimate.Approve(Now, LosAngeles, TestDocumentDetails.Any) : estimate.Reject("Can you do $150?", Now, LosAngeles);
 
         var result = await HandleAsync(second, oldVersion, comment: "");
 
@@ -202,9 +209,9 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     {
         var (estimate, _) = Stored();
         var (winner, _) = NewEstimate(Now.AddDays(1));
-        winner.Approve(Now, LosAngeles);
+        winner.Approve(Now, LosAngeles, TestDocumentDetails.Any);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle), new PublicEstimateTarget(winner, LosAngeles, JobTitle));
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails), new PublicEstimateTarget(winner, LosAngeles, CurrentDetails));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(answer, estimate.Version, "Too much");
@@ -223,7 +230,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         var (edited, _) = NewEstimate(Now.AddDays(1));
         typeof(Estimate).GetProperty(nameof(Estimate.Version))!.SetValue(edited, estimate.Version + 1);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle), new PublicEstimateTarget(edited, LosAngeles, JobTitle));
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails), new PublicEstimateTarget(edited, LosAngeles, CurrentDetails));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(answer, estimate.Version);
@@ -241,10 +248,11 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     [MemberData(nameof(Answers))]
     public async Task A_save_lost_to_the_Provider_alone_is_tried_again_and_saved_with_one_event(EstimateAnswer answer)
     {
+        var notifications = RecordNotifications();
         var (first, _) = Stored();
         var (provider, again, job) = NewEstimateOf(Now.AddDays(1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicEstimateTarget(first, LosAngeles, JobTitle), new PublicEstimateTarget(again, LosAngeles, JobTitle));
+            .Returns(new PublicEstimateTarget(first, LosAngeles, CurrentDetails), new PublicEstimateTarget(again, LosAngeles, LaterDetails));
         _repository.FindInvoiceSourceAsync(again, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere, EstimateSaveResult.Saved);
 
@@ -254,6 +262,12 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         Assert.NotEqual(EstimateStatus.Draft, again.Status);
         _repository.Received(1).AddEvent(Arg.Is<EstimateEvent>(added => added.EstimateId == again.Id));
         _repository.Received(answer == EstimateAnswer.Approve ? 1 : 0).AddInvoice(Arg.Is<Invoice>(added => added.JobId == job.Id));
+        Assert.Equal((LaterDetails.CustomerName, LaterDetails.JobTitle), (notifications[^1].CustomerName, notifications[^1].JobTitle));
+        if (answer == EstimateAnswer.Approve)
+        {
+            Assert.Equal(LaterDetails, new DocumentDetails(again.JobTitle!, again.Address, again.CustomerName!, again.CustomerPhone));
+        }
+
         await _repository.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -266,7 +280,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         {
             var (provider, estimate, job) = NewEstimateOf(Now.AddDays(1));
             _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
-            targets.Add(new PublicEstimateTarget(estimate, LosAngeles, JobTitle));
+            targets.Add(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails));
         }
 
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(targets[0], [.. targets.Skip(1)]);
@@ -286,7 +300,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     {
         var (estimate, _) = Stored();
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle), (PublicEstimateTarget?)null);
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails), (PublicEstimateTarget?)null);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(answer, estimate.Version);
@@ -304,7 +318,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         var (estimate, _) = Stored();
         var (expired, _) = NewEstimate(ticksFromNow is { } ticks ? Now.AddTicks(ticks) : null);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle), new PublicEstimateTarget(expired, LosAngeles, JobTitle));
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails), new PublicEstimateTarget(expired, LosAngeles, CurrentDetails));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(EstimateAnswer.Approve, estimate.Version);
@@ -317,9 +331,9 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     {
         var (estimate, _) = Stored();
         var (canceled, job) = NewEstimate(Now.AddDays(1));
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle), new PublicEstimateTarget(canceled, LosAngeles, JobTitle));
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails), new PublicEstimateTarget(canceled, LosAngeles, CurrentDetails));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(EstimateAnswer.Approve, estimate.Version);
@@ -344,7 +358,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     private (Estimate Estimate, Job Job) StoredUntil(DateTimeOffset? expiresAt)
     {
         var (provider, estimate, job) = NewEstimateOf(expiresAt);
-        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle));
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails));
         _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
         return (estimate, job);
     }

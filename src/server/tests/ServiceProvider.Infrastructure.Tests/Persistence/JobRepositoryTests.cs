@@ -142,7 +142,7 @@ public sealed partial class JobRepositoryTests
         var provider = await SeedProviderAsync();
         var job = await SaveNewJobAsync(provider.Id, "Check the pump");
 
-        await ChangeAsync(provider.Id, job.Id, stored => stored.Cancel(new DateOnly(2026, 11, 25)));
+        await ChangeAsync(provider.Id, job.Id, stored => stored.Cancel(new DateOnly(2026, 11, 25), TestDocumentDetails.Any));
 
         var details = await ReadAsync(provider.Id, job.Id);
         Assert.Equal(JobStatus.Canceled, details.Status);
@@ -158,7 +158,7 @@ public sealed partial class JobRepositoryTests
     {
         var provider = await SeedProviderAsync();
         var job = await SaveNewJobAsync(provider.Id);
-        await ChangeAsync(provider.Id, job.Id, stored => stored.Cancel(new DateOnly(2026, 11, 25)));
+        await ChangeAsync(provider.Id, job.Id, stored => stored.Cancel(new DateOnly(2026, 11, 25), TestDocumentDetails.Any));
 
         await ChangeAsync(provider.Id, job.Id, stored => stored.MoveToActive());
 
@@ -196,9 +196,9 @@ public sealed partial class JobRepositoryTests
         var firstCopy = (await firstRepository.FindAsync(job.Id, CancellationToken.None))!;
         var secondCopy = (await secondRepository.FindAsync(job.Id, CancellationToken.None))!;
 
-        firstCopy.Cancel(new DateOnly(2026, 11, 25));
+        firstCopy.Cancel(new DateOnly(2026, 11, 25), TestDocumentDetails.Any);
         Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
-        secondCopy.Cancel(new DateOnly(2026, 11, 26));
+        secondCopy.Cancel(new DateOnly(2026, 11, 26), TestDocumentDetails.Any);
         Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
 
         var details = await ReadAsync(provider.Id, job.Id);
@@ -218,7 +218,7 @@ public sealed partial class JobRepositoryTests
         var firstCopy = (await firstRepository.FindAsync(job.Id, CancellationToken.None))!;
         var secondCopy = (await secondRepository.FindAsync(job.Id, CancellationToken.None))!;
 
-        firstCopy.Cancel(new DateOnly(2026, 11, 25));
+        firstCopy.Cancel(new DateOnly(2026, 11, 25), TestDocumentDetails.Any);
         Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
         secondCopy.AddVisit(Visit("Second"), DateTimeOffset.UtcNow, LocalNow());
         Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
@@ -308,7 +308,7 @@ public sealed partial class JobRepositoryTests
         var provider = await SeedProviderAsync();
         var canceled = await SaveNewJobAsync(provider.Id);
         var completed = await SaveNewJobAsync(provider.Id);
-        await ChangeAsync(provider.Id, canceled.Id, stored => stored.Cancel(new DateOnly(2026, 11, 25)));
+        await ChangeAsync(provider.Id, canceled.Id, stored => stored.Cancel(new DateOnly(2026, 11, 25), TestDocumentDetails.Any));
         await ChangeAsync(provider.Id, completed.Id, stored => stored.Complete(new DateOnly(2026, 11, 26)));
 
         var readCanceled = await ReadAsync(provider.Id, canceled.Id);

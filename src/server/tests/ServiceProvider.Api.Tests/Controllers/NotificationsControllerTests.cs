@@ -11,8 +11,9 @@ using ServiceProvider.Tests.Shared;
 namespace ServiceProvider.Api.Tests.Controllers;
 
 /// <summary>
-/// <c>POST /api/notifications</c> and <c>GET /api/notifications/has-new</c> (Story 6.7, Design Note 6.7-T1), through the running
-/// API: a Customer's answer from the link writes one card, the list returns the unread cards and marks exactly those read, the
+/// <c>GET /api/notifications</c>, <c>POST /api/notifications/read</c> and <c>GET /api/notifications/has-new</c> (Story 6.7, Design Note
+/// 6.7-T1; BUG-057), through the running API: a Customer's answer from the link writes one card, the list returns the unread cards and
+/// changes nothing, the second request marks exactly the cards sent read, the
 /// Provider's own actions write none, and one Provider never sees another's. The database tests run on the test SQL Server
 /// container (<see cref="SqlServerTestDatabase"/>).
 /// </summary>
@@ -21,6 +22,7 @@ public sealed partial class NotificationsControllerTests
     private const string Password = "Password1";
     private const string TimeZoneId = "America/Chicago";
     private const string NotificationsUrl = "/api/notifications";
+    private const string MarkReadUrl = "/api/notifications/read";
     private const string HasNewUrl = "/api/notifications/has-new";
 
     private static readonly string[] CardNames =
@@ -39,7 +41,7 @@ public sealed partial class NotificationsControllerTests
         }
 
         Assert.True(await HasNewAsync(client, estimate.AccessToken));
-        using var response = await SendAsync(client, estimate.AccessToken, HttpMethod.Post, NotificationsUrl);
+        using var response = await SendAsync(client, estimate.AccessToken, HttpMethod.Get, NotificationsUrl);
         var card = Assert.Single((await ReadOkAsync(response)).GetProperty("notifications").EnumerateArray());
         Assert.Equal(CardNames, PropertyNames(card));
         Assert.Equal("EstimateApproved", card.GetProperty("type").GetString());
@@ -77,8 +79,57 @@ public sealed partial class NotificationsControllerTests
         Assert.Equal("Too high", refusal.GetProperty("comment").GetString());
     }
 
+    // BUG-054: the Provider renames the Customer and the Job while the Customer has the page open (version 0).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_answer_to_old_details_is_refused_and_one_after_Refresh_uses_the_current_details(bool approve)
+    {
+        using var factory = await FactoryAsync();
+        using var client = factory.CreateClient();
+        var estimate = await MakeEstimateLinkAsync(client);
+        await EditAsync("Renamed Customer", "Fix bathroom sink", version: 0);
+
+        // The page is told by its version check, and an answer to the old details is "just updated" too.
+        var answer = $"/api/public/estimates/{estimate.Token}/{(approve ? "approve" : "reject")}";
+        using (var refused = await client.PostAsJsonAsync(answer, new { version = 0, comment = "Too high" }))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+            Assert.Contains("resource.changed_elsewhere", await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        var latest = await client.GetFromJsonAsync<JsonElement>($"/api/public/estimates/{estimate.Token}/version");
+        var latestVersion = latest.GetProperty("version").GetInt32();
+        Assert.Equal(2, latestVersion);
+        await PostAsync(client, answer, new { version = latestVersion, comment = "Too high" });
+
+        var card = Assert.Single(await ListAsync(client, estimate.AccessToken));
+        Assert.Equal(("Renamed Customer", "Fix bathroom sink"), (card.GetProperty("customerName").GetString(), card.GetProperty("jobTitle").GetString()));
+
+        // An Approved Estimate keeps them from now on, and its Pending Invoice and a Rejected Estimate follow the next edit.
+        await EditAsync("Another Name", "Another title", version: 1);
+        var read = await CallAsync(client, estimate.AccessToken, HttpMethod.Get, $"/api/estimates/{estimate.DocumentId}");
+        Assert.Equal(
+            approve ? ("Renamed Customer", "Fix bathroom sink") : ("Another Name", "Another title"),
+            (read.GetProperty("customerName").GetString(), read.GetProperty("jobDescription").GetString()));
+        if (approve)
+        {
+            var invoices = await CallAsync(client, estimate.AccessToken, HttpMethod.Get, "/api/invoices");
+            var invoice = Assert.Single(invoices.GetProperty("items").EnumerateArray());
+            Assert.Equal(("Another Name", "Another title"), (invoice.GetProperty("customerName").GetString(), invoice.GetProperty("jobTitle").GetString()));
+        }
+
+        async Task EditAsync(string name, string description, int version)
+        {
+            var job = await CallAsync(client, estimate.AccessToken, HttpMethod.Get, $"/api/jobs/{estimate.JobId}");
+            var customerId = job.GetProperty("customer").GetProperty("id").GetGuid();
+            await CallAsync(client, estimate.AccessToken, HttpMethod.Put, $"/api/customers/{customerId}", new { version, name, email = "c@example.com" });
+            await CallAsync(client, estimate.AccessToken, HttpMethod.Put, $"/api/jobs/{estimate.JobId}", new { version, description, address = "9 New Rd" });
+        }
+    }
+
     [Fact]
-    public async Task The_list_returns_the_unread_cards_newest_first_and_the_next_call_is_empty_with_the_bell_off()
+    public async Task The_list_changes_nothing_and_marking_its_cards_read_empties_it_and_turns_the_bell_off()
     {
         using var factory = await FactoryAsync();
         using var client = factory.CreateClient();
@@ -90,6 +141,17 @@ public sealed partial class NotificationsControllerTests
         var cards = await ListAsync(client, estimate.AccessToken);
 
         Assert.Equal(["InvoiceRejected", "EstimateApproved"], cards.Select(card => card.GetProperty("type").GetString()));
+
+        // Reading again gives the same cards: a lost answer loses nothing (BUG-057).
+        Assert.Equal(cards.Select(CardId), (await ListAsync(client, estimate.AccessToken)).Select(CardId));
+        Assert.True(await HasNewAsync(client, estimate.AccessToken));
+
+        // Only the card sent becomes read; an unknown and a repeated id are skipped.
+        await MarkReadAsync(client, estimate.AccessToken, CardId(cards[0]), CardId(cards[0]), Guid.NewGuid());
+        Assert.Equal([CardId(cards[1])], (await ListAsync(client, estimate.AccessToken)).Select(CardId));
+        Assert.True(await HasNewAsync(client, estimate.AccessToken));
+
+        await MarkReadAsync(client, estimate.AccessToken, [.. cards.Select(CardId)]);
         Assert.Empty(await ListAsync(client, estimate.AccessToken));
         Assert.False(await HasNewAsync(client, estimate.AccessToken));
 
@@ -98,6 +160,42 @@ public sealed partial class NotificationsControllerTests
         await PostAsync(client, $"/api/public/invoices/{second.Token}/pay", new { version = 0 });
         Assert.True(await HasNewAsync(client, estimate.AccessToken));
         Assert.Equal(["InvoicePaid"], (await ListAsync(client, estimate.AccessToken)).Select(card => card.GetProperty("type").GetString()));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"ids":null}""")]
+    [InlineData("""{"ids":["not-a-guid"]}""")]
+    [InlineData("""{"ids":[null]}""")]
+    public async Task Marking_read_without_readable_ids_is_validation_failed(string body)
+    {
+        using var factory = await FactoryAsync();
+        using var client = factory.CreateClient();
+        var token = await SignUpAsync(client);
+        using var request = new HttpRequestMessage(HttpMethod.Post, MarkReadUrl)
+        {
+            Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.ValidationFailed, problem.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Marking_no_ids_is_204_and_the_removed_POST_of_the_list_is_405()
+    {
+        using var factory = await FactoryAsync();
+        using var client = factory.CreateClient();
+        var token = await SignUpAsync(client);
+
+        await MarkReadAsync(client, token);
+        using var removed = await SendAsync(client, token, HttpMethod.Post, NotificationsUrl);
+
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, removed.StatusCode);
     }
 
     [Fact]
@@ -135,20 +233,25 @@ public sealed partial class NotificationsControllerTests
         Assert.False(await HasNewAsync(client, providerB.AccessToken));
         Assert.Empty(await ListAsync(client, providerB.AccessToken));
 
+        // Nor does B sending the id of A's card.
+        var card = Assert.Single(await ListAsync(client, providerA.AccessToken));
+        await MarkReadAsync(client, providerB.AccessToken, CardId(card));
+
         Assert.True(await HasNewAsync(client, providerA.AccessToken));
         Assert.Equal(["EstimateApproved"], (await ListAsync(client, providerA.AccessToken)).Select(card => card.GetProperty("type").GetString()));
     }
 
     [Fact]
-    public async Task Both_notification_endpoints_without_a_token_are_401()
+    public async Task All_notification_endpoints_without_a_token_are_401()
     {
         using var factory = ApiFactory.Shared();
         using var client = factory.CreateClient();
 
-        using var list = await client.PostAsync(new Uri(NotificationsUrl, UriKind.Relative), content: null);
+        using var list = await client.GetAsync(new Uri(NotificationsUrl, UriKind.Relative));
+        using var markRead = await client.PostAsJsonAsync(MarkReadUrl, new { ids = Array.Empty<Guid>() });
         using var hasNew = await client.GetAsync(new Uri(HasNewUrl, UriKind.Relative));
 
-        foreach (var response in new[] { list, hasNew })
+        foreach (var response in new[] { list, markRead, hasNew })
         {
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
             using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -164,8 +267,23 @@ public sealed partial class NotificationsControllerTests
 
     private static async Task<List<JsonElement>> ListAsync(HttpClient client, string accessToken)
     {
-        using var response = await SendAsync(client, accessToken, HttpMethod.Post, NotificationsUrl);
+        using var response = await SendAsync(client, accessToken, HttpMethod.Get, NotificationsUrl);
         return [.. (await ReadOkAsync(response)).GetProperty("notifications").EnumerateArray()];
+    }
+
+    /// <summary>Opens Notifications as the app does: reads the list, then marks the cards it got read.</summary>
+    private static async Task<List<JsonElement>> OpenAsync(HttpClient client, string accessToken)
+    {
+        var cards = await ListAsync(client, accessToken);
+        await MarkReadAsync(client, accessToken, [.. cards.Select(card => card.GetProperty("id").GetGuid())]);
+        return cards;
+    }
+
+    private static async Task MarkReadAsync(HttpClient client, string accessToken, params Guid[] ids)
+    {
+        using var response = await SendAsync(client, accessToken, HttpMethod.Post, MarkReadUrl, new { ids });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsByteArrayAsync());
     }
 
     private static async Task PostAsync(HttpClient client, string path, object body)
@@ -173,6 +291,8 @@ public sealed partial class NotificationsControllerTests
         using var response = await client.PostAsJsonAsync(path, body);
         Assert.True(response.IsSuccessStatusCode, $"POST {path} gave {(int)response.StatusCode}.");
     }
+
+    private static Guid CardId(JsonElement card) => card.GetProperty("id").GetGuid();
 
     private static string[] PropertyNames(JsonElement element) =>
         [.. element.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal)];

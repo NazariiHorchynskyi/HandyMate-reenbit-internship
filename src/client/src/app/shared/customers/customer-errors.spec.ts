@@ -36,7 +36,7 @@ describe('toCustomerError', () => {
           { target: { field: 'email' }, message: 'Enter an email like name@example.com.' },
           { target: { field: 'onSiteName' }, message: 'This is too long. Please shorten it.' },
           { target: { field: 'onSitePhone' }, message: 'Enter a valid US phone number.' },
-          { target: { field: 'notes' }, message: 'Use up to 1,000 characters.' },
+          { target: { field: 'notes' }, message: 'This is too long. Please shorten it.' },
         ],
       });
     });

@@ -598,7 +598,7 @@ describe('JobPage: Visits', () => {
       await tap(openSheet(), 'Delete visit');
       await tap(root().querySelector<HTMLElement>('[role="alertdialog"]')!, 'Delete');
 
-      const failure = banner(SAVE_NETWORK_ERROR_MESSAGE)!;
+      const failure = banner("Couldn't delete. Check your signal and try again.")!;
       expect(failure).not.toBeNull();
       expect(failure.classList.contains('banner-danger')).toBe(true);
       expect(sheet()).not.toBeNull();
@@ -687,6 +687,11 @@ describe('JobPage: Visits', () => {
         expect(title(), status).toBe('Visit');
         expect(named(openSheet(), 'Save'), status).toBeNull();
         expect(named(openSheet(), 'Delete visit'), status).toBeNull();
+        expect(text(openSheet()), status).toContain(
+          status === JobStatus.Completed
+            ? "This job is completed. Its visits can't be changed."
+            : "This job is canceled. Its visits can't be changed.",
+        );
 
         await tap(openSheet(), 'Close');
         expect(sheet(), status).toBeNull();

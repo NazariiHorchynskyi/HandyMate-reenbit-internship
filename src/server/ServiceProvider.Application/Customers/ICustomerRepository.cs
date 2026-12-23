@@ -21,13 +21,13 @@ public interface ICustomerRepository
     Task<bool> HasJobsAsync(Guid customerId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes the Customer at once, with their phones and Addresses, if they are the current Provider's and have no Job
-    /// (Story 2.3, Design Note 2.3-T6). One statement with the rule in it: it does not look at <see cref="Customer.Version"/>,
+    /// Deletes the Customer at once, with their phones and Addresses, if they are the current Provider's, are not
+    /// archived and have no Job (Story 2.3, Design Note 2.3-T6). One statement with the rules in it: it does not look at <see cref="Customer.Version"/>,
     /// and it needs no <see cref="SaveChangesAsync"/>.
     /// </summary>
     /// <returns>
-    /// True when deleted; false when nothing was: the Customer does not exist, is another Provider's, or has a Job, also one
-    /// added at the same moment.
+    /// True when deleted; false when nothing was: the Customer does not exist, is another Provider's, is archived, or has a Job,
+    /// also one added at the same moment.
     /// </returns>
     Task<bool> DeleteWithoutJobsAsync(Guid customerId, CancellationToken cancellationToken);
 
@@ -54,4 +54,12 @@ public interface ICustomerRepository
     /// loaded Customer is forgotten, and the next <see cref="FindAsync"/> reads the latest data.
     /// </returns>
     Task<bool> SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="SaveChangesAsync"/> for an edit that changed the name or the first phone, which the Customer's open documents show
+    /// (BUG-054): in the same transaction the Version of each open Estimate and Invoice of their Jobs rises by 1, so the Customer's page
+    /// says it was updated and an answer to the old details is refused. Closed documents are not touched.
+    /// </summary>
+    /// <returns>As <see cref="SaveChangesAsync"/>; when false no document changed either.</returns>
+    Task<bool> SaveShownDetailsAsync(Guid customerId, CancellationToken cancellationToken);
 }

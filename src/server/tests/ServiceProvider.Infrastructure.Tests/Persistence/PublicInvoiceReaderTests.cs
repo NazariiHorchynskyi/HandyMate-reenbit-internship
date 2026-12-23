@@ -29,7 +29,7 @@ public sealed class PublicInvoiceReaderTests
         Assert.Equal((CatalogItemType.Material, 45m, 2), (record.View.Items[0].Type, record.View.Items[0].UnitPrice, record.View.Items[0].Quantity));
         Assert.Equal((170.5m, 7.99m, 178.49m, "Sales tax", 8.875m), (record.View.Subtotal, record.View.Tax, record.View.Total, record.View.TaxName, record.View.TaxRate));
         Assert.Equal(invoice.CreatedOn, record.View.CreatedOn);
-        Assert.Equal((null, null, null), (record.View.PaidOn, record.View.RejectedOn, record.View.CustomerComment));
+        Assert.Equal((null, null, null, null), (record.View.PaidOn, record.View.PaymentMethod, record.View.RejectedOn, record.View.CustomerComment));
         Assert.NotNull(record.LinkExpiresAt);
 
         var state = (await PublicStateAsync(token))!;
@@ -99,14 +99,14 @@ public sealed class PublicInvoiceReaderTests
     }
 
     [Fact]
-    public async Task A_Paid_Invoice_gives_its_paid_day()
+    public async Task A_Paid_Invoice_gives_its_paid_day_and_how_it_was_paid()
     {
         var (_, invoice, token) = await LinkedInvoiceAsync();
-        await ExecuteAsync($"UPDATE Invoices SET Status = 'Paid', PaidOn = '2026-12-03' WHERE Id = {invoice.Id}");
+        await ExecuteAsync($"UPDATE Invoices SET Status = 'Paid', PaidOn = '2026-12-03', PaymentMethod = 'Cash' WHERE Id = {invoice.Id}");
 
         var record = (await PublicReadAsync(token))!;
 
-        Assert.Equal((InvoiceStatus.Paid, new DateOnly(2026, 12, 3)), (record.Status, record.View.PaidOn));
+        Assert.Equal((InvoiceStatus.Paid, new DateOnly(2026, 12, 3), PaymentMethod.Cash), (record.Status, record.View.PaidOn, record.View.PaymentMethod));
     }
 
     [Fact]

@@ -59,12 +59,12 @@ import { InvoicePart } from '../invoice-part/invoice-part';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
 import { JobCustomerPart } from '../job-customer-part/job-customer-part';
-import { jobDeleteText } from '../job-delete-text';
+import { JOB_DELETE_ERROR_MESSAGE, jobDeleteText } from '../job-delete-text';
 import { JobForm } from '../job-form/job-form';
 import { JobMenu } from '../job-menu/job-menu';
 import { JobService } from '../job.service';
 import { ProfitPart } from '../profit-part/profit-part';
-import { VisitError, toVisitError } from '../visit-errors';
+import { VISIT_DELETE_ERROR_MESSAGE, VisitError, toVisitError } from '../visit-errors';
 import { provideVisitNow } from '../../../shared/time/visit-now';
 import { requestOf, visitViewOf } from '../visit-rules';
 import { VisitSheet, VisitSheetError } from '../visit-sheet/visit-sheet';
@@ -75,9 +75,10 @@ import { MAX_VISITS, VisitsPart, compareVisits } from '../visits-part/visits-par
 type JobAction = 'cancel' | 'moveToActive' | 'delete';
 
 /**
- * A Job action that failed and shows a banner: "Couldn't save…" with Try again, the conflict with Reload, or a delete
- * the server refused, with the reason (the Job is read again at the same time). `addInvoice` is Add invoice again
- * (`from-estimate`, Design Note 5.7/5.8-T2) with no signal: "Couldn't save…" with Try again, as the status actions.
+ * A Job action that failed and shows a banner: "Couldn't save…" (a delete: "Couldn't delete…") with Try again, the
+ * conflict with Reload, or a delete the server refused, with the reason (the Job is read again at the same time).
+ * `addInvoice` is Add invoice again (`from-estimate`, Design Note 5.7/5.8-T2) with no signal: "Couldn't save…" with
+ * Try again, as the status actions.
  */
 type JobFailure =
   | { readonly kind: 'save' | 'conflict'; readonly action: JobAction | 'addInvoice' }
@@ -135,7 +136,7 @@ type Attempt =
  * no Invoice) opens `invoices/new`, the Invoice's row `invoices/{id}`.
  *
  * **Add visit** and a Visit card open the Visit sheet over the screen (Design Note 3.3-T3): `canDelete` with more
- * than one Visit, `locked` for a Job that is not Active, never `unsaved`, so a Visit that is over is view only. The
+ * than one Visit, `jobStatus` (the sheet works out the lock and its line, BUG-051), never `unsaved`, so a Visit that is over is view only. The
  * page sends each Save and Delete through `JobService` (`addVisit`, `updateVisit` with the Visit's `version`,
  * `deleteVisit`) and applies the answer to the Job it shows: appends, replaces or removes the Visit, sorts, closes the
  * sheet; no second request, no toast. A failed request (`toVisitError`) stays in the sheet with what was typed: no
@@ -161,10 +162,10 @@ type Attempt =
  * (`JobForm` with `job`, loaded only then with `@defer`) over the screen, with one history entry (Back acts as its ✕).
  * It sends its own Save; its `saved` Job is set into the resource (no new read) and the sheet closes;
  * `reloadRequested` closes it and reads the Job again. **Delete job** (only when `canBeDeleted`) asks "Delete this
- * job?" with the text of `jobDeleteText` (danger, Keep job first); the delete is sent once with no version. A `204` or
+ * job?" with the text of `jobDeleteText` (danger, Keep first); the delete is sent once with no version. A `204` or
  * a `404` opens the Jobs list with `APP_HISTORY.backTo('/jobs')` (the menu and the dialog hold no history entry); no
  * toast. When the Jobs list could not open (no signal for its code, a Back already on its way) the screen shows "This
- * job no longer exists.". No signal or a `500` shows "Couldn't save…" with **Try again** in the status
+ * job no longer exists.". No signal or a `500` shows "Couldn't delete…" with **Try again** in the status
  * banner's place, which sends the delete again with no dialog; a `409` shows the conflict banner with **Reload**, as for
  * Cancel job; a delete rule `400` reads the Job again and says why in an amber banner (the text of its code).
  *
@@ -226,6 +227,7 @@ export class JobPage {
   protected readonly canAddInvoice = canAddInvoice;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
+  protected readonly deleteErrorText = JOB_DELETE_ERROR_MESSAGE;
   protected readonly conflictText = errorMessageFor(
     ApiProblemDetailsCode.Resource_changed_elsewhere,
   );
@@ -627,7 +629,8 @@ export class JobPage {
         this.error.set({
           kind: 'banner',
           variant: 'danger',
-          message: SAVE_NETWORK_ERROR_MESSAGE,
+          message:
+            attempt.kind === 'delete' ? VISIT_DELETE_ERROR_MESSAGE : SAVE_NETWORK_ERROR_MESSAGE,
           action: attempt.kind === 'delete' ? 'retry' : 'retry-save',
         });
         break;
@@ -955,7 +958,7 @@ export class JobPage {
     this.confirmingDelete.set(true);
   }
 
-  /** **Keep job**, Esc or the scrim of "Delete this job?" (the dialog ignores them while busy). */
+  /** **Keep**, Esc or the scrim of "Delete this job?" (the dialog ignores them while busy). */
   protected keepJobFromDelete(): void {
     this.confirmingDelete.set(false);
   }
@@ -978,9 +981,10 @@ export class JobPage {
   }
 
   /**
-   * **Try again** in the "Couldn't save…" banner: the same action, with the version of the Job shown. For Add invoice
-   * again, a Job read meanwhile that no longer takes it from its Estimate (it has an Invoice, its Estimate is gone, it
-   * is not Active) sends nothing: the banner goes and the Job is read again, so the screen shows what is true now.
+   * **Try again** in the "Couldn't save…" or "Couldn't delete…" banner: the same action, with the version of the Job
+   * shown. For Add invoice again, a Job read meanwhile that no longer takes it from its Estimate (it has an Invoice,
+   * its Estimate is gone, it is not Active) sends nothing: the banner goes and the Job is read again, so the screen
+   * shows what is true now.
    */
   protected retry(): void {
     const failure = this.failure();

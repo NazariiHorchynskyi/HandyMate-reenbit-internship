@@ -1,11 +1,4 @@
-import {
-  MAX_LENGTH,
-  REQUIRED,
-  ValidationError,
-  metadata,
-  schema,
-  validate,
-} from '@angular/forms/signals';
+import { REQUIRED, ValidationError, metadata, schema, validate } from '@angular/forms/signals';
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 import { CatalogItem, CatalogItemType, TaxStatus } from './catalog-item';
@@ -110,8 +103,7 @@ export const itemSchema = schema<ItemModel>((path) => {
   // Sets `required` on the inputs (the `*` is hidden from screen readers); the texts are the validators' below.
   metadata(path.name, REQUIRED, () => true);
   metadata(path.unitPrice, REQUIRED, () => true);
-  // `maxlength` on the input, so a phone keyboard can't type more; the text is the validator's below.
-  metadata(path.name, MAX_LENGTH, () => ITEM_NAME_MAX_LENGTH);
+  // No `MAX_LENGTH`, so the input gets no `maxlength`: a longer name is kept as typed or pasted and is too long on Save.
   validate(path.name, ({ value }) => itemNameErrors(value()));
   validate(path.unitPrice, ({ value }) => unitPriceErrors(value()));
   validate(path.type, ({ value }) => itemTypeErrors(value()));

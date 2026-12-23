@@ -58,8 +58,8 @@ class Host {
     <app-confirm-dialog
       heading="Delete this job?"
       [text]="text()"
-      actionLabel="Delete job"
-      keepLabel="Keep job"
+      actionLabel="Delete"
+      keepLabel="Keep"
       actionVariant="danger"
     />
   `,
@@ -388,47 +388,47 @@ describe('ConfirmDialog', () => {
   describe('with a danger action and its own keep label (Delete item)', () => {
     const asDelete = (host: Host): void => {
       host.actionLabel.set('Delete');
-      host.keepLabel.set('Keep item');
+      host.keepLabel.set('Keep');
       host.variant.set('danger');
     };
 
-    it('puts Keep item first in the DOM, filled blue, and Delete under it as the white button with the red border, with the focus on Keep item', async () => {
+    it('puts Keep first in the DOM, filled blue, and Delete under it as the white button with the red border, with the focus on Keep', async () => {
       await openDialog(asDelete);
 
       const dialog = el('[role="alertdialog"]');
       expect([...dialog.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
-        'Keep item',
+        'Keep',
         'Delete',
       ]);
-      expect(button('Keep item').classList).toContain('primary');
+      expect(button('Keep').classList).toContain('primary');
       expect(button('Delete').classList).toContain('danger');
       expect(button('Delete').classList).not.toContain('primary');
-      expect(document.activeElement).toBe(button('Keep item'));
+      expect(document.activeElement).toBe(button('Keep'));
     });
 
-    it('emits confirmed on Delete and cancelled on Keep item and Esc', async () => {
+    it('emits confirmed on Delete and cancelled on Keep and Esc', async () => {
       await openDialog(asDelete);
 
       button('Delete').click();
       expect(host().confirmed).toBe(1);
       expect(host().cancelled).toBe(0);
 
-      key(button('Keep item'), 'Escape');
+      key(button('Keep'), 'Escape');
       await settle();
       expect(host().cancelled).toBe(1);
       expect(el('app-confirm-dialog')).toBeNull();
 
       el('#opener').click();
       await settle();
-      button('Keep item').click();
+      button('Keep').click();
       await settle();
       expect(host().cancelled).toBe(2);
       expect(host().confirmed).toBe(1);
     });
 
-    it('keeps Tab inside in the order on screen: Tab on Delete wraps to Keep item, Shift+Tab on Keep item to Delete', async () => {
+    it('keeps Tab inside in the order on screen: Tab on Delete wraps to Keep, Shift+Tab on Keep to Delete', async () => {
       await openDialog(asDelete);
-      const keep = button('Keep item');
+      const keep = button('Keep');
       const remove = button('Delete');
 
       expect(key(keep, 'Tab', true).defaultPrevented).toBe(true);
@@ -437,17 +437,17 @@ describe('ConfirmDialog', () => {
       expect(document.activeElement).toBe(keep);
     });
 
-    it('while busy shows the spinner on Delete and ignores Delete and Keep item', async () => {
+    it('while busy shows the spinner on Delete and ignores Delete and Keep', async () => {
       await openDialog(asDelete);
       host().busy.set(true);
       await settle();
 
       expect(button('Delete').querySelector('app-spinner')).not.toBeNull();
       expect(button('Delete').getAttribute('aria-busy')).toBe('true');
-      expect(document.activeElement).toBe(button('Keep item'));
+      expect(document.activeElement).toBe(button('Keep'));
 
       button('Delete').click();
-      button('Keep item').click();
+      button('Keep').click();
       await settle();
 
       expect(host().confirmed).toBe(0);
@@ -511,10 +511,10 @@ describe('ConfirmDialog', () => {
         document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent?.trim(),
       ).toBe('Delete this job?');
       expect([...dialog.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
-        'Keep job',
-        'Delete job',
+        'Keep',
+        'Delete',
       ]);
-      expect(document.activeElement?.textContent?.trim()).toBe('Keep job');
+      expect(document.activeElement?.textContent?.trim()).toBe('Keep');
     });
 
     it('with a text, is described by it', async () => {

@@ -21,11 +21,6 @@
   text-align: center;
 }
 
-// With no icon ("No estimates yet.", "No invoices yet.") the same spacing as the no-match line (shared/ui/no-match).
-.empty-plain {
-  padding-block: var(--spacing-6);
-}
-
 // A 24 px icon in a 64 px grey circle.
 .empty-icon {
   display: grid;

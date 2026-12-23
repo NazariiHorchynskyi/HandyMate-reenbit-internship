@@ -62,8 +62,8 @@ const GUTTER: PickerItem = {
  */
 const ITEMS: readonly PickerItem[] = [PAINT, PIPE, AC_REPAIR, FILTER, GUTTER];
 
-/** The names of `ITEMS` in My Items order: letters A–Z (case ignored), then symbols, then digits. */
-const MY_ITEMS_ORDER = ['AC repair', 'gutter cleaning', 'Paint touch-up', '#2 filter', '3/4" pipe'];
+/** The names of `ITEMS` in My Items order: letters A–Z (case ignored), then digits, then signs. */
+const MY_ITEMS_ORDER = ['AC repair', 'gutter cleaning', 'Paint touch-up', '3/4" pipe', '#2 filter'];
 
 /** What each row shows besides the name: the badge's name, the price and the tax status. */
 const SHOWN: Record<string, { badge: string; price: string; tax: string }> = {
@@ -733,12 +733,14 @@ describe('ItemPicker', () => {
       expect(saveInactive()).toBe(true);
     });
 
-    it('shows "No items yet" and "Add your first item." with Add new item for an empty list', async () => {
+    it('shows "No items yet." and "Add your first item." with Add new item, and no search field or counter, for an empty list', async () => {
       await open([]);
 
       const dialogText = text(dialog());
-      expect(dialogText).toContain('No items yet');
+      expect(dialogText).toContain('No items yet.');
       expect(dialogText).toContain('Add your first item.');
+      expect(dialog().querySelector('#item-picker-search')).toBeNull();
+      expect(dialog().querySelector('.counter')).toBeNull();
       expect(dialogText).not.toContain('No items found.');
       expect(rows()).toEqual([]);
       expect(saveInactive()).toBe(true);
@@ -758,7 +760,7 @@ describe('ItemPicker', () => {
 
       await open(ITEMS.filter((item) => item !== PAINT));
 
-      expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', '#2 filter', '3/4" pipe']);
+      expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', '3/4" pipe', '#2 filter']);
       expect(text(dialog())).not.toContain('Paint touch-up');
     });
   });

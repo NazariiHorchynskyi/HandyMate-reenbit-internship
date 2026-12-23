@@ -72,8 +72,8 @@ const ITEMS: CatalogItem[] = [
   },
 ];
 
-/** The names of `ITEMS` in My Items order: letters A–Z (case ignored), then symbols, then digits. */
-const MY_ITEMS_ORDER = ['AC repair', 'gutter cleaning', 'Paint touch-up', '#2 filter', '3/4" pipe'];
+/** The names of `ITEMS` in My Items order: letters A–Z (case ignored), then digits, then signs. */
+const MY_ITEMS_ORDER = ['AC repair', 'gutter cleaning', 'Paint touch-up', '3/4" pipe', '#2 filter'];
 
 /** An API problem, as the generated client throws it. */
 function problem(status: number, code: string) {
@@ -368,12 +368,13 @@ describe('MyItemsPage', () => {
       expect(rows()).toHaveLength(ITEMS.length);
     });
 
-    it('with no items shows "No items yet", "Add your first item." and Add item in the sticky action bar', async () => {
+    it('with no items shows "No items yet.", "Add your first item." and Add item in the sticky action bar, and no search field', async () => {
       create(of([]));
       await settle();
 
-      expect(query('.empty-title')?.textContent?.trim()).toBe('No items yet');
+      expect(query('.empty-title')?.textContent?.trim()).toBe('No items yet.');
       expect(query('.empty-text')?.textContent?.trim()).toBe('Add your first item.');
+      expect(query('#item-search')).toBeNull();
       expect(rows()).toHaveLength(0);
       expect(query('.counter')).toBeNull();
       expect(addButton()).toBeDefined();
@@ -616,8 +617,8 @@ describe('MyItemsPage', () => {
         'Drain cleaning',
         'gutter cleaning',
         'Paint touch-up',
-        '#2 filter',
         '3/4" pipe',
+        '#2 filter',
       ]);
       expect(row('Drain cleaning').querySelector('.price')?.textContent?.trim()).toBe('$150.00');
       expect(list).toHaveBeenCalledTimes(1);
@@ -651,8 +652,8 @@ describe('MyItemsPage', () => {
         'gutter cleaning',
         'Paint touch-up',
         'Window cleaning',
-        '#2 filter',
         '3/4" pipe',
+        '#2 filter',
       ]);
       expect(row('Window cleaning').querySelector('.price')?.textContent?.trim()).toBe('$95.00');
       expect(list).toHaveBeenCalledTimes(1);
@@ -735,7 +736,7 @@ describe('MyItemsPage', () => {
 
       expect(form()).toBeNull();
       expect(subscriptions).toBe(2);
-      expect(rowNames()).toEqual(['gutter cleaning', 'Paint touch-up', '#2 filter', '3/4" pipe']);
+      expect(rowNames()).toEqual(['gutter cleaning', 'Paint touch-up', '3/4" pipe', '#2 filter']);
     });
   });
 
@@ -929,7 +930,7 @@ describe('MyItemsPage', () => {
       await expectNextBackReachesMore();
     });
 
-    it('Back while the Delete item dialog shows over a changed Edit form is Keep item: the form stays as typed, with nothing inert', async () => {
+    it('Back while the Delete item dialog shows over a changed Edit form is Keep: the form stays as typed, with nothing inert', async () => {
       const opened = await openEditForm('Paint touch-up');
       const name = opened.querySelector<HTMLInputElement>('input#item-name')!;
       name.value = 'Paint touch-up, 2 coats';
@@ -1019,7 +1020,7 @@ describe('MyItemsPage', () => {
         await expectNextBackReachesMore();
       });
 
-      it('Back with the Delete item dialog from the menu is Keep item: nothing is sent, the item stays, and the next Back reaches More', async () => {
+      it('Back with the Delete item dialog from the menu is Keep: nothing is sent, the item stays, and the next Back reaches More', async () => {
         await openMenuDialog('Paint touch-up');
 
         location().back();
@@ -1064,10 +1065,10 @@ describe('MyItemsPage', () => {
           },
         ],
         [
-          'Keep item in the dialog from the menu',
+          'Keep in the dialog from the menu',
           async () => {
             await openMenuDialog('Paint touch-up');
-            pageButton('Keep item').click();
+            pageButton('Keep').click();
           },
         ],
         [

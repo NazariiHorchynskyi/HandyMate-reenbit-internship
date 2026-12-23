@@ -9,6 +9,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Invoices.GenerateInvoiceLink;
 
@@ -187,7 +188,7 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
             [new VisitInput(new DateOnly(2026, 12, 20), new TimeOnly(9, 0), new TimeOnly(10, 0), "Fix the leak")]);
         var estimate = Estimate.Create(
             provider, job, customer, UtcNow, [new EstimateLineItemInput("Labor", 80m, CatalogItemType.Service, TaxStatus.NotTaxable, 1)]);
-        estimate.Approve(UtcNow, provider.TimeZoneId);
+        estimate.Approve(UtcNow, provider.TimeZoneId, TestDocumentDetails.Any);
         return Invoice.CreateFromEstimate(provider, job, estimate, UtcNow);
     }
 

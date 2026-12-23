@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Application.Customers.GetCustomer;
+using ServiceProvider.Domain.Customers;
 
 namespace ServiceProvider.Application.Customers.UpdateCustomer;
 
@@ -36,8 +37,8 @@ public sealed class UpdateCustomerCommandHandler(ICustomerRepository repository)
         // After the version check, so a stale edit never gets a warning; before Update, which changes the loaded
         // Customer. Only the numbers the Customer does not have yet are looked up (Design Note 2.1-T3): a number it
         // already has, shared with another Customer and saved with "save anyway", is not asked about again on every edit.
-        var saved = customer.Phones.Select(phone => phone.Number).ToHashSet();
-        List<string> added = [.. card.PhoneNumbers().Where(number => !saved.Contains(number))];
+        var savedNumbers = customer.Phones.Select(phone => phone.Number).ToHashSet();
+        List<string> added = [.. card.PhoneNumbers().Where(number => !savedNumbers.Contains(number))];
         if (!command.SaveAnyway
             && added.Count > 0
             && await repository.FindOtherWithPhoneAsync(added, customer.Id, cancellationToken) is { } duplicate)
@@ -48,6 +49,7 @@ public sealed class UpdateCustomerCommandHandler(ICustomerRepository repository)
         // Read before the save, so a failure here leaves the Customer unchanged.
         var hasJobs = await repository.HasJobsAsync(customer.Id, cancellationToken);
 
+        var shownBefore = ShownOnDocuments(customer);
         customer.Update(
             card.Name!,
             card.Email!,
@@ -58,8 +60,15 @@ public sealed class UpdateCustomerCommandHandler(ICustomerRepository repository)
             card.PrivateNotes);
 
         // A save that got in between the version check above and this one is caught by the database.
-        return await repository.SaveChangesAsync(cancellationToken)
+        // Open documents show the name and the first phone, so only a change of those concerns them (BUG-054).
+        var saved = ShownOnDocuments(customer) == shownBefore
+            ? await repository.SaveChangesAsync(cancellationToken)
+            : await repository.SaveShownDetailsAsync(customer.Id, cancellationToken);
+        return saved
             ? CustomerChangeResult.Saved(CustomerDetails.From(customer, hasJobs))
             : CustomerChangeResult.ChangedElsewhere();
     }
+
+    private static (string Name, string? Phone) ShownOnDocuments(Customer customer) =>
+        (customer.Name, customer.Phones.Select(phone => phone.Number).FirstOrDefault());
 }

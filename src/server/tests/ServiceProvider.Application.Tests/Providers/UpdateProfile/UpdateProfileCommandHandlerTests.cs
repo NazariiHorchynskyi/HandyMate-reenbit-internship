@@ -126,7 +126,7 @@ public sealed class UpdateProfileCommandHandlerTests
             Guid.NewGuid(),
             " ",
             ["5552345678", "123"],
-            new string('a', 100) + "#",
+            new string('a', 100) + "@",
             "abc",
             Version: 0);
 

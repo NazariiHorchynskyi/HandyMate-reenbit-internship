@@ -9,13 +9,15 @@
   <app-sheet heading="Choose items" (closeRequested)="close()">
     <!-- The focus goes here on open, not to the search field, so the phone keyboard stays closed (E2). -->
     <div class="content" tabindex="-1" data-sheet-initial-focus>
-      <app-search-field
-        label="Search items"
-        fieldId="item-picker-search"
-        placeholder="Item name"
-        [value]="text()"
-        (typed)="onSearch($event)"
-      />
+      @if (state() !== 'empty') {
+        <app-search-field
+          label="Search items"
+          fieldId="item-picker-search"
+          placeholder="Item name"
+          [value]="text()"
+          (typed)="onSearch($event)"
+        />
+      }
 
       <!-- Inactive at the limit: still in the Tab order and read as dimmed; the tap shows the limit text. -->
       <button
@@ -36,7 +38,7 @@
       <app-screen-state
         [state]="state()"
         emptyIcon="tag"
-        emptyTitle="No items yet"
+        emptyTitle="No items yet."
         emptyText="Add your first item."
       >
         <ng-template appScreenContent>

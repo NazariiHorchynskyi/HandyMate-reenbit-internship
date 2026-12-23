@@ -14,10 +14,11 @@
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | With the phone in Chicago, sign up as account 1, tap **Skip for now** | The **Jobs** tab opens |
+| 1 | With the phone in Chicago, sign up as account 1, tap **Skip for now** | **Home** opens; no banner about the time zone |
 | 2 | Open **More › Tax and time zone** | The tax rate is 0%; the time zone is **Central Time (CT)**; no banner about the time zone |
-| 3 | Sign out. Set the phone's time zone back to automatic (Kyiv). Sign up as account 2, tap **Skip for now** | The **Jobs** tab opens |
+| 3 | Sign out. Set the phone's time zone back to automatic (Kyiv). Sign up as account 2, tap **Skip for now** | **Home** opens; a banner without a button above the greeting reads "Eastern Time is set by default. Please select the correct Time zone in Settings." |
 | 4 | Open **More › Tax and time zone** | The time zone is **Eastern Time (ET)**; at the top of the screen a banner reads "Eastern Time is set by default. Please select the correct Time zone in Settings." (only US time zones are supported) |
+| 5 | Choose **Pacific Time (PT)**, enter the tax rate `0`, tap **Save**, then open **Home** | "Saved."; the banner is gone from both screens |
 
 **Test run**
 

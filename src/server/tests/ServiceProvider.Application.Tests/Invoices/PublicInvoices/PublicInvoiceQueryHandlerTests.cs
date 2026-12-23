@@ -19,7 +19,7 @@ public sealed class PublicInvoiceQueryHandlerTests
 
     private static PublicInvoiceView View(int version = 3) => new(
         "I-0001", "Fix kitchen sink", new DateOnly(2026, 12, 1), new DocumentCompany(null, "Acme", ["5551112222"], null),
-        "Test Customer", "12 Main St", "5552345678", [], 90m, null, null, null, 90m, version, null, null, null);
+        "Test Customer", "12 Main St", "5552345678", [], 90m, null, null, null, 90m, version, null, null, null, null);
 
     private void Stored(InvoiceStatus status, DateTimeOffset? expiresAt)
     {

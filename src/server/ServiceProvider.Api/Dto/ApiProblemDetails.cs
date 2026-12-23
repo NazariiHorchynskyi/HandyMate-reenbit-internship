@@ -1,5 +1,7 @@
 ﻿using System.Text.Json.Serialization;
 
+using ServiceProvider.Domain.Invoices;
+
 namespace ServiceProvider.Api.Dto;
 
 /// <summary>Error body (RFC 9457 problem details) with the stable <see cref="Errors.ErrorCodes"/> code. Nothing else is exposed.</summary>
@@ -38,11 +40,16 @@ public sealed record ApiDuplicateCustomer(Guid Id, string Name);
 /// <param name="CustomerComment">The comment of the rejection; null for an approval.</param>
 public sealed record ApiEstimateAnswer(DateOnly? ApprovedOn, DateOnly? NotApprovedOn, string? CustomerComment);
 
-/// <summary>The Customer's saved answer of an Invoice: <c>paidOn</c>, or <c>rejectedOn</c> with <c>customerComment</c>.</summary>
+/// <summary>The Customer's saved answer of an Invoice: <c>paidOn</c> with <c>paymentMethod</c>, or <c>rejectedOn</c> with <c>customerComment</c>.</summary>
 /// <param name="PaidOn">The day the Customer paid, in the Provider's time zone; null for a rejection.</param>
+/// <param name="PaymentMethod"><c>Online</c> (the Customer paid through the link) or <c>Cash</c> (the Provider recorded it); null for a rejection (BUG-058).</param>
 /// <param name="RejectedOn">The day the Customer rejected it, in the Provider's time zone; null for a payment.</param>
 /// <param name="CustomerComment">The comment of the rejection, only while <c>rejectedOn</c> is set; else null.</param>
-public sealed record ApiInvoiceAnswer(DateOnly? PaidOn, DateOnly? RejectedOn, string? CustomerComment);
+public sealed record ApiInvoiceAnswer(
+    DateOnly? PaidOn,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<PaymentMethod>))] PaymentMethod? PaymentMethod,
+    DateOnly? RejectedOn,
+    string? CustomerComment);
 
 /// <summary>An error of one request field.</summary>
 /// <param name="Field">Request field name as sent by the client, e.g. <c>password</c>.</param>

@@ -96,7 +96,9 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
         builder.Property(estimate => estimate.Tax).HasPrecision(MoneyPrecision, CatalogItemRules.UnitPriceDecimals);
         builder.Property(estimate => estimate.Total).HasPrecision(MoneyPrecision, CatalogItemRules.UnitPriceDecimals).IsRequired();
 
-        builder.Property(estimate => estimate.CustomerName).HasMaxLength(CustomerRules.NameMaxLength).IsRequired();
+        // The details kept when the document closes (BUG-054); all four are null while it is open, so an old copy can't be read by mistake.
+        builder.Property(estimate => estimate.JobTitle).HasMaxLength(JobRules.DescriptionMaxLength);
+        builder.Property(estimate => estimate.CustomerName).HasMaxLength(CustomerRules.NameMaxLength);
         builder.Property(estimate => estimate.CustomerPhone).HasMaxLength(CompanyProfileRules.PhoneLength).IsUnicode(false);
         builder.Property(estimate => estimate.Address).HasMaxLength(JobRules.AddressMaxLength);
 

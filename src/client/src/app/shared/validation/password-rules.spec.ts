@@ -1,6 +1,5 @@
 import {
   PASSWORD_MAX_LENGTH,
-  PASSWORD_TOO_LONG_MESSAGE,
   PASSWORD_MISMATCH_MESSAGE,
   checkPasswordRules,
   confirmPasswordErrors,
@@ -33,7 +32,7 @@ describe('password rule (D2)', () => {
 
     expect(isStrongPassword(atLimit)).toBe(true);
     expect(passwordErrors(atLimit + 'a')).toEqual([
-      { kind: 'passwordTooLong', message: PASSWORD_TOO_LONG_MESSAGE },
+      { kind: 'passwordTooLong', message: 'This is too long. Please shorten it.' },
     ]);
   });
 

@@ -59,6 +59,9 @@ function telLinkOf(phone: string): string {
   return `tel:+1${phone.replace(/\D/g, '')}`;
 }
 
+/** What a form shows in place of the Document header until the Company profile is saved (BUG-065). */
+const NO_COMPANY_HINT = 'Your business name and logo appear after you add them in Company profile.';
+
 /** The two placeholder rows that stand for no Line items. */
 const EMPTY_ROWS: readonly number[] = [0, 1];
 
@@ -79,9 +82,10 @@ let nextId = 1;
 
 /**
  * The printed form of an Estimate or an Invoice (`kind`; Design Note 4.1-T2 build, decision 3; layouts `estimate_new_empty`,
- * `estimate_new_with_items`, `estimate_saved`): one white sheet with the company block (the logo, or the initials on
- * light blue when there is none or its link no longer opens; the business name, each phone and the address), a
- * divider, the number line (`heading`: "Number and date after Save" when `null`, else "Estimate E-0001" and "Created
+ * `estimate_new_with_items`, `estimate_saved`): one white sheet with the company block (the logo, or, with a business
+ * name, the initials on light blue when there is no logo or its link no longer opens; the business name, each phone
+ * and the address; with no business name there is no block, see below), a
+ * divider, the number line (`heading`: "Estimate" over "Number and date after Save" when `null`, else "Estimate E-0001" and "Created
  * MM/DD/YYYY"; no status chip: the Estimate screen shows it above the sheet, Design Note 4.6-T2 build, decision 1),
  * the Job title (none for an empty title), the For card (no
  * input look; `emptyCustomerText` in place of the Customer before a Job is chosen),
@@ -103,6 +107,11 @@ let nextId = 1;
  * `kind` (Design Note 5.2-T2, decision 1) sets the words: an Invoice has the heading "Invoice" over "Number and date
  * after Save · Due on receipt", and once saved "Invoice I-0001" over "Created MM/DD/YYYY · Due on receipt".
  *
+ * With no business name and no logo that shows (the Provider tapped Skip for now and hasn't saved the Company profile;
+ * Design Note BUG-065) there is no company block and no divider: a form (`editable`) shows the grey hint "Your business
+ * name and logo appear after you add them in Company profile." on a white dashed panel in its place, and the screens
+ * and the Customer's pages start with the number line.
+ *
  * The end slot (`[appSheetEnd]`, Design Note 5.3-T2, decision 3) shows what the page puts there inside the sheet, after
  * the totals: Paid in cash on the Invoice screen. The Customer's page leaves it empty.
  */
@@ -115,8 +124,8 @@ let nextId = 1;
 })
 export class DocumentSheet {
   /**
-   * The document the sheet shows (Design Note 5.2-T2, decision 1): its words in the number line and the row limit. An
-   * Invoice has the heading "Invoice" before Save and "· Due on receipt" after the number line; an Estimate has neither.
+   * The document the sheet shows (Design Note 5.2-T2, decision 1): its words in the number line and the row limit. A
+   * new one has the heading "Estimate" or "Invoice" before Save; an Invoice also has "· Due on receipt" after the number line.
    */
   readonly kind = input<DocumentKind>('estimate');
   readonly company = input.required<DocumentSheetCompany>();
@@ -129,7 +138,10 @@ export class DocumentSheet {
    * Estimates list before a Job is chosen); `null` (the default) shows the Customer.
    */
   readonly emptyCustomerText = input<string | null>(null);
-  /** The document form (an Estimate or an Invoice): the placeholder rows and Choose items. */
+  /**
+   * The document form (an Estimate or an Invoice): the placeholder rows, Choose items, and the Company profile hint
+   * in place of a missing header (Design Note BUG-065).
+   */
   readonly editable = input(false);
   readonly items = model<readonly DocumentLineItem[]>([]);
   /** The page is reading My Items for the picker: **Choose items** is busy. */
@@ -169,8 +181,10 @@ export class DocumentSheet {
   protected readonly limitText = computed(() => itemsLimitMessageOf(this.kind()));
   /** The amount of the placeholder rows' "$0.00 × 0". */
   protected readonly zero = formatCurrency(0);
-  /** "Invoice" before Save on an Invoice; none on an Estimate, which shows only "Number and date after Save". */
-  protected readonly newHeading = computed(() => (this.kind() === 'invoice' ? 'Invoice' : null));
+  /** What the document is: the whole heading before Save ("Estimate", BUG-055, or "Invoice"), then with the number after it. */
+  protected readonly kindName = computed(() =>
+    this.kind() === 'invoice' ? 'Invoice' : 'Estimate',
+  );
   /** What follows the number line: " · Due on receipt" on an Invoice. */
   private readonly due = computed(() => (this.kind() === 'invoice' ? ' · Due on receipt' : ''));
   protected readonly newMeta = computed(() => `Number and date after Save${this.due()}`);
@@ -178,7 +192,10 @@ export class DocumentSheet {
   /** The Line items are at the limit: **Choose items** is inactive. */
   protected readonly full = computed(() => this.items().length >= ESTIMATE_ITEMS_MAX);
 
-  /** The logo link did not open (it lasts 15 minutes): the initials show instead. A new link tries again. */
+  /**
+   * The logo link did not open (it lasts 15 minutes): the initials show instead when there is a business name, else
+   * no company block (BUG-065). A new link tries again.
+   */
   protected readonly logoBroken = linkedSignal<string | undefined, boolean>({
     source: () => this.company().logoUrl,
     computation: () => false,
@@ -188,6 +205,12 @@ export class DocumentSheet {
     this.logoBroken() ? undefined : this.company().logoUrl,
   );
   protected readonly initials = computed(() => initialsOf(this.company().businessName));
+  /**
+   * The company block shows: a business name, or a logo that opens (Design Note BUG-065, decision 2). Neither: no
+   * block and no divider, so no empty initials tile.
+   */
+  protected readonly hasHeader = computed(() => !!this.company().businessName || !!this.logoUrl());
+  protected readonly noCompanyHint = NO_COMPANY_HINT;
   /** Each company phone: its parts, and the call link `callablePhones` uses. */
   protected readonly phones = computed(() =>
     this.company().phones.map((phone) => ({ parts: phoneParts(phone), href: telLinkOf(phone) })),
@@ -203,7 +226,7 @@ export class DocumentSheet {
       return null;
     }
     return {
-      text: `${this.kind() === 'invoice' ? 'Invoice' : 'Estimate'} ${heading.number}`,
+      text: `${this.kindName()} ${heading.number}`,
       created: `Created ${formatDate(heading.createdOn)}${this.due()}`,
     };
   });

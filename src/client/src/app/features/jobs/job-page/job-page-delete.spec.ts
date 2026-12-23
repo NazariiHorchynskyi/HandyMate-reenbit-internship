@@ -41,7 +41,7 @@ const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
 const ID = 'job-1';
 const DESCRIPTION = 'Replace the kitchen faucet';
 const ADDRESS = '48 Pine Ave, Austin, TX';
-const SAVE_ERROR = "Couldn't save. Check your signal and try again.";
+const DELETE_ERROR = "Couldn't delete. Check your signal and try again.";
 const CONFLICT = 'This was changed on another device. Reload to see the latest.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 
@@ -273,7 +273,7 @@ describe('JobPage: Delete job', () => {
 
   function showsNoBanner(): void {
     const whole = text(root());
-    expect(whole).not.toContain(SAVE_ERROR);
+    expect(whole).not.toContain(DELETE_ERROR);
     expect(whole).not.toContain(CONFLICT);
     expect(named(root(), 'Try again')).toBeNull();
     expect(named(root(), 'Reload')).toBeNull();
@@ -300,10 +300,10 @@ describe('JobPage: Delete job', () => {
     expect(deleteDialog(), DELETE_TITLE).not.toBeNull();
   }
 
-  /** **…** › Delete job › Delete job in the dialog. */
+  /** **…** › Delete job › Delete in the dialog. */
   async function deleteTheJob(): Promise<void> {
     await askToDelete();
-    await tap(named(deleteDialog(), 'Delete job'), 'Delete job in the dialog');
+    await tap(named(deleteDialog(), 'Delete'), 'Delete in the dialog');
   }
 
   it('the menu of an Active Job has Edit, Delete job, Cancel job and Back to job; Delete job is left out when the Job cannot be deleted', async () => {
@@ -320,26 +320,23 @@ describe('JobPage: Delete job', () => {
     expect(menuActions()).toEqual(['Move to Active', 'Back to job']);
   });
 
-  it('Delete job in the menu closes it and asks "Delete this job?" with Keep job first and focused, sending nothing yet', async () => {
+  it('Delete job in the menu closes it and asks "Delete this job?" with Keep first and focused, sending nothing yet', async () => {
     await open(activeJob());
 
     await askToDelete();
 
     expect(menu()).toBeNull();
     const dialog = deleteDialog()!;
-    expect([...dialog.querySelectorAll('button')].map(accessibleName)).toEqual([
-      'Keep job',
-      'Delete job',
-    ]);
-    expect(document.activeElement).toBe(named(dialog, 'Keep job'));
+    expect([...dialog.querySelectorAll('button')].map(accessibleName)).toEqual(['Keep', 'Delete']);
+    expect(document.activeElement).toBe(named(dialog, 'Keep'));
     expect(deleteJob).not.toHaveBeenCalled();
   });
 
   it.each([
     ['neither drafts nor expenses', false, false, null],
-    ['drafts only', true, false, 'Its draft documents will be deleted too.'],
+    ['drafts only', true, false, 'Its pending documents will be deleted too.'],
     ['expenses only', false, true, 'Its expenses will be deleted too.'],
-    ['drafts and expenses', true, true, 'Its draft documents and expenses will be deleted too.'],
+    ['drafts and expenses', true, true, 'Its pending documents and expenses will be deleted too.'],
   ])(
     'for a Job with %s the dialog has the title and the matching sentence, or none',
     async (_, hasDraftDocuments, hasExpenses, sentence) => {
@@ -351,16 +348,16 @@ describe('JobPage: Delete job', () => {
       const described = dialog.getAttribute('aria-describedby');
       if (sentence === null) {
         expect(described).toBeNull();
-        expect(text(dialog)).toBe(`${DELETE_TITLE} Keep job Delete job`);
+        expect(text(dialog)).toBe(`${DELETE_TITLE} Keep Delete`);
       } else {
         expect(text(document.getElementById(described!)!)).toBe(sentence);
       }
     },
   );
 
-  it('Keep job, Esc and a tap outside close the dialog with nothing sent', async () => {
+  it('Keep, Esc and a tap outside close the dialog with nothing sent', async () => {
     const ways: [string, () => void][] = [
-      ['Keep job', () => named(deleteDialog(), 'Keep job')!.click()],
+      ['Keep', () => named(deleteDialog(), 'Keep')!.click()],
       [
         'Esc',
         () =>
@@ -448,7 +445,7 @@ describe('JobPage: Delete job', () => {
     ['no signal', offline],
     ['a 500', () => problem(500, ApiProblemDetailsCode.Server_unexpected)],
   ])(
-    'with %s the dialog closes and "Couldn\'t save" shows with Try again, which sends the same delete with no dialog',
+    'with %s the dialog closes and "Couldn\'t delete" shows with Try again, which sends the same delete with no dialog',
     async (_, error) => {
       await open(activeJob(), '/jobs');
       deleteJob.mockReturnValueOnce(throwError(error)).mockReturnValueOnce(of(undefined));
@@ -458,7 +455,7 @@ describe('JobPage: Delete job', () => {
       expect(anyConfirmDialog()).toBe(false);
       expect(url()).toBe(`/jobs/${ID}`);
       const banner = document.activeElement?.closest('app-banner');
-      expect(banner ? text(banner) : '').toContain(SAVE_ERROR);
+      expect(banner ? text(banner) : '').toContain(DELETE_ERROR);
       expect(text(root())).not.toContain('Nothing you typed is lost.');
 
       await tap(named(root(), 'Try again'), 'Try again');
@@ -567,7 +564,7 @@ describe('JobPage: Delete job', () => {
     expect(moreActions()).toBeNull();
   });
 
-  it('while the delete is on its way, a second tap on Delete job or on **…** sends nothing', async () => {
+  it('while the delete is on its way, a second tap on Delete or on **…** sends nothing', async () => {
     await open(activeJob(), '/jobs');
     const answer = new Subject<void>();
     deleteJob.mockReturnValue(answer);
@@ -575,7 +572,7 @@ describe('JobPage: Delete job', () => {
     await deleteTheJob();
     // The dialog stays, busy, until the answer is in.
     expect(deleteDialog()).not.toBeNull();
-    await tap(named(deleteDialog(), 'Delete job'), 'Delete job again');
+    await tap(named(deleteDialog(), 'Delete'), 'Delete again');
     await tap(moreActions(), 'More actions while deleting');
 
     expect(deleteJob).toHaveBeenCalledOnce();

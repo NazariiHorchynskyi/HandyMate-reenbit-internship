@@ -40,7 +40,7 @@ internal sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposi
             dbContext.ChangeTracker.Clear();
             return InvoiceSaveResult.ChangedElsewhere;
         }
-        catch (DbUpdateException exception) when (SaveFailure.IsDeadlockVictim(exception))
+        catch (Exception exception) when (SaveFailure.IsDeadlockVictim(exception))
         {
             // Rolled back as the victim of a deadlock with another save (for example another create for the same Provider or Job): it
             // lost, so it is the same answer as any lost save, and the handler reads the Job again to tell which.

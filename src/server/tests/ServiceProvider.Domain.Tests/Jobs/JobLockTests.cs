@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
@@ -101,7 +102,7 @@ public sealed class JobLockTests
             case JobStatus.Active:
                 break;
             case JobStatus.Canceled:
-                job.Cancel(new DateOnly(2026, 11, 24));
+                job.Cancel(new DateOnly(2026, 11, 24), TestDocumentDetails.Any);
                 break;
             case JobStatus.Completed:
                 job.Complete(new DateOnly(2026, 11, 24));

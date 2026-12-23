@@ -3,6 +3,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
+using ServiceProvider.Application.Notifications.ListNotifications;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Notifications;
 using ServiceProvider.Domain.Providers;
@@ -14,7 +15,7 @@ namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
 /// <summary>
 /// <see cref="NotificationRepository"/> and <see cref="NotificationReader"/> on the test SQL Server container
-/// (<see cref="SqlServerTestDatabase"/>), Design Note 6.7-T1: the unread list newest first and marked read in one transaction,
+/// (<see cref="SqlServerTestDatabase"/>), Design Note 6.7-T1: the unread list newest first, the ids marked read (BUG-057),
 /// the bell, the tab dots and "opened now", and the isolation between Providers. Every test seeds Providers of its own, so the
 /// tests share the database.
 /// </summary>
@@ -25,16 +26,16 @@ public sealed class NotificationRepositoryTests
     private static readonly DateTimeOffset Base = new(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task The_list_returns_the_unread_rows_newest_first_marks_them_read_and_is_empty_next_time()
+    public async Task The_list_returns_the_unread_rows_newest_first_and_changes_nothing()
     {
         var providerId = await SeedProviderAsync();
         await AddAsync(providerId, NotificationType.EstimateApproved, Base, "E-0001");
         await AddAsync(providerId, NotificationType.InvoiceRejected, Base.AddMinutes(2), "I-0002", comment: "Too high");
         await AddAsync(providerId, NotificationType.InvoicePaid, Base.AddMinutes(1), "I-0001");
         var read = await AddAsync(providerId, NotificationType.EstimateRejected, Base.AddMinutes(3), "E-0009");
-        await MarkReadAsync(read, Base.AddMinutes(5));
+        await SetReadAtAsync(read, Base.AddMinutes(5));
 
-        var items = await RepositoryAsync(providerId, repository => repository.ReadUnreadAsync(Base.AddMinutes(10), CancellationToken.None));
+        var items = await ListAsync(providerId);
 
         Assert.Equal(["I-0002", "I-0001", "E-0001"], items.Select(item => item.DocumentNumber));
         Assert.Equal("Too high", items[0].Comment);
@@ -42,37 +43,56 @@ public sealed class NotificationRepositoryTests
         Assert.Equal("Fix kitchen sink", items[0].JobTitle);
         Assert.Equal("Test Customer", items[0].CustomerName);
 
-        // The same rows are read from now on; the row that was already read keeps its own time.
-        Assert.Empty(await RepositoryAsync(providerId, repository => repository.ReadUnreadAsync(Base.AddMinutes(20), CancellationToken.None)));
-        Assert.False(await ReaderAsync(providerId, reader => reader.HasUnreadAsync(CancellationToken.None)));
-        Assert.Equal(Base.AddMinutes(5), await ReadAtOfAsync(read));
+        // BUG-057: reading marks nothing, so a lost answer loses no card.
+        Assert.Equal(items, await ListAsync(providerId));
+        Assert.True(await ReaderAsync(providerId, reader => reader.HasUnreadAsync(CancellationToken.None)));
     }
 
     [Fact]
-    public async Task Two_lists_at_the_same_moment_never_return_the_same_card_and_together_return_every_card()
+    public async Task Only_the_ids_sent_become_read_and_an_unknown_a_repeated_or_a_read_one_is_skipped()
     {
         var providerId = await SeedProviderAsync();
-        for (var i = 0; i < 30; i++)
-        {
-            await AddAsync(providerId, NotificationType.InvoicePaid, Base.AddSeconds(i), $"I-{i:0000}");
-        }
+        var shown = await AddAsync(providerId, NotificationType.EstimateApproved, Base, "E-0001");
+        await AddAsync(providerId, NotificationType.InvoicePaid, Base.AddMinutes(1), "I-0001");
+        var read = await AddAsync(providerId, NotificationType.EstimateRejected, Base.AddMinutes(3), "E-0009");
+        await SetReadAtAsync(read, Base.AddMinutes(5));
 
-        var first = RepositoryAsync(providerId, repository => repository.ReadUnreadAsync(Base.AddMinutes(10), CancellationToken.None));
-        var second = RepositoryAsync(providerId, repository => repository.ReadUnreadAsync(Base.AddMinutes(11), CancellationToken.None));
-        var lists = await Task.WhenAll(first, second);
+        await MarkReadAsync(providerId, [shown, shown, read, Guid.NewGuid()], Base.AddMinutes(10));
 
-        var numbers = lists.SelectMany(list => list).Select(item => item.DocumentNumber).ToList();
-        Assert.Equal(30, numbers.Count);
-        Assert.Equal(30, numbers.Distinct().Count());
+        Assert.Equal(["I-0001"], (await ListAsync(providerId)).Select(item => item.DocumentNumber));
+        Assert.Equal(Base.AddMinutes(10), await ReadAtOfAsync(shown));
+        Assert.Equal(Base.AddMinutes(5), await ReadAtOfAsync(read));
+
+        // The same request again changes nothing.
+        await MarkReadAsync(providerId, [shown], Base.AddMinutes(20));
+        Assert.Equal(Base.AddMinutes(10), await ReadAtOfAsync(shown));
     }
 
     [Fact]
-    public async Task More_unread_rows_than_one_statement_can_take_as_parameters_are_all_returned_and_marked_read()
+    public async Task Two_devices_marking_the_same_cards_at_the_same_moment_both_succeed()
     {
+        var providerId = await SeedProviderAsync();
+        var ids = new List<Guid>();
+        for (var i = 0; i < 30; i++)
+        {
+            ids.Add(await AddAsync(providerId, NotificationType.InvoicePaid, Base.AddSeconds(i), $"I-{i:0000}"));
+        }
+
+        await Task.WhenAll(
+            MarkReadAsync(providerId, ids, Base.AddMinutes(10)),
+            MarkReadAsync(providerId, [.. Enumerable.Reverse(ids)], Base.AddMinutes(11)));
+
+        Assert.Empty(await ListAsync(providerId));
+    }
+
+    [Fact]
+    public async Task More_ids_than_one_statement_can_take_as_parameters_are_all_marked_read()
+    {
+        const int count = 2101;
         var providerId = await SeedProviderAsync();
         await using (var dbContext = await CreateContextAsync(providerId))
         {
-            for (var i = 0; i < 2500; i++)
+            for (var i = 0; i < count; i++)
             {
                 dbContext.Notifications.Add(Notification.For(
                     providerId, NotificationType.InvoicePaid, Guid.NewGuid(), $"I-{i:0000}", "Test Customer", "Fix kitchen sink", 90m, null, Base.AddSeconds(i)));
@@ -81,25 +101,13 @@ public sealed class NotificationRepositoryTests
             await dbContext.SaveChangesAsync();
         }
 
-        var items = await RepositoryAsync(providerId, repository => repository.ReadUnreadAsync(Base.AddDays(1), CancellationToken.None));
+        var items = await ListAsync(providerId);
+        Assert.Equal(count, items.Count);
+        Assert.Equal("I-2100", items[0].DocumentNumber);
 
-        Assert.Equal(2500, items.Count);
-        Assert.Equal("I-2499", items[0].DocumentNumber);
+        await MarkReadAsync(providerId, [.. items.Select(item => item.Id)], Base.AddDays(1));
+
         Assert.False(await ReaderAsync(providerId, reader => reader.HasUnreadAsync(CancellationToken.None)));
-    }
-
-    [Fact]
-    public async Task A_new_answer_after_a_list_shows_again_and_the_bell_is_on()
-    {
-        var providerId = await SeedProviderAsync();
-        await AddAsync(providerId, NotificationType.EstimateApproved, Base, "E-0001");
-        await RepositoryAsync(providerId, repository => repository.ReadUnreadAsync(Base.AddMinutes(1), CancellationToken.None));
-
-        await AddAsync(providerId, NotificationType.InvoicePaid, Base.AddMinutes(2), "I-0001");
-
-        Assert.True(await ReaderAsync(providerId, reader => reader.HasUnreadAsync(CancellationToken.None)));
-        var items = await RepositoryAsync(providerId, repository => repository.ReadUnreadAsync(Base.AddMinutes(3), CancellationToken.None));
-        Assert.Equal(["I-0001"], items.Select(item => item.DocumentNumber));
     }
 
     [Fact]
@@ -131,13 +139,13 @@ public sealed class NotificationRepositoryTests
         await AddAsync(providerId, NotificationType.EstimateApproved, Base, "E-0001");
         await AddAsync(providerId, NotificationType.InvoicePaid, Base, "I-0001");
 
-        await RepositoryAsync(providerId, repository => repository.ReadUnreadAsync(Base.AddMinutes(1), CancellationToken.None));
+        await MarkReadAsync(providerId, [.. (await ListAsync(providerId)).Select(item => item.Id)], Base.AddMinutes(1));
         Assert.Equal((true, true), await TabNewsAsync(providerId));
 
         await SeenAsync(providerId, ProviderTab.Estimates, Base.AddMinutes(2));
         await SeenAsync(providerId, ProviderTab.Invoices, Base.AddMinutes(2));
         await AddAsync(providerId, NotificationType.EstimateRejected, Base.AddMinutes(3), "E-0002", comment: "Too high");
-        var items = await RepositoryAsync(providerId, repository => repository.ReadUnreadAsync(Base.AddMinutes(4), CancellationToken.None));
+        var items = await ListAsync(providerId);
         Assert.Equal(["E-0002"], items.Select(item => item.DocumentNumber));
     }
 
@@ -146,10 +154,11 @@ public sealed class NotificationRepositoryTests
     {
         var providerA = await SeedProviderAsync();
         var providerB = await SeedProviderAsync();
-        await AddAsync(providerA, NotificationType.EstimateApproved, Base, "E-0001");
+        var idOfA = await AddAsync(providerA, NotificationType.EstimateApproved, Base, "E-0001");
 
-        // B reads its own list, asks the bell and marks both tabs seen: nothing of A's is touched.
-        Assert.Empty(await RepositoryAsync(providerB, repository => repository.ReadUnreadAsync(Base.AddMinutes(1), CancellationToken.None)));
+        // B reads its own list, sends the id of A's row, asks the bell and marks both tabs seen: nothing of A's is touched.
+        Assert.Empty(await ListAsync(providerB));
+        await MarkReadAsync(providerB, [idOfA], Base.AddMinutes(1));
         Assert.False(await ReaderAsync(providerB, reader => reader.HasUnreadAsync(CancellationToken.None)));
         Assert.Equal((false, false), await TabNewsAsync(providerB));
         await SeenAsync(providerB, ProviderTab.Estimates, Base.AddMinutes(2));
@@ -157,7 +166,7 @@ public sealed class NotificationRepositoryTests
 
         Assert.True(await ReaderAsync(providerA, reader => reader.HasUnreadAsync(CancellationToken.None)));
         Assert.Equal((true, false), await TabNewsAsync(providerA));
-        var items = await RepositoryAsync(providerA, repository => repository.ReadUnreadAsync(Base.AddMinutes(3), CancellationToken.None));
+        var items = await ListAsync(providerA);
         Assert.Equal(["E-0001"], items.Select(item => item.DocumentNumber));
 
         // A's own "opened now" is its own row: B's rows are still there and B's dots stay clear.
@@ -198,11 +207,14 @@ public sealed class NotificationRepositoryTests
         await new NotificationRepository(dbContext).MarkTabSeenAsync(providerId, tab, seenAt, CancellationToken.None);
     }
 
-    private static async Task<T> RepositoryAsync<T>(Guid providerId, Func<NotificationRepository, Task<T>> use)
+    private static async Task MarkReadAsync(Guid providerId, IReadOnlyList<Guid> ids, DateTimeOffset readAt)
     {
         await using var dbContext = await CreateContextAsync(providerId);
-        return await use(new NotificationRepository(dbContext));
+        await new NotificationRepository(dbContext).MarkReadAsync(ids, readAt, CancellationToken.None);
     }
+
+    private static Task<IReadOnlyList<NotificationItem>> ListAsync(Guid providerId) =>
+        ReaderAsync(providerId, reader => reader.ListUnreadAsync(CancellationToken.None));
 
     private static async Task<T> ReaderAsync<T>(Guid providerId, Func<NotificationReader, Task<T>> use)
     {
@@ -221,7 +233,7 @@ public sealed class NotificationRepositoryTests
         return notification.Id;
     }
 
-    private static async Task MarkReadAsync(Guid id, DateTimeOffset readAt)
+    private static async Task SetReadAtAsync(Guid id, DateTimeOffset readAt)
     {
         await using var dbContext = await CreateContextAsync(currentProviderId: null);
         await dbContext.Database.ExecuteSqlAsync($"UPDATE Notifications SET ReadAt = {readAt} WHERE Id = {id}");

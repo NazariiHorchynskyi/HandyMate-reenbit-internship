@@ -1,0 +1,19 @@
+// The Tax status label ("Taxable", "Not taxable") of an item: a My Items row (and the Item picker's), and a Line item of
+// the Estimate and Invoice. One place, so both labels are always as tall (BUG-063). A mixin, so each row includes it on its
+// own `.tax` and adds only its place in the row. Include it last: it holds the nested `.taxable`.
+@use 'fields' as *;
+
+@mixin tax-chip {
+  @include typography('meta');
+
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--rounded-full);
+  color: var(--color-neutral-chip);
+  background-color: var(--color-neutral-tint);
+  white-space: nowrap;
+
+  &.taxable {
+    color: var(--color-success);
+    background-color: var(--color-success-tint);
+  }
+}

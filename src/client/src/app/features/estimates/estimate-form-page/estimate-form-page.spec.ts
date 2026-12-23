@@ -42,6 +42,8 @@ import {
   JOB_ID,
   JOB_TITLE,
   ME,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   accessibleName,
@@ -53,6 +55,7 @@ import {
   inOrder,
   isInactive,
   savedEstimate,
+  sheetStart,
   text,
 } from '../estimates.testing';
 
@@ -332,6 +335,7 @@ describe('DocumentFormPage', () => {
       '(555) 014-2290',
       '(555) 014-7731',
       '77 Birch Road, Springfield, IL 62704',
+      'Estimate',
       'Number and date after Save',
       JOB_TITLE,
       'For',
@@ -349,6 +353,19 @@ describe('DocumentFormPage', () => {
     expect(inOrder(whole, order), `in this order: ${order.join(' | ')}\nshown: ${whole}`).toBe(
       true,
     );
+  });
+
+  // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved.
+  it('with no business name and no logo shows the hint in place of the company block, then "Estimate" and "Number and date after Save"', async () => {
+    readProfile.mockReturnValue(of(companyProfile(NO_COMPANY)));
+    await openForm();
+
+    const start = sheetStart(root());
+    expect(start, 'the sheet').not.toBeNull();
+    expect(text(start!)).toBe(NO_COMPANY_HINT);
+    const heading = start!.nextElementSibling as HTMLElement;
+    expect(text(heading)).toBe('Estimate');
+    expect(text(heading.nextElementSibling as HTMLElement)).toBe('Number and date after Save');
   });
 
   it('shows the initials with no logo, and the logo image from logoUrl when there is one', async () => {

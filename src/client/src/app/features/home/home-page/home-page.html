@@ -8,6 +8,9 @@
   } @else if (data(); as home) {
     <div class="page">
       <div #top class="top">
+        @if (timeZoneDefaulted()) {
+          <app-banner class="time-zone-banner" variant="info">{{ defaultedMessage }}</app-banner>
+        }
         <div class="greeting">
           @if (home.hasJobs) {
             <p class="lead">

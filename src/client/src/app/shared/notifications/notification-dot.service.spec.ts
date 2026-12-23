@@ -12,7 +12,7 @@ import { NOTIFICATION_DOT_REFRESH_MS, NotificationDotService } from './notificat
 /*
  * The bell's dot (Design Note 6.7-T2, section 2, steps 1 to 2 and 7; decision A3 and B1): `GET /api/notifications/has-new`
  * on every `NavigationEnd`, when the app turns visible, and every 60 s while it is visible; one `switchMap`, so only the
- * latest answer counts; a failed read changes nothing; `clear()` sets the dot off and cancels a read in flight. Fake time
+ * latest answer counts; a failed read changes nothing; `refresh()` drops a read in flight and reads again. Fake time
  * for the timer; the visibility is the document's.
  */
 
@@ -205,36 +205,50 @@ describe('NotificationDotService', () => {
       expect(service.hasNew()).toBe(false);
     });
 
-    it('clear() turns the dot off at once', async () => {
+    it('refresh() reads at once: the dot goes when nothing is unread', async () => {
       read.mockReturnValue(answer(true));
       await navigate('/a');
       expect(service.hasNew()).toBe(true);
 
-      service.clear();
+      read.mockReturnValue(answer(false));
+      service.refresh();
 
       expect(service.hasNew()).toBe(false);
     });
 
-    it('clear() cancels a read in flight, so its older answer cannot bring the dot back', async () => {
+    it('refresh() that fails keeps the dot', async () => {
+      read.mockReturnValue(answer(true));
+      await navigate('/a');
+
+      read.mockReturnValue(throwError(() => new Error('offline')));
+      service.refresh();
+
+      expect(service.hasNew()).toBe(true);
+    });
+
+    it('refresh() cancels a read in flight, so its older answer cannot bring the dot back', async () => {
       const inFlight = new Subject<HasNewNotificationsResponse>();
-      read.mockReturnValue(inFlight);
+      read.mockReturnValueOnce(inFlight);
       await navigate('/a');
       expect(inFlight.observed).toBe(true);
 
-      service.clear();
+      service.refresh();
       expect(inFlight.observed, 'the read is cancelled').toBe(false);
       inFlight.next({ hasNew: true });
 
       expect(service.hasNew()).toBe(false);
     });
 
-    it('reads again after clear() on the next trigger', async () => {
+    it('refresh() reads once more at once, and a fresh "true" turns the dot on again', async () => {
+      const fresh = new Subject<HasNewNotificationsResponse>();
       await navigate('/a');
-      service.clear();
-      read.mockReturnValue(answer(true));
+      read.mockReturnValue(fresh);
 
-      await navigate('/b');
+      service.refresh();
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(service.hasNew()).toBe(false);
 
+      fresh.next({ hasNew: true });
       expect(service.hasNew()).toBe(true);
     });
   });

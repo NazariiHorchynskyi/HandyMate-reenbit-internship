@@ -107,7 +107,7 @@
         [attr.aria-disabled]="busy() ? 'true' : null"
         (click)="askDelete()"
       >
-        Delete
+        {{ deleteDialog.button }}
       </button>
     }
   </div>

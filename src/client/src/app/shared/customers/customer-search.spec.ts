@@ -26,7 +26,7 @@ function names(text: string): string[] {
 }
 
 describe('searchCustomers', () => {
-  it('keeps every row in the given order for an empty or blank text', () => {
+  it('keeps every row for an empty or blank text', () => {
     expect(names('')).toEqual(['Ana Ruiz', 'José Ortiz', 'Mike Lee', 'Zoe Park']);
     expect(names('   ')).toHaveLength(4);
   });
@@ -69,6 +69,21 @@ describe('searchCustomers', () => {
 });
 
 describe('matchCustomers', () => {
+  // The screens sort their list once (`compareNames`, BUG-048); the search runs on every key and must not sort again.
+  it('keeps the order it was given, as searchItems', () => {
+    const given = [item('Zed'), item('7 Stars'), item('apple')];
+
+    expect(matchCustomers(given, '').map((match) => match.customer.name)).toEqual([
+      'Zed',
+      '7 Stars',
+      'apple',
+    ]);
+    expect(matchCustomers(given, 'e').map((match) => match.customer.name)).toEqual([
+      'Zed',
+      'apple',
+    ]);
+  });
+
   it('returns the whole Customer and the phone that matched, else the first, else none', () => {
     const all = matchCustomers(ITEMS, '');
     expect(all.map((match) => match.customer)).toEqual(ITEMS);
