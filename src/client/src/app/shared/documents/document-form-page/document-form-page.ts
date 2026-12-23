@@ -230,7 +230,7 @@ interface ModeSpec {
   readonly closesTo: 'job' | 'saved' | 'origin';
   /** Where Save goes: back to the saved document's screen, back to the origin, or the new document in its place. */
   readonly savesTo: 'saved' | 'origin' | 'opensNew';
-  /** **Delete** shows above the footer. */
+  /** **Delete estimate** or **Delete invoice** shows above the footer. */
   readonly canDelete: boolean;
   /** The Customer's comment is pinned above the sheet. */
   readonly pinsComment: boolean;
@@ -448,8 +448,8 @@ function unhandledMode(mode: never): never {
  * rate or name in Settings that is not the saved one (BUG-021, `taxChanged`: Save is active, so the new rate can be
  * saved). Save sends `PUT` once with the `version` as read. Save,
  * Cancel, Discard and `estimate.not_draft` leave with `AppHistoryService.backTo(estimateUrl)`, so the history stays
- * Job → Estimate; the Reload of the conflict banner reads both again and drops what was typed. **Delete** (above the
- * footer) asks "Delete this estimate?" in the shared danger dialog, sends `DELETE ?version=N` and, on `204` or
+ * Job → Estimate; the Reload of the conflict banner reads both again and drops what was typed. **Delete estimate**
+ * (above the footer) asks "Delete this estimate?" in the shared danger dialog, sends `DELETE ?version=N` and, on `204` or
  * `404`, goes to the origin (the return target in the router state, else the Job): two entries back when the
  * recorded history shows it there, else in place of the form. An Estimate that left the Draft status while the form
  * was open (Save or Delete refused with `estimate.not_draft` or `estimate.invoiced`, or Reload reads another status)
@@ -860,7 +860,7 @@ export class DocumentFormPage {
       : this.items().length > 0 || this.chosenJob() !== null,
   );
   protected readonly busy = computed(() => this.saving() || this.reloading() || this.deleting());
-  /** **Delete** shows on the edit form once the Estimate is read. */
+  /** **Delete estimate** or **Delete invoice** shows on the edit form once the document is read. */
   protected readonly canDelete = computed(() => this.spec.canDelete && this.state() === 'content');
   /**
    * Save is inactive with no rows, as on the new form (an edit that removed every row is for Delete), and from the
@@ -1652,7 +1652,7 @@ export class DocumentFormPage {
     }
   }
 
-  /** **Delete** above the footer: "Delete this estimate?" or "Delete this invoice?" opens, with its Back entry. */
+  /** **Delete estimate** or **Delete invoice** above the footer: "Delete this estimate?" or "Delete this invoice?" opens, with its Back entry. */
   protected askDelete(): void {
     if (!this.spec.canDelete || this.deleteOpen() || this.busy() || this.sending || this.leaving) {
       return;

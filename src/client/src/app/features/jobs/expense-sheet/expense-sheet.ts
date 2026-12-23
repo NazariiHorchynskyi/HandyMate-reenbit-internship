@@ -115,8 +115,8 @@ interface SheetBanner {
  *
  * Edit expense (Design Note 6.2-T2; layouts `layouts/edit-expense/`): with the `expense` input the sheet is the same
  * sheet, titled "Edit expense", filled with the saved values and with no hints; `dirty` compares with them. Save sends
- * `updateExpense` with the Expense's `version` (and, with no change, closes and sends nothing). **Delete** asks "Delete
- * this expense?" and sends `deleteExpense`: `deleted` with the id; no signal: the red banner with Try again (the same
+ * `updateExpense` with the Expense's `version` (and, with no change, closes and sends nothing). **Delete expense** asks
+ * "Delete this expense?" and sends `deleteExpense`: `deleted` with the id; no signal: the red banner with Try again (the same
  * `DELETE`); `409`: the amber banner with Reload; `404`: `reloadRequested`; any other code: the red banner. Back closes
  * the dialog first; nothing closes while a request is on its way.
  */
