@@ -72,7 +72,7 @@ const DELETE_ERROR = "Couldn't delete. Check your signal and try again.";
 const CHANGED_ELSEWHERE = 'This was changed on another device. Reload to see the latest.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 /** The toast of an Invoice that left the Pending status while the form was open (#634, case 4). */
-const CANT_CHANGE = { message: "This invoice can't be changed any more.", icon: false };
+const CANT_CHANGE = { message: "This invoice can't be changed any more.", kind: 'changed' };
 
 /** The Pending I-0001 of the layouts: created 12/08/2026, `ITEMS`, $282.43, version 3. */
 function invoice(more: Partial<InvoiceResponse> = {}): InvoiceResponse {

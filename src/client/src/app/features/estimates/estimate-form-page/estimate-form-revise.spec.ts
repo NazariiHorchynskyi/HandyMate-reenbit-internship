@@ -58,7 +58,7 @@ const REVISE_URL = `${ESTIMATE_URL}/revise`;
 const SAVE_ERROR = "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 /** The toast of an Estimate that left the Not approved status while the form was open (#634, case 4). */
-const CANT_REVISE = { message: "This estimate can't be revised any more.", icon: false };
+const CANT_REVISE = { message: "This estimate can't be revised any more.", kind: 'changed' };
 
 function offline(): unknown {
   return new SwaggerException('x', 0, '', {}, null);

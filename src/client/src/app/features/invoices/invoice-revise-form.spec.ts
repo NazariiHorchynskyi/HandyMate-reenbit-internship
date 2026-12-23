@@ -63,7 +63,7 @@ const LIST_URL = '/invoices';
 const SAVE_ERROR = "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
 const CHANGED_ELSEWHERE = 'This was changed on another device. Reload to see the latest.';
 /** The toast of an Invoice that left the Rejected status while the form was open (#634, case 4). */
-const CANT_REVISE = { message: "This invoice can't be revised any more.", icon: false };
+const CANT_REVISE = { message: "This invoice can't be revised any more.", kind: 'changed' };
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 const COMMENT = 'Can you do $250?';
 

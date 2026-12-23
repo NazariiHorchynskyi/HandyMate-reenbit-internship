@@ -43,7 +43,7 @@ import {
 import { returnStateOf } from '../../shared/history/return-target';
 import { CatalogItemService } from '../../shared/items/catalog-item.service';
 import { JobListService } from '../../shared/jobs/job-list.service';
-import { ToastService } from '../../shared/ui/toast/toast.service';
+import { ToastKind, ToastService } from '../../shared/ui/toast/toast.service';
 import { jobListItem, jobListVisit } from '../jobs/jobs.testing';
 import { InvoicesHost, headerBack, headerTitle } from './invoices.testing';
 
@@ -204,6 +204,11 @@ describe('DocumentFormPage from the Invoices list', () => {
 
   function toast(): string | undefined {
     return host().injector.get(ToastService).toast()?.message;
+  }
+
+  /** The kind of the toast on screen, which sets its icon (BUG-066). */
+  function toastKind(): ToastKind | undefined {
+    return host().injector.get(ToastService).toast()?.kind;
   }
 
   async function settle(): Promise<void> {
@@ -564,6 +569,7 @@ describe('DocumentFormPage from the Invoices list', () => {
 
         expect(url()).toBe(FORM_URL);
         expect(toast()).toBe(TAKEN_TOAST);
+        expect(toastKind(), 'the blue "i"').toBe('changed');
         expect(chooseJob(), 'Choose job again').not.toBeNull();
         expect(readJobs).toHaveBeenCalledTimes(2);
         expect(jobCard('Duct cleaning, upstairs unit')).toBeUndefined();

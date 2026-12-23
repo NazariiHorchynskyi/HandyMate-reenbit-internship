@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ToastOutlet } from './toast-outlet';
-import { TOAST_DURATION_MS, ToastService } from './toast.service';
+import { TOAST_DURATION_MS, ToastKind, ToastService } from './toast.service';
 
 describe('ToastOutlet', () => {
   let fixture: ComponentFixture<ToastOutlet>;
@@ -53,13 +53,40 @@ describe('ToastOutlet', () => {
     expect(block.getAttribute('role')).toBeNull();
   });
 
-  it('holds only its text, with no icon, for a toast shown with icon: false (a failure or a notice)', () => {
-    service.show("Couldn't load.", { icon: false });
+  // BUG-066 (DESIGN.md › Toast): every toast has an icon, a filled circle in the kind's colour with a white glyph, before
+  // the text. Its place on the first line is CSS, which jsdom doesn't lay out: checked by hand.
+  const GLYPHS: Record<ToastKind, readonly string[]> = {
+    done: ['M6 12.5l4 4 8-9'],
+    // The inner strokes of `IconName` 'info' and 'alert'.
+    changed: ['M12 11v5.5', 'M12 7.5h.01'],
+    'no-signal': ['M12 7.5v5.5', 'M12 16.5h.01'],
+  };
+
+  it.each([
+    ['done', 'the green check', 'Saved.'],
+    ['changed', 'the blue "i"', 'This job already has an estimate.'],
+    ['no-signal', 'the amber "!"', "Couldn't open. Check your signal and try again."],
+  ] as const)('a %s toast shows %s before its text', (kind, _icon, message) => {
+    service.show(message, kind);
     fixture.detectChanges();
 
     const block = blocks()[0];
-    expect(block.textContent?.trim()).toBe("Couldn't load.");
-    expect(block.querySelector('svg')).toBeNull();
+    expect(block.textContent?.trim()).toBe(message);
+    const icon = block.firstElementChild;
+    expect(icon?.classList).toContain('icon');
+    expect(icon?.classList).toContain(`icon-${kind}`);
+    expect(icon?.getAttribute('aria-hidden')).toBe('true');
+    expect(block.querySelectorAll('svg').length).toBe(1);
+    expect([...block.querySelectorAll('svg path')].map((path) => path.getAttribute('d'))).toEqual(
+      GLYPHS[kind],
+    );
+    expect(block.querySelector('.message')?.textContent?.trim()).toBe(message);
+  });
+
+  it('shows the green check for a toast shown with no kind', () => {
+    show('Link copied.');
+
+    expect(blocks()[0].querySelector('.icon')?.classList).toContain('icon-done');
   });
 
   it('replaces the block with the next toast instead of adding a second one', () => {

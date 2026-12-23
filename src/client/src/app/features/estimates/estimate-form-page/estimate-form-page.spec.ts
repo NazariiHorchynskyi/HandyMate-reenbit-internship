@@ -24,7 +24,7 @@ import { AppHistoryService } from '../../../layout/provider-shell/app-history.se
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { OVERLAY_EXIT_FALLBACK_MS } from '../../../shared/history/overlay-history';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
-import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { ToastKind, ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { CatalogItem } from '../../../shared/items/catalog-item';
@@ -220,10 +220,10 @@ describe('DocumentFormPage', () => {
     return host.injector.get(ToastService).toast()?.message;
   }
 
-  /** Whether the toast on screen has its icon (`false` for failures and notices). */
-  function toastIcon(): boolean | undefined {
+  /** The kind of the toast on screen, which sets its icon (BUG-066). */
+  function toastKind(): ToastKind | undefined {
     const host = harness.fixture.debugElement.query(By.directive(EstimatesHost));
-    return host.injector.get(ToastService).toast()?.icon;
+    return host.injector.get(ToastService).toast()?.kind;
   }
 
   /**
@@ -613,6 +613,7 @@ describe('DocumentFormPage', () => {
     expect(text(root())).not.toContain("Couldn't save");
     expect(jobScreenGet.mock.calls.length).toBeGreaterThan(readsBefore);
     expect(toast()).toBe('This job already has an invoice.');
+    expect(toastKind()).toBe('changed');
   });
 
   it('on job.invoiced shows no toast while the way back to the Job does not happen, and the form stays', async () => {
@@ -643,7 +644,7 @@ describe('DocumentFormPage', () => {
   });
 
   // Changed in #634 (Story 4.5, decision A1): the form goes back to the Job, as the Invoice form does, not to its Estimate.
-  it('on estimate.already_exists goes back to the Job with no banner and no second read of the Job, and the toast "This job already has an estimate." with no icon', async () => {
+  it('on estimate.already_exists goes back to the Job with no banner and no second read of the Job, and the toast "This job already has an estimate." with the blue "i"', async () => {
     create.mockReturnValue(throwError(alreadyExists));
     await openForm();
     await giveItems();
@@ -658,7 +659,7 @@ describe('DocumentFormPage', () => {
     expect(text(root())).not.toContain("Couldn't save");
     expect(jobScreenGet.mock.calls.length).toBeGreaterThan(readsBefore);
     expect(toast()).toBe(ALREADY_HAS_ESTIMATE);
-    expect(toastIcon()).toBe(false);
+    expect(toastKind()).toBe('changed');
   });
 
   it('on estimate.already_exists shows no toast while the way back to the Job does not happen, and the form stays with its items', async () => {
@@ -763,7 +764,7 @@ describe('DocumentFormPage', () => {
     expect(url()).toBe(JOB_URL);
     expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
     expect(toast()).toBe(ALREADY_HAS_ESTIMATE);
-    expect(toastIcon()).toBe(false);
+    expect(toastKind()).toBe('changed');
   });
 
   // #634 (Stories 4.5 and 5.2): Reload of a deleted Job no longer hangs on the banner.
@@ -1117,7 +1118,7 @@ describe('DocumentFormPage', () => {
   });
 
   // Changed in #634 (Story 4.5, decision A1): the Job, with the toast, as the Invoice form does; not its Estimate.
-  it('opened on a Job that already has an Estimate goes back to the Job with no sheet, the toast "This job already has an estimate." with no icon, and Back does not return to the form', async () => {
+  it('opened on a Job that already has an Estimate goes back to the Job with no sheet, the toast "This job already has an estimate." with the blue "i", and Back does not return to the form', async () => {
     readJob.mockReturnValue(of(JOB_WITH_ESTIMATE));
     jobScreenGet.mockReturnValue(of(JOB_WITH_ESTIMATE));
 
@@ -1130,7 +1131,7 @@ describe('DocumentFormPage', () => {
     expect(controlsNamed(root(), 'Save')).toHaveLength(0);
     expect(text(root())).not.toContain("Couldn't");
     expect(toast()).toBe(ALREADY_HAS_ESTIMATE);
-    expect(toastIcon()).toBe(false);
+    expect(toastKind()).toBe('changed');
 
     location.back();
     await settleAfterBack();
