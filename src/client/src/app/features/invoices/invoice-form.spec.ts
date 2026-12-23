@@ -31,6 +31,8 @@ import {
   JOB_TITLE,
   LINE_ITEMS,
   ME,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   accessibleName,
@@ -40,10 +42,8 @@ import {
   inOrder,
   isInactive,
   savedInvoice,
-  text,
-  NO_COMPANY,
-  NO_COMPANY_HINT,
   sheetStart,
+  text,
 } from '../../shared/documents/documents.testing';
 import { APP_HISTORY } from '../../shared/history/app-history';
 import { CatalogItem } from '../../shared/items/catalog-item';

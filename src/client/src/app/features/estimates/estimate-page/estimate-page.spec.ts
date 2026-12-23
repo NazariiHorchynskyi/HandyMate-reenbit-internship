@@ -18,6 +18,8 @@ import {
   EstimatesHost,
   JOB_ID,
   JOB_TITLE,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   controlsNamed,
@@ -26,10 +28,8 @@ import {
   inOrder,
   isInactive,
   savedEstimate,
-  text,
-  NO_COMPANY,
-  NO_COMPANY_HINT,
   sheetStart,
+  text,
 } from '../estimates.testing';
 
 /*

@@ -137,7 +137,10 @@ export class DocumentSheet {
    * Estimates list before a Job is chosen); `null` (the default) shows the Customer.
    */
   readonly emptyCustomerText = input<string | null>(null);
-  /** The document form (an Estimate or an Invoice): the placeholder rows and Choose items. */
+  /**
+   * The document form (an Estimate or an Invoice): the placeholder rows, Choose items, and the Company profile hint
+   * in place of a missing header (Design Note BUG-065).
+   */
   readonly editable = input(false);
   readonly items = model<readonly DocumentLineItem[]>([]);
   /** The page is reading My Items for the picker: **Choose items** is busy. */

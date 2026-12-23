@@ -14,6 +14,8 @@ import { CUSTOMER_ESTIMATE_ROUTES } from '../customer-estimate.routes';
 import { CUSTOMER_REQUEST_TIMEOUT_MS } from '../customer-estimate.service';
 import {
   JOB_TITLE,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   TOKEN,
@@ -21,10 +23,8 @@ import {
   inOrder,
   isInactive,
   publicEstimate,
-  text,
-  NO_COMPANY,
-  NO_COMPANY_HINT,
   sheetStart,
+  text,
 } from '../estimates.testing';
 import { IDLE_STOP_MS, VERSION_CHECK_INTERVAL_MS } from './customer-estimate-page';
 

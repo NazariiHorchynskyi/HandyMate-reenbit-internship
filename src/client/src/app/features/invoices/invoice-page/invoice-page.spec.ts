@@ -15,16 +15,16 @@ import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import {
   JOB_ID,
   JOB_TITLE,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   accessibleName,
   controlsNamed,
   inOrder,
   savedInvoice,
-  text,
-  NO_COMPANY,
-  NO_COMPANY_HINT,
   sheetStart,
+  text,
 } from '../../../shared/documents/documents.testing';
 import { returnStateOf } from '../../../shared/history/return-target';
 import { InvoiceService } from '../invoice.service';

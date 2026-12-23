@@ -21,15 +21,15 @@ import {
   VERSION_CHECK_INTERVAL_MS,
 } from '../../../shared/documents/customer-link/customer-version-watch';
 import {
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   controlsNamed,
   inOrder,
   isInactive,
-  text,
-  NO_COMPANY,
-  NO_COMPANY_HINT,
   sheetStart,
+  text,
 } from '../../../shared/documents/documents.testing';
 import { CUSTOMER_INVOICE_ROUTES } from '../customer-invoice.routes';
 import { PAY_CHECK_TIMEOUT_MS } from '../customer-invoice.service';

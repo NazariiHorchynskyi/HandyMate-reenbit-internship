@@ -682,6 +682,14 @@ describe('DocumentSheet with no business name (BUG-065)', () => {
     fixture.detectChanges();
   }
 
+  /** After the company block: the divider (an empty rule), then the number line that starts with `number`. */
+  function expectDividerThen(number: string): void {
+    const divider = sheetStart(root())!.nextElementSibling as HTMLElement | null;
+    expect(divider, 'the divider').not.toBeNull();
+    expect(text(divider!), 'the divider has no text').toBe('');
+    expect(text(divider!.nextElementSibling as HTMLElement)).toBe(number);
+  }
+
   it('on a form shows the hint on a dashed panel first, with no link, then the number line: no square and no divider', async () => {
     fixture.componentInstance.editable.set(true);
     fixture.componentInstance.heading.set(null);
@@ -719,6 +727,7 @@ describe('DocumentSheet with no business name (BUG-065)', () => {
     await render();
 
     expect(sheetStart(root())!.querySelector('img'), 'the logo first').not.toBeNull();
+    expectDividerThen('Estimate E-0001');
     expect(text(root())).not.toContain(NO_COMPANY_HINT);
   });
 
@@ -746,6 +755,7 @@ describe('DocumentSheet with no business name (BUG-065)', () => {
     await render();
 
     expect(text(sheetStart(root())!)).toMatch(/^GL\s*Green Lawn Care\s*\(555\) 014-2290/);
+    expectDividerThen('Estimate E-0001');
     expect(text(root())).not.toContain(NO_COMPANY_HINT);
   });
 });

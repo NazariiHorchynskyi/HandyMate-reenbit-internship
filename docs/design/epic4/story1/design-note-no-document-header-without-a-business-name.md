@@ -38,9 +38,9 @@ Not affected: the Company profile preview (its own `DocumentPreview`, always wit
 4. The Provider saves the Company profile; the next read of any Document returns the name, and the header shows.
 
 **Tests that fail before the fix:**
-- `document-sheet.spec.ts`: a form with no name and no logo shows the hint in a dashed panel and no square and no divider; a screen with no name and no logo shows no company block, no divider and no hint, and the sheet starts with "Estimate E-0001"; a logo with no name shows the logo and the divider, no hint; a logo link that fails with no name leaves no empty square.
-- One page test each, so every place is wired: `estimate-form-page.spec.ts` and `invoice-form.spec.ts` (the hint), `estimate-page.spec.ts`, `invoice-page.spec.ts`, `customer-estimate-page.spec.ts` and `customer-invoice-page.spec.ts` (no header, no hint).
-- They pass already and stay: with a business name, the initials or the logo, the name, the phones and the divider as before.
+- `document-sheet.spec.ts`: a form with no name and no logo shows the hint in a dashed panel and no square and no divider; a screen with no name and no logo shows no company block, no divider and no hint, and the sheet starts with "Estimate E-0001"; a logo link that fails with no name leaves no empty square.
+- One page test each, so every place is wired: `estimate-form-page.spec.ts` and `invoice-form.spec.ts` (the hint), `estimate-page.spec.ts`, `invoice-page.spec.ts`, `customer-estimate-page.spec.ts` and `customer-invoice-page.spec.ts` (no header, no hint). After the review, `estimate-form-edit.spec.ts` too (the card's step 5: the hint, then "Estimate E-0001"). The other Edit and Revise forms take the company from the same `DocumentFormPage.view` as the New form, so the sheet spec and these tests cover them.
+- They pass already and stay: a logo with no name shows the logo, the divider and the number, and no hint; with a business name, the initials, the name, the phones, the divider and the number as before.
 
 ## 3. Alternatives
 

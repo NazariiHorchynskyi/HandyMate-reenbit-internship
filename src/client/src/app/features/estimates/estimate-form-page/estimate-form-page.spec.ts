@@ -42,6 +42,8 @@ import {
   JOB_ID,
   JOB_TITLE,
   ME,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   accessibleName,
@@ -53,10 +55,8 @@ import {
   inOrder,
   isInactive,
   savedEstimate,
-  text,
-  NO_COMPANY,
-  NO_COMPANY_HINT,
   sheetStart,
+  text,
 } from '../estimates.testing';
 
 /*
