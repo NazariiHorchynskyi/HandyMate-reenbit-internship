@@ -490,14 +490,22 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(text(page())).toContain('No invoices yet.');
       expect(text(page())).toContain('Tap Add invoice to create one.');
       expect(invoiceField(), 'the search field').not.toBeNull();
-      expect(invoiceCounter()).toBeUndefined();
+      expect(page().querySelector('.counter'), 'no count line').toBeNull();
       expect(statusRegion(), 'the live region').not.toBeNull();
-      expect(statusRegion()?.textContent?.trim(), 'the live region').toBe('');
-      expect(
-        page().querySelector('.counter')?.closest('.bar')?.classList.contains('blank'),
-        'the counter row takes no space',
-      ).toBe(true);
+      expect(statusRegion()?.textContent?.trim(), 'the live region').toBe('No invoices yet.');
       expect(cards()).toEqual([]);
+    });
+
+    // Nazarii's review of BUG-060: the empty tab is announced, also while searching.
+    it('announces "No invoices yet." while searching when there is no Invoice at all', async () => {
+      invoiceAnswers = [of({ items: [] })];
+      await open(INVOICES_URL);
+
+      await typeInvoices('gazebo');
+
+      expect(page().querySelector('.empty-title')?.textContent?.trim()).toBe('No invoices yet.');
+      expect(page().querySelector('.counter'), 'no count line').toBeNull();
+      expect(statusRegion()?.textContent?.trim(), 'the live region').toBe('No invoices yet.');
     });
 
     it('shows "Couldn\'t load." with no counter, and Try again reads the Invoices again', async () => {
@@ -1345,7 +1353,11 @@ describe('EstimatesAndInvoicesPage', () => {
 
       expect(page().querySelector('.empty-title')?.textContent?.trim()).toBe('No estimates yet.');
       expect(page().querySelector('app-no-match')).toBeNull();
-      expect(counter(), 'no count line (BUG-060)').toBeUndefined();
+      expect(page().querySelector('.counter'), 'no count line (BUG-060)').toBeNull();
+      expect(
+        page().querySelector('.visually-hidden[role="status"]')?.textContent?.trim(),
+        'the live region',
+      ).toBe('No estimates yet.');
     });
 
     it('does not search the number', async () => {
@@ -1437,14 +1449,10 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(text(page())).toContain('No estimates yet.');
       expect(text(page())).toContain('Tap Add estimate to create one.');
       expect(field(), 'the search field').not.toBeNull();
-      expect(counter()).toBeUndefined();
+      expect(page().querySelector('.counter'), 'no count line').toBeNull();
       const region = page().querySelector('.visually-hidden[role="status"]');
       expect(region, 'the live region').not.toBeNull();
-      expect(region?.textContent?.trim(), 'the live region').toBe('');
-      expect(
-        page().querySelector('.counter')?.closest('.bar')?.classList.contains('blank'),
-        'the counter row takes no space',
-      ).toBe(true);
+      expect(region?.textContent?.trim(), 'the live region').toBe('No estimates yet.');
       expect(cards()).toEqual([]);
     });
   });

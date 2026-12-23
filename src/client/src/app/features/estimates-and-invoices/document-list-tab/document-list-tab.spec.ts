@@ -205,8 +205,20 @@ describe('DocumentListTab', () => {
     expect(host().querySelector('app-no-match')).toBeNull();
     expect(field(), 'the search field').not.toBeNull();
     expect(counter()).toBeUndefined();
-    expect(counterRow()?.classList.contains('blank'), 'the counter row takes no space').toBe(true);
-    expect(sentCounter(), 'the text for the live region').toBe('');
+    expect(counterRow(), 'no counter row').toBeNull();
+    expect(sentCounter(), 'the text for the live region').toBe('No invoices yet.');
+  });
+
+  // Nazarii's review of BUG-061: jsdom has no CSS, so the spacing is checked by hand; the icon comes first.
+  it('puts the icon first in the empty state, above the title and the line', async () => {
+    await render(of([]));
+
+    const empty = host().querySelector('app-screen-state .empty')!;
+    expect([...empty.children].map((child) => child.className)).toEqual([
+      'empty-icon',
+      'empty-title',
+      'empty-text',
+    ]);
   });
 
   it('shows no count line for a search when there is no Invoice at all', async () => {
@@ -216,7 +228,7 @@ describe('DocumentListTab', () => {
 
     expect(host().querySelector('.empty-title')?.textContent?.trim()).toBe('No invoices yet.');
     expect(counter()).toBeUndefined();
-    expect(sentCounter()).toBe('');
+    expect(sentCounter()).toBe('No invoices yet.');
   });
 
   it('shows the shared skeleton after 300 ms while loading, with no counter', async () => {
@@ -229,20 +241,19 @@ describe('DocumentListTab', () => {
   });
 
   // Changed in the 5.5-T2 review: the live region is the page's; the tab sends the text and hides its own counter.
-  it('sends an empty counter and collapses its row while loading, then sends and shows "3 invoices"', async () => {
+  it('sends an empty counter and shows no counter row while loading, then sends and shows "3 invoices"', async () => {
     const read = new Subject<readonly DocumentRow[]>();
     await render(read);
     await settle(SKELETON_DELAY_MS);
 
-    expect(counterRow(), 'the counter row while loading').not.toBeNull();
-    expect(counterRow()!.classList).toContain('blank');
+    expect(counterRow(), 'the counter row while loading').toBeNull();
     expect(counter()).toBeUndefined();
     expect(sentCounter()).toBe('');
 
     read.next(INVOICE_ROWS);
     await settle();
 
-    expect(counterRow()!.classList).not.toContain('blank');
+    expect(counterRow(), 'the counter row once loaded').not.toBeNull();
     expect(counter()).toBe('3 invoices');
     expect(sentCounter()).toBe('3 invoices');
   });
@@ -272,7 +283,7 @@ describe('DocumentListTab', () => {
     expect(text(host())).toContain("Couldn't load.");
     expect(text(host())).toContain('Check your signal and try again.');
     expect(counter()).toBeUndefined();
-    expect(counterRow()!.classList, 'the counter row on error').toContain('blank');
+    expect(counterRow(), 'the counter row on error').toBeNull();
     expect(sentCounter()).toBe('');
 
     const retry = [...host().querySelectorAll<HTMLButtonElement>('button')].find(
@@ -285,7 +296,7 @@ describe('DocumentListTab', () => {
     expect(load).toHaveBeenCalledTimes(2);
     expect(cards()).toHaveLength(3);
     expect(counter()).toBe('3 invoices');
-    expect(counterRow()!.classList, 'the counter row once loaded').not.toContain('blank');
+    expect(counterRow(), 'the counter row once loaded').not.toBeNull();
   });
 
   // Added in the 5.5-T2 review: one read timeout for both kinds.
