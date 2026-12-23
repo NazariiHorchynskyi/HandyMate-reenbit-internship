@@ -3,8 +3,9 @@ import { Icon } from '../../../ui/icon/icon';
 
 /**
  * The answer on top of a Customer's page, above the sheet (Design Notes 4.7-T2 and 4.8-T2; shared in 5.9-T2): the
- * green block with a check ("You approved this estimate on MM/DD/YYYY.", "Paid MM/DD/YYYY.") or, `rejected`, the amber
- * one with no icon ("You rejected this … on MM/DD/YYYY."). Read out as a status.
+ * green block with a check ("You approved this estimate on MM/DD/YYYY.", "You paid this invoice (in cash) on
+ * MM/DD/YYYY.") or, `rejected`, the amber one with no icon ("You rejected this … on MM/DD/YYYY."). Read out as a
+ * status.
  */
 @Component({
   selector: 'app-customer-answer-line',
