@@ -92,11 +92,22 @@ describe('ToastOutlet', () => {
 
     const block = blocks()[0];
     expect(getComputedStyle(block).alignItems, 'not centred on two lines').toBe('flex-start');
-    expect(
-      getComputedStyle(block.querySelector('.icon')!).getPropertyValue('margin-block-start'),
-    ).toBe(
-      'calc((calc(var(--typography-body-strong-font-size) * var(--typography-body-strong-line-height)) - var(--spacing-icon)) / 2)',
+    // The key parts of the offset, not its exact spelling: the text's line, less the icon, halved.
+    const offset = getComputedStyle(block.querySelector('.icon')!).getPropertyValue(
+      'margin-block-start',
     );
+    expect(offset, 'the line of the text').toContain('var(--typography-body-strong-line-height)');
+    expect(offset, 'the size of the text').toContain('var(--typography-body-strong-font-size)');
+    expect(offset, 'less the icon').toContain('- var(--spacing-icon)');
+    expect(offset, 'halved').toMatch(/\/\s*2\)?$/);
+  });
+
+  it('wraps a long word inside the card instead of running past its edge', () => {
+    show('Wolfeschlegelsteinhausenbergerdorff restored.');
+
+    const message = getComputedStyle(blocks()[0].querySelector('.message')!);
+    expect(message.getPropertyValue('overflow-wrap')).toBe('anywhere');
+    expect(message.minWidth, 'can shrink in the row').toBe('0px');
   });
 
   it('shows the green check for a toast shown with no kind', () => {

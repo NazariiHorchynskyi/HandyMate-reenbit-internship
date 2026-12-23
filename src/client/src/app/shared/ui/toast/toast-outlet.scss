@@ -90,6 +90,12 @@ $line: calc(var(--typography-body-strong-font-size) * var(--typography-body-stro
   stroke-width: 2;
 }
 
+// A long word (a Customer's name in "{name} restored.") wraps inside the card instead of running past its edge.
+.message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 // From 1024 px the left edge is the banners' (beside the rail), up to the content width. The navigation is the
 // rail and the action bar is not sticky, so only an open sheet's footer is cleared.
 @include desktop-up {
