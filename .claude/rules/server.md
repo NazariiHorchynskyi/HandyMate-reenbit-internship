@@ -155,7 +155,7 @@ src/server/
 │   │   └── CatalogItemInput.cs, CatalogItemDetails.cs, CatalogItemChangeResult.cs, CatalogItemChangeStatus.cs, CatalogItemError.cs, CatalogItemErrorCodes.cs, ICatalogItemRepository.cs
 │   ├── Customers/
 │   │   ├── CreateCustomer/, UpdateCustomer/  # Command + handler for each card change
-│   │   ├── DeleteCustomer/           # DeleteCustomerCommand (no version) + handler: deletes a Customer with no Jobs, active or archived (2.3-T6); when nothing was deleted, not found or cannot be deleted (a Job in any status)
+│   │   ├── DeleteCustomer/           # DeleteCustomerCommand (no version) + handler: deletes an active Customer with no Jobs (2.3-T6); when nothing was deleted, not found or cannot be deleted (a Job in any status, or archived)
 │   │   ├── GetCustomer/              # GetCustomerQuery + handler, ICustomerReader port, CustomerDetails (the only read model with PrivateNotes; From(customer, hasJobs) is the one place of CanBeDeleted: no Jobs and not archived)
 │   │   ├── ListCustomers/            # ListCustomersQuery + handler, ICustomerListReader port, CustomerListItem (list row, no private data), CustomerList (rows + archived count)
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
@@ -236,7 +236,7 @@ src/server/
 │   │   ├── ProviderIsolation.cs, ProviderIsolationSaveChangesInterceptor.cs, IProviderIsolatedContext.cs
 │   │   │                             # Global query filter and write guard for IProviderOwned entities
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
-│   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs  # DeleteWithoutJobsAsync is one ExecuteDelete with "no Jobs" in its WHERE (phones and Addresses go by the cascade); a Job added at the same moment breaks FK_Jobs_Customers_CustomerId, so nothing is deleted
+│   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs  # DeleteWithoutJobsAsync is one ExecuteDelete with "not archived" and "no Jobs" in its WHERE (phones and Addresses go by the cascade); a Job added at the same moment breaks FK_Jobs_Customers_CustomerId, so nothing is deleted
 │   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, HasEstimate and HasInvoice; then sorted once in memory: newest creation day first, then within a day by the creation time in each v7 id (GuidV7), newest first; an id of another version last in its day
 │   │   ├── NotificationReader.cs     # The bell (an EXISTS over the unread rows) and the tab dots (the tabs' saved times, then one EXISTS per tab over its types) through the isolation filter
 │   │   ├── NotificationRepository.cs # Marks every unread notification read with one ExecuteUpdate, then reads the rows it marked, newest first, in the same transaction (never sets ProviderId); writes a tab's "opened now" (an ExecuteUpdate, else an INSERT, else the UPDATE again when another request won)
@@ -277,7 +277,7 @@ src/server/
 │   ├── Program.cs                    # Startup and middleware pipeline
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # PublicEstimatesController (anonymous, GET /api/public/estimates/{token}[/version], POST .../approve and .../reject; headers middleware before the rate limiter in UsePresentation), PublicInvoicesController (anonymous, GET /api/public/invoices/{token}[/version] and POST .../pay and .../reject (the comment's 16 KB limit gives invoice.comment_too_long); the same rate limit policy, so one counter with the Estimate routes), AuthController, EmailConfirmationController, PasswordResetController, MeController,
-│   │                                 #   ProvidersController, CustomersController (DELETE /api/customers/{id}: 204, 409 customer.cannot_be_deleted with a Job, 404), CatalogItemsController, JobsController,
+│   │                                 #   ProvidersController, CustomersController (DELETE /api/customers/{id}: 204, 409 customer.cannot_be_deleted with a Job or archived, 404), CatalogItemsController, JobsController,
 │   │                                 #   NotificationsController (POST /api/notifications: the unread cards, newest first, marked read in the same transaction; GET /api/notifications/has-new), EstimatesAndInvoicesController (GET /api/estimates-and-invoices/news; POST /api/estimates-and-invoices/{tab}/seen, where tab is estimates or invoices and anything else is 404),
 │   │                                 #   EstimatesController, InvoicesController (GET /api/invoices, GET, PUT and DELETE /api/invoices/{id}, POST /api/jobs/{jobId}/invoices, POST /api/jobs/{jobId}/invoices/from-estimate, POST /api/invoices/{id}/link, POST /api/invoices/{id}/paid-in-cash, POST /api/invoices/{id}/revise), HomeController, VisitsController (GET /api/visits?date=), StatusController,
 │   │                                 #   ExpensesController (POST /api/jobs/{jobId}/expenses, Story 6.1; PUT /api/jobs/{jobId}/expenses/{expenseId} and DELETE /api/jobs/{jobId}/expenses/{expenseId}?version=n, Story 6.2; a negative or missing version is a bare validation.failed, through [Range] and [BindRequired])

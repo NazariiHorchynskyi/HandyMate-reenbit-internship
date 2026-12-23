@@ -122,7 +122,7 @@ internal static class ApiProblems
         Code: ErrorCodes.CustomerDuplicatePhone,
         Duplicate: duplicate);
 
-    /// <summary>409 <see cref="ErrorCodes.CustomerCannotBeDeleted"/>: the Customer has a Job; nothing was deleted.</summary>
+    /// <summary>409 <see cref="ErrorCodes.CustomerCannotBeDeleted"/>: the Customer has a Job or is archived; nothing was deleted.</summary>
     public static ApiProblemDetails CustomerCannotBeDeleted() => new(
         Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
         Title: "This customer can't be deleted.",

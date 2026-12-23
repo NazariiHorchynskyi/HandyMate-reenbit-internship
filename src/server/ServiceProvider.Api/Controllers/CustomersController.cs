@@ -178,8 +178,8 @@ public sealed class CustomersController(
         return ToActionResult(await restoreCustomerHandler.HandleAsync(new RestoreCustomerCommand(id), cancellationToken));
     }
 
-    /// <summary>Deletes a Customer who has no Jobs, for good (Story 2.3).</summary>
-    /// <remarks>No body and no <c>version</c>: only a Job stops the delete, never a change of the details. The answer is <c>204</c>; the phones and Addresses go with the Customer. A Customer with a Job, in any status, is <c>409 customer.cannot_be_deleted</c>, also when the Job was added at the same moment: nothing is deleted, and they can only be archived. An archived Customer with no Jobs is deleted, although <c>canBeDeleted</c> on the card is false and the client does not offer it. A Customer that does not exist, was already deleted, or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
+    /// <summary>Deletes an active Customer who has no Jobs, for good (Story 2.3).</summary>
+    /// <remarks>No body and no <c>version</c>: only a Job or an archive stops the delete, never a change of the details. The answer is <c>204</c>; the phones and Addresses go with the Customer. A Customer with a Job, in any status, is <c>409 customer.cannot_be_deleted</c>, also when the Job was added at the same moment: nothing is deleted, and they can only be archived. An archived Customer, with or without Jobs, is the same <c>409 customer.cannot_be_deleted</c>: nothing is deleted. A Customer that does not exist, was already deleted, or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
     [HttpDelete("{id:guid}", Name = "DeleteCustomer")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]

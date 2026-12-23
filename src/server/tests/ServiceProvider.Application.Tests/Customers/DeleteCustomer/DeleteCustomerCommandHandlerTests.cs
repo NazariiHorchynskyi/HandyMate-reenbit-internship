@@ -8,7 +8,7 @@ namespace ServiceProvider.Application.Tests.Customers.DeleteCustomer;
 
 /// <summary>
 /// Deleting a Customer who has no Jobs (Story 2.3, Design Note 2.3-T6): one delete, and one look at the Customer only when it deleted
-/// nothing, which tells a Customer with a Job from one who is gone.
+/// nothing, which tells a Customer with a Job or archived from one who is gone.
 /// </summary>
 public sealed class DeleteCustomerCommandHandlerTests
 {

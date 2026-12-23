@@ -47,6 +47,7 @@ import {
   ARCHIVE_EXPLANATION,
   ARCHIVE_UNSAVED_WARNING,
   CUSTOMER_LOAD_ERROR_MESSAGE,
+  DELETE_ARCHIVED_CUSTOMER_MESSAGE,
   DELETE_CUSTOMER_ERROR_MESSAGE,
   DELETE_CUSTOMER_EXPLANATION,
   DELETE_CUSTOMER_LABEL,
@@ -164,7 +165,8 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
  * - Edit only: **Delete customer** above it, only while the Customer can be deleted (Design Note 2.3-T6), asks and sends
  *   in the same way; `deleted` follows a success and the form stays busy. When the Customer has a Job meanwhile, the
  *   button goes at once, the amber banner says why, and the Customer is read again for the host (`reread`); the form
- *   takes only `canBeDeleted` from it, so what was typed stays.
+ *   takes only `canBeDeleted` from it, so what was typed stays. When the Customer was archived meanwhile, the delete is
+ *   refused the same way and the banner's text becomes that once the read says so.
  * - Edit only: a Save, Archive, Delete or Reload that finds the Customer gone (`404`) emits `gone` and the form stays
  *   busy: the host takes it away and says so on the card.
  *
@@ -616,7 +618,7 @@ export class CustomerForm {
     }
   }
 
-  /** A failed delete: the gone card on a `404`, no Delete any more when there is a Job now, else Try again. */
+  /** A failed delete: the gone card on a `404`, no Delete any more on a refusal (a Job or archived), else Try again. */
   private onDeleteFailed(id: string, error: CustomerError): void {
     switch (error.kind) {
       case 'notFound':
@@ -648,8 +650,9 @@ export class CustomerForm {
 
   /**
    * The Customer again after a refused delete, for the host. The form takes only `canBeDeleted` from it: when the Job is
-   * gone again, Delete customer comes back, and Try again in place of the banner that says why not. A failed read changes
-   * nothing here, and the host still learns that this Customer cannot be deleted.
+   * gone again, Delete customer comes back, and Try again in place of the banner that says why not. For an archived
+   * Customer that banner says so instead of naming a Job. A failed read changes nothing here, and the host still learns
+   * that this Customer cannot be deleted.
    */
   private async readAfterRefusal(id: string): Promise<void> {
     const result = await this.service.load(id);
@@ -659,7 +662,13 @@ export class CustomerForm {
     if (result.kind === 'loaded') {
       this.deletable.set(result.customer.canBeDeleted);
       this.reread.emit(result.customer);
-      if (result.customer.canBeDeleted) {
+      if (result.customer.archivedAt) {
+        this.showBanner({
+          variant: 'warning',
+          text: DELETE_ARCHIVED_CUSTOMER_MESSAGE,
+          action: null,
+        });
+      } else if (result.customer.canBeDeleted) {
         this.showBanner({
           variant: 'danger',
           text: DELETE_CUSTOMER_ERROR_MESSAGE,

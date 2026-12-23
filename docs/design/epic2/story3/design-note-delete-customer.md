@@ -208,7 +208,8 @@ The developer approved these options at the review of this note (17 Dec 2026).
 7. **The Address: G1.**  
    **Reason:** a wrong address on a Job costs more than typing one again. The BA is asked to confirm.
 8. **Archived on another device: H1.** `canBeDeleted` is `false` for an archived Customer, so no form offers it, also after **Reload**.  
-   **Reason:** only the moment between two devices is left, and the Provider gets what they confirmed.
+   **Reason:** only the moment between two devices is left, and the Provider gets what they confirmed.  
+   **Replaced on 2026-12-22:** the server now refuses to delete an archived Customer ([design note](design-note-delete-archived-customer.md)).
 9. **`canBeDeleted`** is in the answers of create, read, edit, archive and restore. It is a required argument, and it is read before the save.  
    **Reason:** the card shows the answer of an edit or a restore without reading again.
 10. **`409` with its own code,** not the `400` of a Job delete.  

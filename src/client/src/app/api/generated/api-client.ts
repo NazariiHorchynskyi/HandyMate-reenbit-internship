@@ -1102,7 +1102,7 @@ export class CustomersClient {
     }
 
     /**
-     * Deletes a Customer who has no Jobs, for good (Story 2.3).
+     * Deletes an active Customer who has no Jobs, for good (Story 2.3).
      * @return No Content
      */
     deleteCustomer(id: string): Observable<void> {

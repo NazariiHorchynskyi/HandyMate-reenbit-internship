@@ -44,6 +44,10 @@ export const DELETE_CUSTOMER_EXPLANATION = "This can't be undone.";
 /** The danger banner when a delete fails for no connection or a server error, with Try again. */
 export const DELETE_CUSTOMER_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
 
+/** The amber banner of a refused delete once the Customer read again says they are archived. */
+export const DELETE_ARCHIVED_CUSTOMER_MESSAGE =
+  "This customer is archived now and can't be deleted.";
+
 /** The toast after a restore, on the Archived customers screen or the card. */
 export function restoredMessage(name: string): string {
   return `${name} restored.`;
