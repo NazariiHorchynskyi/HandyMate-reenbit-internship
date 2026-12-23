@@ -521,6 +521,7 @@ describe('DocumentSheet with emptyCustomerText', () => {
   it('shows the text in the For card in place of the Customer, and no title line', () => {
     expect(forCard(), 'the For card').not.toBeNull();
     expect(lines(forCard()!)).toEqual(['For', "Customer's data appears after Job is chosen."]);
+    expect(getComputedStyle(forCard()!).borderTopStyle, 'a dashed card').toBe('dashed');
     expect(text(root())).toMatch(/Number and date after Save\s*For/);
   });
 

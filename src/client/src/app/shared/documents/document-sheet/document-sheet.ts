@@ -82,8 +82,9 @@ let nextId = 1;
 
 /**
  * The printed form of an Estimate or an Invoice (`kind`; Design Note 4.1-T2 build, decision 3; layouts `estimate_new_empty`,
- * `estimate_new_with_items`, `estimate_saved`): one white sheet with the company block (the logo, or the initials on
- * light blue when there is none or its link no longer opens; the business name, each phone and the address), a
+ * `estimate_new_with_items`, `estimate_saved`): one white sheet with the company block (the logo, or, with a business
+ * name, the initials on light blue when there is no logo or its link no longer opens; the business name, each phone
+ * and the address; with no business name there is no block, see below), a
  * divider, the number line (`heading`: "Number and date after Save" when `null`, else "Estimate E-0001" and "Created
  * MM/DD/YYYY"; no status chip: the Estimate screen shows it above the sheet, Design Note 4.6-T2 build, decision 1),
  * the Job title (none for an empty title), the For card (no
@@ -189,7 +190,10 @@ export class DocumentSheet {
   /** The Line items are at the limit: **Choose items** is inactive. */
   protected readonly full = computed(() => this.items().length >= ESTIMATE_ITEMS_MAX);
 
-  /** The logo link did not open (it lasts 15 minutes): the initials show instead. A new link tries again. */
+  /**
+   * The logo link did not open (it lasts 15 minutes): the initials show instead when there is a business name, else
+   * no company block (BUG-065). A new link tries again.
+   */
   protected readonly logoBroken = linkedSignal<string | undefined, boolean>({
     source: () => this.company().logoUrl,
     computation: () => false,
