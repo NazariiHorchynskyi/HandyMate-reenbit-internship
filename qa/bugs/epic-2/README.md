@@ -17,6 +17,7 @@
 | [BUG-048](2.2-customer-list/BUG-048.md) | #[ ] | Customers, My Items and Choose items aren't sorted letters first, then digits, then other characters | 2.2 | Minor | Low | New |
 | [BUG-049](2.1-customer-card/BUG-049.md) | #[ ] | Three hints and notes on the Customer and item screens differ from the agreed texts | 2.1 | Minor | Low | New |
 | [BUG-050](2.4-my-items/BUG-050.md) | #[ ] | A failed delete of an item or an expense says "Couldn't save…" | 2.4 | Minor | Low | New |
+| [BUG-064](2.1-customer-card/BUG-064.md) | #736 | Lock lines look different on each screen; the Notes need "Notes" and the lock line "Only you see these notes." in the form and on the card | 2.1 | Minor | Low | New |
 
 BUG-043 to BUG-050: found in the docs vs code check of 22 Dec 2026, not in a test run; not reproduced on staging yet. BUG-047 isn't a bug: the * is added by item-form.scss:45-46. BUG-050 also covers deleting an Expense (Epic 6).
 
