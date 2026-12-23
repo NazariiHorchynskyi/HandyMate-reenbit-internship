@@ -76,26 +76,18 @@ $line: calc(var(--typography-body-strong-font-size) * var(--typography-body-stro
 }
 
 // The "i" and the "!" are drawn on their own 16-unit box at 1:1, so the glyph is as tall as the `info` and `alert`
-// icons draw it; the check keeps its 24-unit box.
+// icons draw it, with a 2 px line, as the check (3 on its 24-unit box at 16 px); the check keeps its 24-unit box.
 .icon-changed {
   background-color: var(--color-primary);
-
-  svg {
-    stroke-width: 2.5;
-  }
 }
 
 .icon-no-signal {
   background-color: var(--color-warning);
-
-  svg {
-    stroke-width: 2.5;
-  }
 }
 
-.message {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.icon-changed svg,
+.icon-no-signal svg {
+  stroke-width: 2;
 }
 
 // From 1024 px the left edge is the banners' (beside the rail), up to the content width. The navigation is the

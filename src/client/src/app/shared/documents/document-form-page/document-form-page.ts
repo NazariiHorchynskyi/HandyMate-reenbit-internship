@@ -429,10 +429,10 @@ function unhandledMode(mode: never): never {
  *   "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**, which sends the
  *   same items.
  *
- * Every toast of the form shows with the blue "i" (`changed`, BUG-066). The toasts of the forms from a Job and of the edit and revise forms show
- * only once the form has left: when the navigation away does not happen, there is no toast and the form works again.
- * The forms from the Estimates and Invoices lists show "That job can't take … any more." over the form, which stays
- * open with Choose job.
+ * Every toast of the form shows with the blue "i" (`changed`, BUG-066). The toasts of the forms from a Job and of the
+ * edit and revise forms show only once the form has left: when the navigation away does not happen, there is no toast
+ * and the form works again. The forms from the Estimates and Invoices lists show "That job can't take … any more." over
+ * the form, which stays open with Choose job.
  *
  * Tax (Design Note 4.3-T2 build): the sheet works the totals out live with the profile's tax name and rate. Save with a
  * Taxable item and the rate 0 sends nothing and opens "Set up tax rate" (`ConfirmDialog` with `closable`; the focus on
@@ -1900,8 +1900,8 @@ export class DocumentFormPage {
   }
 
   /**
-   * The mode's `leftStatusToast`, with the blue "i", only once the form has left (`leave` resets `leaving` when it stays):
-   * the toast lives in the shell, so it shows on the document's screen, never over a form that is still open.
+   * The mode's `leftStatusToast`, with the blue "i", only once the form has left (`leave` resets `leaving` when it
+   * stays): the toast lives in the shell, so it shows on the document's screen, never over a form that is still open.
    */
   private showLeftStatusToast(): void {
     if (this.leaving && this.spec.leftStatusToast) {

@@ -39,9 +39,9 @@ The app's one toast (`shared/ui/toast`) shows a green check, or no icon when it 
 3. `ToastOutlet` draws the circle in the kind's colour with its glyph, then the text; the circle is level with the first line.
 
 **Tests that fail before the fix:**
-- `toast-outlet.spec.ts`: each kind draws one decorative circle with its own class (`done`, `changed`, `no-signal`); the circle is the first child of the block and the block aligns to the start (the class and the structure: jsdom doesn't lay out, so where the icon sits is checked by hand).
+- `toast-outlet.spec.ts`: each kind draws one decorative circle with its own class (`done`, `changed`, `no-signal`), colour and glyph, as the first child of the block; the block aligns to the start and the icon has the first-line offset (the declared styles, which jsdom keeps as written; where the icon sits on two lines is checked by hand).
 - `toast.service.spec.ts`: `show(text)` is `done`; `show(text, kind)` keeps the kind.
-- The feature specs that now expect `icon: false` expect the kind: `estimate-form-edit`, `estimate-form-revise`, `estimate-form-page`, `invoice-form`, `invoice-edit-form`, `invoice-revise-form` (`'changed'`), `provider-sheet.service` and `choose-customer.build` (`'no-signal'`). Together they cover the ten texts.
+- The feature specs that now expect `icon: false` expect the kind: `estimate-form-edit`, `estimate-form-revise`, `estimate-form-page`, `invoice-form`, `invoice-edit-form`, `invoice-revise-form` (`'changed'`), `provider-sheet.service` and `choose-customer.build` (`'no-signal'`); `estimate-form-from-list` and `invoice-form-from-list` check the kind of "That job can't take … any more." Together they cover the ten texts.
 - They pass already and stay: the green check on "Saved.", "Link copied." and the other done toasts.
 
 ## 3. Alternatives

@@ -54,7 +54,8 @@ describe('ToastOutlet', () => {
   });
 
   // BUG-066 (DESIGN.md › Toast): every toast has an icon, a filled circle in the kind's colour with a white glyph, before
-  // the text. Its place on the first line is CSS, which jsdom doesn't lay out: checked by hand.
+  // the text, on its first line. jsdom draws nothing and keeps `var(…)` as written, so the specs read the declared
+  // styles; where the icon sits on a two-line toast is checked by hand.
   const GLYPHS: Record<ToastKind, readonly string[]> = {
     done: ['M6 12.5l4 4 8-9'],
     // The inner strokes of `IconName` 'info' and 'alert'.
@@ -63,10 +64,10 @@ describe('ToastOutlet', () => {
   };
 
   it.each([
-    ['done', 'the green check', 'Saved.'],
-    ['changed', 'the blue "i"', 'This job already has an estimate.'],
-    ['no-signal', 'the amber "!"', "Couldn't open. Check your signal and try again."],
-  ] as const)('a %s toast shows %s before its text', (kind, _icon, message) => {
+    ['done', 'the green check', 'Saved.', 'success'],
+    ['changed', 'the blue "i"', 'This job already has an estimate.', 'primary'],
+    ['no-signal', 'the amber "!"', "Couldn't open. Check your signal and try again.", 'warning'],
+  ] as const)('a %s toast shows %s before its text', (kind, _icon, message, colour) => {
     service.show(message, kind);
     fixture.detectChanges();
 
@@ -76,11 +77,26 @@ describe('ToastOutlet', () => {
     expect(icon?.classList).toContain('icon');
     expect(icon?.classList).toContain(`icon-${kind}`);
     expect(icon?.getAttribute('aria-hidden')).toBe('true');
+    expect(getComputedStyle(icon!).backgroundColor, "the kind's colour").toBe(
+      `var(--color-${colour})`,
+    );
     expect(block.querySelectorAll('svg').length).toBe(1);
     expect([...block.querySelectorAll('svg path')].map((path) => path.getAttribute('d'))).toEqual(
       GLYPHS[kind],
     );
     expect(block.querySelector('.message')?.textContent?.trim()).toBe(message);
+  });
+
+  it('puts the icon on the first line: the block aligns to the top, the icon half a line-minus-icon down', () => {
+    show('Jordan Whitfield-Montgomery restored.');
+
+    const block = blocks()[0];
+    expect(getComputedStyle(block).alignItems, 'not centred on two lines').toBe('flex-start');
+    expect(
+      getComputedStyle(block.querySelector('.icon')!).getPropertyValue('margin-block-start'),
+    ).toBe(
+      'calc((calc(var(--typography-body-strong-font-size) * var(--typography-body-strong-line-height)) - var(--spacing-icon)) / 2)',
+    );
   });
 
   it('shows the green check for a toast shown with no kind', () => {
