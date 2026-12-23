@@ -408,7 +408,7 @@ The palette has one action colour, four status colours and neutrals. Every text 
   - Content is capped at 640 px (`{spacing.content-max}`) on tablets and on Customer pages.
   - On desktop, the Invoice form, like the Estimate form, stays one column in the middle, with no live preview (E4S 4.1; Story 5.2; BA decision, 21 Dec 2026, as built; was: these get two columns: the Invoice editor, form plus live preview).
 - **Thumb zone:** the main action always sits in the **sticky action bar** at the bottom, above the tab bar. On the Job screen the actions sit inside their parts instead, and there's no sticky bar (BA decision, 24 Nov 2026). Only Back (left) and, on the right, the **…** button on the Job screen or ✕ on forms and sheets (BA decision, 24 Nov 2026) sit in the top corners, and on the tab screens (Home, Jobs, Customers, More) the notification bell sits on the right, see Header (Epic 6 stories, 11 Dec 2026; was: there is no notification bell, Story 1.6).
-- **Tap targets:** at least 48 × 48 px (`{spacing.tap-target}`), with at least 8 px between neighbours (MVP Scope v1.1 Non-functional requirements: buttons at least 48 px).
+- **Tap targets:** at least 48 × 48 px (`{spacing.tap-target}`), with at least 8 px between neighbours (MVP Scope v1.1 Non-functional requirements: buttons at least 48 px). One exception: the Address label choices in the Customer form (Home, Rental, Work, Other) are 40 px tall (BA decision, 23 Dec 2026, as built).
 - **Density:** list rows are at least 64 px tall (`{spacing.row-min-height}`), and the app shows **fewer things, larger**. If something doesn't fit, it moves to the next screen. Text never shrinks to fit.
 - **Customer pages:** on a 360 px phone, the Document header, the Total and the main button (Approve or Pay) are visible together without scrolling for a Document with up to 3 Line items. Longer Documents keep the main button in the sticky action bar `[ASSUMPTION]`.
 
@@ -427,7 +427,7 @@ The app is flat. Structure comes from white cards on a subtle grey background an
   - `{rounded.md}` (10 px) for buttons, banners, toasts, the segmented control, the totals block and photo slots;
   - `{rounded.lg}` (16 px) for cards, attention cards, the "pay directly" box, dialogs and the top of bottom sheets;
   - `{rounded.full}` only for status chips, the count badge and the **Add job** button in the tab bar.
-- Shapes are soft but solid. Nothing is pill-shaped except chips, the badge and the blue **Add job** button (BA decision, 24 Nov 2026), so a chip is never confused with another button.
+- Shapes are soft but solid. Nothing is pill-shaped except chips, the badge, the blue **Add job** button (BA decision, 24 Nov 2026) and the Address label choices in the Customer form, as on the client deck (M12 slide 5; BA decision, 23 Dec 2026, as built), so a chip is never confused with another button. The Address label choices sit in one row and wrap when they don't fit; one is always selected, Home first. The selected one has a blue border, blue text and a light blue fill; the others have a grey border, and Other's border is dashed while it isn't selected.
 - Photo thumbnails follow their container's radius.
 
 ## Components
