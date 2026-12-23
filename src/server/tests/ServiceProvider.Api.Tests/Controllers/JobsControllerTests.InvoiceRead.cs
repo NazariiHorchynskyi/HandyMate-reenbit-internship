@@ -45,7 +45,8 @@ public sealed partial class JobsControllerTests
         Assert.Equal("Acme Plumbing", changed.GetProperty("company").GetProperty("businessName").GetString());
         Assert.Equal(["5552345678"], changed.GetProperty("company").GetProperty("phones").EnumerateArray().Select(phone => phone.GetString()));
         Assert.Equal(JsonValueKind.Null, changed.GetProperty("company").GetProperty("logoUrl").ValueKind);
-        AssertSameInvoiceContent(invoice, changed);
+        // The new Job title is a new version of the Pending Invoice, so the Customer's open page is told (BUG-054).
+        AssertSameInvoiceContent(invoice, changed, versionsLater: 1);
 
         var generated = await GenerateInvoiceLinkAsync(client, provider, id);
         Assert.Equal(changed.GetProperty("jobDescription").GetString(), generated.GetProperty("jobDescription").GetString());

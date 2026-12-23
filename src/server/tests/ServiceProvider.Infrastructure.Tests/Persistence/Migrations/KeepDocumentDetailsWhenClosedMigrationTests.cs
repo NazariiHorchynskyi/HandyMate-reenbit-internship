@@ -32,16 +32,7 @@ public sealed class KeepDocumentDetailsWhenClosedMigrationTests
 
         await migrator.MigrateAsync(Target);
 
-        foreach (var table in new[] { "Estimates", "Invoices" })
-        {
-            var rows = await RowsAsync(dbContext, table, withTitle: true);
-            Assert.Equal(4, rows.Count);
-            Assert.All(rows, row => Assert.Equal(
-                Open.Contains(row.Status)
-                    ? new Row(row.Status, null, null, null, null)
-                    : new Row(row.Status, "Current title", "Old Name", "5550000000", "Old address"),
-                row));
-        }
+        await AssertUpAsync(dbContext);
 
         await migrator.MigrateAsync(Previous);
 
@@ -59,9 +50,21 @@ public sealed class KeepDocumentDetailsWhenClosedMigrationTests
 
         // Up once more, as a deployment after a rollback.
         await migrator.MigrateAsync(Target);
-        Assert.All(
-            await RowsAsync(dbContext, "Estimates", withTitle: true),
-            row => Assert.Equal(Open.Contains(row.Status), row.CustomerName is null));
+        await AssertUpAsync(dbContext);
+    }
+
+    private static async Task AssertUpAsync(AppDbContext dbContext)
+    {
+        foreach (var table in new[] { "Estimates", "Invoices" })
+        {
+            var rows = await RowsAsync(dbContext, table, withTitle: true);
+            Assert.Equal(4, rows.Count);
+            Assert.All(rows, row => Assert.Equal(
+                Open.Contains(row.Status)
+                    ? new Row(row.Status, null, null, null, null)
+                    : new Row(row.Status, "Current title", "Old Name", "5550000000", "Old address"),
+                row));
+        }
     }
 
     [Fact]

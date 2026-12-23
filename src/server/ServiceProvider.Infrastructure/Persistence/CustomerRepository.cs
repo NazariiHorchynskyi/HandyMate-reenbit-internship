@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Customers;
 using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
@@ -96,6 +98,12 @@ internal sealed class CustomerRepository(AppDbContext dbContext) : ICustomerRepo
             ForgetLoaded();
             return false;
         }
+        catch (Exception exception) when (SaveFailure.IsDeadlockVictim(exception))
+        {
+            // Rolled back as the victim of a deadlock with another save of the same rows: a lost save, as any other.
+            ForgetLoaded();
+            return false;
+        }
         catch (DbUpdateException) when (!cancellationToken.IsCancellationRequested)
         {
             // The same race can fail another command first: two saves that both add a phone or an Address at a Position
@@ -110,6 +118,41 @@ internal sealed class CustomerRepository(AppDbContext dbContext) : ICustomerRepo
             ForgetLoaded();
             return false;
         }
+    }
+
+    public async Task<bool> SaveShownDetailsAsync(Guid customerId, CancellationToken cancellationToken)
+    {
+        // One transaction, so a document never keeps its old Version beside new details; a refused save leaves it by the dispose.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        if (!await SaveChangesAsync(cancellationToken))
+        {
+            return false;
+        }
+
+        // Straight UPDATEs through the isolation filter: a Customer can have many Jobs, and a document edited at the same moment must not
+        // fail this save. "Open" is the rule of EstimateDetailsQuery and InvoiceDetailsQuery.
+        var jobIds = dbContext.Jobs.Where(job => job.CustomerId == customerId).Select(job => job.Id);
+        try
+        {
+            await dbContext.Estimates
+                .Where(estimate => jobIds.Contains(estimate.JobId)
+                    && (estimate.Status == EstimateStatus.Draft || estimate.Status == EstimateStatus.NotApproved))
+                .ExecuteUpdateAsync(setters => setters.SetProperty(estimate => estimate.Version, estimate => estimate.Version + 1), cancellationToken);
+            await dbContext.Invoices
+                .Where(invoice => jobIds.Contains(invoice.JobId)
+                    && (invoice.Status == InvoiceStatus.Pending || invoice.Status == InvoiceStatus.Rejected))
+                .ExecuteUpdateAsync(setters => setters.SetProperty(invoice => invoice.Version, invoice => invoice.Version + 1), cancellationToken);
+        }
+        catch (Exception exception) when (SaveFailure.IsDeadlockVictim(exception))
+        {
+            // An approval, a payment or a cancel holds the same rows in another order, and this save was chosen to lose: all of it was
+            // rolled back, the Customer too.
+            ForgetLoaded();
+            return false;
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     private async Task<bool> IsChangedElsewhereAsync(CancellationToken cancellationToken)

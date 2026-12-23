@@ -6574,7 +6574,7 @@ export interface EstimateResponse {
     tax: number | undefined;
     /** The subtotal plus the tax in USD. */
     total: number;
-    /** The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change. */
+    /** The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change, and, while the Estimate is open, by an edit of the Job title, the Job address, or the Customer's name or first phone. */
     version: number;
     /** The Line items in the order they were entered in; their ids are new after every edit. */
     items: EstimateItemResponse[];
@@ -6765,7 +6765,7 @@ export interface InvoiceResponse {
     tax: number | undefined;
     /** The stored subtotal plus the tax in USD. */
     total: number;
-    /** The edit-conflict version: 0 for a new Invoice. */
+    /** The edit-conflict version: 0 for a new Invoice, raised by each edit and each status change, and, while the Invoice is open, by an edit of the Job title, the Job address, or the Customer's name or first phone. */
     version: number;
     /** The Line items in the order they were entered in. */
     items: InvoiceItemResponse[];
@@ -7065,7 +7065,7 @@ export interface ProviderProfileResponse {
     [key: string]: any;
 }
 
-/** The "For" card of the Customer's page: the current details while the Estimate is open, after that the ones kept at the approval, or at the cancel for one that was never approved. */
+/** The "For" card of the Customer's page: the current details while the Estimate is open, the ones kept at the approval once it is approved. */
 export interface PublicEstimateCustomerResponse {
     /** The Customer's name. */
     name: string;
@@ -7096,7 +7096,7 @@ export interface PublicEstimateItemResponse {
 export interface PublicEstimateResponse {
     /** The number in the Provider's sequence, e.g. `E-0001`. */
     number: string;
-    /** The Job's description: the current one while the Estimate is open (`Draft` or `NotApproved`), after that the one kept at the approval, or at the cancel for one that was never approved (a cancel after an approval keeps the details of the approval). */
+    /** The Job's description: the current one while the Estimate is open (`Draft` or `NotApproved`), the one kept at the approval once it is `Approved`. */
     jobTitle: string;
     /** The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
@@ -7114,7 +7114,7 @@ export interface PublicEstimateResponse {
     tax: number | undefined;
     /** The subtotal plus the tax in USD. */
     total: number;
-    /** The edit version; the page polls the version route and reloads when it changes. An edit of the Job or the Customer does not raise it. */
+    /** The edit version; the page polls the version route and reloads when it changes. While the Estimate is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too. */
     version: number;
     /** The day the Customer approved the Estimate (Story 4.8); null until then. */
     approvedOn: string | undefined;
@@ -7134,7 +7134,7 @@ export interface PublicEstimateVersionResponse {
     [key: string]: any;
 }
 
-/** The "For" card of the Customer's page: the current details while the Invoice is open, the ones it kept once it was closed. */
+/** The "For" card of the Customer's page: the current details while the Invoice is open, the ones kept at the payment once it is paid. */
 export interface PublicInvoiceCustomerResponse {
     /** The Customer's name. */
     name: string;
@@ -7165,7 +7165,7 @@ export interface PublicInvoiceItemResponse {
 export interface PublicInvoiceResponse {
     /** The number in the Provider's sequence, e.g. `I-0001`. */
     number: string;
-    /** The Job's description: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept when it was paid or canceled after that. */
+    /** The Job's description: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept at the payment once it is `Paid`. */
     jobTitle: string;
     /** The day the Invoice was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
@@ -7183,7 +7183,7 @@ export interface PublicInvoiceResponse {
     tax: number | undefined;
     /** The subtotal plus the tax in USD. */
     total: number;
-    /** The edit version; the page polls the version route and reloads when it changes. */
+    /** The edit version; the page polls the version route and reloads when it changes. While the Invoice is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too. */
     version: number;
     /** The day the Customer paid; null until then. */
     paidOn: string | undefined;

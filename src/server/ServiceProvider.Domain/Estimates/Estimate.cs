@@ -68,7 +68,8 @@ public sealed class Estimate : IProviderOwned
     /// <summary>The subtotal plus the tax.</summary>
     public decimal Total { get; private set; }
 
-    /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change and by each <see cref="Update"/>.</summary>
+    /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change, by each <see cref="Update"/>
+    /// and, while open, by an edit of the Job or Customer details it shows (<see cref="ShownDetailsChanged"/>, and CustomerRepository in SQL).</summary>
     public int Version { get; private set; }
 
     /// <summary>The secret part of the Estimate's link (<see cref="DocumentLinkToken"/>); null until the first <see cref="GenerateLink"/>. Kept by <see cref="Update"/>, <see cref="Revise"/>, <see cref="Cancel"/> and <see cref="Reactivate"/>, so an Estimate has one link.</summary>
@@ -399,6 +400,19 @@ public sealed class Estimate : IProviderOwned
         }
 
         GuardDraft();
+    }
+
+    /// <summary>
+    /// The Job's title or address, which an open Estimate shows, was edited (BUG-054): <see cref="Version"/> rises by 1, so the Customer's
+    /// page says the Estimate was updated and an answer to the old details is refused. A closed one shows its own copy and is left as it
+    /// is. The Customer's name and phone do the same in SQL, over all their Jobs (CustomerRepository).
+    /// </summary>
+    internal void ShownDetailsChanged()
+    {
+        if (Status is EstimateStatus.Draft or EstimateStatus.NotApproved)
+        {
+            Version++;
+        }
     }
 
     // The one writer of the kept details (Approve and Cancel), together with the closing status.

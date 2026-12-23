@@ -28,6 +28,7 @@ Two bugs change behaviour: the details on documents (database, server) and the r
 
 - It applies everywhere the details are read: the Estimate and Invoice screens, both Customer pages, the Estimates and Invoices lists, the emails to the Provider and new notifications.
 - In the code a Pending Estimate has the status `Draft` and a Rejected one `NotApproved`. These names don't change.
+- An edit that changes one of the four details raises the version of the open documents that show it. A Customer who has the page open then sees "This estimate was just updated." (or "This invoice…") with **Refresh**, as after a change of the Line items (Nazarii's decision, 23 Dec 2026).
 - The company block, Line items, tax and totals don't change.
 
 **Read notifications (BUG-057), server and client.**
@@ -45,6 +46,12 @@ Two bugs change behaviour: the details on documents (database, server) and the r
 1. The server reads the document with its Job and Customer in one query.
 2. The status decides: Pending or Rejected takes the four details from the Job and the Customer; Approved, Paid or Canceled takes the document's own copy.
 3. The answer has the same fields as today, so the client doesn't change.
+
+**Editing a Job or a Customer while the Customer has the page open**
+1. The Provider saves a new Job title, Job address, Customer name or first phone. Other edits, such as Notes or a second phone, don't count.
+2. In the same save the server raises the version of the open documents that show it: the ones of that Job, or of all the Jobs of that Customer. Closed documents aren't touched.
+3. The page finds the new version with its usual check (every 60 seconds, and on a return to the tab) and shows the banner. **Refresh** shows the new details.
+4. If the Customer answers before that, the server refuses the answer to the old version and the same banner shows.
 
 **Closing a document**
 1. The Customer approves the Estimate or pays the Invoice, or the Provider records cash or cancels the Job.
@@ -86,6 +93,22 @@ Two bugs change behaviour: the details on documents (database, server) and the r
   - One Customer save may update the documents of many Jobs.
   - Every present and future way to change a Job or a Customer must remember to do it; a missed one brings this bug back.
   - Pending documents that are out of date now need a data fix.
+
+### How the Customer's open page learns about an edited detail
+
+#### Option F1: raise the version of the open documents in the same save
+- **Pros:**
+  - The banner, the version check and the refused answer already work this way, so the contract and the client don't change.
+  - An answer that read the old details just before the edit can't be saved, so a closed document never keeps them.
+- **Cons:**
+  - One Customer save updates the open documents of all their Jobs.
+  - A new way to edit these details must raise the version too. If it is missed, the details are still right, and only the banner is missing.
+
+#### Option F2: send the details, or a key made from them, with the version and the answer
+- **Pros:**
+  - Saving a Job or a Customer doesn't change.
+- **Cons:**
+  - The contract, both Customer pages and the live updates branch change.
 
 ### What the document's own columns hold while it is open
 
@@ -170,14 +193,18 @@ Two bugs change behaviour: the details on documents (database, server) and the r
 5. **Closed documents: Option E1.**  
    **Reason:** The app runs only on staging, so this is test data, and the title shown doesn't change.
 
-6. **`hasDraftDocuments` in the API keeps its name.**  
+6. **Telling the open page: Option F1.**  
+   **Reason:** It reuses everything the banner already has, and it also makes an answer to old details impossible.
+
+7. **`hasDraftDocuments` in the API keeps its name.**  
    **Reason:** The status is still `Draft` in the code, and only the text on the screen is wrong.
 
-7. **See all estimates & invoices stays inactive while the list loads.**  
+8. **See all estimates & invoices stays inactive while the list loads.**  
    **Reason:** It is no longer needed to protect the notifications, but Story 6.7 still asks for it.
 
 ## 5. Risks and impact
-1. **The Customer approves details they didn't see:** if the Provider changes the address while the Customer has the page open, the Customer sees the old address and the Estimate keeps the new one. The version of the document doesn't change, so there is no "just updated" banner. See the first question in section 7.
+1. **A form open on another device:** an edit of the Job or the Customer is now a new version of the open Estimate and Invoice. If one of them is being edited on another device, its Save shows "This was changed on another device", as after any other change. The same happens to a Job edit when the Customer answers at that very moment, and saving again works.
+   - **Saves that meet:** a new Customer name or first phone updates all their open documents in one save. It can meet an approval, a payment or a cancel of the same documents, and SQL Server may stop one of them (a deadlock). That save is lost as a whole and answers "changed on another device", never a server error.
 2. **Data isolation:** the Customer pages have no signed-in Provider, so their queries skip the isolation filter. The new join with the Customer must start from the document's own Job and match the Provider. Only the name and the first phone are read, never the private notes. A test with two Providers covers it.
 3. **Migration:** it adds the Job title to Estimates and Invoices, makes the customer name nullable, fills the title of closed documents and clears the copies of open ones. Undoing it fills the copies from the Job and the Customer, so the original copies of open documents are lost. A migration test covers both directions.
 4. **Deployment:** the migration runs before the new API starts, so for a short time the old API can fail to read an open document. This is accepted for staging.
@@ -202,7 +229,7 @@ No new packages.
 - xUnit with Testcontainers, Vitest – 5.
 
 ## 7. Questions for the BA/QA intern
-- **Requirements, BUG-054:** the Provider changes the Job address while the Customer has the Estimate open. Should the Customer be asked to look again before Approve, as after a change of the Line items? This note assumes no: the approval is accepted, and the document keeps the details at that moment.
+- **Requirements, BUG-054:** an approved Job is canceled, moved back to Active, and its Invoice is then paid. The Estimate is still Pending on a Completed Job, so it keeps following the Customer's name and phone, while the Paid Invoice doesn't. Is that right?
 - **Requirements, BUG-051:** a Visit that is over on a Completed or Canceled Job shows "This visit is over. It can't be changed.", not the Job's reason. Is that right?
 - **Testing, BUG-052 and BUG-053:** the issues say they weren't checked on a device yet. Please confirm them on staging before the fix is merged.
 

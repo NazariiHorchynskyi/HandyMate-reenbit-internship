@@ -83,14 +83,25 @@ public sealed partial class NotificationsControllerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task An_answer_after_an_edit_of_the_Job_and_the_Customer_is_accepted_and_uses_the_current_details(bool approve)
+    public async Task An_answer_to_old_details_is_refused_and_one_after_Refresh_uses_the_current_details(bool approve)
     {
         using var factory = await FactoryAsync();
         using var client = factory.CreateClient();
         var estimate = await MakeEstimateLinkAsync(client);
         await EditAsync("Renamed Customer", "Fix bathroom sink", version: 0);
 
-        await PostAsync(client, $"/api/public/estimates/{estimate.Token}/{(approve ? "approve" : "reject")}", new { version = 0, comment = "Too high" });
+        // The page is told by its version check, and an answer to the old details is "just updated" too.
+        var answer = $"/api/public/estimates/{estimate.Token}/{(approve ? "approve" : "reject")}";
+        using (var refused = await client.PostAsJsonAsync(answer, new { version = 0, comment = "Too high" }))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+            Assert.Contains("resource.changed_elsewhere", await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        var latest = await client.GetFromJsonAsync<JsonElement>($"/api/public/estimates/{estimate.Token}/version");
+        var latestVersion = latest.GetProperty("version").GetInt32();
+        Assert.Equal(2, latestVersion);
+        await PostAsync(client, answer, new { version = latestVersion, comment = "Too high" });
 
         var card = Assert.Single(await ListAsync(client, estimate.AccessToken));
         Assert.Equal(("Renamed Customer", "Fix bathroom sink"), (card.GetProperty("customerName").GetString(), card.GetProperty("jobTitle").GetString()));

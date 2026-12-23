@@ -423,7 +423,9 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// Changes the description and the address of an Active Job and raises <see cref="Version"/> by 1 (Story 3.6, Design Note
-    /// 3.6-T1). The Customer, the Visits, the status and <see cref="CreatedOn"/> are not touched.
+    /// 3.6-T1). The Customer, the Visits, the status and <see cref="CreatedOn"/> are not touched. A real change of either value also
+    /// raises the Version of the open documents, which show them, so a Customer with the page open is told (BUG-054): the documents
+    /// must be loaded.
     /// </summary>
     /// <param name="description">Required; trimmed, one line, up to 100 characters.</param>
     /// <param name="address">Optional; the Customer address rules, up to 250 characters. Empty means none.</param>
@@ -441,6 +443,12 @@ public sealed class Job : IProviderOwned
         if (JobRules.IsLocked(Status))
         {
             throw new JobRuleException(LockRule());
+        }
+
+        if (Description != cleanDescription || Address != cleanAddress)
+        {
+            Estimate?.ShownDetailsChanged();
+            Invoice?.ShownDetailsChanged();
         }
 
         Description = cleanDescription;

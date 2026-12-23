@@ -169,6 +169,273 @@ public sealed class DocumentDetailsReadTests
         Assert.Null(await new PublicInvoiceRepository(anonymous).FindByTokenAsync(invoiceToken, CancellationToken.None));
     }
 
+    // An edit of what an open document shows raises its version, so the Customer's open page is told and an answer to the old details is refused.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_edit_of_the_shown_details_raises_the_version_of_open_documents_only(bool editsJob)
+    {
+        // The Job's Estimate is Approved and its Invoice Pending; another Provider's Pending Invoice stands by.
+        var (seed, estimateId, _) = await SeedEstimateAsync(EstimateStatus.Approved);
+        var invoiceId = await IdAsync($"SELECT Id AS Value FROM Invoices WHERE JobId = {seed.JobId}");
+        var (_, otherId, _) = await SeedInvoiceAsync(InvoiceStatus.Pending);
+        var before = (Estimate: await VersionAsync(estimateId), Invoice: await VersionAsync(invoiceId), Other: await VersionAsync(otherId));
+
+        await EditThroughAppAsync(seed, editsJob);
+
+        Assert.Equal(before with { Invoice = before.Invoice + 1 }, (await VersionAsync(estimateId), await VersionAsync(invoiceId), await VersionAsync(otherId)));
+    }
+
+    [Theory]
+    [InlineData(EstimateStatus.Draft, true)]
+    [InlineData(EstimateStatus.Draft, false)]
+    [InlineData(EstimateStatus.NotApproved, true)]
+    [InlineData(EstimateStatus.NotApproved, false)]
+    [InlineData(EstimateStatus.Canceled, false)]
+    public async Task An_edit_of_the_shown_details_raises_the_version_of_an_Estimate_that_is_open(EstimateStatus status, bool editsJob)
+    {
+        var (seed, estimateId, _) = await SeedEstimateAsync(status);
+        var before = await VersionAsync(estimateId);
+
+        await EditThroughAppAsync(seed, editsJob);
+
+        Assert.Equal(status == EstimateStatus.Canceled ? before : before + 1, await VersionAsync(estimateId));
+    }
+
+    [Theory]
+    [InlineData(InvoiceStatus.Pending, true, 1)]
+    [InlineData(InvoiceStatus.Pending, false, 1)]
+    [InlineData(InvoiceStatus.Rejected, true, 1)]
+    [InlineData(InvoiceStatus.Rejected, false, 1)]
+    [InlineData(InvoiceStatus.Paid, false, 0)]
+    [InlineData(InvoiceStatus.Canceled, false, 0)]
+    public async Task An_edit_of_the_shown_details_raises_the_version_of_an_Invoice_that_is_open(InvoiceStatus status, bool editsJob, int raisedBy)
+    {
+        var (seed, invoiceId, _) = await SeedInvoiceAsync(status);
+        var before = await VersionAsync(invoiceId);
+
+        await EditThroughAppAsync(seed, editsJob);
+
+        Assert.Equal(before + raisedBy, await VersionAsync(invoiceId));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_payment_that_read_the_details_before_an_edit_is_not_saved(bool editsJob)
+    {
+        var (seed, invoiceId, token) = await SeedInvoiceAsync(InvoiceStatus.Pending);
+        await using var anonymous = await CreateContextAsync(currentProviderId: null);
+        var repository = new PublicInvoiceRepository(anonymous);
+        var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
+
+        await EditThroughAppAsync(seed, editsJob);
+        repository.AddEvent(target.Invoice.Pay(DateTimeOffset.UtcNow, target.TimeZoneId, target.Details));
+
+        Assert.Equal(InvoiceSaveResult.ChangedElsewhere, await repository.SaveChangesAsync(CancellationToken.None));
+        await AssertKeepsNothingAsync("Invoices", invoiceId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_cash_payment_that_read_the_details_before_an_edit_is_not_saved(bool editsJob)
+    {
+        var (seed, invoiceId, _) = await SeedInvoiceAsync(InvoiceStatus.Pending);
+        await using var owned = await CreateContextAsync(seed.ProviderId);
+        var repository = new InvoiceRepository(owned);
+        var invoice = (await repository.FindAsync(invoiceId, CancellationToken.None))!;
+
+        await EditThroughAppAsync(seed, editsJob);
+        invoice.PayInCash(DateTimeOffset.UtcNow, "America/Chicago", Before);
+
+        Assert.Equal(InvoiceSaveResult.ChangedElsewhere, await repository.SaveChangesAsync(CancellationToken.None));
+        await AssertKeepsNothingAsync("Invoices", invoiceId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_cancel_that_read_the_details_before_an_edit_is_not_saved(bool editsJob)
+    {
+        var (seed, invoiceId, _) = await SeedInvoiceAsync(InvoiceStatus.Pending);
+        await using var owned = await CreateContextAsync(seed.ProviderId);
+        var repository = new JobRepository(owned);
+        var job = (await repository.FindAsync(seed.JobId, CancellationToken.None))!;
+
+        await EditThroughAppAsync(seed, editsJob);
+        job.Cancel(new DateOnly(2026, 12, 23), Before);
+
+        Assert.False(await repository.SaveChangesAsync(CancellationToken.None));
+        await AssertKeepsNothingAsync("Invoices", invoiceId);
+    }
+
+    // Another save holds the row this save changes last, then wants the one it has already changed (a Customer edit changes the Customer,
+    // then the Invoice; a Job edit the Invoice, then the Job): SQL Server stops this one (the other has a high
+    // deadlock priority). It is a lost save, never an exception, and nothing of it stays.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_edit_chosen_as_the_deadlock_victim_is_a_lost_save(bool editsJob)
+    {
+        var (seed, invoiceId, _) = await SeedInvoiceAsync(InvoiceStatus.Pending);
+        var before = await VersionAsync(invoiceId);
+        await using var other = await CreateContextAsync(currentProviderId: null);
+        await using var transaction = await other.Database.BeginTransactionAsync();
+
+        // On its own: inside a command with parameters the setting ends with that command.
+        await other.Database.ExecuteSqlAsync($"SET DEADLOCK_PRIORITY HIGH");
+        await LockAsync(editsJob ? "Jobs" : "Invoices", editsJob ? seed.JobId : invoiceId);
+        var otherSession = await other.Database.SqlQuery<int>($"SELECT CAST(@@SPID AS int) AS Value").SingleAsync();
+
+        var edit = Task.Run(() => SaveEditAsync(seed, editsJob));
+        await WaitUntilBlockedByAsync(otherSession);
+        await LockAsync(editsJob ? "Invoices" : "Customers", editsJob ? invoiceId : seed.CustomerId);
+        await transaction.CommitAsync();
+
+        Assert.False(await edit);
+        Assert.Equal(before, await VersionAsync(invoiceId));
+        Assert.Equal(Before, DetailsOf((await ReadInvoiceAsync(seed.ProviderId, invoiceId))!));
+
+        Task LockAsync(string table, Guid id) => LockRowAsync(other, table, id);
+    }
+
+    // The Customer's side of the same meeting: the page's answer is a lost save that the handler tries again, never a server error.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_answer_chosen_as_the_deadlock_victim_is_a_lost_save(bool pays)
+    {
+        var (seed, documentId, token) = pays ? await SeedInvoiceAsync(InvoiceStatus.Pending) : await SeedEstimateAsync(EstimateStatus.Draft);
+        await using var anonymous = await CreateContextAsync(currentProviderId: null);
+        var save = pays ? await PreparePaymentAsync() : await PrepareApprovalAsync();
+        await using var other = await CreateContextAsync(currentProviderId: null);
+        await using var transaction = await other.Database.BeginTransactionAsync();
+        await other.Database.ExecuteSqlAsync($"SET DEADLOCK_PRIORITY HIGH");
+        await LockRowAsync(other, "Providers", seed.ProviderId);
+        var otherSession = await other.Database.SqlQuery<int>($"SELECT CAST(@@SPID AS int) AS Value").SingleAsync();
+
+        var answer = Task.Run(save);
+        await WaitUntilBlockedByAsync(otherSession);
+        await LockRowAsync(other, pays ? "Invoices" : "Estimates", documentId);
+        await transaction.CommitAsync();
+
+        Assert.True(await answer, "The answer was saved or failed with another result.");
+        await AssertKeepsNothingAsync(pays ? "Invoices" : "Estimates", documentId);
+
+        // Each save changes its document and then the Provider's row, as an approval does for the Invoice number. The event is left out: its
+        // INSERT would wait for the other save before this one holds anything.
+        async Task<Func<Task<bool>>> PreparePaymentAsync()
+        {
+            var repository = new PublicInvoiceRepository(anonymous);
+            var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
+            target.Invoice.Pay(DateTimeOffset.UtcNow, target.TimeZoneId, target.Details);
+            await TouchProviderAsync();
+            return async () => await repository.SaveChangesAsync(CancellationToken.None) == InvoiceSaveResult.ChangedElsewhere;
+        }
+
+        async Task<Func<Task<bool>>> PrepareApprovalAsync()
+        {
+            var repository = new PublicEstimateRepository(anonymous);
+            var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
+            target.Estimate.Approve(DateTimeOffset.UtcNow, target.TimeZoneId, target.Details);
+            await TouchProviderAsync();
+            return async () => await repository.SaveChangesAsync(CancellationToken.None) == EstimateSaveResult.ChangedElsewhere;
+        }
+
+        async Task TouchProviderAsync() =>
+            (await anonymous.Providers.SingleAsync(each => each.Id == seed.ProviderId)).UpdateProfile("New Name", ["5553334444"], null, null);
+    }
+
+    private static async Task LockRowAsync(AppDbContext context, string table, Guid id)
+    {
+        FormattableString sql = table switch
+        {
+            "Customers" => $"UPDATE Customers SET Version = Version WHERE Id = {id}",
+            "Estimates" => $"UPDATE Estimates SET Version = Version WHERE Id = {id}",
+            "Invoices" => $"UPDATE Invoices SET Version = Version WHERE Id = {id}",
+            "Jobs" => $"UPDATE Jobs SET Version = Version WHERE Id = {id}",
+            "Providers" => $"UPDATE Providers SET Version = Version WHERE Id = {id}",
+            _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Unknown table."),
+        };
+        await context.Database.ExecuteSqlAsync(sql);
+    }
+
+    private static async Task WaitUntilBlockedByAsync(int session)
+    {
+        await using var watcher = await CreateContextAsync(currentProviderId: null);
+        for (var attempt = 0; attempt < 200; attempt++)
+        {
+            if (await watcher.Database.SqlQuery<int>($"SELECT COUNT(*) AS Value FROM sys.dm_exec_requests WHERE blocking_session_id = {session}").SingleAsync() > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(50);
+        }
+
+        Assert.Fail("The edit never waited for the other save.");
+    }
+
+    // The edit gets in after the answer read the details and before it saves: the answer must lose, never keep the old ones.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_answer_that_read_the_details_before_an_edit_is_not_saved(bool editsJob)
+    {
+        var (seed, estimateId, token) = await SeedEstimateAsync(EstimateStatus.Draft);
+        await using var anonymous = await CreateContextAsync(currentProviderId: null);
+        var repository = new PublicEstimateRepository(anonymous);
+        var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
+
+        await EditThroughAppAsync(seed, editsJob);
+        repository.AddEvent(target.Estimate.Approve(DateTimeOffset.UtcNow, target.TimeZoneId, target.Details));
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await repository.SaveChangesAsync(CancellationToken.None));
+        await AssertKeepsNothingAsync("Estimates", estimateId);
+    }
+
+    [Fact]
+    public async Task A_Customer_save_that_lost_raises_no_document_version()
+    {
+        var (seed, estimateId, _) = await SeedEstimateAsync(EstimateStatus.Draft);
+        var before = await VersionAsync(estimateId);
+        await using var owned = await CreateContextAsync(seed.ProviderId);
+        var repository = new CustomerRepository(owned);
+        var customer = (await repository.FindAsync(seed.CustomerId, CancellationToken.None))!;
+        await ExecuteAsync($"UPDATE Customers SET Version = Version + 1 WHERE Id = {seed.CustomerId}");
+
+        customer.Update("Renamed Customer", customer.Email, ["5559998888"], [], null, null, null);
+
+        Assert.False(await repository.SaveShownDetailsAsync(seed.CustomerId, CancellationToken.None));
+        Assert.Equal(before, await VersionAsync(estimateId));
+    }
+
+    private static async Task EditThroughAppAsync(Seed seed, bool editsJob) => Assert.True(await SaveEditAsync(seed, editsJob));
+
+    private static async Task<bool> SaveEditAsync(Seed seed, bool editsJob)
+    {
+        await using var owned = await CreateContextAsync(seed.ProviderId);
+        if (editsJob)
+        {
+            var jobs = new JobRepository(owned);
+            (await jobs.FindAsync(seed.JobId, CancellationToken.None))!.Update(After.JobTitle, After.Address);
+            return await jobs.SaveChangesAsync(CancellationToken.None);
+        }
+
+        var repository = new CustomerRepository(owned);
+        var customer = (await repository.FindAsync(seed.CustomerId, CancellationToken.None))!;
+        customer.Update(After.CustomerName, customer.Email, [After.CustomerPhone!], [], null, null, null);
+        return await repository.SaveShownDetailsAsync(seed.CustomerId, CancellationToken.None);
+    }
+
+    private static async Task<int> VersionAsync(Guid documentId)
+    {
+        await using var plain = await CreateContextAsync(currentProviderId: null);
+        return await plain.Database.SqlQuery<int>(
+            $"SELECT Version AS Value FROM Estimates WHERE Id = {documentId} UNION ALL SELECT Version FROM Invoices WHERE Id = {documentId}").SingleAsync();
+    }
+
     private static async Task AssertEstimateShowsAsync(DocumentDetails expected, Seed seed, Guid estimateId, string token)
     {
         await using (var owned = await CreateContextAsync(seed.ProviderId))

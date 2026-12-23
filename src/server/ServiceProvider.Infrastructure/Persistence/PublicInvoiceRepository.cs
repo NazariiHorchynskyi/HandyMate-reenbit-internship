@@ -68,7 +68,7 @@ internal sealed class PublicInvoiceRepository(AppDbContext dbContext) : IPublicI
             dbContext.ChangeTracker.Clear();
             return InvoiceSaveResult.ChangedElsewhere;
         }
-        catch (DbUpdateException exception) when (IsInvoiceGone(exception) || SaveFailure.IsDeadlockVictim(exception))
+        catch (Exception exception) when ((exception is DbUpdateException failed && IsInvoiceGone(failed)) || SaveFailure.IsDeadlockVictim(exception))
         {
             // The Invoice was deleted after the lookup (SQL Server refuses the event's INSERT before EF sees the zero-row UPDATE), or
             // this save was chosen as a deadlock victim. Nothing was saved (one transaction); the next find reads the rows as they are now.

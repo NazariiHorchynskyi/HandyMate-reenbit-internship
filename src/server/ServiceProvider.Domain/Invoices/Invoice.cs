@@ -70,7 +70,8 @@ public sealed class Invoice : IProviderOwned
     /// <summary>The total, copied from the Estimate.</summary>
     public decimal Total { get; private set; }
 
-    /// <summary>The edit-conflict version: 0 for a new Invoice.</summary>
+    /// <summary>The edit-conflict version: 0 for a new Invoice, raised by 1 on each status change, by each <see cref="Update"/>
+    /// and, while open, by an edit of the Job or Customer details it shows (<see cref="ShownDetailsChanged"/>, and CustomerRepository in SQL).</summary>
     public int Version { get; private set; }
 
     /// <summary>The secret part of the Invoice's link (<see cref="DocumentLinkToken"/>, shared with the Estimate); null until the first <see cref="GenerateLink"/>, then kept, so an Invoice has one link.</summary>
@@ -442,6 +443,19 @@ public sealed class Invoice : IProviderOwned
         KeepDetails(details);
         Version++;
         return today;
+    }
+
+    /// <summary>
+    /// The Job's title or address, which an open Invoice shows, was edited (BUG-054): <see cref="Version"/> rises by 1, so the Customer's
+    /// page says the Invoice was updated and an answer to the old details is refused. A closed one shows its own copy and is left as it
+    /// is. The Customer's name and phone do the same in SQL, over all their Jobs (CustomerRepository).
+    /// </summary>
+    internal void ShownDetailsChanged()
+    {
+        if (Status is InvoiceStatus.Pending or InvoiceStatus.Rejected)
+        {
+            Version++;
+        }
     }
 
     // The one writer of the kept details (the Paid step and Cancel), together with the closing status.

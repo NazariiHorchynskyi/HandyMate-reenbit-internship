@@ -39,6 +39,21 @@ public sealed class JobInvoiceStatusTests
         }
     }
 
+    // BUG-054: open documents show the Job's title and address, so an edit of them is a new version of the document.
+    [Theory]
+    [InlineData("Another title", null, 1)]
+    [InlineData(null, "9 New Rd", 1)]
+    [InlineData(null, null, 0)]
+    public void An_edit_of_the_title_or_the_address_raises_the_version_of_a_Pending_Invoice(string? title, string? address, int raisedBy)
+    {
+        var (job, invoice) = JobWithLinkedInvoice(fromEstimate: false);
+        var before = invoice.Version;
+
+        job.Update(title ?? job.Description, address ?? job.Address);
+
+        Assert.Equal(before + raisedBy, invoice.Version);
+    }
+
     [Fact]
     public void Move_to_Active_brings_the_Canceled_Invoice_back_to_Pending_with_the_link_stopped_and_Complete_leaves_it()
     {

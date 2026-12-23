@@ -1018,7 +1018,7 @@
           "Customers"
         ],
         "summary": "Replaces the whole Customer card (Story 2.1, P-10).",
-        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. If another Customer of the Provider (never this one) has one of the phone numbers, nothing is saved and the answer is `409 customer.duplicate_phone` with that Customer in `duplicate`; send the same body with `saveAnyway` true to save it anyway. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's Customer returns the same `404 resource.not_found` as a missing one. An archive or a restore raises `version` too, so a form opened before one gets `409 resource.changed_elsewhere`. An archived Customer is not refused: the client does not offer Edit for it.",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. If another Customer of the Provider (never this one) has one of the phone numbers, nothing is saved and the answer is `409 customer.duplicate_phone` with that Customer in `duplicate`; send the same body with `saveAnyway` true to save it anyway. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. A new name or first phone also raises the `version` of the open Estimates and Invoices of the Customer's Jobs, which show them. The answer is the card with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's Customer returns the same `404 resource.not_found` as a missing one. An archive or a restore raises `version` too, so a form opened before one gets `409 resource.changed_elsewhere`. An archived Customer is not refused: the client does not offer Edit for it.",
         "operationId": "UpdateCustomer",
         "parameters": [
           {
@@ -3709,7 +3709,7 @@
           "Jobs"
         ],
         "summary": "Edits the description and the address of a Job of the signed-in Provider (Story 3.6).",
-        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The answer is `200` with the whole Job: the trimmed description, the cleaned-up address (null when empty), `version` raised by 1; the Customer, the Visits and the status are not changed. Invalid fields return `validation.failed` with every field error at once (the rules of a new Job: `job.description_*` on `description`, `job.address_*` on `address`), checked before anything is loaded. A Canceled Job is `400 validation.failed` with `job.locked` on `id`, a Completed Job with `job.completed_locked` on `id`, answered after not found and an older `version`; nothing is saved. An error on `id` is the Job's state, not the Provider's input: the client reads the Job again instead of showing it on a field. A save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one, and so does a Job deleted on another device right after the edit was saved.",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The answer is `200` with the whole Job: the trimmed description, the cleaned-up address (null when empty), `version` raised by 1; the Customer, the Visits and the status are not changed. A new description or address also raises the `version` of the Job's open Estimate and Invoice, which show them. Invalid fields return `validation.failed` with every field error at once (the rules of a new Job: `job.description_*` on `description`, `job.address_*` on `address`), checked before anything is loaded. A Canceled Job is `400 validation.failed` with `job.locked` on `id`, a Completed Job with `job.completed_locked` on `id`, answered after not found and an older `version`; nothing is saved. An error on `id` is the Job's state, not the Provider's input: the client reads the Job again instead of showing it on a field. A save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one, and so does a Job deleted on another device right after the edit was saved.",
         "operationId": "UpdateJob",
         "parameters": [
           {
@@ -7739,7 +7739,7 @@
           },
           "version": {
             "type": "integer",
-            "description": "The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change.",
+            "description": "The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change, and, while the Estimate is open, by an edit of the Job title, the Job address, or the Customer's name or first phone.",
             "format": "int32"
           },
           "items": {
@@ -8197,7 +8197,7 @@
           },
           "version": {
             "type": "integer",
-            "description": "The edit-conflict version: 0 for a new Invoice.",
+            "description": "The edit-conflict version: 0 for a new Invoice, raised by each edit and each status change, and, while the Invoice is open, by an edit of the Job title, the Job address, or the Customer's name or first phone.",
             "format": "int32"
           },
           "items": {
@@ -8969,7 +8969,7 @@
             "nullable": true
           }
         },
-        "description": "The \"For\" card of the Customer's page: the current details while the Estimate is open, after that the ones kept at the approval, or at the cancel for one that was never approved."
+        "description": "The \"For\" card of the Customer's page: the current details while the Estimate is open, the ones kept at the approval once it is approved."
       },
       "PublicEstimateItemResponse": {
         "required": [
@@ -9031,7 +9031,7 @@
           },
           "jobTitle": {
             "type": "string",
-            "description": "The Job's description: the current one while the Estimate is open (`Draft` or `NotApproved`), after that the one kept at the approval, or at the cancel for one that was never approved (a cancel after an approval keeps the details of the approval)."
+            "description": "The Job's description: the current one while the Estimate is open (`Draft` or `NotApproved`), the one kept at the approval once it is `Approved`."
           },
           "createdOn": {
             "type": "string",
@@ -9080,7 +9080,7 @@
           },
           "version": {
             "type": "integer",
-            "description": "The edit version; the page polls the version route and reloads when it changes. An edit of the Job or the Customer does not raise it.",
+            "description": "The edit version; the page polls the version route and reloads when it changes. While the Estimate is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too.",
             "format": "int32"
           },
           "approvedOn": {
@@ -9140,7 +9140,7 @@
             "nullable": true
           }
         },
-        "description": "The \"For\" card of the Customer's page: the current details while the Invoice is open, the ones it kept once it was closed."
+        "description": "The \"For\" card of the Customer's page: the current details while the Invoice is open, the ones kept at the payment once it is paid."
       },
       "PublicInvoiceItemResponse": {
         "required": [
@@ -9202,7 +9202,7 @@
           },
           "jobTitle": {
             "type": "string",
-            "description": "The Job's description: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept when it was paid or canceled after that."
+            "description": "The Job's description: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept at the payment once it is `Paid`."
           },
           "createdOn": {
             "type": "string",
@@ -9251,7 +9251,7 @@
           },
           "version": {
             "type": "integer",
-            "description": "The edit version; the page polls the version route and reloads when it changes.",
+            "description": "The edit version; the page polls the version route and reloads when it changes. While the Invoice is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too.",
             "format": "int32"
           },
           "paidOn": {

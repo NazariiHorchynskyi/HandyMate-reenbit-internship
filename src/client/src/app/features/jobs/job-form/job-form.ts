@@ -204,11 +204,6 @@ export class JobForm {
   });
   /** Delete visit shows: never on the only Visit. */
   protected readonly canDeleteVisit = computed(() => this.visits().length > 1);
-  /**
-   * Every Visit is view only (a Completed or Canceled Job, Story 3.5): never on a new Job. The Visits part hides Add
-   * visit with it.
-   */
-  protected readonly visitsReadOnly = false;
   /** Save is on its way (and stays so once the Job is saved: the sheet is about to go). */
   protected readonly saving = signal(false);
   /** Set at once by `send`, before the signal is rendered, so a double tap on Save sends once. */

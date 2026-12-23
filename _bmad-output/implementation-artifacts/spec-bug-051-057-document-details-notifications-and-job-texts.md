@@ -27,10 +27,10 @@ context:
 - One rule for Estimates and one for Invoices, used by every read: screens, Customer pages, lists, emails, new notifications.
 - The copy is written in the same save as the status. Canceling an Approved Estimate keeps its approval copy; a Paid Invoice isn't touched.
 - Public queries skip only the isolation filter and join the Customer through the document's Job and the same Provider.
+- An edit of one of the four details raises the `Version` of the open documents that show it, in the same save, so the page shows "just updated" and an answer to the old details is refused (human decision, 2026-12-23).
 - Only the ids sent become read, only the signed-in Provider's.
 
 **Never:**
-- No new "changed" check or `Version` rise when a Job or Customer is edited: an approval with the page open is accepted.
 - Don't rename statuses or `hasDraftDocuments`. Don't change cards already created, the company block, items, tax or totals.
 - Don't touch BUG-056 or the live updates branch. No new packages.
 
@@ -39,6 +39,7 @@ context:
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
 | Open document | Job address and Customer phone edited | New values on screen, link and list | N/A |
+| Page open during an edit | One of the four details changed | "Just updated" banner with Refresh; other edits show nothing | Answer to the old version: `409`, the same banner |
 | Closed document | Job or Customer edited after approve, pay or cancel | Values from that moment | N/A |
 | Approval | Invoice created | Estimate keeps a copy; Invoice stays live | Lost save: nothing copied |
 | Move to Active | Canceled document | Copy cleared, live values | N/A |
@@ -62,7 +63,7 @@ Server (`src/server/`):
 - `NotificationRepository.ReadUnreadAsync` -- marks, then reads, under a per-Provider `sp_getapplock`
 
 Client (`src/client/src/app/`):
-- `features/notifications/notifications-page/notifications-page.ts` -- `load()`; `shared/notifications/notification-dot.service.ts` `clear()` stays as is
+- `features/notifications/notifications-page/notifications-page.ts` -- `load()`; `shared/notifications/notification-dot.service.ts` `refresh()` (was `clear()`)
 - `features/jobs/visit-sheet/` -- `locked` input, `shown().over`; used by `job-page.html` and `job-form.html`
 - `features/jobs/job-form/job-form.ts:178`, `features/jobs/job-delete-text.ts`, `shared/documents/document-sheet/document-sheet.ts:173`
 
@@ -75,10 +76,11 @@ Client (`src/client/src/app/`):
 - [x] `ServiceProvider.Application` handlers and `NotificationMapper` -- pass the current details -- copies and cards are right
 - [x] Notifications, server -- `GET` list, `POST read` keeping the lock, remove `POST /api/notifications`; ids sent without a parameter each -- safe above 2,100 ids
 - [x] `openapi.json`, `src/app/api/generated` -- regenerate, with the "copied" remarks corrected
-- [x] `notifications-page` -- read, render, then mark when visible; the request outlives the page; `clear()` only after `204`; an empty list sends nothing
+- [x] `notifications-page` -- read, render, then mark when visible; the request outlives the page; the dot is read again (`refresh()`) after `204` and for an empty list, which marks nothing
 - [x] `visit-sheet`, `job-page`, `job-form` -- `jobStatus` input replaces `locked`; the lock line comes from it
 - [x] `job-form.ts`, `job-delete-text.ts`, `document-sheet.ts` -- "Edit", "pending documents", "Estimate" heading
 - [x] Layout sources, `qa/test-cases` with the old texts, `.claude/rules/server.md` and `client.md` -- match the build
+- [x] `Job.Update`, `UpdateCustomerCommandHandler`, `CustomerRepository.SaveShownDetailsAsync` -- raise the `Version` of the open documents in the same save; a deadlock is a lost save (`409`), not a `500` -- the "just updated" banner
 - [x] Tests on both sides -- every matrix row, each reader with an edited Job and Customer, two Providers, the migration up and down, 2,101 ids
 
 **Acceptance Criteria:**
@@ -89,12 +91,14 @@ Client (`src/client/src/app/`):
 
 ## Implementation Notes
 
-- After the review `NotificationDotService.clear()` no longer stays as it was: it also starts a fresh `has-new` read, so a card that arrived after the list keeps the dot on.
-- The kept details are read just before the save. A Job or Customer edit saved within those milliseconds can be missed (accepted, see the triage log).
-- Verified on 2026-12-23: every server project passes. In the last full run one log test (`PasswordResetTests`) failed with a disposed Windows EventLog while its host stopped; its class passed when run again. `npm run check` passes (4,832 tests). `dotnet format`, the build with code style on and the vulnerable package check are clean in a Linux container, and `openapi.json` is the same there.
+- Verified on 2026-12-23, before the `bmad-review` fixes: every server project passes. In the last full run one log test (`PasswordResetTests`) failed with a disposed Windows EventLog while its host stopped; its class passed when run again. `npm run check` passes (4,832 tests). `dotnet format`, the build with code style on and the vulnerable package check are clean in a Linux container, and `openapi.json` is the same there.
 - `npm audit --audit-level=high` fails on `domutils`. The lockfile isn't changed by this task.
 
 ## Spec Change Log
+
+- 2026-12-23, human decision after `bmad-review`: the Customer must see the "just updated" banner when the details change while the page is open. The frozen rule against a `Version` rise was replaced, and a matrix row was added. The version check also closes the milliseconds gap of triage rows 2, 3, 11 and 12. KEEP: details read live by status, no contract change.
+- 2026-12-23, fixes from `bmad-review`: `NotificationDotService.clear()` became `refresh()`, which leaves the dot to the server's answer and also runs for an empty list; the migration test checks both tables after a second Up; the public API texts no longer describe canceled documents; the unused `visitsReadOnly` of the New job form is gone.
+- 2026-12-23, fixes from the second `bmad-review`: a deadlock is a lost save in every repository that can meet the new Customer save. EF Core wraps it in an `InvalidOperationException`, so the older `catch (DbUpdateException)` never saw one; `SaveFailure.IsDeadlockVictim` now looks through the inner exceptions, proven with forced deadlocks. The `version` texts name the edits that raise it. Checked again after these fixes: 3,988 server and 4,833 client tests pass, 11 skipped; format, the strict build and the contract are clean in Linux.
 
 ## Review Triage Log
 

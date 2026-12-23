@@ -20,7 +20,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="TaxRate">The stored tax rate in percent, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
 /// <param name="Tax">The stored tax on the Taxable Line items in USD; null with no Taxable Line item.</param>
 /// <param name="Total">The stored subtotal plus the tax in USD.</param>
-/// <param name="Version">The edit-conflict version: 0 for a new Invoice.</param>
+/// <param name="Version">The edit-conflict version: 0 for a new Invoice, raised by each edit and each status change, and, while the Invoice is open, by an edit of the Job title, the Job address, or the Customer's name or first phone.</param>
 /// <param name="Items">The Line items in the order they were entered in.</param>
 /// <param name="Company">The company block, read live from the Provider's profile, as on the Estimate (Story 5.3).</param>
 /// <param name="Link">The full link of the Customer's page, e.g. <c>https://app.example.com/i/{token}</c>, while it works; null when never generated or expired (Story 5.3).</param>

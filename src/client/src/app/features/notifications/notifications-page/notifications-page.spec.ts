@@ -82,7 +82,7 @@ describe('NotificationsPage', () => {
   let location: SpyLocation;
   let read: ReturnType<typeof vi.fn<() => Observable<NotificationsResponse>>>;
   let markRead: ReturnType<typeof vi.fn<(ids: string[]) => Observable<void>>>;
-  let clear: ReturnType<typeof vi.fn<() => void>>;
+  let refresh: ReturnType<typeof vi.fn<() => void>>;
   /** What `VISIT_NOW` answers; a test moves it to cross midnight. */
   let now: { date: string; time: string };
 
@@ -91,7 +91,7 @@ describe('NotificationsPage', () => {
     now = { date: NOTIFICATIONS_TODAY, time: '09:00' };
     read = vi.fn(() => answer(layoutNotifications()));
     markRead = vi.fn(() => of(undefined));
-    clear = vi.fn();
+    refresh = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -126,7 +126,7 @@ describe('NotificationsPage', () => {
         ]),
         { provide: NotificationsService, useValue: { read, markRead } },
         // The shell provides the real one, which has its own tests.
-        { provide: NotificationDotService, useValue: { hasNew: signal(false), clear } },
+        { provide: NotificationDotService, useValue: { hasNew: signal(false), refresh } },
         {
           provide: CurrentUserService,
           useValue: { timeZoneId: signal<string | null>(NOTIFICATIONS_ZONE) },
@@ -353,13 +353,13 @@ describe('NotificationsPage', () => {
       markRead.mockReturnValue(pending);
       await openFrom('home');
       expect(markRead).toHaveBeenCalledTimes(1);
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
 
       pending.next();
       pending.complete();
       await wait();
 
-      expect(clear).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
       expect(cards()).toHaveLength(4);
     });
 
@@ -374,15 +374,15 @@ describe('NotificationsPage', () => {
 
       expect(text(page())).toContain(ERROR_TITLE);
       expect(markRead).not.toHaveBeenCalled();
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
     });
 
-    it('sends nothing for an empty list', async () => {
+    it('marks nothing for an empty list, and has the dot read again', async () => {
       read.mockReturnValue(answer([]));
       await openFrom('home');
 
       expect(markRead).not.toHaveBeenCalled();
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the cards and the dot, with no error and no repeat, when it fails', async () => {
@@ -393,7 +393,7 @@ describe('NotificationsPage', () => {
       expect(markRead).toHaveBeenCalledTimes(1);
       expect(cards()).toHaveLength(4);
       expect(text(page())).not.toContain(ERROR_TITLE);
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
     });
 
     it('waits while the app is in the background, and sends once it is visible', async () => {
@@ -409,7 +409,7 @@ describe('NotificationsPage', () => {
       await wait();
 
       expect(markRead).toHaveBeenCalledTimes(1);
-      expect(clear).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
     });
 
     it('sends nothing when the page is left while the app is still in the background', async () => {
@@ -436,7 +436,7 @@ describe('NotificationsPage', () => {
       await wait();
 
       expect(markRead).not.toHaveBeenCalled();
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
       expect(url()).toBe('/customers');
       expect(cards()).toHaveLength(0);
     });
@@ -453,7 +453,7 @@ describe('NotificationsPage', () => {
       pending.complete();
       await wait();
 
-      expect(clear).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -647,7 +647,7 @@ describe('NotificationsPage', () => {
       expect(page().querySelector('app-load-error')).not.toBeNull();
       expect(cards()).toHaveLength(0);
       expect(body).not.toContain(EMPTY_TITLE);
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
     });
 
     it('Try again reads once more, and shows the list when it answers', async () => {
@@ -661,7 +661,7 @@ describe('NotificationsPage', () => {
       expect(read).toHaveBeenCalledTimes(2);
       expect(cards()).toHaveLength(4);
       expect(tryAgain()).toBeNull();
-      expect(clear).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
     });
 
     it('Try again that fails again shows the error again, with no dot cleared', async () => {
@@ -673,7 +673,7 @@ describe('NotificationsPage', () => {
       expect(read).toHaveBeenCalledTimes(2);
       expect(text(page())).toContain(ERROR_TITLE);
       expect(tryAgain()).not.toBeNull();
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
     });
 
     it('shows the loading state while Try again waits, and reads only once for it', async () => {

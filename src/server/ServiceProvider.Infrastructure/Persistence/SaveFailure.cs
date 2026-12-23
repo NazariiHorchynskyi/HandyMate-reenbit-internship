@@ -39,11 +39,23 @@ internal static class SaveFailure
             && sqlException.Message.Contains(constraintName, StringComparison.Ordinal);
     }
 
-    /// <summary>Whether the save was rolled back as the victim of a deadlock with another save, which is a lost save, not a server error.</summary>
-    internal static bool IsDeadlockVictim(DbUpdateException exception)
+    /// <summary>
+    /// Whether the save was rolled back as the victim of a deadlock with another save, which is a lost save, not a server error. A
+    /// deadlock is a transient error, so EF Core wraps it, also for an <c>ExecuteUpdate</c>, in an <see cref="InvalidOperationException"/>
+    /// that suggests <c>EnableRetryOnFailure</c>: catch <see cref="Exception"/>, as a <c>catch (DbUpdateException)</c> never sees it.
+    /// </summary>
+    internal static bool IsDeadlockVictim(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        return exception.InnerException is SqlException { Number: DeadlockVictim };
+        for (var failure = exception; failure is not null; failure = failure.InnerException)
+        {
+            if (failure is SqlException { Number: DeadlockVictim })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

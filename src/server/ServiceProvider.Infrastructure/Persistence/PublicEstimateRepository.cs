@@ -84,6 +84,13 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
             dbContext.ChangeTracker.Clear();
             return EstimateSaveResult.ChangedElsewhere;
         }
+        catch (Exception exception) when (SaveFailure.IsDeadlockVictim(exception))
+        {
+            // Rolled back as the victim of a deadlock, for example with an edit of the Customer, which changes the same documents: a lost
+            // save, so the handler tries again.
+            dbContext.ChangeTracker.Clear();
+            return EstimateSaveResult.ChangedElsewhere;
+        }
         catch (DbUpdateException exception) when (IsEstimateGone(exception))
         {
             // The Provider deleted the Draft after the lookup: SQL Server refuses the event's INSERT before EF sees the zero-row

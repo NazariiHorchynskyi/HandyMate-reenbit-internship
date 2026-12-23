@@ -84,7 +84,9 @@ public sealed partial class JobsControllerTests
 
         var later = await GetOkAsync(client, provider, invoiceUrl);
         Assert.Equal(("Renamed Customer", "5559876543"), (later.GetProperty("customerName").GetString(), later.GetProperty("customerPhone").GetString()));
-        foreach (var name in PropertyNames(invoice).Except(["customerName", "customerPhone"]))
+        // The new name and phone are a new version of it, so the Customer's open page is told.
+        Assert.Equal(invoice.GetProperty("version").GetInt32() + 1, later.GetProperty("version").GetInt32());
+        foreach (var name in PropertyNames(invoice).Except(["customerName", "customerPhone", "version"]))
         {
             Assert.Equal(invoice.GetProperty(name).GetRawText(), later.GetProperty(name).GetRawText());
         }

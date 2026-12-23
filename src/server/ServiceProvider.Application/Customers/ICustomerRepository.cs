@@ -54,4 +54,12 @@ public interface ICustomerRepository
     /// loaded Customer is forgotten, and the next <see cref="FindAsync"/> reads the latest data.
     /// </returns>
     Task<bool> SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="SaveChangesAsync"/> for an edit that changed the name or the first phone, which the Customer's open documents show
+    /// (BUG-054): in the same transaction the Version of each open Estimate and Invoice of their Jobs rises by 1, so the Customer's page
+    /// says it was updated and an answer to the old details is refused. Closed documents are not touched.
+    /// </summary>
+    /// <returns>As <see cref="SaveChangesAsync"/>; when false no document changed either.</returns>
+    Task<bool> SaveShownDetailsAsync(Guid customerId, CancellationToken cancellationToken);
 }

@@ -20,7 +20,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="TaxRate">The Provider's tax rate in percent copied when the Estimate was made and again at each edit, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
 /// <param name="Tax">The tax on the Taxable Line items, rounded half-up to the cent, as of the last edit; null with no Taxable Line item.</param>
 /// <param name="Total">The subtotal plus the tax in USD.</param>
-/// <param name="Version">The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change.</param>
+/// <param name="Version">The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change, and, while the Estimate is open, by an edit of the Job title, the Job address, or the Customer's name or first phone.</param>
 /// <param name="Items">The Line items in the order they were entered in; their ids are new after every edit.</param>
 /// <param name="Company">The company block, read live from the Provider's profile.</param>
 /// <param name="Link">The full link of the Customer's page, e.g. <c>https://app.example.com/e/{token}</c>, while it works, also on an Estimate that is no longer a Draft; null when never generated, expired, or after the Job was moved back to Active.</param>

@@ -6,7 +6,7 @@ namespace ServiceProvider.Api.Dto;
 
 /// <summary>The Invoice as the Customer sees it through the link: no status, Notes, Provider email, Expenses, Profit or ids.</summary>
 /// <param name="Number">The number in the Provider's sequence, e.g. <c>I-0001</c>.</param>
-/// <param name="JobTitle">The Job's description: the current one while the Invoice is open (<c>Pending</c> or <c>Rejected</c>), the one kept when it was paid or canceled after that.</param>
+/// <param name="JobTitle">The Job's description: the current one while the Invoice is open (<c>Pending</c> or <c>Rejected</c>), the one kept at the payment once it is <c>Paid</c>.</param>
 /// <param name="CreatedOn">The day the Invoice was made in the Provider's time zone, e.g. <c>2026-12-01</c>.</param>
 /// <param name="Company">The company block, read live from the Provider's profile.</param>
 /// <param name="Customer">The "For" card.</param>
@@ -16,7 +16,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="TaxRate">The tax rate in percent, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
 /// <param name="Tax">The tax on the Taxable Line items, rounded half-up to the cent; null with no Taxable Line item.</param>
 /// <param name="Total">The subtotal plus the tax in USD.</param>
-/// <param name="Version">The edit version; the page polls the version route and reloads when it changes.</param>
+/// <param name="Version">The edit version; the page polls the version route and reloads when it changes. While the Invoice is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too.</param>
 /// <param name="PaidOn">The day the Customer paid; null until then.</param>
 /// <param name="RejectedOn">The day the Customer rejected the Invoice; null until then, and again after the Provider revised it.</param>
 /// <param name="CustomerComment">The Customer's comment with a rejection; only while <c>rejectedOn</c> is set, else null, so a revise hides it.</param>

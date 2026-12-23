@@ -56,10 +56,9 @@ type NotificationsState =
  * - **Two calls (BUG-057).** `GET /api/notifications` returns the unread notifications and changes nothing; the page sends it
  *   from its constructor, and **Try again** is the only repeat. Once the cards are drawn and the app is visible (a list that
  *   arrives in the background waits for the return), `POST /api/notifications/read` marks exactly those cards read. It goes
- *   on after the page is left. Its `204` calls `NotificationDotService.clear()`: the bell's dot goes, a read of `has-new`
- *   already on its way cannot bring it back, and a fresh one turns it on again for a notification that arrived after the
- *   list. If it fails, the cards stay with no error, the dot stays, and the same cards
- *   show next time. An empty list sends nothing.
+ *   on after the page is left. Its `204` calls `NotificationDotService.refresh()`: a fresh read of `has-new` turns the
+ *   bell's dot off, or keeps it for a notification that arrived after the list. If it fails, the cards stay with no error,
+ *   the dot stays, and the same cards show next time. An empty list marks nothing and only refreshes the dot.
  * - **Header.** "‹ <tab>" to the tab the bell was tapped on (router state, `notificationsTabOf`), that tab marked in
  *   the bottom menu (`setActiveTab`), no bell. Opened with no state (a reload, a typed URL): "‹ Home" and Home. The
  *   header is given back when the page is left.
@@ -191,8 +190,13 @@ export class NotificationsPage {
       return;
     }
     this.state.set(next);
-    if (next.kind === 'loaded' && next.notifications.length > 0) {
-      this.markReadOnceSeen(next.notifications.map((notification) => notification.id));
+    if (next.kind === 'loaded') {
+      if (next.notifications.length > 0) {
+        this.markReadOnceSeen(next.notifications.map((notification) => notification.id));
+      } else {
+        // Read on another device meanwhile: the dot must not stay on over "No new notifications."
+        this.dot.refresh();
+      }
     }
   }
 
@@ -214,7 +218,7 @@ export class NotificationsPage {
   private async markRead(ids: string[]): Promise<void> {
     try {
       await firstValueFrom(this.service.markRead(ids), { defaultValue: undefined });
-      this.dot.clear();
+      this.dot.refresh();
     } catch {
       // The cards stay, the dot stays, and the same cards show next time.
     }

@@ -493,7 +493,7 @@ describe('ProviderShell', () => {
         expect(query('app-banner')).toBeNull();
       });
 
-      it('a tap opens /notifications as a new entry; marking its cards read turns the dot off and drops a has-new in flight, and a card that arrived after the list turns it on again', async () => {
+      it('a tap opens /notifications as a new entry; marking its cards read drops a has-new in flight and reads again, and a card that arrived after the list keeps the dot on', async () => {
         await openMore({ email: 'a@example.com', emailVerified: true }, true);
 
         bell()!.click();
@@ -516,7 +516,6 @@ describe('ProviderShell', () => {
         await settle();
         harness.detectChanges();
 
-        expect(dot.hasNew()).toBe(false);
         expect(pendingRead.cancelled, 'the older read is cancelled').toBe(true);
 
         // The fresh read finds a card that came between the list and the mark: it was not marked, so the dot is on.

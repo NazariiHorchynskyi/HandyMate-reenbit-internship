@@ -6,7 +6,7 @@ namespace ServiceProvider.Api.Dto;
 
 /// <summary>The Estimate as the Customer sees it through the link: no status, Notes, Provider email, Expenses, Profit or ids.</summary>
 /// <param name="Number">The number in the Provider's sequence, e.g. <c>E-0001</c>.</param>
-/// <param name="JobTitle">The Job's description: the current one while the Estimate is open (<c>Draft</c> or <c>NotApproved</c>), after that the one kept at the approval, or at the cancel for one that was never approved (a cancel after an approval keeps the details of the approval).</param>
+/// <param name="JobTitle">The Job's description: the current one while the Estimate is open (<c>Draft</c> or <c>NotApproved</c>), the one kept at the approval once it is <c>Approved</c>.</param>
 /// <param name="CreatedOn">The day the Estimate was made in the Provider's time zone, e.g. <c>2026-12-01</c>.</param>
 /// <param name="Company">The company block, read live from the Provider's profile.</param>
 /// <param name="Customer">The "For" card.</param>
@@ -16,7 +16,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="TaxRate">The tax rate in percent, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
 /// <param name="Tax">The tax on the Taxable Line items, rounded half-up to the cent; null with no Taxable Line item.</param>
 /// <param name="Total">The subtotal plus the tax in USD.</param>
-/// <param name="Version">The edit version; the page polls the version route and reloads when it changes. An edit of the Job or the Customer does not raise it.</param>
+/// <param name="Version">The edit version; the page polls the version route and reloads when it changes. While the Estimate is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too.</param>
 /// <param name="ApprovedOn">The day the Customer approved the Estimate (Story 4.8); null until then.</param>
 /// <param name="NotApprovedOn">The day the Customer did not approve the Estimate (Story 4.9); null until then, and again after the Provider revised it (Story 4.11).</param>
 /// <param name="CustomerComment">The Customer's comment with a rejection (Story 4.9); only while <c>notApprovedOn</c> is set, else null, so a revise hides it (Story 4.11).</param>
