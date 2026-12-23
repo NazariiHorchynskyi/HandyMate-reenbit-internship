@@ -46,20 +46,22 @@ internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext, IJobLink
 
     public async Task<AnswerEmailToSend?> FindAsync(Guid eventId, CancellationToken cancellationToken)
     {
-        // Nobody is signed in, so the isolation filter is ignored; every join matches the event's own Provider instead, and the
-        // address is the account email of that Provider's user (never the Company profile email).
+        // Nobody is signed in, so the isolation filter is ignored; every join matches the event's own Provider instead (the
+        // details' joins match the document's, which is the same), and the address is the account email of that Provider's user (never the
+        // Company profile email).
         var data = await (
             from answer in dbContext.EstimateEvents.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
-            join estimate in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
-                on answer.EstimateId equals estimate.Id
-            join job in dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
-                on estimate.JobId equals job.Id
+            join shown in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
+                .WithDetails(
+                    dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]),
+                    dbContext.Customers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]))
+                on answer.EstimateId equals shown.Estimate.Id
+            let estimate = shown.Estimate
             join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
                 on answer.ProviderId equals provider.Id
             join user in dbContext.Users.AsNoTracking() on provider.UserId equals user.Id
             where answer.Id == eventId
                 && estimate.ProviderId == answer.ProviderId
-                && job.ProviderId == answer.ProviderId
                 && user.Email != null
             select new Row(
                 answer.Id,
@@ -68,9 +70,9 @@ internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext, IJobLink
                 answer.On,
                 answer.Comment,
                 estimate.Number,
-                estimate.CustomerName,
-                job.Id,
-                job.Description,
+                shown.CustomerName,
+                estimate.JobId,
+                shown.JobTitle,
                 estimate.Total,
                 user.Email!))
             .SingleOrDefaultAsync(cancellationToken);

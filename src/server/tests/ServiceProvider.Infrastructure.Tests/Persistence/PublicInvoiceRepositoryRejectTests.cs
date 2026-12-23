@@ -73,7 +73,7 @@ public sealed class PublicInvoiceRepositoryRejectTests
         var payTarget = (await payRepository.FindByTokenAsync(token, CancellationToken.None))!;
         rejectRepository.AddEvent(rejectTarget.Invoice.Reject(Comment, DateTimeOffset.UtcNow, rejectTarget.TimeZoneId));
         var job = (await new JobRepository(paying).FindToCompleteAsync(payTarget.Invoice.JobId, CancellationToken.None))!;
-        payRepository.AddEvent(payTarget.Invoice.Pay(DateTimeOffset.UtcNow, payTarget.TimeZoneId));
+        payRepository.AddEvent(payTarget.Invoice.Pay(DateTimeOffset.UtcNow, payTarget.TimeZoneId, payTarget.Details));
         job.Complete(payTarget.Invoice.PaidOn!.Value);
 
         Assert.Equal(InvoiceSaveResult.Saved, await rejectRepository.SaveChangesAsync(CancellationToken.None));

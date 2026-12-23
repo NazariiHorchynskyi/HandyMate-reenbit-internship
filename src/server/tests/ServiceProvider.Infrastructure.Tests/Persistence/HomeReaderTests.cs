@@ -185,7 +185,7 @@ public sealed class HomeReaderTests
         var provider = await SeedProviderAsync();
         var canceled = await SaveJobAsync(provider.Id, visits: [new VisitInput(Tomorrow, new TimeOnly(9, 0), new TimeOnly(10, 0), "Canceled Job")]);
         var completed = await SaveJobAsync(provider.Id, visits: [new VisitInput(Tomorrow, new TimeOnly(11, 0), new TimeOnly(12, 0), "Completed Job")]);
-        await ChangeAsync(provider.Id, canceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27)));
+        await ChangeAsync(provider.Id, canceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27), TestDocumentDetails.Any));
         await ChangeAsync(provider.Id, completed.Id, job => job.Complete(new DateOnly(2026, 11, 26)));
 
         var home = await GetAsync(provider.Id, At(10, 0));
@@ -200,7 +200,7 @@ public sealed class HomeReaderTests
         var provider = await SeedProviderAsync();
         var canceled = await SaveJobAsync(provider.Id, visits: [new VisitInput(Tomorrow, new TimeOnly(9, 0), new TimeOnly(10, 0), "Canceled Job")]);
         await SaveJobAsync(provider.Id, visits: [new VisitInput(Tomorrow, new TimeOnly(11, 0), new TimeOnly(12, 0), "Active Job")]);
-        await ChangeAsync(provider.Id, canceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27)));
+        await ChangeAsync(provider.Id, canceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27), TestDocumentDetails.Any));
 
         Assert.Equal(["Active Job"], Purposes(await GetAsync(provider.Id, At(10, 0))));
     }

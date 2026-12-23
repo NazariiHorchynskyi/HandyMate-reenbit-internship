@@ -4,6 +4,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Invoices;
 
@@ -32,8 +33,8 @@ public sealed partial class InvoiceTests
         Assert.Equal((InvoiceStatus.Pending, 0, "I-0001"), (invoice.Status, invoice.Version, invoice.Number));
         Assert.Equal((provider.Id, job.Id), (invoice.ProviderId, invoice.JobId));
         Assert.Equal(
-            ("Test Customer", "5552345678", "12 Main St", "Sales tax", 8.875m, 170.50m, 7.99m, 178.49m),
-            (invoice.CustomerName, invoice.CustomerPhone, invoice.Address, invoice.TaxName, invoice.TaxRate, invoice.Subtotal, invoice.Tax, invoice.Total));
+            (null, null, null, null, "Sales tax", 8.875m, 170.50m, 7.99m, 178.49m),
+            (invoice.JobTitle, invoice.CustomerName, invoice.CustomerPhone, invoice.Address, invoice.TaxName, invoice.TaxRate, invoice.Subtotal, invoice.Tax, invoice.Total));
         Assert.Equal(
             (estimate.TaxName, estimate.TaxRate, estimate.Subtotal, estimate.Tax, estimate.Total),
             (invoice.TaxName, invoice.TaxRate, invoice.Subtotal, invoice.Tax, invoice.Total));
@@ -96,7 +97,7 @@ public sealed partial class InvoiceTests
         var (provider, job, estimate) = Approved();
         var invoice = Invoice.CreateFromEstimate(provider, job, estimate, LateEveningInLosAngeles);
 
-        job.Cancel(new DateOnly(2026, 12, 6));
+        job.Cancel(new DateOnly(2026, 12, 6), TestDocumentDetails.Any);
         job.MoveToActive();
 
         // Story 5.4: the Invoice is canceled with the Job and comes back Pending, its version raised by each step.
@@ -108,7 +109,7 @@ public sealed partial class InvoiceTests
 
     // Story 5.2: an Invoice made directly in a Job, with no Estimate.
     [Fact]
-    public void Create_makes_a_Pending_Invoice_at_version_0_with_the_money_the_copies_and_the_next_number_and_attaches_it_to_the_Job()
+    public void Create_makes_a_Pending_Invoice_at_version_0_with_the_money_no_details_and_the_next_number_and_attaches_it_to_the_Job()
     {
         var (provider, job, customer) = NewJobWithoutDocuments();
 
@@ -117,8 +118,8 @@ public sealed partial class InvoiceTests
         Assert.Equal((InvoiceStatus.Pending, 0, "I-0001"), (invoice.Status, invoice.Version, invoice.Number));
         Assert.Equal((provider.Id, job.Id), (invoice.ProviderId, invoice.JobId));
         Assert.Equal(
-            ("Test Customer", "5552345678", "12 Main St", "Sales tax", 8.875m, 170.50m, 7.99m, 178.49m),
-            (invoice.CustomerName, invoice.CustomerPhone, invoice.Address, invoice.TaxName, invoice.TaxRate, invoice.Subtotal, invoice.Tax, invoice.Total));
+            (null, null, null, null, "Sales tax", 8.875m, 170.50m, 7.99m, 178.49m),
+            (invoice.JobTitle, invoice.CustomerName, invoice.CustomerPhone, invoice.Address, invoice.TaxName, invoice.TaxRate, invoice.Subtotal, invoice.Tax, invoice.Total));
         Assert.Equal(
             [(0, "Valve", 45.00m, CatalogItemType.Material, TaxStatus.Taxable, 2), (1, "Labor", 80.50m, CatalogItemType.Service, TaxStatus.NotTaxable, 1)],
             invoice.Items.Select(item => (item.Position, item.Name, item.UnitPrice, item.Type, item.TaxStatus, item.Quantity)));
@@ -153,18 +154,6 @@ public sealed partial class InvoiceTests
         Assert.Equal((80.50m, 80.50m), (invoice.Subtotal, invoice.Total));
     }
 
-    [Fact]
-    public void Create_copies_no_phone_when_the_Customer_has_none()
-    {
-        var provider = Provider.Create(Guid.NewGuid(), Created, LosAngeles);
-        var customer = Customer.Create(provider.Id, Created, "No Phone", "customer@example.com", [], [], null, null, null);
-        var job = NewJob(provider, customer);
-
-        var invoice = Invoice.Create(provider, job, customer, Created, [Labor]);
-
-        Assert.Null(invoice.CustomerPhone);
-    }
-
     public static TheoryData<string> CreateRefusals => new()
     {
         "canceled", "completed", "has an estimate", "has an invoice", "another Provider's Job", "another Provider's Customer", "another Job's Customer", "no items", "too many items", "bad name", "bad quantity", "taxable with no rate",
@@ -179,7 +168,7 @@ public sealed partial class InvoiceTests
         switch (refusal)
         {
             case "canceled":
-                job.Cancel(new DateOnly(2026, 12, 6));
+                job.Cancel(new DateOnly(2026, 12, 6), TestDocumentDetails.Any);
                 break;
             case "completed":
                 job.Complete(new DateOnly(2026, 12, 6));
@@ -269,7 +258,7 @@ public sealed partial class InvoiceTests
     private static (Provider Provider, Job Job, Estimate Estimate) Approved()
     {
         var (provider, job, estimate) = Draft();
-        estimate.Approve(LateEveningInLosAngeles, LosAngeles);
+        estimate.Approve(LateEveningInLosAngeles, LosAngeles, TestDocumentDetails.Any);
         return (provider, job, estimate);
     }
 
@@ -284,7 +273,7 @@ public sealed partial class InvoiceTests
     private static (Job Job, Estimate Estimate) ApprovedJob(Provider provider)
     {
         var (job, estimate) = NewJobWithEstimate(provider);
-        estimate.Approve(LateEveningInLosAngeles, LosAngeles);
+        estimate.Approve(LateEveningInLosAngeles, LosAngeles, TestDocumentDetails.Any);
         return (job, estimate);
     }
 

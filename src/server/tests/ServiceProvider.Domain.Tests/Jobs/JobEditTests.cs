@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
@@ -75,7 +76,7 @@ public sealed class JobEditTests
     public void Update_on_a_Canceled_Job_throws_Locked_and_changes_nothing()
     {
         var job = NewJob();
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
 
         var exception = Assert.Throws<JobRuleException>(() => job.Update("Replace the water heater", "40 Oak Ave"));
 
@@ -135,7 +136,7 @@ public sealed class JobEditTests
     {
         // As Cancel: a bad value is a bug of the caller, told before any Job rule.
         var job = NewJob();
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
 
         Assert.Throws<ArgumentException>(() => job.Update(" ", null));
     }
@@ -155,7 +156,7 @@ public sealed class JobEditTests
     public void A_Canceled_Job_cannot_be_deleted_and_GuardDelete_throws_Locked()
     {
         var job = NewJob();
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
 
         Assert.False(job.CanBeDeleted);
         var exception = Assert.Throws<JobRuleException>(job.GuardDelete);
@@ -179,7 +180,7 @@ public sealed class JobEditTests
     public void A_Job_moved_back_to_Active_can_be_deleted_again()
     {
         var job = NewJob();
-        job.Cancel(CanceledDay);
+        job.Cancel(CanceledDay, TestDocumentDetails.Any);
         job.MoveToActive();
 
         Assert.True(job.CanBeDeleted);

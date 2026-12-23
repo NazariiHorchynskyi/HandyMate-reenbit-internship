@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.MoveToActive;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Jobs.MoveToActive;
 
@@ -31,7 +32,7 @@ public sealed class MoveToActiveCommandHandlerTests
     public async Task Moves_the_found_Canceled_Job_to_Active_saves_once_and_answers_the_Job_read_back()
     {
         Given(Nov26Visit, Nov27Visit);
-        _job.Cancel(CanceledDay);
+        _job.Cancel(CanceledDay, TestDocumentDetails.Any);
         var readBack = ReadBack();
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, _job.Version), CancellationToken.None);
@@ -51,7 +52,7 @@ public sealed class MoveToActiveCommandHandlerTests
     public async Task A_missing_or_another_Providers_Job_is_not_found_and_saves_nothing()
     {
         Given(Nov26Visit);
-        _job.Cancel(CanceledDay);
+        _job.Cancel(CanceledDay, TestDocumentDetails.Any);
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(Guid.NewGuid(), Version: 1), CancellationToken.None);
 
@@ -66,7 +67,7 @@ public sealed class MoveToActiveCommandHandlerTests
     public async Task An_older_version_is_changed_elsewhere_and_changes_nothing()
     {
         Given(Nov26Visit);
-        _job.Cancel(CanceledDay); // version 1
+        _job.Cancel(CanceledDay, TestDocumentDetails.Any); // version 1
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, Version: 0), CancellationToken.None);
 
@@ -82,7 +83,7 @@ public sealed class MoveToActiveCommandHandlerTests
     {
         // The Job is Active again after another device moved it; this screen still holds the version of the Canceled Job.
         Given(Nov26Visit);
-        _job.Cancel(CanceledDay);
+        _job.Cancel(CanceledDay, TestDocumentDetails.Any);
         _job.MoveToActive(); // version 2
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, Version: 1), CancellationToken.None);
@@ -124,7 +125,7 @@ public sealed class MoveToActiveCommandHandlerTests
     public async Task A_save_that_loses_the_race_in_the_database_is_changed_elsewhere()
     {
         Given(Nov26Visit);
-        _job.Cancel(CanceledDay);
+        _job.Cancel(CanceledDay, TestDocumentDetails.Any);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, _job.Version), CancellationToken.None);

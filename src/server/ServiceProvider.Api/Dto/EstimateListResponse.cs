@@ -26,9 +26,9 @@ public sealed record EstimateListResponse(IReadOnlyList<EstimateListItemResponse
 /// <param name="CreatedOn">The day the Estimate was made in the Provider's time zone, e.g. <c>2026-11-29</c>.</param>
 /// <param name="Total">The stored total, tax included.</param>
 /// <param name="JobId">The Job the Estimate was made in.</param>
-/// <param name="JobTitle">The Job's current description, read live: it follows an edit of the Job.</param>
-/// <param name="CustomerName">The Customer's name as copied on the Estimate when it was made.</param>
-/// <param name="Address">The Job's address as copied on the Estimate; null when none.</param>
+/// <param name="JobTitle">The Job's description: the current one while the Estimate is open (<c>Draft</c> or <c>NotApproved</c>), after that the one kept at the approval, or at the cancel for one that was never approved (a cancel after an approval keeps the details of the approval).</param>
+/// <param name="CustomerName">The Customer's name, chosen as <c>jobTitle</c>.</param>
+/// <param name="Address">The Job's address, chosen as <c>jobTitle</c>; null when none.</param>
 public sealed record EstimateListItemResponse(
     Guid Id,
     string Number,

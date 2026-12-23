@@ -46,11 +46,9 @@
     </div>
     <p class="meta">{{ n.created }}</p>
   } @else {
-    @if (newHeading(); as heading) {
-      <div class="number-row">
-        <h2 class="number">{{ heading }}</h2>
-      </div>
-    }
+    <div class="number-row">
+      <h2 class="number">{{ kindName() }}</h2>
+    </div>
     <p class="meta">{{ newMeta() }}</p>
   }
 

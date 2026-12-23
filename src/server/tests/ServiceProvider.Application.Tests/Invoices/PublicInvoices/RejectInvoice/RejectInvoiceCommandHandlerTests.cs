@@ -11,6 +11,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Invoices.PublicInvoices.RejectInvoice;
 
@@ -26,6 +27,12 @@ public sealed partial class RejectInvoiceCommandHandlerTests
 
     /// <summary>The Job title the token lookup joins in, copied onto the notification (Story 6.7).</summary>
     private const string JobTitle = "Fix kitchen sink";
+
+    // What the Job and its Customer say now, which the answer keeps and its notification copies.
+    private static readonly DocumentDetails CurrentDetails = new(JobTitle, "9 New Rd", "Renamed Customer", "5550001111");
+
+    // What they say at the second load, after an edit in between: a retried answer uses these, never the first load's.
+    private static readonly DocumentDetails LaterDetails = new("Fix bathroom sink", "7 Later St", "Later Customer", "5552223333");
     private const string Comment = " Too  high \n";
 
     // 07:30 UTC on Dec 6 is 11:30 PM on Dec 5 in Los Angeles.
@@ -68,7 +75,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
     public async Task A_Canceled_Invoice_is_canceled_whatever_the_version_the_link_time_and_the_comment()
     {
         var (invoice, _) = StoredUntil(Now.AddDays(1));
-        invoice.Cancel();
+        invoice.Cancel(TestDocumentDetails.Any);
 
         var result = await HandleAsync(invoice.Version + 5, null);
 
@@ -85,7 +92,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         var oldVersion = invoice.Version;
         if (status == InvoiceStatus.Paid)
         {
-            invoice.Pay(Now, LosAngeles);
+            invoice.Pay(Now, LosAngeles, TestDocumentDetails.Any);
         }
         else
         {
@@ -110,7 +117,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
     {
         // Reject, Revise and Pay leave a Paid Invoice with the old comment (Revise keeps it) and no RejectedOn.
         var (invoice, _) = StoredUntil(Now.AddDays(1));
-        invoice.Pay(Now, LosAngeles);
+        invoice.Pay(Now, LosAngeles, TestDocumentDetails.Any);
         Set(invoice, nameof(Invoice.CustomerComment), "Old comment");
 
         var result = await HandleAsync(invoice.Version, Comment);
@@ -238,7 +245,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         var (winner, _) = NewInvoice(Now.AddDays(1));
         winner.Reject("Other comment", Now, LosAngeles);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle), new PublicInvoiceTarget(winner, LosAngeles, JobTitle));
+            .Returns(new PublicInvoiceTarget(invoice, LosAngeles, CurrentDetails), new PublicInvoiceTarget(winner, LosAngeles, CurrentDetails));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(invoice.Version, Comment);
@@ -250,10 +257,11 @@ public sealed partial class RejectInvoiceCommandHandlerTests
     [Fact]
     public async Task A_lost_save_is_tried_again_with_a_fresh_load_and_saved_with_one_event_each_time()
     {
+        var notifications = RecordNotifications();
         var (first, _) = NewInvoice(Now.AddDays(1));
         var (again, _) = NewInvoice(Now.AddDays(1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicInvoiceTarget(first, LosAngeles, JobTitle), new PublicInvoiceTarget(again, LosAngeles, JobTitle));
+            .Returns(new PublicInvoiceTarget(first, LosAngeles, CurrentDetails), new PublicInvoiceTarget(again, LosAngeles, LaterDetails));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere, InvoiceSaveResult.Saved);
 
         var result = await HandleAsync(first.Version, Comment);
@@ -261,6 +269,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         Assert.Equal(RejectInvoiceOutcome.Rejected, result.Outcome);
         Assert.Equal(InvoiceStatus.Rejected, again.Status);
         _repository.Received(2).AddEvent(Arg.Any<InvoiceEvent>());
+        Assert.Equal((LaterDetails.CustomerName, LaterDetails.JobTitle), (notifications[^1].CustomerName, notifications[^1].JobTitle));
         await _repository.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -271,7 +280,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         for (var load = 0; load <= RejectInvoiceCommandHandler.MaxSaveAttempts; load++)
         {
             var (invoice, _) = NewInvoice(Now.AddDays(1));
-            targets.Add(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle));
+            targets.Add(new PublicInvoiceTarget(invoice, LosAngeles, CurrentDetails));
         }
 
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(targets[0], [.. targets.Skip(1)]);
@@ -291,10 +300,10 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         var (expired, _) = NewInvoice(null);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
             .Returns(
-                new PublicInvoiceTarget(invoice, LosAngeles, JobTitle),
+                new PublicInvoiceTarget(invoice, LosAngeles, CurrentDetails),
                 (PublicInvoiceTarget?)null,
-                new PublicInvoiceTarget(second, LosAngeles, JobTitle),
-                new PublicInvoiceTarget(expired, LosAngeles, JobTitle));
+                new PublicInvoiceTarget(second, LosAngeles, CurrentDetails),
+                new PublicInvoiceTarget(expired, LosAngeles, CurrentDetails));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere);
 
         // Read before the first call: a rejected attempt changes the Invoice in memory, as a lost save never reaches the row.
@@ -311,9 +320,9 @@ public sealed partial class RejectInvoiceCommandHandlerTests
     {
         var (invoice, _) = StoredUntil(Now.AddDays(1));
         var (canceled, _) = NewInvoice(Now.AddDays(1));
-        canceled.Cancel();
+        canceled.Cancel(TestDocumentDetails.Any);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle), new PublicInvoiceTarget(canceled, LosAngeles, JobTitle));
+            .Returns(new PublicInvoiceTarget(invoice, LosAngeles, CurrentDetails), new PublicInvoiceTarget(canceled, LosAngeles, CurrentDetails));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.ChangedElsewhere);
 
         var result = await HandleAsync(invoice.Version, Comment);
@@ -334,7 +343,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
     private (Invoice Invoice, Job Job) StoredUntil(DateTimeOffset? expiresAt)
     {
         var (invoice, job) = NewInvoice(expiresAt);
-        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceTarget(invoice, LosAngeles, JobTitle));
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicInvoiceTarget(invoice, LosAngeles, CurrentDetails));
         return (invoice, job);
     }
 

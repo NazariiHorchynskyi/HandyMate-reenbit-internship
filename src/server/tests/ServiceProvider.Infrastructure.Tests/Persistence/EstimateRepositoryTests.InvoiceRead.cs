@@ -33,7 +33,7 @@ public sealed partial class EstimateRepositoryTests
         var changed = (await ReadInvoiceAsync(seed.Provider.Id, invoiceId))!;
         Assert.Equal("Replace the valve", changed.JobDescription);
         Assert.Equal((null, "New Name", "5553334444,5555556666", null), InvoiceCompany(changed));
-        Assert.Equal((invoice.Number, invoice.Total, invoice.Version), (changed.Number, changed.Total, changed.Version));
+        Assert.Equal((invoice.Number, invoice.Total, invoice.Version + 1), (changed.Number, changed.Total, changed.Version));
         Assert.Null(await ReadInvoiceAsync((await SeedAsync()).Provider.Id, invoiceId));
     }
 

@@ -13,9 +13,9 @@ namespace ServiceProvider.Application.Estimates.ListEstimates;
 /// <param name="CreatedOn">The day the Estimate was made, in the Provider's time zone.</param>
 /// <param name="Total">The stored total, tax included.</param>
 /// <param name="JobId">The Job the Estimate was made in.</param>
-/// <param name="JobTitle">The Job's current description, read live.</param>
-/// <param name="CustomerName">The Customer's name as copied on the Estimate.</param>
-/// <param name="Address">The Job's address as copied on the Estimate; null when none.</param>
+/// <param name="JobTitle">The Job's description, chosen as the name.</param>
+/// <param name="CustomerName">The Customer's name: the current one while the Estimate is open, its own copy once closed (BUG-054).</param>
+/// <param name="Address">The Job's address, chosen as the name; null when none.</param>
 public sealed record EstimateListItem(
     Guid Id,
     string Number,

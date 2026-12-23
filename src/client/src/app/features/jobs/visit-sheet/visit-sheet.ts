@@ -25,6 +25,7 @@ import {
   readonly,
   submit,
 } from '@angular/forms/signals';
+import { JobStatus } from '../../../api/generated/api-client';
 import { formatDate, formatTime } from '../../../shared/formatting/formatting';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
@@ -70,7 +71,7 @@ export type VisitSheetError =
       readonly action?: 'retry-save' | 'retry' | 'reload';
     };
 
-/** New visit (no Visit), Edit visit, or the view-only sheet of a Visit that is over or `locked`. */
+/** New visit (no Visit), Edit visit, or the view-only sheet of a Visit that is over or of a Job that is not Active. */
 type VisitSheetMode = 'add' | 'edit' | 'view';
 
 /** The fields in screen order: the first one with an error takes the focus. */
@@ -86,7 +87,7 @@ interface PastAttempt {
 /**
  * The Visit sheet (Story 3.3, Design Notes 3.3-T2b and 3.3-T2c; layouts `layouts/visits/`): one sheet on the shared
  * bottom sheet for New visit (`visit` is `null`), Edit visit, and view only (a Visit that is over, as
- * `JobRules.IsVisitLocked`, or any Visit while `locked`). Nothing is sent: the parent keeps the Visits, and on the Job
+ * `JobRules.IsVisitLocked`, or any Visit of a Job that is not Active, `jobStatus`). Nothing is sent: the parent keeps the Visits, and on the Job
  * screen sends each change (`saving`, `error`, `retried`, `reloaded`; Design Note 3.3-T3).
  *
  * - **New visit and Edit visit:** Date (our Date field, BUG-014: MM/DD/YYYY and our calendar dialog; today by default,
@@ -103,9 +104,10 @@ interface PastAttempt {
  * - **Back** (`requestClose()`) closes an open date or time dialog first, as its Cancel.
  * - **Closing** (✕, Cancel, Esc, Back through `requestClose()`): at once while every field holds the value it opened
  *   with (a value typed back is no change, decision D2), else "Discard changes?" first; Discard emits `closed`.
- * - **View only:** the title "Visit", the values as text, the line "This visit is over. It can't be changed." for a
- *   Visit that is over, and **Close**. ✕, Close, Esc and Back close it at once. With `unsaved` (the New job form) a
- *   Visit that is over opens as Edit visit instead, and only `locked` makes it view only.
+ * - **View only:** the title "Visit", the values as text, the line with a lock that says why, and **Close**: "This visit
+ *   is over. It can't be changed." for a Visit that is over, whatever the Job's status, else "This job is completed. Its
+ *   visits can't be changed." or "This job is canceled. …" (BUG-051). ✕, Close, Esc and Back close it at once. With `unsaved` (the New job form) a
+ *   Visit that is over opens as Edit visit instead, and only `jobStatus` makes it view only.
  * - **Overlap warning** (Design Note 3.3-T4; layout `add_visit_overlap`): New visit and Edit visit load the Provider's
  *   Visits around the Date (`JobService.visitsOn`: the day before, the Date and the next day) once per Date value, and
  *   compare them, without the one whose id is `visitId`, and `otherVisits` with the window typed. The earliest overlap
@@ -136,12 +138,15 @@ export class VisitSheet {
   readonly visit = input<VisitView | null>(null);
   /** Delete visit shows (not on the only Visit of a Job). */
   readonly canDelete = input(false);
-  /** Every Visit is view only (a Completed or Canceled Job). */
-  readonly locked = input(false);
+  /**
+   * The status of the Visit's Job: every Visit of a Job that is not Active is view only, and the line under it names the
+   * status. `null` for a Job that is not saved yet (the New job form): its Visits are never locked.
+   */
+  readonly jobStatus = input<JobStatus | null>(null);
   /**
    * The Visit is not saved yet (the New job form, developer decision of 27 Nov): a Visit that is over still opens as
    * Edit visit, so it can be fixed, and its Save is refused under Date ("Choose today or a later date.") as New visit's
-   * is. Only `locked` makes it view only. Off (a saved Job), a Visit that is over is view only.
+   * is. Only `jobStatus` makes it view only. Off (a saved Job), a Visit that is over is view only.
    */
   readonly unsaved = input(false);
   /**
@@ -192,7 +197,8 @@ export class VisitSheet {
     if (visit === null) {
       return 'add';
     }
-    if (this.locked()) {
+    const jobStatus = this.jobStatus();
+    if (jobStatus !== null && jobStatus !== JobStatus.Active) {
       return 'view';
     }
     return !this.unsaved() && isVisitOver(visit, untracked(this.now)) ? 'view' : 'edit';
@@ -363,7 +369,7 @@ export class VisitSheet {
   /** "Delete this visit?" shows. */
   protected readonly confirmingDelete = signal(false);
 
-  /** The view-only sheet: the values as text. */
+  /** The view-only sheet: the values as text, and why they can't be changed. */
   protected readonly shown = computed(() => {
     const visit = this.visit();
     if (visit === null) {
@@ -374,7 +380,7 @@ export class VisitSheet {
       start: formatTime(visit.startTime),
       end: formatTime(visit.endTime),
       purpose: visit.purpose,
-      over: isVisitOver(visit, untracked(this.now)),
+      lockText: this.lockTextOf(visit),
     };
   });
 
@@ -386,6 +392,21 @@ export class VisitSheet {
         afterNextRender(() => this.focusError(error), { injector: this.injector });
       }
     });
+  }
+
+  /** Why `visit` is view only: it is over, else its Job's status; `null` for a status the client does not know. */
+  private lockTextOf(visit: VisitView): string | null {
+    if (isVisitOver(visit, untracked(this.now))) {
+      return "This visit is over. It can't be changed.";
+    }
+    switch (this.jobStatus()) {
+      case JobStatus.Completed:
+        return "This job is completed. Its visits can't be changed.";
+      case JobStatus.Canceled:
+        return "This job is canceled. Its visits can't be changed.";
+      default:
+        return null;
+    }
   }
 
   /**

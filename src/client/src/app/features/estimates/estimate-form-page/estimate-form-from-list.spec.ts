@@ -309,6 +309,7 @@ describe('DocumentFormPage from the Estimates list', () => {
         'Job',
         'Choose job',
         'Green Lawn Care',
+        'Estimate',
         'Number and date after Save',
         'For',
         CUSTOMER_TEXT,
@@ -367,6 +368,7 @@ describe('DocumentFormPage from the Estimates list', () => {
       expect(text(forCard()!)).not.toContain(CUSTOMER_TEXT);
       const whole = text(root());
       const order = [
+        'Estimate',
         'Number and date after Save',
         'Duct cleaning, upstairs unit',
         'For',

@@ -1,5 +1,6 @@
 ﻿using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Estimates;
 
@@ -35,7 +36,7 @@ public sealed partial class EstimateTests
     }
 
     [Fact]
-    public void Revise_keeps_the_token_the_comment_the_number_the_day_the_copies_the_Job_and_the_Providers_number_and_version()
+    public void Revise_keeps_the_token_the_comment_the_number_the_day_no_details_the_Job_and_the_Providers_number_and_version()
     {
         var (provider, job, customer) = Given(phones: ["(555) 234-5678"], address: "12 Main St");
         var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
@@ -50,7 +51,7 @@ public sealed partial class EstimateTests
         Assert.Equal(token, estimate.LinkToken);
         Assert.Equal(RejectComment, estimate.CustomerComment);
         Assert.Equal(("E-0001", new DateOnly(2026, 12, 1)), (estimate.Number, estimate.CreatedOn));
-        Assert.Equal(("Linda Carter", "5552345678", "12 Main St"), (estimate.CustomerName, estimate.CustomerPhone, estimate.Address));
+        Assert.Equal((null, null, null), (estimate.CustomerName, estimate.CustomerPhone, estimate.Address));
         Assert.Equal((job.Id, provider.Id), (estimate.JobId, estimate.ProviderId));
         Assert.Same(estimate, job.Estimate);
         Assert.Equal(providerBefore, (provider.Version, provider.LastEstimateNumber));
@@ -108,11 +109,11 @@ public sealed partial class EstimateTests
         estimate.GenerateLink(UtcNow);
         if (status == EstimateStatus.Approved)
         {
-            estimate.Approve(UtcNow, Chicago);
+            estimate.Approve(UtcNow, Chicago, TestDocumentDetails.Any);
         }
         else if (status == EstimateStatus.Canceled)
         {
-            job.Cancel(new DateOnly(2026, 12, 1));
+            job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
         }
 
         var before = FullSnapshot(estimate);

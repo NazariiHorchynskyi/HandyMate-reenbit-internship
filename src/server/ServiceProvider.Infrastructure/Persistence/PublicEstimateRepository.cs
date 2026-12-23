@@ -25,16 +25,17 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
         // Tracked, by the exact token (a binary collation: case-sensitive), with the Provider's time zone in the same query. No
         // AsNoTracking anywhere: in a join it would stop the tracking of the whole query; only the time zone of the Provider is read.
         var found = await (
-            from estimate in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
-            join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
-                on estimate.ProviderId equals provider.Id
+            from shown in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
 
-            // The Job's title, a joined scalar for the notification of Story 6.7 (Design Note 6.7-T1, decision D1): no entity
-            // load and no extra round trip, and the Job is never written here.
-            join job in dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
-                on estimate.JobId equals job.Id
-            where estimate.LinkToken == token
-            select new { Estimate = estimate, provider.TimeZoneId, JobTitle = job.Description })
+                // The details of its Job and Customer as scalars (BUG-054): no entity load and no extra round trip, and neither row
+                // is written here.
+                .WithDetails(
+                    dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]),
+                    dbContext.Customers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]))
+            join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
+                on shown.Estimate.ProviderId equals provider.Id
+            where shown.Estimate.LinkToken == token
+            select new { Shown = shown, provider.TimeZoneId })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (found is null)
@@ -43,8 +44,8 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
         }
 
         // From here on the filter and the save guard act as the Estimate's own Provider.
-        dbContext.ActAsProvider(found.Estimate.ProviderId);
-        return new PublicEstimateTarget(found.Estimate, found.TimeZoneId, found.JobTitle);
+        dbContext.ActAsProvider(found.Shown.Estimate.ProviderId);
+        return new PublicEstimateTarget(found.Shown.Estimate, found.TimeZoneId, found.Shown.ToDetails());
     }
 
     public void AddEvent(EstimateEvent estimateEvent) => dbContext.EstimateEvents.Add(estimateEvent);
@@ -80,6 +81,13 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
         {
             // The UPDATE matched no row: the Estimate's Version changed after the load (another answer, an edit or a Cancel won).
             // Forget everything tracked, so the next find reads the row as it is now.
+            dbContext.ChangeTracker.Clear();
+            return EstimateSaveResult.ChangedElsewhere;
+        }
+        catch (Exception exception) when (SaveFailure.IsDeadlockVictim(exception))
+        {
+            // Rolled back as the victim of a deadlock, for example with an edit of the Customer, which changes the same documents: a lost
+            // save, so the handler tries again.
             dbContext.ChangeTracker.Clear();
             return EstimateSaveResult.ChangedElsewhere;
         }

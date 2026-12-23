@@ -5,6 +5,7 @@ using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Jobs.DeleteVisit;
 
@@ -220,7 +221,7 @@ public sealed class DeleteVisitCommandHandlerTests
     {
         if (status == JobStatus.Canceled)
         {
-            _job.Cancel(new DateOnly(2026, 11, 24));
+            _job.Cancel(new DateOnly(2026, 11, 24), TestDocumentDetails.Any);
         }
         else
         {

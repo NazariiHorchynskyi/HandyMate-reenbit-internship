@@ -3,6 +3,7 @@ using ServiceProvider.Application.Invoices;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 using static ServiceProvider.Infrastructure.Tests.Persistence.DirectInvoiceTestData;
 
@@ -137,7 +138,7 @@ public sealed class JobVersionGuardTests
         switch (change)
         {
             case "cancel":
-                job.Cancel(new DateOnly(2026, 12, 9));
+                job.Cancel(new DateOnly(2026, 12, 9), TestDocumentDetails.Any);
                 break;
             case "reactivate":
                 job.MoveToActive();

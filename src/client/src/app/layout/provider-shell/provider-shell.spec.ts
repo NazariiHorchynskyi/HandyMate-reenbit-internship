@@ -13,6 +13,7 @@ import { StickyActionBar } from '../../shared/ui/sticky-action-bar/sticky-action
 import { NotificationDotService } from '../../shared/notifications/notification-dot.service';
 import { answerHasNew } from '../../shared/notifications/notification-dot.testing';
 import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
+import { notification } from '../../features/notifications/notifications.testing';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { ProviderShell } from './provider-shell';
 
@@ -492,25 +493,37 @@ describe('ProviderShell', () => {
         expect(query('app-banner')).toBeNull();
       });
 
-      it('a tap opens /notifications as a new entry; its one POST turns the dot off and cancels a has-new in flight', async () => {
+      it('a tap opens /notifications as a new entry; marking its cards read drops a has-new in flight and reads again, and a card that arrived after the list keeps the dot on', async () => {
         await openMore({ email: 'a@example.com', emailVerified: true }, true);
 
         bell()!.click();
         await waitFor(() => url() === '/notifications', 'the router to reach /notifications');
         await settle();
-        const posted = backend.expectOne(NOTIFICATIONS_URL);
+        const list = backend.expectOne(NOTIFICATIONS_URL);
         const pendingRead = backend.expectOne(HAS_NEW_URL);
-        expect(posted.request.method).toBe('POST');
+        expect(list.request.method).toBe('GET');
         expect(url()).toBe('/notifications');
         const dot = harness.routeDebugElement!.injector.get(NotificationDotService);
+
+        list.flush(asBlob({ notifications: [notification({ id: 'n-1' })] }));
+        await settle();
+        const marked = backend.expectOne(`${NOTIFICATIONS_URL}/read`);
+        expect(marked.request.method).toBe('POST');
+        expect(marked.request.body).toBe(JSON.stringify({ ids: ['n-1'] }));
         expect(dot.hasNew(), 'still new until the POST answers').toBe(true);
 
-        posted.flush(asBlob({ notifications: [] }));
+        marked.flush(null, { status: 204, statusText: 'No Content' });
         await settle();
         harness.detectChanges();
 
-        expect(dot.hasNew()).toBe(false);
         expect(pendingRead.cancelled, 'the older read is cancelled').toBe(true);
+
+        // The fresh read finds a card that came between the list and the mark: it was not marked, so the dot is on.
+        const freshRead = backend.match(HAS_NEW_URL).filter((request) => !request.cancelled);
+        expect(freshRead).toHaveLength(1);
+        freshRead[0].flush(asBlob({ hasNew: true }));
+        await settle();
+        expect(dot.hasNew()).toBe(true);
         expect(query('h1')?.textContent?.trim()).toBe('Notifications');
         expect(bell(), 'no bell on Notifications').toBeNull();
         expect(

@@ -7,6 +7,7 @@ using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Estimates.DeleteEstimate;
 
@@ -155,7 +156,7 @@ public sealed class DeleteEstimateCommandHandlerTests
 
         if (_canceled)
         {
-            job.Cancel(new DateOnly(2026, 12, 1));
+            job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
         }
 
         return _estimate;

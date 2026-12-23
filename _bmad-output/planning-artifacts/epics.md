@@ -1877,7 +1877,7 @@ So that I see what's on my plate this week and which Jobs have all their visits 
 
 **Given** a tab has no Jobs
 **When** it is selected
-**Then** it shows its own empty state (UX-DR39): no Active Jobs: "No active jobs yet." and "Tap Add job to create one."; no Completed Jobs: "No completed jobs yet." and "Paid jobs show up here."; no Canceled Jobs: "No canceled jobs yet." (BA decision, 24 Nov 2026; "yet": BA decision, 1 Dec 2026)
+**Then** it shows its own empty state (UX-DR39): no Active Jobs: "No active jobs yet." and "Tap Add job to create one."; no Completed Jobs: "No completed jobs yet." and "Paid jobs show up here."; no Canceled Jobs: "No canceled jobs yet." and "Jobs you cancel show up here." (BA decision, 24 Nov 2026; "yet": BA decision, 1 Dec 2026; the second line: BA decision, 22 Dec 2026)
 
 **Given** the search finds nothing, for example "gutter"
 **When** the list is empty
@@ -2150,7 +2150,7 @@ As a Provider, I want to see all my Estimates in one list, so that I can find an
 - Given the Provider types in the search, then the list shows the Estimates whose Customer's name or Job title contains the words typed, in any order and in any case; the number isn't searched; there are no filters.
 - Given a search, then the line shows how many are found, for example "1 estimate found".
 - Given the search finds nothing, then the line shows "0 estimates found" and the list shows "No estimates found for 'gazebo'." (straight quotes: BA decision, 2 Dec 2026)
-- Given the Provider has no Estimates, then the tab shows "No estimates yet." and "Tap Add estimate to create one."
+- Given the Provider has no Estimates, then the tab shows "No estimates yet." and "Tap Add estimate to create one.", with no line of how many there are (BA decision, 22 Dec 2026; was: "0 estimates").
 - Given the tab, then **Add estimate** is pinned at the bottom (Story 4.14).
 
 ### Story 4.14: Add an Estimate from the Estimates list
@@ -2265,7 +2265,7 @@ As a Provider, I want to see all my Invoices in one list, so that I can find any
 - Given a card, when the Provider taps it, then the Invoice screen opens with "‹ Invoices" (Story 5.3); it looks the same and has the same actions as when opened from the Job.
 - Given the tab, then a "Search invoices" field with a magnifier and the hint "Customer or job" is above the list, and under it a line with how many Invoices there are, for example "3 invoices", with no total (D4 slide 1).
 - Given a search, then it works as on the Estimates tab (Story 4.13): the Customer's name or Job title, any order and case, "1 invoice found", "0 invoices found" and "No invoices found for 'gazebo'." (D4 17:23–18:03).
-- Given the Provider has no Invoices, then the tab shows "No invoices yet." and "Tap Add invoice to create one." (as Story 4.13).
+- Given the Provider has no Invoices, then the tab shows "No invoices yet." and "Tap Add invoice to create one.", with no line of how many there are (as Story 4.13; BA decision, 22 Dec 2026; was: "0 invoices").
 - Given the tab, then **Add invoice** is pinned at the bottom (Story 5.6) (D4 slide 1).
 - Copying an Invoice is out of the MVP.
 

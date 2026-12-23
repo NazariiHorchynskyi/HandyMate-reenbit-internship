@@ -1,13 +1,13 @@
 ﻿using System.Text;
 using System.Text.Json.Serialization;
 
-using ServiceProvider.Application.Notifications.ReadNotifications;
+using ServiceProvider.Application.Notifications.ListNotifications;
 using ServiceProvider.Domain.Notifications;
 
 namespace ServiceProvider.Api.Dto;
 
 // The summaries stay on one line on purpose: a line break reaches openapi.json as \r\n on Windows and \n on Linux.
-/// <summary>The cards the Notifications screen shows (Story 6.7), in an object so later fields do not break the contract. The same rows are read from this moment on.</summary>
+/// <summary>The cards the Notifications screen shows (Story 6.7), in an object so later fields do not break the contract.</summary>
 /// <param name="Notifications">The unread notifications, newest first; empty when there are none.</param>
 public sealed record NotificationsResponse(IReadOnlyList<NotificationResponse> Notifications)
 {
@@ -31,7 +31,7 @@ public sealed record NotificationsResponse(IReadOnlyList<NotificationResponse> N
 /// <param name="Type">What happened.</param>
 /// <param name="DocumentId">The Estimate's or the Invoice's id, kept for later; the card is not tappable.</param>
 /// <param name="DocumentNumber">The document's number as it was then, e.g. <c>E-0001</c>.</param>
-/// <param name="CustomerName">The Customer's name as the document copied it.</param>
+/// <param name="CustomerName">The Customer's name as it read then.</param>
 /// <param name="JobTitle">The Job's title as it read then.</param>
 /// <param name="Total">The document's stored total, with tax: the same amount as the email.</param>
 /// <param name="Comment">The Customer's comment of a rejection, whole; null for an approval or a payment.</param>

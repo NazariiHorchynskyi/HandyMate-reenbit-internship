@@ -8,6 +8,7 @@ using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Estimates.PublicEstimates.AnswerEstimate;
 
@@ -52,10 +53,10 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         switch (kind)
         {
             case "already answered":
-                estimate.Approve(Now.AddHours(-1), LosAngeles);
+                estimate.Approve(Now.AddHours(-1), LosAngeles, TestDocumentDetails.Any);
                 break;
             case "canceled":
-                job.Cancel(new DateOnly(2026, 12, 1));
+                job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
                 break;
             case "expired link":
                 typeof(Estimate).GetProperty(nameof(Estimate.LinkExpiresAt))!.SetValue(estimate, Now);
@@ -73,9 +74,9 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     public async Task Approve_of_a_Job_that_already_has_an_Invoice_saves_the_answer_and_adds_no_second_Invoice()
     {
         var (provider, job, estimate) = StoredWithSource();
-        estimate.Approve(Now.AddDays(-2), LosAngeles);
+        estimate.Approve(Now.AddDays(-2), LosAngeles, TestDocumentDetails.Any);
         var first = Invoice.CreateFromEstimate(provider, job, estimate, Now.AddDays(-2));
-        job.Cancel(new DateOnly(2026, 12, 4));
+        job.Cancel(new DateOnly(2026, 12, 4), TestDocumentDetails.Any);
         job.MoveToActive();
         estimate.GenerateLink(Now.AddDays(-1));
 
@@ -96,7 +97,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         var (_, _, estimate) = StoredWithSource();
         var version = estimate.Version;
         _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns((InvoiceSource?)null);
-        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle), (PublicEstimateTarget?)null);
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails), (PublicEstimateTarget?)null);
 
         var result = await HandleAsync(EstimateAnswer.Approve, version);
 
@@ -123,7 +124,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
             [new VisitInput(new DateOnly(2026, 12, 20), new TimeOnly(9, 0), new TimeOnly(10, 0), "Fix the leak")]);
         var estimate = Estimate.Create(provider, job, customer, created, [new EstimateLineItemInput("Valve", 45m, CatalogItemType.Material, TaxStatus.NotTaxable, 2)]);
         estimate.GenerateLink(Now.AddDays(-1));
-        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles, JobTitle));
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails));
         _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
         return (provider, job, estimate);
     }

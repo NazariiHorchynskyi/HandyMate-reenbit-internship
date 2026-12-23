@@ -2,18 +2,36 @@
 
 using ServiceProvider.Application.Notifications;
 using ServiceProvider.Application.Notifications.GetTabNews;
+using ServiceProvider.Application.Notifications.ListNotifications;
 using ServiceProvider.Domain.Notifications;
 using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
-/// The bell and the tab dots through <see cref="AppDbContext"/> (Story 6.7, Design Note 6.7-T1, steps 4 and 6). No explicit
+/// The Notifications list, the bell and the tab dots through <see cref="AppDbContext"/> (Story 6.7, Design Note 6.7-T1, steps 4 and 6). No explicit
 /// check of the current Provider here: the <see cref="AppDbContext.ProviderIsolationFilter"/> query filter adds it to the SQL,
 /// so another Provider's rows are never read.
 /// </summary>
 internal sealed class NotificationReader(AppDbContext dbContext) : INotificationReader
 {
+    public async Task<IReadOnlyList<NotificationItem>> ListUnreadAsync(CancellationToken cancellationToken) =>
+        await dbContext.Notifications.AsNoTracking()
+            .Where(notification => notification.ReadAt == null)
+            .OrderByDescending(notification => notification.OccurredAt)
+            .ThenByDescending(notification => notification.Id)
+            .Select(notification => new NotificationItem(
+                notification.Id,
+                notification.Type,
+                notification.DocumentId,
+                notification.DocumentNumber,
+                notification.CustomerName,
+                notification.JobTitle,
+                notification.Total,
+                notification.Comment,
+                notification.OccurredAt))
+            .ToListAsync(cancellationToken);
+
     public Task<bool> HasUnreadAsync(CancellationToken cancellationToken) =>
         dbContext.Notifications.AnyAsync(notification => notification.ReadAt == null, cancellationToken);
 

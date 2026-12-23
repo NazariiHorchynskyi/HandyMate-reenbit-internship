@@ -1,4 +1,6 @@
-﻿using ServiceProvider.Application.Providers;
+﻿using ServiceProvider.Application.Customers;
+using ServiceProvider.Application.Providers;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Jobs.CancelJob;
@@ -10,6 +12,7 @@ namespace ServiceProvider.Application.Jobs.CancelJob;
 /// </summary>
 public sealed class CancelJobCommandHandler(
     IJobRepository repository,
+    ICustomerRepository customerRepository,
     IProviderRepository providerRepository,
     ICurrentProvider currentProvider,
     TimeProvider timeProvider)
@@ -42,9 +45,17 @@ public sealed class CancelJobCommandHandler(
             return JobChangeResult.ChangedElsewhere();
         }
 
+        // A Customer with a Job is never deleted, so a miss is a race with the delete of the Job itself: read again.
+        var customer = await customerRepository.FindAsync(job.CustomerId, cancellationToken);
+        if (customer is null)
+        {
+            return JobChangeResult.ChangedElsewhere();
+        }
+
         try
         {
-            job.Cancel(today);
+            // The open documents keep the current details in the same save (BUG-054).
+            job.Cancel(today, DocumentDetails.Of(job, customer));
         }
         catch (JobStatusRuleException exception)
         {

@@ -1,5 +1,5 @@
 ﻿using ServiceProvider.Api.Dto;
-using ServiceProvider.Application.Notifications.ReadNotifications;
+using ServiceProvider.Application.Notifications.ListNotifications;
 using ServiceProvider.Domain.Notifications;
 
 namespace ServiceProvider.Api.Tests.Dto;

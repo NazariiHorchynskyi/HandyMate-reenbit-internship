@@ -34,8 +34,8 @@ import { NotificationsPage } from './notifications-page';
 
 /*
  * The Notifications screen (Design Note 6.7-T2, section 2, steps 3 to 8; `layouts/notifications/`), with the real screen
- * header. The server is stubbed at `NotificationsService.read` (the one `POST /api/notifications`), the bell's dot at a
- * `NotificationDotService` stub, the Provider's zone at a `CurrentUserService` stub, and "now" is Mon, 11/23/2026
+ * header. The server is stubbed at `NotificationsService`: `read` (`GET /api/notifications`) and `markRead`
+ * (`POST /api/notifications/read`, BUG-057), the bell's dot at a `NotificationDotService` stub, the Provider's zone at a `CurrentUserService` stub, and "now" is Mon, 11/23/2026
  * (`VISIT_NOW`). Found by role, accessible name and visible text, never by class.
  */
 
@@ -81,7 +81,8 @@ describe('NotificationsPage', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
   let read: ReturnType<typeof vi.fn<() => Observable<NotificationsResponse>>>;
-  let clear: ReturnType<typeof vi.fn<() => void>>;
+  let markRead: ReturnType<typeof vi.fn<(ids: string[]) => Observable<void>>>;
+  let refresh: ReturnType<typeof vi.fn<() => void>>;
   /** What `VISIT_NOW` answers; a test moves it to cross midnight. */
   let now: { date: string; time: string };
 
@@ -89,7 +90,8 @@ describe('NotificationsPage', () => {
     vi.useFakeTimers();
     now = { date: NOTIFICATIONS_TODAY, time: '09:00' };
     read = vi.fn(() => answer(layoutNotifications()));
-    clear = vi.fn();
+    markRead = vi.fn(() => of(undefined));
+    refresh = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -122,9 +124,9 @@ describe('NotificationsPage', () => {
             ],
           },
         ]),
-        { provide: NotificationsService, useValue: { read } },
+        { provide: NotificationsService, useValue: { read, markRead } },
         // The shell provides the real one, which has its own tests.
-        { provide: NotificationDotService, useValue: { hasNew: signal(false), clear } },
+        { provide: NotificationDotService, useValue: { hasNew: signal(false), refresh } },
         {
           provide: CurrentUserService,
           useValue: { timeZoneId: signal<string | null>(NOTIFICATIONS_ZONE) },
@@ -142,7 +144,16 @@ describe('NotificationsPage', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  /** The app goes to the background or comes back. */
+  function setVisible(visible: boolean): void {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(visible ? 'visible' : 'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
 
   function root(): HTMLElement {
     return harness.routeNativeElement!;
@@ -293,8 +304,8 @@ describe('NotificationsPage', () => {
     });
   });
 
-  describe('the one call', () => {
-    it('sends POST /api/notifications once when the page opens', async () => {
+  describe('the read of the list', () => {
+    it('sends GET /api/notifications once when the page opens', async () => {
       await openFrom('home');
 
       expect(read).toHaveBeenCalledTimes(1);
@@ -312,6 +323,7 @@ describe('NotificationsPage', () => {
       await wait();
 
       expect(read).toHaveBeenCalledTimes(1);
+      expect(markRead).toHaveBeenCalledTimes(1);
     });
 
     it('does not send it before the page is opened: opening another screen first reads nothing', async () => {
@@ -320,63 +332,128 @@ describe('NotificationsPage', () => {
 
       expect(read).not.toHaveBeenCalled();
     });
+  });
 
-    it('turns the bell dot off once, after the answer, empty or not', async () => {
+  // BUG-057: the cards become read only once they were on the screen.
+  describe('marking the cards read', () => {
+    it('sends the ids of exactly the cards shown, once, when they are drawn', async () => {
+      const drawn: number[] = [];
+      markRead.mockImplementation(() => {
+        drawn.push(cards().length);
+        return of(undefined);
+      });
       await openFrom('home');
 
-      expect(clear).toHaveBeenCalledTimes(1);
+      expect(markRead.mock.calls).toEqual([[['n-4', 'n-3', 'n-2', 'n-1']]]);
+      expect(drawn).toEqual([4]);
     });
 
-    it('turns the bell dot off after an empty answer too', async () => {
-      read.mockReturnValue(answer([]));
+    it('turns the bell dot off once, only after the 204, and keeps the cards', async () => {
+      const pending = new Subject<void>();
+      markRead.mockReturnValue(pending);
       await openFrom('home');
+      expect(markRead).toHaveBeenCalledTimes(1);
+      expect(refresh).not.toHaveBeenCalled();
 
-      expect(clear).toHaveBeenCalledTimes(1);
+      pending.next();
+      pending.complete();
+      await wait();
+
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(cards()).toHaveLength(4);
     });
 
-    it('does not turn the bell dot off before the answer, nor when the read fails', async () => {
+    it('sends nothing while the list is on its way, nor when the read fails', async () => {
       const pending = new Subject<NotificationsResponse>();
       read.mockReturnValue(pending);
       await openFrom('home');
-      expect(clear).not.toHaveBeenCalled();
+      expect(markRead).not.toHaveBeenCalled();
 
       pending.error(new SwaggerException('x', 0, '', {}, null));
       await wait();
 
-      expect(clear).not.toHaveBeenCalled();
+      expect(text(page())).toContain(ERROR_TITLE);
+      expect(markRead).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
     });
 
-    // Added in the 6.7-T2 PR review: the server marks the rows read whether or not the page is still there.
-    it('turns the bell dot off when the answer comes after the page was left, and shows nothing', async () => {
+    it('marks nothing for an empty list, and has the dot read again', async () => {
+      read.mockReturnValue(answer([]));
+      await openFrom('home');
+
+      expect(markRead).not.toHaveBeenCalled();
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the cards and the dot, with no error and no repeat, when it fails', async () => {
+      markRead.mockReturnValue(offline());
+      await openFrom('home');
+      await wait(10 * 60_000);
+
+      expect(markRead).toHaveBeenCalledTimes(1);
+      expect(cards()).toHaveLength(4);
+      expect(text(page())).not.toContain(ERROR_TITLE);
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('waits while the app is in the background, and sends once it is visible', async () => {
+      setVisible(false);
+      await openFrom('home');
+      expect(cards()).toHaveLength(4);
+      expect(markRead).not.toHaveBeenCalled();
+
+      setVisible(true);
+      await wait();
+      setVisible(false);
+      setVisible(true);
+      await wait();
+
+      expect(markRead).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends nothing when the page is left while the app is still in the background', async () => {
+      setVisible(false);
+      await openFrom('home');
+      await harness.navigateByUrl('/customers');
+      await wait();
+
+      setVisible(true);
+      await wait();
+
+      expect(markRead).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing when the list arrives after the page was left', async () => {
       const pending = new Subject<NotificationsResponse>();
       read.mockReturnValue(pending);
       await openFrom('jobs');
-
       await harness.navigateByUrl('/customers');
       await wait();
-      expect(page().querySelector('app-notifications-page')).toBeNull();
-      expect(clear).not.toHaveBeenCalled();
 
       pending.next({ notifications: layoutNotifications() });
       pending.complete();
       await wait();
 
-      expect(clear).toHaveBeenCalledTimes(1);
+      expect(markRead).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
       expect(url()).toBe('/customers');
       expect(cards()).toHaveLength(0);
     });
 
-    it('does not turn the bell dot off when the read fails after the page was left', async () => {
-      const pending = new Subject<NotificationsResponse>();
-      read.mockReturnValue(pending);
+    it('goes on after the page is left, and then turns the dot off', async () => {
+      const pending = new Subject<void>();
+      markRead.mockReturnValue(pending);
       await openFrom('jobs');
-
       await harness.navigateByUrl('/customers');
       await wait();
-      pending.error(new SwaggerException('x', 0, '', {}, null));
+      expect(pending.observed, 'the request is not canceled').toBe(true);
+
+      pending.next();
+      pending.complete();
       await wait();
 
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -570,10 +647,10 @@ describe('NotificationsPage', () => {
       expect(page().querySelector('app-load-error')).not.toBeNull();
       expect(cards()).toHaveLength(0);
       expect(body).not.toContain(EMPTY_TITLE);
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
     });
 
-    it('Try again sends one more POST, and shows the list when it answers', async () => {
+    it('Try again reads once more, and shows the list when it answers', async () => {
       await openFrom('home');
       expect(read).toHaveBeenCalledTimes(1);
 
@@ -584,7 +661,7 @@ describe('NotificationsPage', () => {
       expect(read).toHaveBeenCalledTimes(2);
       expect(cards()).toHaveLength(4);
       expect(tryAgain()).toBeNull();
-      expect(clear).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
     });
 
     it('Try again that fails again shows the error again, with no dot cleared', async () => {
@@ -596,10 +673,10 @@ describe('NotificationsPage', () => {
       expect(read).toHaveBeenCalledTimes(2);
       expect(text(page())).toContain(ERROR_TITLE);
       expect(tryAgain()).not.toBeNull();
-      expect(clear).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
     });
 
-    it('shows the loading state while Try again waits, and sends only one POST for it', async () => {
+    it('shows the loading state while Try again waits, and reads only once for it', async () => {
       await openFrom('home');
       const pending = new Subject<NotificationsResponse>();
       read.mockReturnValue(pending);
@@ -631,7 +708,7 @@ describe('NotificationsPage', () => {
       expect(page().lastElementChild?.tagName.toLowerCase()).toBe('app-sticky-action-bar');
     });
 
-    // Added in the 6.7-T2 PR review: leaving while loading would mark read what the Provider never saw.
+    // Added in the 6.7-T2 PR review; Story 6.7 still asks for it.
     it('is there but inactive while loading: no href, aria-disabled, a tap stays; it works once the answer is there', async () => {
       const pending = new Subject<NotificationsResponse>();
       read.mockReturnValue(pending);

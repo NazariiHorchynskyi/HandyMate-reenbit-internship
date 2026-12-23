@@ -67,6 +67,27 @@ public sealed class InvoiceAnswerEmailOutboxTests(InvoiceAnswerEmailOutboxTests.
         AssertLogHasIdsOnly(paid);
     }
 
+    // BUG-054: the email is built after the answer; a payment says what the Invoice kept, a rejection what is current now.
+    [Fact]
+    public async Task An_edit_after_the_answer_shows_in_the_email_of_a_rejection_and_not_of_a_payment()
+    {
+        await SeedAsync(rejected: false);
+        await SeedAsync(rejected: true);
+        await using (var dbContext = CreateContext())
+        {
+            await dbContext.Database.ExecuteSqlAsync($"UPDATE Jobs SET Description = 'Fix bathroom sink'; UPDATE Customers SET Name = 'Renamed Customer';");
+        }
+
+        await PassAsync();
+
+        var payment = Assert.Single(_sender.Sent, message => message.Subject.Contains("paid", StringComparison.Ordinal));
+        Assert.Equal("Linda Brown paid invoice I-0001", payment.Subject);
+        Assert.Contains("Job: Fix kitchen sink", payment.PlainTextBody, StringComparison.Ordinal);
+        var rejection = Assert.Single(_sender.Sent, message => message.Subject.Contains("rejected", StringComparison.Ordinal));
+        Assert.Equal("Renamed Customer rejected invoice I-0001", rejection.Subject);
+        Assert.Contains("Job: Fix bathroom sink", rejection.PlainTextBody, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task The_email_has_the_one_link_to_the_Job_of_the_Invoice()
     {
@@ -376,15 +397,15 @@ public sealed class InvoiceAnswerEmailOutboxTests(InvoiceAnswerEmailOutboxTests.
         if (rejected)
         {
             await dbContext.Database.ExecuteSqlAsync($"""
-                INSERT INTO Invoices (Id, ProviderId, JobId, Number, Status, CreatedOn, CustomerName, Version, Subtotal, Tax, Total, RejectedOn, CustomerComment)
-                VALUES ({invoiceId}, {provider.Id}, {jobId}, 'I-0001', 'Rejected', {AnswerDay}, 'Linda Brown', 1, 172.15, 15.28, 187.43, {AnswerDay}, {comment});
+                INSERT INTO Invoices (Id, ProviderId, JobId, Number, Status, CreatedOn, Version, Subtotal, Tax, Total, RejectedOn, CustomerComment)
+                VALUES ({invoiceId}, {provider.Id}, {jobId}, 'I-0001', 'Rejected', {AnswerDay}, 1, 172.15, 15.28, 187.43, {AnswerDay}, {comment});
                 """);
         }
         else
         {
             await dbContext.Database.ExecuteSqlAsync($"""
-                INSERT INTO Invoices (Id, ProviderId, JobId, Number, Status, CreatedOn, CustomerName, Version, Subtotal, Tax, Total, PaidOn, PaidAt, PaymentMethod)
-                VALUES ({invoiceId}, {provider.Id}, {jobId}, 'I-0001', 'Paid', {AnswerDay}, 'Linda Brown', 1, 172.15, 15.28, 187.43, {AnswerDay}, {answeredAt}, {(withEvent ? "Online" : "Cash")});
+                INSERT INTO Invoices (Id, ProviderId, JobId, Number, Status, CreatedOn, JobTitle, CustomerName, Version, Subtotal, Tax, Total, PaidOn, PaidAt, PaymentMethod)
+                VALUES ({invoiceId}, {provider.Id}, {jobId}, 'I-0001', 'Paid', {AnswerDay}, 'Fix kitchen sink', 'Linda Brown', 1, 172.15, 15.28, 187.43, {AnswerDay}, {answeredAt}, {(withEvent ? "Online" : "Cash")});
                 """);
         }
 

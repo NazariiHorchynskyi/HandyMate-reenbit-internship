@@ -4,6 +4,7 @@ using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 using ServiceProvider.Domain.Notifications;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Estimates.PublicEstimates.AnswerEstimate;
 
@@ -26,12 +27,30 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         Assert.Equal(estimate.ProviderId, notification.ProviderId);
         Assert.Equal(estimate.Id, notification.DocumentId);
         Assert.Equal(estimate.Number, notification.DocumentNumber);
-        Assert.Equal("Test Customer", notification.CustomerName);
+        Assert.Equal("Renamed Customer", notification.CustomerName);
         Assert.Equal(JobTitle, notification.JobTitle);
         Assert.Equal(estimate.Total, notification.Total);
         Assert.Equal(Now, notification.OccurredAt);
         Assert.Null(notification.Comment);
         Assert.Null(notification.ReadAt);
+    }
+
+    // BUG-054: the approval keeps the current details in the same save, and the Invoice it makes keeps none.
+    [Fact]
+    public async Task An_approval_keeps_the_current_details_on_the_Estimate_and_none_on_the_new_Invoice()
+    {
+        var (estimate, job) = Stored();
+
+        await HandleAsync(EstimateAnswer.Approve, estimate.Version);
+
+        Assert.Equal(
+            (JobTitle, "9 New Rd", "Renamed Customer", "5550001111"),
+            (estimate.JobTitle, estimate.Address, estimate.CustomerName, estimate.CustomerPhone));
+        var invoice = Assert.IsType<ServiceProvider.Domain.Invoices.Invoice>(job.Invoice);
+        Assert.Null(invoice.JobTitle);
+        Assert.Null(invoice.CustomerName);
+        Assert.Null(invoice.CustomerPhone);
+        Assert.Null(invoice.Address);
     }
 
     [Fact]
@@ -44,6 +63,8 @@ public sealed partial class AnswerEstimateCommandHandlerTests
 
         var notification = Assert.Single(added);
         Assert.Equal(NotificationType.EstimateRejected, notification.Type);
+        Assert.Equal(("Renamed Customer", JobTitle), (notification.CustomerName, notification.JobTitle));
+        Assert.Null(estimate.CustomerName);
         Assert.Equal("Can you do $150?", notification.Comment);
     }
 
@@ -52,7 +73,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     {
         var added = RecordNotifications();
         var (estimate, job) = Stored();
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
 
         await HandleAsync(EstimateAnswer.Approve, estimate.Version);
 
@@ -70,7 +91,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         {
             var (provider, estimate, job) = NewEstimateOf(Now.AddDays(1));
             _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
-            targets.Add(new PublicEstimateTarget(estimate, LosAngeles, JobTitle));
+            targets.Add(new PublicEstimateTarget(estimate, LosAngeles, CurrentDetails));
         }
 
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(targets[0], [.. targets.Skip(1)]);

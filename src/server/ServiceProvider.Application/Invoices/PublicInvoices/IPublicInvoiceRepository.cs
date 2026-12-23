@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Invoices;
+﻿using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Notifications;
 
 namespace ServiceProvider.Application.Invoices.PublicInvoices;
@@ -10,7 +11,7 @@ namespace ServiceProvider.Application.Invoices.PublicInvoices;
 /// </summary>
 public interface IPublicInvoiceRepository
 {
-    /// <summary>The Invoice with that exact token, tracked, with its Provider's time zone; null when none has it (also a deleted one).</summary>
+    /// <summary>The Invoice with that exact token, tracked, with its Provider's time zone and the details to show; null when none has it (also a deleted one).</summary>
     Task<PublicInvoiceTarget?> FindByTokenAsync(string token, CancellationToken cancellationToken);
 
     /// <summary>
@@ -35,5 +36,5 @@ public interface IPublicInvoiceRepository
     Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>An Invoice found by its token, tracked, with the time zone of its Provider (the day of the payment) and the live title of its Job (the notification's copy, Story 6.7).</summary>
-public sealed record PublicInvoiceTarget(Invoice Invoice, string TimeZoneId, string JobTitle);
+/// <summary>An Invoice found by its token, tracked, with the time zone of its Provider (the day of the payment) and the details to show of its Job and Customer (BUG-054): the current ones, as only an open document can be answered; the answer keeps them and its notification copies them.</summary>
+public sealed record PublicInvoiceTarget(Invoice Invoice, string TimeZoneId, DocumentDetails Details);

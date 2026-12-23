@@ -432,12 +432,13 @@ describe('DocumentSheet kind (5.2-T2)', () => {
     expect(text(root())).not.toContain('Number and date after Save');
   });
 
-  it('a new Estimate keeps no heading before Save and no "Due on receipt"', async () => {
+  // BUG-055: as a new Invoice.
+  it('a new Estimate has the heading "Estimate" before Save, and no "Due on receipt"', async () => {
     fixture.componentInstance.kind.set('estimate');
     await render();
 
-    expect(headings()).toEqual([]);
-    expect(text(root())).toMatch(/Number and date after Save\s*Spring cleanup/);
+    expect(headings()).toEqual(['Estimate']);
+    expect(text(root())).toMatch(/Estimate\s*Number and date after Save\s*Spring cleanup/);
     expect(text(root())).not.toContain('Due on receipt');
   });
 
@@ -691,7 +692,7 @@ describe('DocumentSheet with no business name (BUG-065)', () => {
     expect(text(divider!.nextElementSibling as HTMLElement)).toBe(number);
   }
 
-  it('on a form shows the hint on a dashed panel first, with no link, then the number line: no square and no divider', async () => {
+  it('on a form shows the hint on a dashed panel first, with no link, then "Estimate" and the number line: no square and no divider', async () => {
     fixture.componentInstance.editable.set(true);
     fixture.componentInstance.heading.set(null);
     await render();
@@ -701,7 +702,9 @@ describe('DocumentSheet with no business name (BUG-065)', () => {
     expect(text(start!)).toBe(NO_COMPANY_HINT);
     expect(start!.querySelector('a'), 'no link').toBeNull();
     expect(getComputedStyle(start!).borderTopStyle, 'a dashed panel').toBe('dashed');
-    expect(text(start!.nextElementSibling as HTMLElement)).toBe('Number and date after Save');
+    const heading = start!.nextElementSibling as HTMLElement;
+    expect(text(heading)).toBe('Estimate');
+    expect(text(heading.nextElementSibling as HTMLElement)).toBe('Number and date after Save');
   });
 
   it('on a saved form shows the hint, then "Estimate E-0001"', async () => {

@@ -4314,10 +4314,10 @@ export class NotificationsClient {
     }
 
     /**
-     * Returns the notifications the Provider has not read, newest first, and marks exactly those read (Story 6.7).
+     * Returns the notifications the Provider has not read, newest first (Story 6.7).
      * @return OK
      */
-    readNotifications(): Observable<NotificationsResponse> {
+    listNotifications(): Observable<NotificationsResponse> {
         let url_ = this.baseUrl + "/api/notifications";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -4329,12 +4329,12 @@ export class NotificationsClient {
             })
         };
 
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processReadNotifications(response_);
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListNotifications(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processReadNotifications(response_ as any);
+                    return this.processListNotifications(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<NotificationsResponse>;
                 }
@@ -4343,7 +4343,7 @@ export class NotificationsClient {
         }));
     }
 
-    protected processReadNotifications(response: HttpResponseBase): Observable<NotificationsResponse> {
+    protected processListNotifications(response: HttpResponseBase): Observable<NotificationsResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -4355,6 +4355,76 @@ export class NotificationsClient {
             let result200: any = null;
             result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as NotificationsResponse;
             return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Marks the notifications sent read (Story 6.7).
+     * @return No Content
+     */
+    markNotificationsRead(body: MarkNotificationsReadRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/notifications/read";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processMarkNotificationsRead(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processMarkNotificationsRead(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processMarkNotificationsRead(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status === 401) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -6270,7 +6340,7 @@ export interface CreateCustomerRequest {
     [key: string]: any;
 }
 
-/** Body of `POST /api/jobs/{jobId}/estimates`: the Line items of a new Draft Estimate. No Customer data, address, number, date or status is sent: the server copies the Customer and the Job address and numbers the Estimate. */
+/** Body of `POST /api/jobs/{jobId}/estimates`: the Line items of a new Draft Estimate. No Customer data, address, number, date or status is sent: the Estimate shows the current details of its Job and Customer, and the server numbers it. */
 export interface CreateEstimateRequest {
     /** 1 to 20 Line items, in the order to show them. A missing or empty list is `estimate.items_required` and more than 20 is `estimate.too_many_items`, both on `items` without item field errors. */
     items: LineItemRequest[] | undefined;
@@ -6278,7 +6348,7 @@ export interface CreateEstimateRequest {
     [key: string]: any;
 }
 
-/** Body of `POST /api/jobs/{jobId}/invoices`: the Line items of a new Pending Invoice made without an Estimate. No Customer data, address, number, date or status is sent: the server copies the Customer and the Job address and numbers the Invoice. */
+/** Body of `POST /api/jobs/{jobId}/invoices`: the Line items of a new Pending Invoice made without an Estimate. No Customer data, address, number, date or status is sent: the Invoice shows the current details of its Job and Customer, and the server numbers it. */
 export interface CreateInvoiceRequest {
     /** 1 to 20 Line items, in the order to show them, with the same fields and rules as the items of an Estimate. A missing or empty list is `estimate.items_required` and more than 20 is `estimate.too_many_items`, both on `items` without item field errors. */
     items: LineItemRequest[] | undefined;
@@ -6458,11 +6528,11 @@ export interface EstimateListItemResponse {
     total: number;
     /** The Job the Estimate was made in. */
     jobId: string;
-    /** The Job's current description, read live: it follows an edit of the Job. */
+    /** The Job's description: the current one while the Estimate is open (`Draft` or `NotApproved`), after that the one kept at the approval, or at the cancel for one that was never approved (a cancel after an approval keeps the details of the approval). */
     jobTitle: string;
-    /** The Customer's name as copied on the Estimate when it was made. */
+    /** The Customer's name, chosen as `jobTitle`. */
     customerName: string;
-    /** The Job's address as copied on the Estimate; null when none. */
+    /** The Job's address, chosen as `jobTitle`; null when none. */
     address: string | undefined;
 
     [key: string]: any;
@@ -6487,13 +6557,13 @@ export interface EstimateResponse {
     status: EstimateStatus;
     /** The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
-    /** The Customer's name, copied when the Estimate was made. */
+    /** The Customer's name: the current one while the Estimate is open (`Draft` or `NotApproved`), after that the one kept at the approval, or at the cancel for one that was never approved (a cancel after an approval keeps the details of the approval). */
     customerName: string;
-    /** The Customer's first phone as 10 digits, copied when the Estimate was made; null when the Customer had none. The client formats it. */
+    /** The Customer's first phone as 10 digits, chosen as `customerName`; null when the Customer has none. The client formats it. */
     customerPhone: string | undefined;
-    /** The Job's address, copied when the Estimate was made; null when none. */
+    /** The Job's address, chosen as `customerName`; null when none. */
     address: string | undefined;
-    /** The Job's description, read live. */
+    /** The Job's description (the Job title), chosen as `customerName`. */
     jobDescription: string;
     /** The sum of unit price times quantity of the Line items in USD, without tax, as of the last edit. */
     subtotal: number;
@@ -6505,7 +6575,7 @@ export interface EstimateResponse {
     tax: number | undefined;
     /** The subtotal plus the tax in USD. */
     total: number;
-    /** The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change. */
+    /** The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change, and, while the Estimate is open, by an edit of the Job title, the Job address, or the Customer's name or first phone. */
     version: number;
     /** The Line items in the order they were entered in; their ids are new after every edit. */
     items: EstimateItemResponse[];
@@ -6619,7 +6689,7 @@ export interface HomeVisitResponse {
     [key: string]: any;
 }
 
-/** One Line item of an Invoice, copied from the approved Estimate. */
+/** One Line item of an Invoice. */
 export interface InvoiceItemResponse {
     /** The Line item id. */
     id: string;
@@ -6649,11 +6719,11 @@ export interface InvoiceListItemResponse {
     total: number;
     /** The Job the Invoice belongs to. */
     jobId: string;
-    /** The Job's current description, read live: it follows an edit of the Job. */
+    /** The Job's description: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept when it was paid or canceled after that. */
     jobTitle: string;
-    /** The Customer's name as copied on the Invoice when it was made. */
+    /** The Customer's name, chosen as `jobTitle`. */
     customerName: string;
-    /** The Job's address as copied on the Invoice; null when none. */
+    /** The Job's address, chosen as `jobTitle`; null when none. */
     address: string | undefined;
 
     [key: string]: any;
@@ -6667,7 +6737,7 @@ export interface InvoiceListResponse {
     [key: string]: any;
 }
 
-/** An Invoice, as `GET /api/invoices/{id}` returns it (Story 5.1): a copy of the approved Estimate, never worked out again. */
+/** An Invoice, as `GET /api/invoices/{id}` returns it (Story 5.1). Its Line items, tax and money are copied from the approved Estimate, or worked out from the Line items sent and the Provider's Tax settings when it is made directly, edited or revised. */
 export interface InvoiceResponse {
     /** The Invoice id. */
     id: string;
@@ -6676,27 +6746,27 @@ export interface InvoiceResponse {
     /** The number in the Provider's Invoice sequence, e.g. `I-0001`. */
     number: string;
     status: InvoiceStatus;
-    /** The day the Invoice was made (the approval day) in the Provider's time zone, e.g. `2026-12-07`. */
+    /** The day the Invoice was made in the Provider's time zone, e.g. `2026-12-07`: the approval day for one made by an approval. */
     createdOn: string;
-    /** The Customer's name, copied from the Estimate. */
+    /** The Customer's name: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept when it was paid or canceled after that. */
     customerName: string;
-    /** The Customer's phone as 10 digits, copied from the Estimate; null when none. The client formats it. */
+    /** The Customer's first phone as 10 digits, chosen as `customerName`; null when the Customer has none. The client formats it. */
     customerPhone: string | undefined;
-    /** The Job's address, copied from the Estimate; null when none. */
+    /** The Job's address, chosen as `customerName`; null when none. */
     address: string | undefined;
-    /** The Job's description (the Job title), read live (Story 5.3). */
+    /** The Job's description (the Job title), chosen as `customerName`. */
     jobDescription: string;
-    /** The subtotal in USD, copied from the Estimate. */
+    /** The stored sum of unit price times quantity of the Line items in USD, without tax. */
     subtotal: number;
-    /** The tax name, copied from the Estimate; null with no Taxable Line item or no name. */
+    /** The stored tax name; null with no Taxable Line item or no name. */
     taxName: string | undefined;
-    /** The tax rate in percent, copied from the Estimate, e.g. `8.875`; null with no Taxable Line item. */
+    /** The stored tax rate in percent, e.g. `8.875`; null with no Taxable Line item. */
     taxRate: number | undefined;
-    /** The tax in USD, copied from the Estimate; null with no Taxable Line item. */
+    /** The stored tax on the Taxable Line items in USD; null with no Taxable Line item. */
     tax: number | undefined;
-    /** The total in USD, copied from the Estimate. */
+    /** The stored subtotal plus the tax in USD. */
     total: number;
-    /** The edit-conflict version: 0 for a new Invoice. */
+    /** The edit-conflict version: 0 for a new Invoice, raised by each edit and each status change, and, while the Invoice is open, by an edit of the Job title, the Job address, or the Customer's name or first phone. */
     version: number;
     /** The Line items in the order they were entered in. */
     items: InvoiceItemResponse[];
@@ -6735,7 +6805,7 @@ export interface InvoiceSummaryResponse {
     createdOn: string;
     /** The stored total without the sales tax, in USD: what the Job Profit is worked out from. */
     subtotal: number;
-    /** The stored total in USD, copied from the approved Estimate. */
+    /** The stored total in USD, with the tax. */
     total: number;
     /** The edit-conflict version of the Invoice as read now. */
     version: number;
@@ -6866,6 +6936,14 @@ export interface LineItemRequest {
     [key: string]: any;
 }
 
+/** Body of `POST /api/notifications/read`. */
+export interface MarkNotificationsReadRequest {
+    /** Required: the ids of the cards shown on the screen. A body without it, with null, or with an id that is not a GUID is unreadable (`validation.failed`). */
+    ids: string[];
+
+    [key: string]: any;
+}
+
 /** The signed-in user, as returned by `GET /api/me`. */
 export interface MeResponse {
     /** The address the user signed up with. */
@@ -6897,7 +6975,7 @@ export interface NotificationResponse {
     documentId: string;
     /** The document's number as it was then, e.g. `E-0001`. */
     documentNumber: string;
-    /** The Customer's name as the document copied it. */
+    /** The Customer's name as it read then. */
     customerName: string;
     /** The Job's title as it read then. */
     jobTitle: string;
@@ -6911,7 +6989,7 @@ export interface NotificationResponse {
     [key: string]: any;
 }
 
-/** The cards the Notifications screen shows (Story 6.7), in an object so later fields do not break the contract. The same rows are read from this moment on. */
+/** The cards the Notifications screen shows (Story 6.7), in an object so later fields do not break the contract. */
 export interface NotificationsResponse {
     /** The unread notifications, newest first; empty when there are none. */
     notifications: NotificationResponse[];
@@ -6988,7 +7066,7 @@ export interface ProviderProfileResponse {
     [key: string]: any;
 }
 
-/** The "For" card of the Customer's page: copies kept on the Estimate. */
+/** The "For" card of the Customer's page: the current details while the Estimate is open, the ones kept at the approval once it is approved. */
 export interface PublicEstimateCustomerResponse {
     /** The Customer's name. */
     name: string;
@@ -7019,7 +7097,7 @@ export interface PublicEstimateItemResponse {
 export interface PublicEstimateResponse {
     /** The number in the Provider's sequence, e.g. `E-0001`. */
     number: string;
-    /** The Job's description, read live. */
+    /** The Job's description: the current one while the Estimate is open (`Draft` or `NotApproved`), the one kept at the approval once it is `Approved`. */
     jobTitle: string;
     /** The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
@@ -7037,7 +7115,7 @@ export interface PublicEstimateResponse {
     tax: number | undefined;
     /** The subtotal plus the tax in USD. */
     total: number;
-    /** The edit version; the page polls the version route and reloads when it changes. A rename of the Job does not raise it. */
+    /** The edit version; the page polls the version route and reloads when it changes. While the Estimate is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too. */
     version: number;
     /** The day the Customer approved the Estimate (Story 4.8); null until then. */
     approvedOn: string | undefined;
@@ -7057,7 +7135,7 @@ export interface PublicEstimateVersionResponse {
     [key: string]: any;
 }
 
-/** The "For" card of the Customer's page: copies kept on the Invoice. */
+/** The "For" card of the Customer's page: the current details while the Invoice is open, the ones kept at the payment once it is paid. */
 export interface PublicInvoiceCustomerResponse {
     /** The Customer's name. */
     name: string;
@@ -7088,7 +7166,7 @@ export interface PublicInvoiceItemResponse {
 export interface PublicInvoiceResponse {
     /** The number in the Provider's sequence, e.g. `I-0001`. */
     number: string;
-    /** The Job's description, read live. */
+    /** The Job's description: the current one while the Invoice is open (`Pending` or `Rejected`), the one kept at the payment once it is `Paid`. */
     jobTitle: string;
     /** The day the Invoice was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
@@ -7106,7 +7184,7 @@ export interface PublicInvoiceResponse {
     tax: number | undefined;
     /** The subtotal plus the tax in USD. */
     total: number;
-    /** The edit version; the page polls the version route and reloads when it changes. */
+    /** The edit version; the page polls the version route and reloads when it changes. While the Invoice is open, an edit of the Job title, the Job address, or the Customer's name or first phone raises it too. */
     version: number;
     /** The day the Customer paid; null until then. */
     paidOn: string | undefined;

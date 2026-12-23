@@ -14,6 +14,8 @@
   <ItemGroup>
     <!-- An in-memory IFileStorage (see ..\Shared\FakeFileStorage.cs). -->
     <Compile Include="..\Shared\FakeFileStorage.cs" Link="Shared\FakeFileStorage.cs" />
+    <!-- The details an answer or a cancel keeps, for tests that don't look at them (see ..\Shared\TestDocumentDetails.cs). -->
+    <Compile Include="..\Shared\TestDocumentDetails.cs" Link="Shared\TestDocumentDetails.cs" />
   </ItemGroup>
 
 </Project>

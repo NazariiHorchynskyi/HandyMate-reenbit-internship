@@ -3,6 +3,7 @@ using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
@@ -29,7 +30,7 @@ public sealed class JobEstimateStatusTests
     {
         var (job, estimate) = JobWithEstimate();
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
 
         Assert.Equal(JobStatus.Canceled, job.Status);
         Assert.Equal(EstimateStatus.Canceled, estimate.Status);
@@ -41,7 +42,7 @@ public sealed class JobEstimateStatusTests
     public void Move_to_Active_brings_a_Canceled_Estimate_back_to_Draft()
     {
         var (job, estimate) = JobWithEstimate();
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
 
         job.MoveToActive();
 
@@ -57,7 +58,7 @@ public sealed class JobEstimateStatusTests
         var (job, estimate) = JobWithEstimate();
         var items = estimate.Items.Select(item => (item.Id, item.Name, item.Quantity)).ToList();
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
         job.MoveToActive();
 
         Assert.Equal("E-0001", estimate.Number);
@@ -68,9 +69,9 @@ public sealed class JobEstimateStatusTests
     public void A_refused_Cancel_leaves_the_Estimate_alone()
     {
         var (job, estimate) = JobWithEstimate();
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
 
-        Assert.Throws<JobStatusRuleException>(() => job.Cancel(Today));
+        Assert.Throws<JobStatusRuleException>(() => job.Cancel(Today, TestDocumentDetails.Any));
 
         Assert.Equal(EstimateStatus.Canceled, estimate.Status);
         Assert.Equal(1, estimate.Version);
@@ -89,7 +90,7 @@ public sealed class JobEstimateStatusTests
     public void A_Canceled_Job_with_its_Estimate_cannot_be_deleted()
     {
         var (job, _) = JobWithEstimate();
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
 
         Assert.False(job.CanBeDeleted);
         Assert.Equal(JobRule.Locked, Assert.Throws<JobRuleException>(job.GuardDelete).Rule);
@@ -105,7 +106,7 @@ public sealed class JobEstimateStatusTests
         var (job, estimate) = JobWithEstimate(status);
         var version = estimate.Version;
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
 
         Assert.Equal((EstimateStatus.Canceled, version + 1), (estimate.Status, estimate.Version));
     }
@@ -135,7 +136,7 @@ public sealed class JobEstimateStatusTests
         Assert.Equal((EstimateStatus.Approved, 1), (approved.Status, approved.Version));
 
         var (canceled, estimate) = JobWithEstimate();
-        canceled.Cancel(Today);
+        canceled.Cancel(Today, TestDocumentDetails.Any);
         Assert.Throws<JobStatusRuleException>(() => canceled.Complete(Today));
         Assert.Equal((EstimateStatus.Canceled, 1), (estimate.Status, estimate.Version));
     }
@@ -146,7 +147,7 @@ public sealed class JobEstimateStatusTests
         var provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago");
         var job = NewJob(provider, Guid.NewGuid());
 
-        job.Cancel(Today);
+        job.Cancel(Today, TestDocumentDetails.Any);
         job.MoveToActive();
 
         Assert.Null(job.Estimate);
@@ -164,7 +165,7 @@ public sealed class JobEstimateStatusTests
         switch (status)
         {
             case EstimateStatus.Approved:
-                estimate.Approve(UtcNow, "America/Chicago");
+                estimate.Approve(UtcNow, "America/Chicago", TestDocumentDetails.Any);
                 break;
             case EstimateStatus.NotApproved:
                 estimate.Reject("Can you do it for less?", UtcNow, "America/Chicago");

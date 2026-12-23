@@ -23,7 +23,7 @@ public sealed partial class RejectInvoiceCommandHandlerTests
         Assert.Equal(invoice.ProviderId, notification.ProviderId);
         Assert.Equal(invoice.Id, notification.DocumentId);
         Assert.Equal(invoice.Number, notification.DocumentNumber);
-        Assert.Equal("Test Customer", notification.CustomerName);
+        Assert.Equal("Renamed Customer", notification.CustomerName);
         Assert.Equal(JobTitle, notification.JobTitle);
         Assert.Equal(invoice.Total, notification.Total);
         Assert.Equal(Now, notification.OccurredAt);

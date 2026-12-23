@@ -118,7 +118,7 @@
               [visit]="editedVisit()"
               [visitId]="editedVisitId()"
               [canDelete]="canDeleteVisit()"
-              [locked]="visitsReadOnly()"
+              [jobStatus]="j.status"
               [saving]="saving()"
               [error]="error()"
               (saved)="onVisitSaved($event)"

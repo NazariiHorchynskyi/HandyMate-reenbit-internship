@@ -150,7 +150,7 @@ public sealed class JobListReaderTests
         var active = await SaveJobAsync(provider.Id);
         var canceled = await SaveJobAsync(provider.Id);
         var completed = await SaveJobAsync(provider.Id);
-        await ChangeAsync(provider.Id, canceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27)));
+        await ChangeAsync(provider.Id, canceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27), TestDocumentDetails.Any));
         await ChangeAsync(provider.Id, completed.Id, job => job.Complete(new DateOnly(2026, 11, 26)));
 
         var rows = (await ListAsync(provider.Id, At(10, 0))).ToDictionary(row => row.Id);
@@ -273,9 +273,9 @@ public sealed class JobListReaderTests
         var withNotApproved = await SaveJobAsync(provider.Id);
         await SaveEstimateAsync(provider.Id, withDraft.Id);
         await SaveEstimateAsync(provider.Id, withCanceled.Id);
-        await SaveEstimateAsync(provider.Id, withApproved.Id, estimate => estimate.Approve(DateTimeOffset.UtcNow, Chicago));
+        await SaveEstimateAsync(provider.Id, withApproved.Id, estimate => estimate.Approve(DateTimeOffset.UtcNow, Chicago, TestDocumentDetails.Any));
         await SaveEstimateAsync(provider.Id, withNotApproved.Id, estimate => estimate.Reject("Too much", DateTimeOffset.UtcNow, Chicago));
-        await ChangeAsync(provider.Id, withCanceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27)));
+        await ChangeAsync(provider.Id, withCanceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27), TestDocumentDetails.Any));
 
         var rows = (await ListAsync(provider.Id, At(10, 0))).ToDictionary(row => row.Id);
 

@@ -7,8 +7,8 @@ namespace ServiceProvider.Domain.Invoices;
 
 /// <summary>
 /// The Invoice of a <see cref="Job"/> (Story 5.1, Design Note 5.1-T1): a number in the Provider's own Invoice sequence, a status,
-/// the day it was made in the Provider's time zone, and a copy of the approved Estimate (the Customer's name and phone, the Job's
-/// address, the tax name and rate, the subtotal, tax and total, the Line items). Only an Edit of a Pending Invoice
+/// the day it was made in the Provider's time zone, and a copy of the approved Estimate (the tax name and rate, the subtotal,
+/// tax and total, the Line items); once closed it also keeps the Job and Customer details (<see cref="DocumentDetails"/>, BUG-054). Only an Edit of a Pending Invoice
 /// (<see cref="Update"/>, Story 5.7) replaces the Line items and works the money out again. A Job has at most one. It
 /// belongs to exactly one Provider: <see cref="ProviderId"/> is set once, by <see cref="CreateFromEstimate"/> or, with no Estimate, by <see cref="Create"/> (Story 5.2).
 /// </summary>
@@ -20,7 +20,6 @@ public sealed class Invoice : IProviderOwned
     private Invoice()
     {
         Number = string.Empty;
-        CustomerName = string.Empty;
     }
 
     public Guid Id { get; private set; }
@@ -40,13 +39,20 @@ public sealed class Invoice : IProviderOwned
     /// <summary>The day the Invoice was made, in the Provider's time zone.</summary>
     public DateOnly CreatedOn { get; private set; }
 
-    /// <summary>The Customer's name, copied from the Estimate.</summary>
-    public string CustomerName { get; private set; }
+    /// <summary>
+    /// The Job's title kept when the Invoice was closed (<see cref="Pay"/>, <see cref="PayInCash"/> or <see cref="Cancel"/>); null while
+    /// it is open (Pending or Rejected), as <see cref="CustomerName"/>, <see cref="CustomerPhone"/> and <see cref="Address"/>: an open
+    /// Invoice shows the current details of its Job and Customer. The status decides which ones to show, never a null check (BUG-054).
+    /// </summary>
+    public string? JobTitle { get; private set; }
 
-    /// <summary>The Customer's phone (10 digits), copied from the Estimate; null when it had none.</summary>
+    /// <summary>The Customer's name kept when the Invoice was closed; null while it is open.</summary>
+    public string? CustomerName { get; private set; }
+
+    /// <summary>The Customer's first phone (10 digits) kept when the Invoice was closed; null while it is open, or when the Customer had none.</summary>
     public string? CustomerPhone { get; private set; }
 
-    /// <summary>The Job's address, copied from the Estimate; null when none.</summary>
+    /// <summary>The Job's address kept when the Invoice was closed; null while it is open, or when the Job had none.</summary>
     public string? Address { get; private set; }
 
     /// <summary>The tax name, copied from the Estimate; null with no Taxable item or no name.</summary>
@@ -64,7 +70,8 @@ public sealed class Invoice : IProviderOwned
     /// <summary>The total, copied from the Estimate.</summary>
     public decimal Total { get; private set; }
 
-    /// <summary>The edit-conflict version: 0 for a new Invoice.</summary>
+    /// <summary>The edit-conflict version: 0 for a new Invoice, raised by 1 on each status change, by each <see cref="Update"/>
+    /// and, while open, by an edit of the Job or Customer details it shows (<see cref="ShownDetailsChanged"/>, and CustomerRepository in SQL).</summary>
     public int Version { get; private set; }
 
     /// <summary>The secret part of the Invoice's link (<see cref="DocumentLinkToken"/>, shared with the Estimate); null until the first <see cref="GenerateLink"/>, then kept, so an Invoice has one link.</summary>
@@ -100,7 +107,7 @@ public sealed class Invoice : IProviderOwned
     /// </summary>
     /// <param name="provider">The signed-in Provider, who owns <paramref name="job"/>; its time zone gives <see cref="CreatedOn"/> and its Tax settings the tax.</param>
     /// <param name="job">An Active Job without an Estimate and without an Invoice.</param>
-    /// <param name="customer">The Customer of <paramref name="job"/>; its name and first phone are copied.</param>
+    /// <param name="customer">The Customer of <paramref name="job"/>, checked only: a Pending Invoice stores no details (<see cref="DocumentDetails"/>).</param>
     /// <param name="utcNow">The creation time, with a zero offset.</param>
     /// <param name="items">1 to <see cref="EstimateRules.MaxItems"/>; the rules of an Estimate's Line items.</param>
     /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the Provider's tax rate is 0, or the Job and Customer are not the Provider's own.</exception>
@@ -150,9 +157,6 @@ public sealed class Invoice : IProviderOwned
             Number = provider.TakeNextInvoiceNumber(),
             Status = InvoiceStatus.Pending,
             CreatedOn = today,
-            CustomerName = customer.Name,
-            CustomerPhone = customer.Phones.Select(phone => phone.Number).FirstOrDefault(),
-            Address = job.Address,
             TaxName = state.TaxName,
             TaxRate = state.TaxRate,
             Subtotal = state.Subtotal,
@@ -172,8 +176,9 @@ public sealed class Invoice : IProviderOwned
     /// a delete, Story 5.8) with <see cref="Version"/> 0, dated <paramref name="utcNow"/>'s day in the Provider's time zone (Design
     /// Note 5.7/5.8-T1: on approval that is the approval day, on Add again today), takes the Provider's next Invoice number
     /// (<see cref="Provider.TakeNextInvoiceNumber"/>, which raises the Provider's version too) and attaches it to the Job
-    /// (<see cref="Job.Invoice"/>). The items, the tax and the money are the Estimate's, never the current Settings. Every check
-    /// runs before the number is taken, so a refused Invoice does not use one.
+    /// (<see cref="Job.Invoice"/>). The items, the tax and the money are the Estimate's, never the current Settings; the
+    /// details the Estimate keeps are not copied, as a Pending Invoice shows the current ones (BUG-054). Every check runs before the
+    /// number is taken, so a refused Invoice does not use one.
     /// </summary>
     /// <param name="provider">The Estimate's Provider, whose next Invoice number it takes and whose time zone gives <see cref="CreatedOn"/>.</param>
     /// <param name="job">The Estimate's Job, without an Invoice.</param>
@@ -213,9 +218,6 @@ public sealed class Invoice : IProviderOwned
             Status = InvoiceStatus.Pending,
             // On approval utcNow is the approval time, so the Invoice and the answer show the same day; on Add again it is today.
             CreatedOn = JobRules.TodayIn(utcNow, provider.TimeZoneId),
-            CustomerName = estimate.CustomerName,
-            CustomerPhone = estimate.CustomerPhone,
-            Address = estimate.Address,
             TaxName = estimate.TaxName,
             TaxRate = estimate.TaxRate,
             Subtotal = estimate.Subtotal,
@@ -257,20 +259,24 @@ public sealed class Invoice : IProviderOwned
 
     /// <summary>
     /// The Customer pays a Pending Invoice from the link (Story 5.9, Design Note 5.9-T1): Paid, <see cref="PaidOn"/> = today in the
-    /// Provider's time zone, <see cref="PaidAt"/> = <paramref name="utcNow"/>, <see cref="Version"/> raised by 1. The link fields don't change.
+    /// Provider's time zone, <see cref="PaidAt"/> = <paramref name="utcNow"/>, <paramref name="details"/> kept,
+    /// <see cref="Version"/> raised by 1. The link fields don't change.
     /// </summary>
     /// <param name="utcNow">The time of the payment, with a zero offset.</param>
     /// <param name="timeZoneId">The Provider's time zone (the day of the payment).</param>
+    /// <param name="details">The current details of the Job and its Customer, which the Invoice keeps from now on.</param>
     /// <returns>The <see cref="InvoiceEventType.InvoicePaid"/> event to save with the Invoice.</returns>
     /// <exception cref="InvoiceRuleException">Paid or Rejected (<see cref="InvoiceRule.AlreadyAnswered"/>) or Canceled (<see cref="InvoiceRule.NotPending"/>); nothing changes.</exception>
-    public InvoiceEvent Pay(DateTimeOffset utcNow, string timeZoneId)
+    public InvoiceEvent Pay(DateTimeOffset utcNow, string timeZoneId, DocumentDetails details)
     {
+        ArgumentNullException.ThrowIfNull(details);
+
         if (Status is InvoiceStatus.Paid or InvoiceStatus.Rejected)
         {
             throw new InvoiceRuleException(InvoiceRule.AlreadyAnswered);
         }
 
-        var today = MarkPaid(Domain.Invoices.PaymentMethod.Online, utcNow, timeZoneId);
+        var today = MarkPaid(Domain.Invoices.PaymentMethod.Online, utcNow, timeZoneId, details);
         return InvoiceEvent.For(this, InvoiceEventType.InvoicePaid, utcNow, today, null);
     }
 
@@ -357,21 +363,30 @@ public sealed class Invoice : IProviderOwned
     /// The Provider records a payment in cash or by check (Story 5.9, Design Note 5.9-T1, decision 20): the same Paid step as
     /// <see cref="Pay"/>, started by the Provider, so a Pending Invoice only, with or without a link. Paid, <see cref="PaidOn"/> =
     /// today in the Provider's time zone, <see cref="PaidAt"/> = <paramref name="utcNow"/>, <see cref="PaymentMethod"/> Cash,
-    /// <see cref="Version"/> raised by 1. There is no event: the Provider did it themselves.
+    /// <paramref name="details"/> kept, <see cref="Version"/> raised by 1. There is no event: the Provider did it themselves.
     /// </summary>
     /// <param name="utcNow">The time of the payment, with a zero offset.</param>
     /// <param name="timeZoneId">The Provider's time zone (the day of the payment).</param>
+    /// <param name="details">The current details of the Job and its Customer, which the Invoice keeps from now on.</param>
     /// <exception cref="InvoiceRuleException">Not Pending (<see cref="InvoiceRule.NotPending"/>: Rejected, Paid or Canceled); nothing changes.</exception>
-    public void PayInCash(DateTimeOffset utcNow, string timeZoneId) =>
-        MarkPaid(Domain.Invoices.PaymentMethod.Cash, utcNow, timeZoneId);
+    public void PayInCash(DateTimeOffset utcNow, string timeZoneId, DocumentDetails details)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+
+        MarkPaid(Domain.Invoices.PaymentMethod.Cash, utcNow, timeZoneId, details);
+    }
 
     /// <summary>
     /// Cancels the Invoice with its Job (Story 5.4, Design Note 5.4-T1); called only by the Job's status cascade. A Pending or
     /// Rejected Invoice becomes Canceled, its link stops at once (<see cref="LinkExpiresAt"/> null, the token kept) and
-    /// <see cref="Version"/> rises by 1. A Paid or Canceled Invoice is left as it is. The number and the Line items never change.
+    /// <see cref="Version"/> rises by 1; it keeps <paramref name="details"/> (BUG-054). A Paid or Canceled Invoice is left as it is, with
+    /// the details it has. The number and the Line items never change.
     /// </summary>
-    public void Cancel()
+    /// <param name="details">The current details of the Job and its Customer.</param>
+    public void Cancel(DocumentDetails details)
     {
+        ArgumentNullException.ThrowIfNull(details);
+
         // A Paid Invoice stays as it was paid (Story 5.4). Paying completes its Job (Epic 8), which can't be canceled, so a Paid
         // Invoice should never get here; if Epic 8 ever pays without completing the Job, it is still left as it was.
         if (Status is InvoiceStatus.Paid or InvoiceStatus.Canceled)
@@ -381,6 +396,7 @@ public sealed class Invoice : IProviderOwned
 
         Status = InvoiceStatus.Canceled;
         LinkExpiresAt = null;
+        KeepDetails(details);
         Version++;
     }
 
@@ -391,6 +407,7 @@ public sealed class Invoice : IProviderOwned
     /// only the Job cancels one today: a later story that lets the Provider cancel an Invoice on its own must tell the two apart
     /// here. A Rejected one that was canceled comes back Pending with <see cref="RejectedOn"/> and <see cref="CustomerComment"/> cleared
     /// (Story 5.10, Design Note 5.10/5.11-T1, decision 7), as <see cref="Estimate.Reactivate"/> does; <see cref="Cancel"/> keeps them.
+    /// The kept details are cleared: a Pending Invoice shows the current ones (BUG-054).
     /// </summary>
     public void Reactivate()
     {
@@ -405,11 +422,15 @@ public sealed class Invoice : IProviderOwned
         LinkExpiresAt = null;
         RejectedOn = null;
         CustomerComment = null;
+        JobTitle = null;
+        CustomerName = null;
+        CustomerPhone = null;
+        Address = null;
         Version++;
     }
 
-    // The one Paid step of Pay and PayInCash, so the two cannot drift: Pending only, Paid, the Provider's day, the moment, the method, Version.
-    private DateOnly MarkPaid(PaymentMethod method, DateTimeOffset utcNow, string timeZoneId)
+    // The one Paid step of Pay and PayInCash, so the two cannot drift: Pending only, Paid, the Provider's day, the moment, the method, the details, Version.
+    private DateOnly MarkPaid(PaymentMethod method, DateTimeOffset utcNow, string timeZoneId, DocumentDetails details)
     {
         GuardPending();
 
@@ -419,15 +440,38 @@ public sealed class Invoice : IProviderOwned
         PaidOn = today;
         PaidAt = utcNow;
         PaymentMethod = method;
+        KeepDetails(details);
         Version++;
         return today;
+    }
+
+    /// <summary>
+    /// The Job's title or address, which an open Invoice shows, was edited (BUG-054): <see cref="Version"/> rises by 1, so the Customer's
+    /// page says the Invoice was updated and an answer to the old details is refused. A closed one shows its own copy and is left as it
+    /// is. The Customer's name and phone do the same in SQL, over all their Jobs (CustomerRepository).
+    /// </summary>
+    internal void ShownDetailsChanged()
+    {
+        if (Status is InvoiceStatus.Pending or InvoiceStatus.Rejected)
+        {
+            Version++;
+        }
+    }
+
+    // The one writer of the kept details (the Paid step and Cancel), together with the closing status.
+    private void KeepDetails(DocumentDetails details)
+    {
+        JobTitle = details.JobTitle;
+        CustomerName = details.CustomerName;
+        CustomerPhone = details.CustomerPhone;
+        Address = details.Address;
     }
 
     /// <summary>
     /// Replaces the Line items of a Pending Invoice (Story 5.7, Design Note 5.7/5.8-T1), as <see cref="Estimate.Update"/> does for a
     /// Draft: new ids, the order sent, the Provider's current tax name and rate (decided before the note: tax as on Estimates), the
     /// money worked out again by the shared <see cref="PricedLineItems.Prepare"/>, and <see cref="Version"/> raised by 1. The number,
-    /// <see cref="CreatedOn"/>, the Customer and Job copies, the status and the link stay, so the Customer's link shows the new
+    /// <see cref="CreatedOn"/>, the status and the link stay, so the Customer's link shows the new
     /// version. Every check runs before anything changes, so a refused edit keeps the old Line items.
     /// </summary>
     /// <param name="provider">The signed-in Provider, who owns the Invoice; its Tax settings are the current ones.</param>

@@ -38,7 +38,10 @@ public sealed partial class PublicInvoicesControllerTests
         // An Expense of the Job is the Provider's own (Story 6.4): the Customer never sees it or the profit.
         var jobId = (await SendAsync(client, accessToken, HttpMethod.Get, $"/api/invoices/{invoiceId}")).GetProperty("jobId").GetGuid();
         await SendAsync(client, accessToken, HttpMethod.Post, $"/api/jobs/{jobId}/expenses", new { name = "Dumpster rental", amount = 60m });
-        await ExecuteAsync(factory, $"UPDATE Invoices SET CustomerPhone = '5552345678', Address = '12 Main St' WHERE Id = {invoiceId}");
+        await ExecuteAsync(factory, $"""
+            UPDATE Jobs SET Address = '12 Main St' WHERE Id = {jobId};
+            INSERT INTO CustomerPhones (CustomerId, Position, Number) SELECT CustomerId, 0, '5552345678' FROM Jobs WHERE Id = {jobId};
+            """);
 
         // A bad access token sent along is ignored.
         using var request = new HttpRequestMessage(HttpMethod.Get, Url(token));

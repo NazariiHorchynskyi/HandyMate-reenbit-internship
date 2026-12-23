@@ -61,7 +61,7 @@ public sealed partial class NotificationsControllerTests
         var estimate = await MakeEstimateLinkAsync(client);
         await PostAsync(client, $"/api/public/estimates/{estimate.Token}/approve", new { version = 0 });
 
-        Assert.Single(await ListAsync(client, estimate.AccessToken));
+        Assert.Single(await OpenAsync(client, estimate.AccessToken));
         Assert.Equal((true, false), await NewsAsync(client, estimate.AccessToken));
 
         await SeenAsync(client, estimate.AccessToken, "estimates");

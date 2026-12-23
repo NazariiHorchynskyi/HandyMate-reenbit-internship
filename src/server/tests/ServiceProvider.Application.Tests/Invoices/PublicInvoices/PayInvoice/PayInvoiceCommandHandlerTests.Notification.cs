@@ -1,5 +1,6 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Notifications;
 
 namespace ServiceProvider.Application.Tests.Invoices.PublicInvoices.PayInvoice;
@@ -24,7 +25,8 @@ public sealed partial class PayInvoiceCommandHandlerTests
         Assert.Equal(invoice.ProviderId, notification.ProviderId);
         Assert.Equal(invoice.Id, notification.DocumentId);
         Assert.Equal(invoice.Number, notification.DocumentNumber);
-        Assert.Equal("Test Customer", notification.CustomerName);
+        Assert.Equal(CurrentDetails, new DocumentDetails(invoice.JobTitle!, invoice.Address, invoice.CustomerName!, invoice.CustomerPhone));
+        Assert.Equal("Renamed Customer", notification.CustomerName);
         Assert.Equal(JobTitle, notification.JobTitle);
         Assert.Equal(invoice.Total, notification.Total);
         Assert.Equal(Now, notification.OccurredAt);

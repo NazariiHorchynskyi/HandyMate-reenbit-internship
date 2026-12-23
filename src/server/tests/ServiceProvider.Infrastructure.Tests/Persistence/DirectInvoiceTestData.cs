@@ -140,7 +140,7 @@ internal static class DirectInvoiceTestData
         var publicRepository = new PublicEstimateRepository(anonymous);
         var target = (await publicRepository.FindByTokenAsync(token, CancellationToken.None))!;
         var source = (await publicRepository.FindInvoiceSourceAsync(target.Estimate, CancellationToken.None))!;
-        publicRepository.AddEvent(target.Estimate.Approve(approvedAt, target.TimeZoneId));
+        publicRepository.AddEvent(target.Estimate.Approve(approvedAt, target.TimeZoneId, target.Details));
         publicRepository.AddInvoice(Invoice.CreateFromEstimate(source.Provider, source.Job, target.Estimate, approvedAt));
         Assert.Equal(Application.Estimates.EstimateSaveResult.Saved, await publicRepository.SaveChangesAsync(CancellationToken.None));
     }
@@ -157,7 +157,7 @@ internal static class DirectInvoiceTestData
         return await dbContext.Jobs.AsNoTracking().SingleAsync(job => job.Id == jobId);
     }
 
-    private static readonly ClientLinkBuilder LinkBuilder = new(Options.Create(new ClientOptions { BaseUrl = "https://app.example.com" }));
+    internal static readonly ClientLinkBuilder LinkBuilder = new(Options.Create(new ClientOptions { BaseUrl = "https://app.example.com" }));
 
     internal static async Task<Application.Invoices.InvoiceDetails?> ReadInvoiceAsync(Guid providerId, Guid invoiceId)
     {

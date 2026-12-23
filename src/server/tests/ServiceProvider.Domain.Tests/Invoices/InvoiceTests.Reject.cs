@@ -1,6 +1,7 @@
 ﻿using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Invoices;
 
@@ -133,7 +134,7 @@ public sealed partial class InvoiceTests
         var token = invoice.LinkToken;
         invoice.Reject("Too high", LateEveningInLosAngeles, LosAngeles);
 
-        invoice.Cancel();
+        invoice.Cancel(TestDocumentDetails.Any);
 
         Assert.Equal(
             (InvoiceStatus.Canceled, (DateOnly?)new DateOnly(2026, 12, 5), "Too high", (DateTimeOffset?)null, token, 2),
@@ -150,7 +151,7 @@ public sealed partial class InvoiceTests
     public void Reactivate_of_a_Canceled_Invoice_that_was_never_rejected_leaves_the_rejection_empty()
     {
         var invoice = LinkedInvoice(InvoiceStatus.Pending);
-        invoice.Cancel();
+        invoice.Cancel(TestDocumentDetails.Any);
 
         invoice.Reactivate();
 

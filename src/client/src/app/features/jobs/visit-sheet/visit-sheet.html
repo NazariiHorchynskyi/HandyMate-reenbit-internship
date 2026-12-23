@@ -20,8 +20,8 @@
           <dd class="value purpose-value">{{ values.purpose }}</dd>
         </div>
       </dl>
-      @if (values.over) {
-        <app-lock-line class="over">This visit is over. It can't be changed.</app-lock-line>
+      @if (values.lockText; as lockText) {
+        <app-lock-line class="lock">{{ lockText }}</app-lock-line>
       }
     }
     <div appSheetFooter>

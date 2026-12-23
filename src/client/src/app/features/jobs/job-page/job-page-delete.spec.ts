@@ -334,9 +334,9 @@ describe('JobPage: Delete job', () => {
 
   it.each([
     ['neither drafts nor expenses', false, false, null],
-    ['drafts only', true, false, 'Its draft documents will be deleted too.'],
+    ['drafts only', true, false, 'Its pending documents will be deleted too.'],
     ['expenses only', false, true, 'Its expenses will be deleted too.'],
-    ['drafts and expenses', true, true, 'Its draft documents and expenses will be deleted too.'],
+    ['drafts and expenses', true, true, 'Its pending documents and expenses will be deleted too.'],
   ])(
     'for a Job with %s the dialog has the title and the matching sentence, or none',
     async (_, hasDraftDocuments, hasExpenses, sentence) => {

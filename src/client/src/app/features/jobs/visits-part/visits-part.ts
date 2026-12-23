@@ -38,7 +38,7 @@ export function compareVisits(a: CreateVisitRequest, b: CreateVisitRequest): num
  * Visit cards, sorted by date, then start time (`compareVisits`, a stable sort: Visits that tie keep the order they are
  * given in), and **Add visit** below them until there are `MAX_VISITS`. A tap on Add visit emits `addPressed`; the
  * form opens New visit. A tap on a card emits `opened` with the Visit's index in `visits`; the form opens Edit visit
- * (or the view-only sheet). `readOnly` hides Add visit, and the page passes it on to the Visit sheet's `locked`.
+ * (or the view-only sheet). `readOnly` hides Add visit; the Visit sheet works out its own lock from the Job's status.
  */
 @Component({
   selector: 'app-visits-part',
@@ -54,8 +54,7 @@ export class VisitsPart {
   /** The error under the part shows. */
   readonly invalid = input(false);
   /**
-   * Every Visit is view only (a Completed or Canceled Job): no Add visit; the page passes it on to the Visit sheet's
-   * `locked`.
+   * Every Visit is view only (a Completed or Canceled Job): no Add visit.
    */
   readonly readOnly = input(false);
 

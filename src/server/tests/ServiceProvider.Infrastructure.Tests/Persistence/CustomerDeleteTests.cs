@@ -277,7 +277,7 @@ public sealed class CustomerDeleteTests
         }
         else if (status == JobStatus.Canceled)
         {
-            job.Cancel(Day);
+            job.Cancel(Day, TestDocumentDetails.Any);
         }
 
         Assert.Equal(status, job.Status);

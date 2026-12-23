@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Domain.Tests.Estimates;
 
@@ -22,7 +23,7 @@ public sealed partial class EstimateTests
         estimate.GenerateLink(UtcNow);
         var (token, expiresAt, version) = (estimate.LinkToken, estimate.LinkExpiresAt, estimate.Version);
 
-        var approved = estimate.Approve(LateEveningInLosAngeles, LosAngeles);
+        var approved = estimate.Approve(LateEveningInLosAngeles, LosAngeles, TestDocumentDetails.Any);
 
         Assert.Equal(EstimateStatus.Approved, estimate.Status);
         Assert.Equal(new DateOnly(2026, 12, 5), estimate.ApprovedOn);
@@ -62,7 +63,7 @@ public sealed partial class EstimateTests
         var rejected = NewDraft();
         var now = LateEveningInLosAngeles.AddMinutes(minutesLater);
 
-        approved.Approve(now, LosAngeles);
+        approved.Approve(now, LosAngeles, TestDocumentDetails.Any);
         rejected.Reject("Too much", now, LosAngeles);
 
         Assert.Equal(DateOnly.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), approved.ApprovedOn);
@@ -121,7 +122,7 @@ public sealed partial class EstimateTests
     {
         var (provider, job, customer) = Given();
         var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
         var before = Snapshot(estimate);
 
         var refused = Assert.Throws<EstimateRuleException>(() => Answer(estimate, approve));
@@ -140,7 +141,7 @@ public sealed partial class EstimateTests
         Answer(estimate, approve);
         var answer = (estimate.ApprovedOn, estimate.NotApprovedOn, estimate.CustomerComment);
 
-        job.Cancel(new DateOnly(2026, 12, 1));
+        job.Cancel(new DateOnly(2026, 12, 1), TestDocumentDetails.Any);
         Assert.Equal(answer, (estimate.ApprovedOn, estimate.NotApprovedOn, estimate.CustomerComment));
 
         job.MoveToActive();
@@ -152,11 +153,11 @@ public sealed partial class EstimateTests
     public void After_an_answer_the_Estimate_can_be_neither_edited_nor_deleted()
     {
         var estimate = NewDraft();
-        estimate.Approve(UtcNow, Chicago);
+        estimate.Approve(UtcNow, Chicago, TestDocumentDetails.Any);
 
         Assert.Equal(EstimateRule.NotDraft, Assert.Throws<EstimateRuleException>(estimate.GuardDraft).Rule);
     }
 
     private static EstimateEvent Answer(Estimate estimate, bool approve, DateTimeOffset? utcNow = null) =>
-        approve ? estimate.Approve(utcNow ?? UtcNow, Chicago) : estimate.Reject("Can you do $150?", utcNow ?? UtcNow, Chicago);
+        approve ? estimate.Approve(utcNow ?? UtcNow, Chicago, TestDocumentDetails.Any) : estimate.Reject("Can you do $150?", utcNow ?? UtcNow, Chicago);
 }

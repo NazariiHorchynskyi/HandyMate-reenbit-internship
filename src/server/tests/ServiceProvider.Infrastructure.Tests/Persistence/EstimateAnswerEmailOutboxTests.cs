@@ -67,6 +67,27 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         AssertLogHasIdsOnly(first);
     }
 
+    // BUG-054: the email is built after the answer; an approval says what the Estimate kept, a rejection what is current now.
+    [Fact]
+    public async Task An_edit_after_the_answer_shows_in_the_email_of_a_rejection_and_not_of_an_approval()
+    {
+        await SeedAsync(approved: true);
+        await SeedAsync(approved: false);
+        await using (var dbContext = CreateContext())
+        {
+            await dbContext.Database.ExecuteSqlAsync($"UPDATE Jobs SET Description = 'Fix bathroom sink'; UPDATE Customers SET Name = 'Renamed Customer';");
+        }
+
+        await PassAsync();
+
+        var approval = Assert.Single(_sender.Sent, message => message.Subject.Contains("approved", StringComparison.Ordinal));
+        Assert.Equal("Linda Brown approved estimate E-0001", approval.Subject);
+        Assert.Contains("Job: Fix kitchen sink", approval.PlainTextBody, StringComparison.Ordinal);
+        var rejection = Assert.Single(_sender.Sent, message => message.Subject.Contains("rejected", StringComparison.Ordinal));
+        Assert.Equal("Renamed Customer rejected estimate E-0001", rejection.Subject);
+        Assert.Contains("Job: Fix bathroom sink", rejection.PlainTextBody, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task The_email_has_the_one_link_to_the_Job_of_the_Estimate()
     {
@@ -344,13 +365,16 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
         var type = approved ? "EstimateApproved" : "EstimateNotApproved";
         string? comment = approved ? null : Comment;
         var answeredAt = _clock.GetUtcNow();
+
+        // As the Domain does (BUG-054): an approval keeps the title and the name, a rejection keeps none.
+        var (keptTitle, keptName) = approved ? ("Fix kitchen sink", "Linda Brown") : ((string?)null, (string?)null);
         await dbContext.Database.ExecuteSqlAsync($"""
             INSERT INTO Customers (Id, ProviderId, Name, Email, CreatedAt, Version)
             VALUES ({customerId}, {provider.Id}, 'Linda Brown', 'linda@example.com', {answeredAt}, 0);
             INSERT INTO Jobs (Id, ProviderId, CustomerId, Description, Status, CreatedOn, Version)
             VALUES ({jobId}, {provider.Id}, {customerId}, 'Fix kitchen sink', 'Active', {AnswerDay}, 0);
-            INSERT INTO Estimates (Id, ProviderId, JobId, Number, Status, CreatedOn, CustomerName, Version, Subtotal, Tax, Total, CustomerComment)
-            VALUES ({estimateId}, {provider.Id}, {jobId}, 'E-0001', {status}, {AnswerDay}, 'Linda Brown', 1, 172.15, 15.28, 187.43, {comment});
+            INSERT INTO Estimates (Id, ProviderId, JobId, Number, Status, CreatedOn, JobTitle, CustomerName, Version, Subtotal, Tax, Total, CustomerComment)
+            VALUES ({estimateId}, {provider.Id}, {jobId}, 'E-0001', {status}, {AnswerDay}, {keptTitle}, {keptName}, 1, 172.15, 15.28, 187.43, {comment});
             INSERT INTO EstimateEvents (Id, ProviderId, EstimateId, Type, OccurredAt, [On], Comment)
             VALUES ({eventId}, {provider.Id}, {estimateId}, {type}, {answeredAt}, {AnswerDay}, {comment});
             """);

@@ -339,15 +339,19 @@ public sealed class Job : IProviderOwned
     /// <summary>
     /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
     /// <see cref="Version"/> rises by 1; its Estimate, in any status, becomes Canceled (<see cref="Estimate.Cancel"/>), and so does its
-    /// Invoice unless it is Paid (<see cref="Invoices.Invoice.Cancel"/>). The Visits are not touched.
+    /// Invoice unless it is Paid (<see cref="Invoices.Invoice.Cancel"/>), and the documents that were open keep
+    /// <paramref name="details"/> (BUG-054). The Visits are not touched.
     /// </summary>
     /// <param name="today">Today in the Provider's time zone (<see cref="JobRules.TodayIn"/>), worked out by the caller.</param>
+    /// <param name="details">The current details of this Job and its Customer (<see cref="DocumentDetails.Of"/>).</param>
     /// <exception cref="JobStatusRuleException">
     /// <see cref="JobStatusRule.CompletedLocked"/> for a Completed Job; <see cref="JobStatusRule.AlreadyCanceled"/> for a Canceled one.
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="today"/> is <c>default</c> (Design Note 3.5-T1b, decision D1).</exception>
-    public void Cancel(DateOnly today)
+    public void Cancel(DateOnly today, DocumentDetails details)
     {
+        ArgumentNullException.ThrowIfNull(details);
+
         if (today == default)
         {
             throw new ArgumentException("The cancel date is required.", nameof(today));
@@ -364,7 +368,7 @@ public sealed class Job : IProviderOwned
         Status = JobStatus.Canceled;
         CanceledOn = today;
         Version++;
-        CarryStatusToDocuments();
+        CarryStatusToDocuments(details);
     }
 
     /// <summary>
@@ -419,7 +423,9 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// Changes the description and the address of an Active Job and raises <see cref="Version"/> by 1 (Story 3.6, Design Note
-    /// 3.6-T1). The Customer, the Visits, the status and <see cref="CreatedOn"/> are not touched.
+    /// 3.6-T1). The Customer, the Visits, the status and <see cref="CreatedOn"/> are not touched. A real change of either value also
+    /// raises the Version of the open documents, which show them, so a Customer with the page open is told (BUG-054): the documents
+    /// must be loaded.
     /// </summary>
     /// <param name="description">Required; trimmed, one line, up to 100 characters.</param>
     /// <param name="address">Optional; the Customer address rules, up to 250 characters. Empty means none.</param>
@@ -437,6 +443,12 @@ public sealed class Job : IProviderOwned
         if (JobRules.IsLocked(Status))
         {
             throw new JobRuleException(LockRule());
+        }
+
+        if (Description != cleanDescription || Address != cleanAddress)
+        {
+            Estimate?.ShownDetailsChanged();
+            Invoice?.ShownDetailsChanged();
         }
 
         Description = cleanDescription;
@@ -469,15 +481,16 @@ public sealed class Job : IProviderOwned
     // The one cascade of a status change to the Job's documents (Story 4.12, Design Note 4.12-T1; FR20), run last by Cancel,
     // MoveToActive and Complete, so a refused change never reaches it; the documents are saved with the Job in one save. The
     // documents raise their own Version, never Job.Version; the Invoice follows as the Estimate (Story 5.4, Design Note 5.4-T1). The
-    // delete side is JobRepository.Remove.
-    private void CarryStatusToDocuments()
+    // delete side is JobRepository.Remove. Only Cancel gives details: the documents it closes keep them (BUG-054).
+    private void CarryStatusToDocuments(DocumentDetails? details = null)
     {
         switch (Status)
         {
             case JobStatus.Canceled:
                 // Canceled whatever the Customer answered; the link stops at once. A Paid Invoice is left as it is.
-                Estimate?.Cancel();
-                Invoice?.Cancel();
+                ArgumentNullException.ThrowIfNull(details);
+                Estimate?.Cancel(details);
+                Invoice?.Cancel(details);
                 break;
             case JobStatus.Active:
                 // Today only MoveToActive gets here. Reactivate changes only a Canceled Estimate: a Draft again, the answer
