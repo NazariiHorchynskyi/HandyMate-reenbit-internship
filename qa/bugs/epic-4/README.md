@@ -12,6 +12,7 @@
 | [BUG-055](4.1-estimate-form-from-a-job/BUG-055.md) | #[ ] | The new Estimate form doesn't say "Estimate" at the top | 4.1 | Minor | Low | New |
 | [BUG-060](4.13-estimates-list/BUG-060.md) | #728 | Empty Estimates and Invoices tabs show "0 estimates" / "0 invoices" above "No … yet." | 4.13 | Minor | Low | New |
 | [BUG-061](4.13-estimates-list/BUG-061.md) | #731 | Empty Estimates & Invoices tabs and empty Choose job have no icon, unlike every other empty list | 4.13 | Minor | Low | New |
+| [BUG-063](4.2-line-items-on-an-estimate/BUG-063.md) | #735 | The Taxable / Not taxable label in Line items is lower than in My Items | 4.2 | Minor | Low | New |
 
 BUG-018 and BUG-020: found in the [Epic 4 run of 2026-12-10](../../test-runs/epic-4-2026-12-10/README.md); not filed on GitHub yet. Both were confirmed by hand on 2026-12-10. Three more findings of that run were dropped: the 1,000-character limit of the Reject comment and the Invoice staying Pending after Cancel job weren't reproduced by hand; a Job with an Invoice in Choose job waits for Story 5.6 (Invoices on the Jobs list).
 
@@ -20,5 +21,7 @@ BUG-054 and BUG-055: found in the docs vs code check of 22 Dec 2026, not in a te
 BUG-060: found in the docs vs code check of 22 Dec 2026, not in a test run, and seen on staging on 22 Dec 2026: the BA decided on 22 Dec 2026 that an empty list has no count line. Also covers Story 5.5 (the Invoices tab).
 
 BUG-061: found in the docs vs code check of 22 Dec 2026, not in a test run, and seen on staging on 22 Dec 2026: the BA decided on 22 Dec 2026 that these empty lists get an icon like all the others. Also covers Story 4.14 and Stories 5.5 and 5.6 (the Invoices tab and Choose job from Add invoice).
+
+BUG-063: found in the docs vs code check of 22 Dec 2026, not in a test run, and seen on staging screenshots of 22 Dec 2026: the BA added the Tax status chip rule to DESIGN.md on 23 Dec 2026. Also covers Story 4.6 (the Estimate screen and the Customer page), the Invoice form and screen and the Customer's Invoice page (Epic 5).
 
 See [how to add a bug](../README.md#how-to-add-a-bug).
