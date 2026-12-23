@@ -18,10 +18,11 @@
 | [BUG-049](2.1-customer-card/BUG-049.md) | #[ ] | Three hints and notes on the Customer and item screens differ from the agreed texts | 2.1 | Minor | Low | Closed |
 | [BUG-050](2.4-my-items/BUG-050.md) | #[ ] | A failed delete of an item or an expense says "Couldn't save…" | 2.4 | Minor | Low | Closed |
 | [BUG-064](2.1-customer-card/BUG-064.md) | #736 | Lock lines look different on each screen; the Notes need "Notes" and the lock line "Only you see these notes." in the form and on the card | 2.1 | Minor | Low | Closed |
+| [BUG-067](2.3-archive-customer/BUG-067.md) | #[ ] | After a refused delete of a Customer archived on another device, the Edit form stays and still offers Archive customer and Save | 2.3 | Minor | Low | New |
 
 BUG-043 to BUG-050: found in the docs vs code check of 22 Dec 2026, not in a test run; not reproduced on staging yet. BUG-047 isn't a bug: the * is added by item-form.scss:45-46. BUG-050 also covers deleting an Expense (Epic 6).
 
-BUG-043 to BUG-050 and BUG-064: retested on staging on 23 Dec 2026 (build of 23 Dec, about 15:50), Chrome device mode 394 × 852, and by the BA on iPhone 15 (Safari) and Nothing Phone (4a) (Chrome), and closed. BUG-045 checked on a new empty account. BUG-048 and part of BUG-064 checked with names and a status set in the page, BUG-050 with the delete request failed in the page. A gap found while retesting BUG-046: after the refused delete the Edit form stays and Archive customer goes through again; to be filed as a new bug.
+BUG-043 to BUG-050 and BUG-064: retested on staging on 23 Dec 2026 (build of 23 Dec, about 15:50), Chrome device mode 394 × 852, and by the BA on iPhone 15 (Safari) and Nothing Phone (4a) (Chrome), and closed. BUG-045 checked on a new empty account. BUG-048 and part of BUG-064 checked with names and a status set in the page, BUG-050 with the delete request failed in the page. A gap found while retesting BUG-046: after the refused delete the Edit form stays and Archive customer goes through again; filed as BUG-067.
 
 BUG-026 and BUG-036: retested on staging on 22 Dec 2026 on iPhone 12 Pro (iOS 27.2.1, Safari), passed and closed (BUG-026 after PR #695, BUG-036 after PR #696); see the retest notes in their files.
 
