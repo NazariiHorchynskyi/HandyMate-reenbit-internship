@@ -18,6 +18,8 @@ import {
   EstimatesHost,
   JOB_ID,
   JOB_TITLE,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   TAX_LINE,
   controlsNamed,
@@ -26,6 +28,7 @@ import {
   inOrder,
   isInactive,
   savedEstimate,
+  sheetStart,
   text,
 } from '../estimates.testing';
 
@@ -169,6 +172,15 @@ describe('EstimatePage', () => {
     expect(whole).toMatch(/Sales tax \(8\.25%\)\s*\$7\.43/);
     expect(whole).toMatch(/Total\s*\$282\.43/);
     expect(whole).not.toContain('Number and date after Save');
+  });
+
+  // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved.
+  it('with no business name and no logo starts the sheet with "Estimate E-0001": no header and no hint', async () => {
+    get.mockImplementation((id: string) => of({ ...savedEstimate(id), company: NO_COMPANY }));
+    await open();
+
+    expect(text(sheetStart(root())!)).toBe('Estimate E-0001');
+    expect(text(root())).not.toContain(NO_COMPANY_HINT);
   });
 
   it('shows the totals the server stored as they are, not worked out again from the items', async () => {

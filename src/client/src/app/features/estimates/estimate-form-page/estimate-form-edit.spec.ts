@@ -34,6 +34,8 @@ import {
   ITEMS,
   JOB_ID,
   ME,
+  NO_COMPANY,
+  NO_COMPANY_HINT,
   OtherScreen,
   accessibleName,
   companyProfile,
@@ -44,6 +46,7 @@ import {
   inOrder,
   isInactive,
   savedEstimate,
+  sheetStart,
   text,
 } from '../estimates.testing';
 
@@ -282,6 +285,17 @@ describe('DocumentFormPage in edit mode', () => {
     ).toBe(true);
     expect(inOrder(whole, ['Delete estimate', 'Cancel', 'Save'])).toBe(true);
     expect(isInactive(save())).toBe(true);
+  });
+
+  // Added in BUG-065 (Design Note BUG-065): no Document header until the Company profile is saved (the card's step 5).
+  it('with no business name and no logo shows the hint in place of the company block, then "Estimate E-0001"', async () => {
+    readProfile.mockReturnValue(of(companyProfile(NO_COMPANY)));
+    await openEdit();
+
+    const start = sheetStart(root());
+    expect(start, 'the sheet').not.toBeNull();
+    expect(text(start!)).toBe(NO_COMPANY_HINT);
+    expect(text(start!.nextElementSibling as HTMLElement)).toBe('Estimate E-0001');
   });
 
   it('"‹ Estimate" returns to the Estimate screen, with "Discard changes?" first when something has changed (BUG-030)', async () => {
