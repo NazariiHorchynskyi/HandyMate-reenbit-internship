@@ -92,13 +92,9 @@
   padding: 0;
 }
 
-// The hint and the counter are the same line style.
-.hint,
-.counter {
-  @include field-hint;
-}
-
 .hint {
+  @include field-hint;
+
   margin-block: 0;
 }
 
@@ -153,8 +149,20 @@
   @include visually-hidden;
 }
 
+// The lock line and, from 900 characters, the counter at the right end of the same line. With no room (large text) the
+// counter goes to the next line, still on the right.
+.under-notes {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-3);
+  margin-block-start: var(--spacing-2);
+}
+
 .counter {
-  text-align: end;
+  @include field-hint;
+
+  margin-block: 0;
+  margin-inline-start: auto;
 
   &.over {
     color: var(--color-danger);

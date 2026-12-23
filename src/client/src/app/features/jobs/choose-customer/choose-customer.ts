@@ -26,6 +26,7 @@ import {
   CUSTOMER_LOAD_ERROR_MESSAGE,
 } from '../../../shared/customers/customer-messages';
 import { counterText, matchCustomers } from '../../../shared/customers/customer-search';
+import { compareNames } from '../../../shared/formatting/name-order';
 import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { BackHeader } from '../../../shared/ui/back-header/back-header';
@@ -156,10 +157,12 @@ export class ChooseCustomer {
   /** The search text without the spaces around it; empty when there is no search. */
   protected readonly search = computed(() => this.text().trim());
 
-  protected readonly matches = computed(() =>
+  /** The list in the order of every list of names; sorted once, not on every key of the search. */
+  private readonly sorted = computed(() =>
     // A failed list has no value to read (`value()` throws then).
-    matchCustomers(this.customers.hasValue() ? this.customers.value().items : [], this.text()),
+    [...(this.customers.hasValue() ? this.customers.value().items : [])].sort(compareNames),
   );
+  protected readonly matches = computed(() => matchCustomers(this.sorted(), this.text()));
 
   protected readonly counter = computed(() =>
     counterText(this.matches().length, this.search() !== ''),

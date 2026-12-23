@@ -27,6 +27,36 @@ class LineHost {
   readonly editable = signal(false);
 }
 
+describe('DocumentLine Tax status', () => {
+  // BUG-063: as tall as the label of a My Items row (`tax-chip`, styles/_tax-chip.scss). jsdom draws nothing and drops a `padding` with
+  // variables from the computed style, so these read the component's own styles.
+  function styles(): string {
+    TestBed.createComponent(LineHost).detectChanges();
+    const own = [...document.querySelectorAll('style')]
+      .map((style) => style.textContent)
+      .find((css) => css.includes('@container (max-width: 16rem)') && css.includes('.stepper'));
+    expect(
+      own,
+      'the stylesheet of document-line.scss, with its 16rem container query',
+    ).toBeDefined();
+    return own!;
+  }
+
+  it('has the padding of the My Items label', () => {
+    expect(styles()).toMatch(
+      /\.tax\[[^\]]+\]\s*\{[^}]*padding:\s*var\(--spacing-1\) var\(--spacing-3\)/,
+    );
+  });
+
+  it('stays a pill on one line in the large-text layout', () => {
+    const css = styles();
+    const narrow = css.slice(css.indexOf('@container (max-width: 16rem)'));
+    expect(narrow).toMatch(
+      /\.tax\[[^\]]+\]\s*\{[^}]*border-radius:\s*calc\(0?\.7em \+ var\(--spacing-1\)\)/,
+    );
+  });
+});
+
 describe('DocumentLine badge', () => {
   let fixture: ComponentFixture<LineHost>;
 

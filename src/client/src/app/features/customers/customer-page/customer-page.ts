@@ -35,6 +35,7 @@ import { errorMessageFor } from '../../../api/error-messages';
 import { formatPhone } from '../../../shared/formatting/phone';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { Icon } from '../../../shared/ui/icon/icon';
+import { LockLine } from '../../../shared/ui/lock-line/lock-line';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -74,7 +75,16 @@ import { CustomerService } from '../../../shared/customers/customer.service';
  */
 @Component({
   selector: 'app-customer-page',
-  imports: [Banner, CustomerForm, Icon, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
+  imports: [
+    Banner,
+    CustomerForm,
+    Icon,
+    LockLine,
+    ScreenContent,
+    ScreenSkeleton,
+    ScreenState,
+    Skeleton,
+  ],
   providers: [CustomerService],
   templateUrl: './customer-page.html',
   styleUrl: './customer-page.scss',

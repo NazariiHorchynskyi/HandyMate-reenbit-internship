@@ -27,7 +27,7 @@ import { returnStateOf, originOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
 import { jobUrlOf } from '../../../shared/jobs/job-url';
 import { Banner } from '../../../shared/ui/banner/banner';
-import { Icon } from '../../../shared/ui/icon/icon';
+import { LockLine } from '../../../shared/ui/lock-line/lock-line';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -88,7 +88,7 @@ const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
     DocumentLinkField,
     DocumentSheet,
     EstimateFooter,
-    Icon,
+    LockLine,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -119,10 +119,7 @@ const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
               <app-status-chip [word]="v.look.word" [family]="v.look.family" />
             </div>
             @if (v.invoiced) {
-              <p class="invoiced">
-                <app-icon class="invoiced-icon" name="lock" />
-                <span>{{ invoicedText }}</span>
-              </p>
+              <app-lock-line class="invoiced">{{ invoicedText }}</app-lock-line>
             }
             @if (v.comment; as comment) {
               <app-document-comment

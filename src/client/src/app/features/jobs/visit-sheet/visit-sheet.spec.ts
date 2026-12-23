@@ -698,7 +698,12 @@ describe('VisitSheet', () => {
     it('shows the line "This visit is over" for a Visit that is over', async () => {
       await open(OLD, { canDelete: true });
 
-      expect(text(sheet())).toContain(OVER_LINE);
+      const line = sheet().querySelector('app-lock-line')!;
+      expect(text(line)).toBe(OVER_LINE);
+      expect(
+        getComputedStyle(line).getPropertyValue('margin-block-start'),
+        'the gap under the values',
+      ).toBe('var(--spacing-5)');
     });
 
     // BUG-051: the line names the Job's status when the Visit itself is not over.
@@ -709,7 +714,7 @@ describe('VisitSheet', () => {
       await open(LATER_VISIT, { canDelete: true, jobStatus });
 
       expectViewOnly();
-      expect(text(sheet())).toContain(line);
+      expect(text(sheet().querySelector('app-lock-line')!)).toBe(line);
       expect(text(sheet())).not.toContain(OVER_LINE);
     });
 

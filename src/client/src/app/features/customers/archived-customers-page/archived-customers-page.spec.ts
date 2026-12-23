@@ -125,7 +125,7 @@ describe('ArchivedCustomersPage', () => {
   }
 
   it('lists the archived customers from the archived list, each row a link to its card with Restore in place of the chevron, and the note under the list', async () => {
-    create(of({ items: ITEMS, archivedCount: 3 }));
+    create(of({ items: [...ITEMS].reverse(), archivedCount: 3 }));
     await settle();
 
     expect(listCustomers).toHaveBeenCalledExactlyOnceWith(true);

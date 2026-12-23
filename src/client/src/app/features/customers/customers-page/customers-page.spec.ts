@@ -140,8 +140,8 @@ describe('CustomersPage', () => {
     await settle();
   }
 
-  it('lists the customers in the order of the server, each row a link to its card with the phone, else the Address', async () => {
-    create(of({ items: ITEMS, archivedCount: 0 }));
+  it('lists the customers by name, whatever the order of the answer, each row a link to its card with the phone, else the Address', async () => {
+    create(of({ items: [...ITEMS].reverse(), archivedCount: 0 }));
     await settle();
 
     expect(listCustomers).toHaveBeenCalledTimes(1);

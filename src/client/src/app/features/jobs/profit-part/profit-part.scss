@@ -1,7 +1,6 @@
 @use 'card' as *;
 @use 'empty-part' as *;
 @use 'fields' as *;
-@use 'functions' as *;
 
 // Mockups of Stories 6.4 and 6.5, 11 Dec 2026, and Job screen_Profit block_2026.12.18.pdf (BUG-032). The heading and the
 // card look as in expenses-part.scss; the two hints are the empty card of the other parts (_empty-part.scss, BUG-033). The
@@ -81,20 +80,8 @@
   }
 }
 
-// "Only you see the profit." under the card, not in it: the lock and the text in grey `meta`, as "Notes · only you see
-// these" on the Customer card (DESIGN.md "Profit figure").
-.private {
-  @include typography('meta');
-
-  display: flex;
-  gap: var(--spacing-1);
-  align-items: center;
-  margin: 0;
+// "Only you see the profit." 8 px under the card, not in it (DESIGN.md "Profit figure").
+.caption {
   // A longhand for the reason given in _card.scss.
   margin-top: var(--spacing-2);
-  color: var(--color-ink-secondary);
-}
-
-.lock {
-  --spacing-icon: #{rem(16px)};
 }

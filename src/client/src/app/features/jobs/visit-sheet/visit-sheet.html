@@ -21,10 +21,7 @@
         </div>
       </dl>
       @if (values.lockText; as lockText) {
-        <p class="lock">
-          <app-icon class="lock-icon" name="lock" />
-          <span>{{ lockText }}</span>
-        </p>
+        <app-lock-line class="lock">{{ lockText }}</app-lock-line>
       }
     }
     <div appSheetFooter>

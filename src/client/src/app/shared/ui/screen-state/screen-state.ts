@@ -8,10 +8,12 @@ import {
   Resource,
   TemplateRef,
   afterNextRender,
+  computed,
   contentChild,
   effect,
   inject,
   input,
+  isDevMode,
   output,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -48,8 +50,8 @@ export class ScreenContent {
  *
  * - `loading`: nothing for `SKELETON_DELAY_MS` of continuous loading, then the skeleton template, hidden from screen
  *   readers; the host is `aria-busy` the whole time.
- * - `empty` (layouts/state_empty_360.png): centred, an optional `emptyIcon` in a grey circle, an optional
- *   `emptyTitle`, the `emptyText` sentence, and the page's one action, if it projects an element with
+ * - `empty` (layouts/state_empty_360.png): centred, the `emptyIcon` in a grey circle (required: see the input), an
+ *   optional `emptyTitle`, the `emptyText` sentence, and the page's one action, if it projects an element with
  *   `appEmptyAction`.
  * - `error` (layouts/state_error_360.png): a `danger` banner, the same as every other error banner: the alert icon,
  *   `errorText` (announced, `role="alert"`) and a **Try again** text button that emits `retry`, in one row when there
@@ -89,8 +91,8 @@ export class ScreenContent {
         }
       }
       @case ('empty') {
-        <div class="empty" [class.empty-plain]="!emptyIcon()">
-          @if (emptyIcon(); as icon) {
+        <div class="empty">
+          @if (shownEmptyIcon(); as icon) {
             <span class="empty-icon"><app-icon [name]="icon" /></span>
           }
           @if (emptyTitle()) {
@@ -130,7 +132,11 @@ export class ScreenContent {
 })
 export class ScreenState {
   readonly state = input.required<ScreenLoadState>();
-  /** The icon of the `empty` state, in a grey circle above the title; none by default. */
+  /**
+   * The icon of the `empty` state, in a grey circle above the title. Required on every screen that can show `empty`
+   * (DESIGN.md Empty state: the spacing of the state is drawn for it): in dev mode the `empty` state without it throws,
+   * so a list that forgets it fails its spec. Production shows the state without an icon.
+   */
   readonly emptyIcon = input<IconName>();
   /** The bold line of the `empty` state, such as "No open jobs yet"; none by default. */
   readonly emptyTitle = input('');
@@ -152,6 +158,17 @@ export class ScreenState {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+
+  /** The `empty` state's icon, read only in that state; in dev mode a missing one throws (see `emptyIcon`). */
+  protected readonly shownEmptyIcon = computed(() => {
+    const icon = this.emptyIcon();
+    if (icon === undefined && isDevMode()) {
+      throw new Error(
+        'ScreenState: the empty state needs an icon. Set emptyIcon on <app-screen-state> (DESIGN.md Empty state).',
+      );
+    }
+    return icon;
+  });
 
   protected readonly skeleton = contentChild(ScreenSkeleton);
   protected readonly content = contentChild(ScreenContent);

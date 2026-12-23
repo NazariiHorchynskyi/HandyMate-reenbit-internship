@@ -32,7 +32,7 @@ import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog'
 import { DateField } from '../../../shared/ui/date-field/date-field';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
-import { Icon } from '../../../shared/ui/icon/icon';
+import { LockLine } from '../../../shared/ui/lock-line/lock-line';
 import { Sheet, SheetCloseReason } from '../../../shared/ui/sheet/sheet';
 import { TimeField } from '../../../shared/ui/time-field/time-field';
 import { errorMessages } from '../../../shared/validation/validation-messages';
@@ -71,7 +71,7 @@ export type VisitSheetError =
       readonly action?: 'retry-save' | 'retry' | 'reload';
     };
 
-/** New visit (no Visit), Edit visit, or the view-only sheet of a Visit that is over or `locked`. */
+/** New visit (no Visit), Edit visit, or the view-only sheet of a Visit that is over or of a Job that is not Active. */
 type VisitSheetMode = 'add' | 'edit' | 'view';
 
 /** The fields in screen order: the first one with an error takes the focus. */
@@ -125,7 +125,7 @@ interface PastAttempt {
     FormField,
     FormFooter,
     FormRoot,
-    Icon,
+    LockLine,
     Sheet,
     TimeField,
   ],

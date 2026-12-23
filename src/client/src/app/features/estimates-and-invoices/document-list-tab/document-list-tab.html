@@ -6,14 +6,17 @@
   (typed)="typed.emit($event)"
 />
 
-<!-- The visible counter; empty, it takes no space. Screen readers hear the count from the page's live region. -->
-<div class="bar" [class.blank]="counter() === ''">
-  <span class="counter" aria-hidden="true">{{ counter() }}</span>
-</div>
+<!-- The visible counter, only with documents (as Jobs and Choose job). Screen readers hear the page's live region. -->
+@if (state() === 'content') {
+  <div class="bar">
+    <span class="counter" aria-hidden="true">{{ counter() }}</span>
+  </div>
+}
 
 <app-screen-state
   [state]="state()"
   errorLook="centered"
+  emptyIcon="file-text"
   [emptyTitle]="kind().emptyTitle"
   [emptyText]="kind().emptyText"
   (retry)="reload()"

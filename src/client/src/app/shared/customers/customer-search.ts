@@ -18,8 +18,9 @@ export interface CustomerMatch {
 }
 
 /**
- * The Customers that match the search text, in the server's order (A–Z). Nothing is sent to the server: the list is
- * filtered in the browser (Design Note 2.3-T4, data flow 3). The Customers tab and Choose customer share this rule.
+ * The Customers that match the search text, in the order they were given, as `searchItems`: the screen sorts its list
+ * once with `compareNames` (BUG-048), not on every key. Nothing is sent to the server: the list is filtered in the
+ * browser (Design Note 2.3-T4, data flow 3). The Customers tab, Archived customers and Choose customer share this rule.
  *
  * - The text is trimmed; an empty text keeps every Customer.
  * - Name: contains the text, ignoring case and accents. The email is never searched.

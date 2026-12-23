@@ -16,7 +16,7 @@ A Provider keeps every Customer (email, phones, Addresses, On-site contact, priv
 
 ## Requirements & Constraints
 
-- Customer card: Name and Email required (marked *); up to 3 phones, up to 3 Addresses (label Home, Rental, Work or Other; Other is a free label up to 20 characters), an On-site contact (name and phone, optional), and private notes ("Notes (only you see these)", up to 1,000, counter from 900).
+- Customer card: Name and Email required (marked *); up to 3 phones, up to 3 Addresses (label Home, Rental, Work or Other; Other is a free label up to 20 characters), an On-site contact (name and phone, optional), and private notes ("Notes", up to 1,000, with the lock line "Only you see these notes." under the field and the counter from 900 on the same line).
 - Phone is exactly 10 digits, a pasted +1 is removed; phone fields open the phone keypad. Name is one field, up to 100, any letters incl. accents. Address up to 250, `#` allowed.
 - Errors show in words under the field and focus moves to the first error. Texts: "Add a customer name.", "Enter an email like name@example.com.", "Enter 10 digits.", "Add a label.", "Use up to 1,000 characters."
 - A phone that already belongs to another Customer of the same Provider gives a warning with **Open existing customer** and **Save anyway**; it never blocks. Duplicate Emails are not checked.

@@ -132,9 +132,9 @@ const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
  * (the router state `{ from: 'notifications' }`), the back is "‹ More" to `/more` (`alwaysUrl`), never back through the
  * history to a Notifications entry that is no longer there; otherwise it is the shell's own.
  *
- * The count of the open tab is announced by one visually hidden `role="status"` region of the page, which a switch never
- * re-creates; the open `DocumentListTab` gives its text (`counterChange`), and its visible counter is hidden from screen
- * readers.
+ * The count of the open tab, or its empty state's title when it has no document, is announced by one visually hidden
+ * `role="status"` region of the page, which a switch never re-creates; the open `DocumentListTab` gives its text
+ * (`counterChange`), and its visible counter is hidden from screen readers.
  */
 @Component({
   selector: 'app-estimates-and-invoices-page',
@@ -221,7 +221,7 @@ export class EstimatesAndInvoicesPage {
     invoices: this.news().invoices && !this.shown().has('invoices'),
   }));
 
-  /** The open tab's counter text, for the page's one `role="status"` region (empty while loading and on error). */
+  /** The open tab's counter text or empty title, for the page's one `role="status"` region. */
   protected readonly counterText = signal('');
 
   /**
