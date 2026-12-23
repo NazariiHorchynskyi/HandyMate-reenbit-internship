@@ -59,6 +59,9 @@ function telLinkOf(phone: string): string {
   return `tel:+1${phone.replace(/\D/g, '')}`;
 }
 
+/** What a form shows in place of the Document header until the Company profile is saved (BUG-065). */
+const NO_COMPANY_HINT = 'Your business name and logo appear after you add them in Company profile.';
+
 /** The two placeholder rows that stand for no Line items. */
 const EMPTY_ROWS: readonly number[] = [0, 1];
 
@@ -102,6 +105,11 @@ let nextId = 1;
  *
  * `kind` (Design Note 5.2-T2, decision 1) sets the words: an Invoice has the heading "Invoice" over "Number and date
  * after Save · Due on receipt", and once saved "Invoice I-0001" over "Created MM/DD/YYYY · Due on receipt".
+ *
+ * With no business name and no logo that shows (the Provider tapped Skip for now and hasn't saved the Company profile;
+ * Design Note BUG-065) there is no company block and no divider: a form (`editable`) shows the grey hint "Your business
+ * name and logo appear after you add them in Company profile." on a white dashed panel in its place, and the screens
+ * and the Customer's pages start with the number line.
  *
  * The end slot (`[appSheetEnd]`, Design Note 5.3-T2, decision 3) shows what the page puts there inside the sheet, after
  * the totals: Paid in cash on the Invoice screen. The Customer's page leaves it empty.
@@ -188,6 +196,12 @@ export class DocumentSheet {
     this.logoBroken() ? undefined : this.company().logoUrl,
   );
   protected readonly initials = computed(() => initialsOf(this.company().businessName));
+  /**
+   * The company block shows: a business name, or a logo that opens (Design Note BUG-065, decision 2). Neither: no
+   * block and no divider, so no empty initials tile.
+   */
+  protected readonly hasHeader = computed(() => !!this.company().businessName || !!this.logoUrl());
+  protected readonly noCompanyHint = NO_COMPANY_HINT;
   /** Each company phone: its parts, and the call link `callablePhones` uses. */
   protected readonly phones = computed(() =>
     this.company().phones.map((phone) => ({ parts: phoneParts(phone), href: telLinkOf(phone) })),

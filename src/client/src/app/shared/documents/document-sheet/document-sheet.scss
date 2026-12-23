@@ -74,6 +74,22 @@ h3 {
   min-width: 0;
 }
 
+// No business name and no logo yet (BUG-065): on a form the grey line in place of the company block and the divider,
+// on the look of the empty For card (a white panel with a dashed edge); the divider's space stays under it. Longhands,
+// so jsdom reads them in the specs.
+.no-company {
+  @include typography('body');
+
+  margin-block-end: var(--spacing-4);
+  padding: var(--spacing-4);
+  border-width: 1px;
+  border-style: dashed;
+  border-color: var(--color-border-strong);
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-secondary);
+  background-color: var(--color-surface-base);
+}
+
 // A 48 px initials tile on light blue, or the logo up to 56 px tall.
 .logo {
   box-sizing: border-box;
