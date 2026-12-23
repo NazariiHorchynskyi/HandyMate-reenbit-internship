@@ -922,7 +922,7 @@ describe('ItemPicker: Add new item', () => {
       await flush();
 
       expectBackWithNewItem(RETURNED_ONE_TIME.name);
-      expect(text(dialog(PICKER_HEADING))).not.toContain('No items yet.');
+      expect(text(dialog(PICKER_HEADING))).not.toContain('No items yet');
       await pickerButton('Save');
       expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
     });

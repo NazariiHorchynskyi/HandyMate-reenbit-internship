@@ -241,8 +241,8 @@ export const SAVE_NETWORK_ERROR_MESSAGE =
 
 /**
  * The danger banner of the Job screen when Cancel job, Move to Active or Add invoice again fails with no signal (or a
- * `500`), with Try again (Story 3.5, layout `job_status_save_error`). Nothing is typed there, so it drops "Nothing you
- * typed is lost.".
+ * `500`), with Try again (Story 3.5, layout `job_status_save_error`). The Estimate and Invoice screens show it too, when
+ * an action of theirs cannot be sent. Nothing is typed there, so it drops "Nothing you typed is lost.".
  */
 export const JOB_STATUS_SAVE_ERROR_MESSAGE = "Couldn't save. Check your signal and try again.";
 

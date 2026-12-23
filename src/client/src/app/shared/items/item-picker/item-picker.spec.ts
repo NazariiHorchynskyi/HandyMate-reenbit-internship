@@ -355,7 +355,7 @@ describe('ItemPicker', () => {
       );
       expect(menus).toEqual([]);
       const dialogText = text(dialog());
-      expect(dialogText).not.toContain('No items yet.');
+      expect(dialogText).not.toContain('No items yet');
       expect(dialogText).not.toContain('No items found.');
       expect(dialogText).not.toContain(LIMIT_TEXT);
     });
@@ -727,7 +727,7 @@ describe('ItemPicker', () => {
       expect(dialog().querySelector('app-no-match h3')?.textContent?.trim()).toBe(
         "No items found for '" + NO_MATCH + "'.",
       );
-      expect(text(dialog())).not.toContain('No items yet.');
+      expect(text(dialog())).not.toContain('No items yet');
       expect(rows()).toEqual([]);
       expect(findButton('Add new item')).not.toBeNull();
       expect(saveInactive()).toBe(true);
