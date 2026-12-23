@@ -130,7 +130,7 @@
       @if (saveChoice()) {
         <app-checkbox
           label="Save to My Items"
-          hint="Uncheck for a one-time item"
+          hint="Uncheck if you need this item only once."
           [card]="true"
           [(checked)]="saveToMyItems"
           [disabled]="busy()"

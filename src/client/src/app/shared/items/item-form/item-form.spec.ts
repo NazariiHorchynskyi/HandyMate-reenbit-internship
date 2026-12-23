@@ -378,7 +378,7 @@ describe('ItemForm', () => {
     });
 
     describe('after a failed delete (the page sets deleteFailed)', () => {
-      const DELETE_FAILED = "Couldn't save. Check your signal and try again.";
+      const DELETE_FAILED = "Couldn't delete. Check your signal and try again.";
 
       it('shows the danger banner at the top with Try again, which emits deleteRetried; while it is on its way it shows a spinner and Delete item waits', async () => {
         await create(ITEM);
