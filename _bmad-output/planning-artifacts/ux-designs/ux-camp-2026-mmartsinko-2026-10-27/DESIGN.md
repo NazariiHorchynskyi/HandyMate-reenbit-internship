@@ -247,12 +247,11 @@ components:
     itemActiveBackgroundColor: '{colors.primary-tint}'
     itemInactiveColor: '{colors.ink-secondary}'
     labelTypography: '{typography.meta}'
-  count-badge: # the red dot on the notification bell while there are new notifications, with no number; also the red dot on the Estimates and Invoices tabs, if there is time (Notifications mockups approved by the client, 15 Dec 2026; was: the unread count)
+  count-badge: # the red dot, with no number: on the notification bell while there are new notifications, and on the Estimates and Invoices tabs (Notifications mockups approved by the client, 15 Dec 2026; 10 px and the ring as built, 23 Dec 2026; was: the unread count)
     backgroundColor: '{colors.danger}'
-    textColor: '{colors.ink-on-primary}'
-    typography: '{typography.label}'
-    minWidth: 24px
+    size: 10px
     rounded: '{rounded.full}'
+    ringColor: '{colors.surface-base}' # a 2 px white ring, only on the bell
   bottom-sheet:
     backgroundColor: '{colors.surface-base}'
     roundedTop: '{rounded.lg}'
