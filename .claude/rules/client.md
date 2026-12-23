@@ -308,8 +308,9 @@ src/client/
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
                                       #   `chip-<family>`; the Job card uses it; `UNKNOWN_STATUS_LOOK`: the neutral "Status unavailable" the three status registries return for a status the client does not know), sticky-action-bar, time-field (BUG-014: a Signal Forms control, `HH:mm`; shows "6:13 PM" or "Choose time" and opens "Select time"
                                       #   with Hour, Minute and AM or PM wheels (wheel.ts: looping, scroll snap, the look follows the scroll; time-wheel.ts: the pure
-                                      #   parts); an empty End opens an hour after `after`; time-field.testing.ts: pickTime, forceTime), toast (white card; a green check unless
-                                      #   `show(message, { icon: false })`, for failures and notices)
+                                      #   parts); an empty End opens an hour after `after`; time-field.testing.ts: pickTime, forceTime), toast (white card; every toast has an icon on the
+                                      #   first line of its text, by its kind: `show(message)` the green check of `done`, `show(message, 'changed')` the blue "i"
+                                      #   when something changed on another device, `show(message, 'no-signal')` the amber "!"; BUG-066)
 ```
 
 ## Feature-Based Architecture

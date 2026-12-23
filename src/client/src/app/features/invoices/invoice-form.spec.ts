@@ -434,7 +434,7 @@ describe('DocumentFormPage: the new Invoice form', () => {
       ['an Estimate', estimateJob({ estimate: ESTIMATE }), 'This job already has an estimate.'],
       ['an Invoice', estimateJob({ invoice: INVOICE }), 'This job already has an invoice.'],
     ])(
-      'opened on an Active Job with %s, once back on the Job, shows the toast "%s" with no icon',
+      'opened on an Active Job with %s, once back on the Job, shows the toast "%s" with the blue "i"',
       async (_label, shown, message) => {
         readJob.mockReturnValue(of(shown));
         jobScreenGet.mockReturnValue(of(shown));
@@ -443,7 +443,7 @@ describe('DocumentFormPage: the new Invoice form', () => {
         await settleAfterBack();
 
         expect(url()).toBe(JOB_URL);
-        expect(toast()).toMatchObject({ message, icon: false });
+        expect(toast()).toMatchObject({ message, kind: 'changed' });
       },
     );
 
@@ -816,7 +816,7 @@ describe('DocumentFormPage: the new Invoice form', () => {
       ).toBe(true);
     });
 
-    it('on invoice.estimate_exists goes back to the Job and shows the toast "This job already has an estimate." with no icon', async () => {
+    it('on invoice.estimate_exists goes back to the Job and shows the toast "This job already has an estimate." with the blue "i"', async () => {
       createInvoice.mockReturnValue(
         throwError(() => refusedOnJobId(ApiFieldErrorCode.Invoice_estimate_exists)),
       );
@@ -829,10 +829,13 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(url()).toBe(JOB_URL);
       expect(jobScreenGet.mock.calls.length).toBeGreaterThan(readsBefore);
       expect(text(root())).not.toContain("Couldn't save");
-      expect(toast()).toMatchObject({ message: 'This job already has an estimate.', icon: false });
+      expect(toast()).toMatchObject({
+        message: 'This job already has an estimate.',
+        kind: 'changed',
+      });
     });
 
-    it('on 409 invoice.already_exists goes back to the Job and shows the toast "This job already has an invoice." with no icon', async () => {
+    it('on 409 invoice.already_exists goes back to the Job and shows the toast "This job already has an invoice." with the blue "i"', async () => {
       createInvoice.mockReturnValue(
         throwError(() => problem(409, ApiProblemDetailsCode.Invoice_already_exists)),
       );
@@ -843,7 +846,10 @@ describe('DocumentFormPage: the new Invoice form', () => {
 
       expect(url()).toBe(JOB_URL);
       expect(text(root())).not.toContain("Couldn't save");
-      expect(toast()).toMatchObject({ message: 'This job already has an invoice.', icon: false });
+      expect(toast()).toMatchObject({
+        message: 'This job already has an invoice.',
+        kind: 'changed',
+      });
     });
 
     it('a Save refused with estimate.too_many_items shows "An invoice can have up to 20 items." with no Try again', async () => {
@@ -991,7 +997,9 @@ describe('DocumentFormPage: the new Invoice form', () => {
         expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
         expect(createInvoice).toHaveBeenCalledOnce();
         expect(toast()).toEqual(
-          expectedToast ? expect.objectContaining({ message: expectedToast, icon: false }) : null,
+          expectedToast
+            ? expect.objectContaining({ message: expectedToast, kind: 'changed' })
+            : null,
         );
       },
     );

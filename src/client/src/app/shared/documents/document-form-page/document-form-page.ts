@@ -429,10 +429,10 @@ function unhandledMode(mode: never): never {
  *   "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**, which sends the
  *   same items.
  *
- * Every toast of the form shows with no icon. The toasts of the forms from a Job and of the edit and revise forms show
- * only once the form has left: when the navigation away does not happen, there is no toast and the form works again.
- * The forms from the Estimates and Invoices lists show "That job can't take … any more." over the form, which stays
- * open with Choose job.
+ * Every toast of the form shows with the blue "i" (`changed`, BUG-066). The toasts of the forms from a Job and of the
+ * edit and revise forms show only once the form has left: when the navigation away does not happen, there is no toast
+ * and the form works again. The forms from the Estimates and Invoices lists show "That job can't take … any more." over
+ * the form, which stays open with Choose job.
  *
  * Tax (Design Note 4.3-T2 build): the sheet works the totals out live with the profile's tax name and rate. Save with a
  * Taxable item and the rate 0 sends nothing and opens "Set up tax rate" (`ConfirmDialog` with `closable`; the focus on
@@ -490,7 +490,7 @@ function unhandledMode(mode: never): never {
  * goes back to itself before the sheet shows. Save sends `POST /api/jobs/{jobId}/invoices` once and opens the Invoice
  * in place of the form. `job.locked`, `job.completed_locked` and a `404 resource.not_found` go back to the Job with no
  * banner and no toast; `invoice.estimate_exists` and `invoice.already_exists` do too, with the toast "This job already
- * has an estimate." or "This job already has an invoice." and no icon, the same toasts as when the form opens or
+ * has an estimate." or "This job already has an invoice." with the blue "i", the same toasts as when the form opens or
  * reloads on such a Job (#634). The server never answers it with `job.invoiced`. A Reload or a load that answers `404 resource.not_found` goes back to
  * the Job, as for an Estimate. The tax pop-up says "This invoice has…", Go to Settings
  * opens Tax & Time zone with "‹ Invoice", and the draft is kept under its own key, so an Estimate draft never reaches
@@ -1572,7 +1572,7 @@ export class DocumentFormPage {
           // Only once the form has left (`leave` resets `leaving` when it stays): the toast lives in the shell, which
           // outlives this page, so it shows on the Job, never over a form that is still open.
           if (this.leaving && toastText) {
-            this.toast.show(toastText, { icon: false });
+            this.toast.show(toastText, 'changed');
           }
         };
       }
@@ -1643,7 +1643,7 @@ export class DocumentFormPage {
         return () => {
           this.failure.set(null);
           this.chosenJob.set(null);
-          this.toast.show(JOB_TAKEN_MESSAGE[this.kind], { icon: false });
+          this.toast.show(JOB_TAKEN_MESSAGE[this.kind], 'changed');
           this.showChooseJob();
           return Promise.resolve();
         };
@@ -1787,7 +1787,7 @@ export class DocumentFormPage {
       this.leaving = true;
       await this.leave(() => this.backToJob());
       if (this.leaving && target.toast) {
-        this.toast.show(target.toast, { icon: false });
+        this.toast.show(target.toast, 'changed');
       }
     }
   }
@@ -1900,12 +1900,12 @@ export class DocumentFormPage {
   }
 
   /**
-   * The mode's `leftStatusToast`, with no icon, only once the form has left (`leave` resets `leaving` when it stays):
-   * the toast lives in the shell, so it shows on the document's screen, never over a form that is still open.
+   * The mode's `leftStatusToast`, with the blue "i", only once the form has left (`leave` resets `leaving` when it
+   * stays): the toast lives in the shell, so it shows on the document's screen, never over a form that is still open.
    */
   private showLeftStatusToast(): void {
     if (this.leaving && this.spec.leftStatusToast) {
-      this.toast.show(this.spec.leftStatusToast, { icon: false });
+      this.toast.show(this.spec.leftStatusToast, 'changed');
     }
   }
 

@@ -33,6 +33,20 @@ describe('ToastService', () => {
     expect(service.toast()).toBeNull();
   });
 
+  it('is a done toast unless the call names its kind (BUG-066)', () => {
+    service.show('Saved.');
+    expect(service.toast()).toMatchObject({ message: 'Saved.', kind: 'done' });
+
+    service.show('This job already has an estimate.', 'changed');
+    expect(service.toast()).toMatchObject({
+      message: 'This job already has an estimate.',
+      kind: 'changed',
+    });
+
+    service.show("Couldn't open. Check your signal and try again.", 'no-signal');
+    expect(service.toast()?.kind).toBe('no-signal');
+  });
+
   it('replaces the toast, and the timer of the first one does not hide the second', () => {
     service.show('A');
     vi.advanceTimersByTime(4000);

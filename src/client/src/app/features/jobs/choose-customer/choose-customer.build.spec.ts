@@ -169,7 +169,7 @@ describe('ChooseCustomer (3.2-T2c)', () => {
     expect(TestBed.inject(ToastService).toast()?.message).toBe(
       "Couldn't load. Check your signal and try again.",
     );
-    expect(TestBed.inject(ToastService).toast()?.icon).toBe(false);
+    expect(TestBed.inject(ToastService).toast()?.kind, 'the amber "!"').toBe('no-signal');
   });
 
   // Review of #683: the duplicate may have been deleted on another device since the save that named it.

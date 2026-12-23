@@ -262,7 +262,7 @@ export class ChooseCustomer {
         if (toCustomerError(error).kind === 'notFound') {
           this.form()?.forgetDuplicate(duplicate.id);
         } else {
-          this.toast.show(CUSTOMER_LOAD_ERROR_MESSAGE, { icon: false });
+          this.toast.show(CUSTOMER_LOAD_ERROR_MESSAGE, 'no-signal');
         }
       }
     } finally {

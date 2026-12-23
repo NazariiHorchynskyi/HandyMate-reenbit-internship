@@ -179,6 +179,7 @@ describe('ProviderSheetService', () => {
     await waitFor(() => !marked(), 'the sheet entry to be left');
     expect(location.path()).toBe('/jobs');
     expect(TestBed.inject(ToastService).toast()?.message).toBe(SHEET_OPEN_ERROR_MESSAGE);
+    expect(TestBed.inject(ToastService).toast()?.kind, 'the amber "!"').toBe('no-signal');
 
     await service.open(loader());
 

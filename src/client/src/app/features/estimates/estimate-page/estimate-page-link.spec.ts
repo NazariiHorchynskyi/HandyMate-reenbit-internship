@@ -340,7 +340,10 @@ describe('EstimatePage with the link', () => {
 
       expect(copy).toHaveBeenCalledExactlyOnceWith(LINK);
       expect(toastText()).toBe('Link copied.');
-      expect(root().querySelector('app-toast-outlet .icon'), 'the green check').not.toBeNull();
+      expect(
+        root().querySelector('app-toast-outlet .icon.icon-done'),
+        'the green check',
+      ).not.toBeNull();
 
       await vi.advanceTimersByTimeAsync(5_999);
       harness.detectChanges();

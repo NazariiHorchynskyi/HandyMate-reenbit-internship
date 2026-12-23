@@ -63,7 +63,7 @@ const SAVE_ERROR = "Couldn't save. Check your signal and try again. Nothing you 
 const DELETE_ERROR = "Couldn't delete. Check your signal and try again.";
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 /** The toast of an Estimate that left the Draft status while the form was open (#634, case 4). */
-const CANT_CHANGE = { message: "This estimate can't be changed any more.", icon: false };
+const CANT_CHANGE = { message: "This estimate can't be changed any more.", kind: 'changed' };
 
 function offline(): unknown {
   return new SwaggerException('x', 0, '', {}, null);
@@ -659,7 +659,7 @@ describe('DocumentFormPage in edit mode', () => {
     }
   });
 
-  // Changed in #634 (case 4): the three Save specs also expect the toast, with no icon.
+  // Changed in #634 (case 4): the three Save specs also expect the toast, with the blue "i" (BUG-066).
   it('estimate.not_draft on Save closes the form and shows the Estimate screen, with the toast "This estimate can\'t be changed any more."', async () => {
     update.mockReturnValueOnce(throwError(() => notDraft()));
     await openEdit();

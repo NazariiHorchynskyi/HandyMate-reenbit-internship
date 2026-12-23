@@ -2,6 +2,9 @@
 @use 'fields' as *;
 @use 'functions' as *;
 
+// One line of the toast's text (`body-strong`, 18 px × 1.5): the icon is level with the first line (BUG-066).
+$line: calc(var(--typography-body-strong-font-size) * var(--typography-body-strong-line-height));
+
 // Out of the flow and untouchable: taps and clicks go through to the page, or the sheet, below.
 // Over everything: the tab bar and the action bar (1), a sheet or a full-screen panel and their scrim (10) and a
 // confirm dialog (20), so a toast shown while a sheet is open is seen (4.2-T2).
@@ -27,14 +30,15 @@
   pointer-events: none;
 }
 
-// Layouts `layouts/estimate-line-items/item_picker_toast_360` (Design Note 4.2-T2, section 4.3): a white card with a
-// soft shadow, the text bold 18 px, and for a success a 24 px green circle with a white check before it. No animation.
+// Layouts `layouts/estimate-line-items/item_picker_toast_360` (Design Note 4.2-T2, section 4.3) and DESIGN.md › Toast
+// (BUG-066): a white card with a soft shadow, the text bold 18 px, and on every toast a 24 px circle in the kind's
+// colour with a white glyph, 12 px before the text and on its first line, also when the text takes two. No animation.
 .toast {
   @include typography('body-strong');
 
   display: flex;
   gap: var(--spacing-3);
-  align-items: center;
+  align-items: flex-start;
   box-sizing: border-box;
   padding: var(--spacing-3) var(--spacing-4);
   border-radius: var(--rounded-md);
@@ -54,6 +58,8 @@
   place-items: center;
   width: var(--spacing-icon);
   height: var(--spacing-icon);
+  // Level with the first line: half of what the line is taller than the icon.
+  margin-block-start: calc((#{$line} - var(--spacing-icon)) / 2);
   border-radius: var(--rounded-full);
   color: var(--color-ink-on-primary);
   background-color: var(--color-success);
@@ -69,6 +75,22 @@
   }
 }
 
+// The "i" and the "!" are drawn on their own 16-unit box at 1:1, so the glyph is as tall as the `info` and `alert`
+// icons draw it, with a 2 px line, as the check (3 on its 24-unit box at 16 px); the check keeps its 24-unit box.
+.icon-changed {
+  background-color: var(--color-primary);
+}
+
+.icon-no-signal {
+  background-color: var(--color-warning);
+}
+
+.icon-changed svg,
+.icon-no-signal svg {
+  stroke-width: 2;
+}
+
+// A long word (a Customer's name in "{name} restored.") wraps inside the card instead of running past its edge.
 .message {
   min-width: 0;
   overflow-wrap: anywhere;
