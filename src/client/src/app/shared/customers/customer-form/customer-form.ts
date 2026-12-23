@@ -31,6 +31,7 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
+import { LockLine } from '../../../shared/ui/lock-line/lock-line';
 import { PhoneList, cutPastedCountryCode } from '../../../shared/ui/phone-list/phone-list';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -181,6 +182,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
     FormField,
     FormFooter,
     FormRoot,
+    LockLine,
     PhoneList,
     Sheet,
   ],
@@ -282,6 +284,7 @@ export class CustomerForm {
   protected readonly onSiteNameErrorId = 'customer-on-site-name-error';
   protected readonly onSitePhoneErrorId = 'customer-on-site-phone-error';
   protected readonly notesErrorId = 'customer-notes-error';
+  protected readonly notesLockId = 'customer-notes-lock';
   protected readonly notesCounterId = 'customer-notes-counter';
 
   /** The last Customer the server confirmed (none for a new one): what is compared with and what Save updates. */
@@ -332,14 +335,14 @@ export class CustomerForm {
       ? `${NUMBER_FORMAT.format(length)} / ${NUMBER_FORMAT.format(CUSTOMER_NOTES_MAX_LENGTH)}`
       : null;
   });
-  /** The counter and the errors both describe the field. */
-  protected readonly notesDescribedBy = computed(() => {
-    const ids = [
+  /** The lock line, the counter and the errors all describe the field, in that order. */
+  protected readonly notesDescribedBy = computed(() =>
+    [
+      this.notesLockId,
       ...(this.notesCounter() !== null ? [this.notesCounterId] : []),
       ...(this.notesErrors().length > 0 ? [this.notesErrorId] : []),
-    ];
-    return ids.length > 0 ? ids.join(' ') : null;
-  });
+    ].join(' '),
+  );
   protected readonly notesOver = computed(
     () => this.model().notes.trim().length > CUSTOMER_NOTES_MAX_LENGTH,
   );

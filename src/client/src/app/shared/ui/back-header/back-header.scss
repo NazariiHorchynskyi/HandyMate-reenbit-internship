@@ -1,8 +1,10 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
+@use 'functions' as *;
 @use 'tab-page' as *;
 
-// layouts/choose-customer/choose_customer_*_360.png: "‹ New job" on the first row, the title under it.
+// layouts/choose-customer/choose_customer_*_360.png: "‹ New job" on the first row, the title under it. The space above,
+// between and under them is not as drawn there: it follows the shell's header (BUG-062, below).
 // The bar is as wide as the screen; its content sits in the page column.
 :host {
   display: block;
@@ -10,13 +12,16 @@
   background-color: var(--color-surface-base);
 }
 
+// The spacing of the shell's header when its back is on a row of its own (`two-row-bar` in screen-header.scss, BUG-062):
+// no space above the back, the title pulled 8 px up into the back's 48 px target, 10 px under the title. Change both
+// together.
 .header {
   @include page-column;
 
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding-block: var(--spacing-2) var(--spacing-4);
+  padding-block: 0 rem(10px);
 
   @include desktop-up {
     padding-inline: var(--spacing-margin-desktop);
@@ -24,19 +29,30 @@
 }
 
 // Pulled into the page margin, so the chevron's stroke lines up with the title (choose_customer_list_360).
+// It stays above the title, so all of its target takes the tap.
 .back {
   @include text-action;
 
+  position: relative;
+  z-index: 1;
   margin-inline-start: calc(var(--spacing-3) * -1);
   overflow-wrap: anywhere;
+
+  // The focus ring is drawn inside the target: there is no space above it, so the screen edge would cut the ring.
+  &:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+    box-shadow: inset 0 0 0 calc(var(--focus-ring-width) + var(--focus-ring-offset-width))
+      var(--focus-ring-offset-color);
+  }
 }
 
 // With "‹ <previous screen>" on the left the title is centred on its own row (BUG-036, DESIGN.md "Title alignment"),
-// across the row as the shell's header centres it; the spacing stays this header's own (choose_customer_*_360).
+// across the row as the shell's header centres it.
 .title {
   @include tab-page-title;
 
   align-self: stretch;
+  margin-block-start: calc(var(--spacing-2) * -1);
   max-width: 100%;
   overflow-wrap: anywhere;
   text-align: center;

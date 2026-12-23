@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { JobResponse } from '../../../api/generated/api-client';
 import { formatCurrency } from '../../../shared/formatting/formatting';
-import { Icon } from '../../../shared/ui/icon/icon';
+import { LockLine } from '../../../shared/ui/lock-line/lock-line';
 import { profitView } from '../job-profit';
 
 /**
@@ -13,12 +13,12 @@ import { profitView } from '../job-profit';
  *   part, as "No invoice yet." in the Invoice part (DESIGN.md "Empty part (Job screen)");
  * - an Invoice in any status: one card with "Invoice (before tax)", "Expenses" and the result ("Profit $105.00" in green
  *   or "Loss −$20.00" in red), a divider between the rows and none under the result; under the card, not in it, the
- *   caption "Only you see the profit." with the lock, as the private notes on the Customer card (DESIGN.md "Profit
+ *   caption "Only you see the profit." with the lock, as under the Notes on the Customer card (DESIGN.md "Profit
  *   figure").
  */
 @Component({
   selector: 'app-profit-part',
-  imports: [Icon],
+  imports: [LockLine],
   templateUrl: './profit-part.html',
   styleUrl: './profit-part.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

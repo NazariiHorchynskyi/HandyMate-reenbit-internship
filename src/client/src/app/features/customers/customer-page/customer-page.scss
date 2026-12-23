@@ -22,6 +22,15 @@
   background-color: var(--color-surface-base);
 }
 
+// The Notes card and the lock line under it, 8 px apart, as under the Profit part.
+.captioned {
+  margin-block-end: var(--spacing-2);
+}
+
+.caption {
+  margin-block-end: var(--spacing-3);
+}
+
 // The archived banner and a failed restore, above the blocks (archived_card_360).
 .notice {
   margin-block-end: var(--spacing-3);
@@ -30,15 +39,8 @@
 .label {
   @include typography('meta');
 
-  display: flex;
-  gap: var(--spacing-1);
-  align-items: center;
   margin: 0;
   color: var(--color-ink-secondary);
-}
-
-.lock {
-  --spacing-icon: 16px;
 }
 
 .text {

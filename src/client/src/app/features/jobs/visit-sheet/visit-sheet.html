@@ -21,10 +21,7 @@
         </div>
       </dl>
       @if (values.over) {
-        <p class="over">
-          <app-icon class="over-icon" name="lock" />
-          <span>This visit is over. It can't be changed.</span>
-        </p>
+        <app-lock-line class="over">This visit is over. It can't be changed.</app-lock-line>
       }
     }
     <div appSheetFooter>

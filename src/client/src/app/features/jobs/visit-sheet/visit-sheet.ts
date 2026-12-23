@@ -31,7 +31,7 @@ import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog'
 import { DateField } from '../../../shared/ui/date-field/date-field';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
-import { Icon } from '../../../shared/ui/icon/icon';
+import { LockLine } from '../../../shared/ui/lock-line/lock-line';
 import { Sheet, SheetCloseReason } from '../../../shared/ui/sheet/sheet';
 import { TimeField } from '../../../shared/ui/time-field/time-field';
 import { errorMessages } from '../../../shared/validation/validation-messages';
@@ -123,7 +123,7 @@ interface PastAttempt {
     FormField,
     FormFooter,
     FormRoot,
-    Icon,
+    LockLine,
     Sheet,
     TimeField,
   ],

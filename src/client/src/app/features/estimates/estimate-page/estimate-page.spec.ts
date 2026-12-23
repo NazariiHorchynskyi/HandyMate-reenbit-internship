@@ -266,6 +266,12 @@ describe('EstimatePage', () => {
         inOrder(whole, ['Estimate E-0001', word, INVOICED_LINE]),
         `in this order: Estimate E-0001 | ${word} | ${INVOICED_LINE}\nshown: ${whole}`,
       ).toBe(true);
+      const line = root().querySelector('app-lock-line')!;
+      expect(text(line)).toBe(INVOICED_LINE);
+      expect(
+        getComputedStyle(line).getPropertyValue('margin-block-end'),
+        'the gap over the sheet',
+      ).toBe('var(--spacing-3)');
       expect(headerAction(root(), 'Edit'), 'Edit').toBeNull();
       expect(controlsNamed(root(), hidden), hidden).toHaveLength(0);
       if (status === EstimateStatus.Draft) {

@@ -12,9 +12,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { Subscription, firstValueFrom } from 'rxjs';
+import { compareNames } from '../../../shared/formatting/name-order';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { ITEM_NOUN, counterText } from '../../../shared/customers/customer-search';
-import { compareItemNames, searchItems } from '../../../shared/items/item-search';
+import { searchItems } from '../../../shared/items/item-search';
 import { ItemRow } from '../../../shared/items/item-row/item-row';
 import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import { Banner } from '../../../shared/ui/banner/banner';
@@ -132,7 +133,7 @@ export class MyItemsPage {
   /** What is in the search field, as typed. */
   protected readonly text = signal('');
 
-  private readonly sorted = computed(() => [...(this.items() ?? [])].sort(compareItemNames));
+  private readonly sorted = computed(() => [...(this.items() ?? [])].sort(compareNames));
   /** The search text without the spaces around it; empty when there is no search. */
   protected readonly search = computed(() => this.text().trim());
   protected readonly rows = computed(() => searchItems(this.sorted(), this.text()));

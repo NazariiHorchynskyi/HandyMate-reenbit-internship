@@ -58,6 +58,19 @@ describe('ItemRow', () => {
     return button;
   }
 
+  // BUG-063: document-line.spec.ts expects the same padding for the label of a Line item row, so a change to one of the two
+  // fails a test. jsdom drops a `padding` with variables from the computed style, so this reads the component's own styles.
+  it('has a Tax status label with the padding of the Line item label', () => {
+    const css = [...document.querySelectorAll('style')]
+      .map((style) => style.textContent ?? '')
+      .find((text) => text.includes('.price[') && text.includes('.tax['));
+
+    expect(css, 'the stylesheet of item-row.scss').toBeDefined();
+    expect(css).toMatch(
+      /\.tax\[[^\]]+\]\s*\{[^}]*padding:\s*var\(--spacing-1\) var\(--spacing-3\)/,
+    );
+  });
+
   it('is a plain button with no role and no aria-checked when selected is not set', () => {
     expect(main().hasAttribute('role')).toBe(false);
     expect(main().hasAttribute('aria-checked')).toBe(false);

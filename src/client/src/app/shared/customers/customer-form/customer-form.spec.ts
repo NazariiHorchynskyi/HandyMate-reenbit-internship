@@ -270,7 +270,7 @@ describe('CustomerForm', () => {
       expect(query('label[for="customer-phone-1"]')!.textContent).not.toContain('*');
       expect(root().textContent).not.toContain('optional');
 
-      expect(text('label[for="customer-notes"]')).toBe('Notes (only you see these)');
+      expect(text('label[for="customer-notes"]')).toBe('Notes');
       expect(text('.contact legend')).toBe('On-site contact');
       expect(text('.contact .hint')).toBe('Fill in if someone else meets you there.');
       expect(input('email').type).toBe('email');
@@ -567,6 +567,19 @@ describe('CustomerForm', () => {
     describe('the Notes', () => {
       const counter = () => query('.counter');
 
+      // BUG-064: the lock line under the field, always there and read out with the field.
+      it('always shows "Only you see these notes." under the field, which it describes', async () => {
+        const line = query('#customer-notes-lock')!;
+        expect(line.textContent?.trim()).toBe('Only you see these notes.');
+        expect(line.querySelector('app-icon')?.getAttribute('aria-hidden')).toBe('true');
+        expect(input('notes').compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(input('notes').getAttribute('aria-describedby')).toBe('customer-notes-lock');
+        expect(
+          getComputedStyle(line.parentElement!).getPropertyValue('margin-block-start'),
+          'the gap under the field',
+        ).toBe('var(--spacing-2)');
+      });
+
       it('shows no counter below 900 characters (counted trimmed), then the counter from 900', async () => {
         await type(input('notes'), 'a'.repeat(899));
         expect(counter()).toBeNull();
@@ -577,8 +590,17 @@ describe('CustomerForm', () => {
 
         await type(input('notes'), 'a'.repeat(900));
         expect(counter()?.textContent?.trim()).toBe('900 / 1,000');
-        // With no error, the field is described by the counter alone.
-        expect(input('notes').getAttribute('aria-describedby')).toBe('customer-notes-counter');
+        // On the line of the lock line, after it.
+        expect(counter()?.previousElementSibling?.id).toBe('customer-notes-lock');
+        // At its right end, and on the next line when there is no room (jsdom draws nothing: the declared styles).
+        const row = getComputedStyle(counter()!.parentElement!);
+        expect(row.display).toBe('flex');
+        expect(row.flexWrap).toBe('wrap');
+        expect(getComputedStyle(counter()!).getPropertyValue('margin-inline-start')).toBe('auto');
+        // With no error, the field is described by the lock line and the counter.
+        expect(input('notes').getAttribute('aria-describedby')).toBe(
+          'customer-notes-lock customer-notes-counter',
+        );
       });
 
       it('lets 1,001 be typed and refuses it with the text and the counter in the error colour, but accepts 1,000, also with a trailing space: the counter uses the trimmed length', async () => {
@@ -593,8 +615,10 @@ describe('CustomerForm', () => {
         expect(counter()?.textContent?.trim()).toBe('1,001 / 1,000');
         expect(counter()?.classList).toContain('over');
         expect(input('notes').getAttribute('aria-describedby')).toBe(
-          'customer-notes-counter customer-notes-error',
+          'customer-notes-lock customer-notes-counter customer-notes-error',
         );
+        // The error goes below the line, not in it.
+        expect(counter()?.parentElement?.nextElementSibling?.localName).toBe('app-field-error');
         expect(createCustomer).not.toHaveBeenCalled();
 
         for (const value of ['a'.repeat(1000), `${'a'.repeat(1000)} `]) {

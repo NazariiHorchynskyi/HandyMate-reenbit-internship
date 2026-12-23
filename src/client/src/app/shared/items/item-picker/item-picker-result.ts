@@ -1,11 +1,11 @@
+import { Named } from '../../formatting/name-order';
 import { ItemRowData } from '../item-row-data';
-import { NamedItem } from '../item-search';
 
 /**
  * A catalog item as the Item picker takes it: id, name, unit price, type and tax status. A feature's catalog item fits
  * it, so `shared/` never imports a feature (Design Note 2.5-T1b, section 4.1).
  */
-export type PickerItem = ItemRowData & NamedItem;
+export type PickerItem = ItemRowData & Named;
 
 /**
  * What the Item picker returns to its caller (Design Notes 2.5-T1b, section 4.1, and 4.2-T2 build):

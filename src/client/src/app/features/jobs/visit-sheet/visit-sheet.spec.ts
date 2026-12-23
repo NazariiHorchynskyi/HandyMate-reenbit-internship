@@ -695,7 +695,12 @@ describe('VisitSheet', () => {
     it('shows the line "This visit is over" for a Visit that is over', async () => {
       await open(OLD, { canDelete: true });
 
-      expect(text(sheet())).toContain(OVER_LINE);
+      const line = sheet().querySelector('app-lock-line')!;
+      expect(text(line)).toBe(OVER_LINE);
+      expect(
+        getComputedStyle(line).getPropertyValue('margin-block-start'),
+        'the gap under the values',
+      ).toBe('var(--spacing-5)');
     });
 
     it('has no such line for a Visit that is view only only because it is locked', async () => {

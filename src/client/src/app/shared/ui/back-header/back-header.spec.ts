@@ -49,6 +49,31 @@ describe('BackHeader', () => {
     ).toBe('flex-start');
   });
 
+  // BUG-062: the spacing of the shell's header when its back is on a row of its own (screen-header.scss, two-row-bar).
+  it('has no space above the back, the title 8 px up into its target and 10 px under it, with the back on top (BUG-062)', () => {
+    create({ backLabel: 'New job', heading: 'Choose customer' });
+
+    const header = getComputedStyle(root().querySelector('header')!);
+    expect(header.getPropertyValue('padding-block')).toMatch(/^0(px)? 0\.625rem$/);
+    const title = getComputedStyle(root().querySelector('h2')!);
+    expect(title.getPropertyValue('margin-block-start')).toBe('calc(var(--spacing-2) * -1)');
+    // The title overlaps the bottom of the 48 px target: the back takes the tap there too.
+    const back = getComputedStyle(root().querySelector('button')!);
+    expect(back.position).toBe('relative');
+    expect(back.zIndex).toBe('1');
+  });
+
+  // With no space above the back, a ring around it would be cut by the top of the screen.
+  it('draws the focus ring of the back inside its target', () => {
+    create({ backLabel: 'New job', heading: 'Choose customer' });
+
+    const css = [...document.querySelectorAll('style')].map((style) => style.textContent).join('');
+    const focused = css.match(/\.back\[[^\]]+\]:focus-visible\s*\{([^}]*)\}/)?.[1];
+    expect(focused, 'the focus rule of the back').toBeDefined();
+    expect(focused).toMatch(/outline-offset:\s*calc\(var\(--focus-ring-width\) \* -1\)/);
+    expect(focused).toMatch(/box-shadow:\s*inset /);
+  });
+
   it('with a link shows a link to it and no button', () => {
     create({ backLabel: 'Jobs', backLink: '/jobs', heading: 'Job' });
 

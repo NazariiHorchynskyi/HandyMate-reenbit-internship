@@ -153,6 +153,7 @@
 // so all of its target still takes the tap), and 10 px under the title.
 // No column gap: with no right side (bell off) the empty column takes no width, so the back's row is the whole bar; a
 // right side keeps its 8 px from the back through its own margin.
+// `shared/ui/back-header/back-header.scss` (Choose customer) copies this spacing (BUG-062): change both together.
 @mixin two-row-bar {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0;

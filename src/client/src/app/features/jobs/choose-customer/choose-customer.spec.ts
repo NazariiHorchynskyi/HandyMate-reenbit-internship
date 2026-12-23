@@ -41,7 +41,7 @@ const NAME_REQUIRED = 'Add a customer name.';
 const EMAIL_INVALID = 'Enter an email like name@example.com.';
 
 /*
- * The active Customers in the server's A–Z order. No name holds "lin", a digit or another name; no email holds a
+ * The active Customers in A–Z order. No name holds "lin", a digit or another name; no email holds a
  * digit or any text the name searches use ("z", "jose", "orti", "dental", "lee", "mike"), so a search that also read
  * the email could not pass a name or phone test by chance.
  */
@@ -769,13 +769,13 @@ describe('ChooseCustomer', () => {
   });
 
   describe('list and rows', () => {
-    it("shows the rows in the server's order, from one request that never asks for archived Customers", async () => {
+    it('shows the rows by name, whatever the order of the answer, from one request that never asks for archived Customers', async () => {
       await tapCustomerRow();
       const requests = listRequests();
 
       expect(requests).toHaveLength(1);
       expect(requests[0].request.url).not.toMatch(/archived=true/);
-      requests[0].flush(json({ items: ITEMS, archivedCount: 0 }));
+      requests[0].flush(json({ items: [...ITEMS].reverse(), archivedCount: 0 }));
       await settle();
 
       expect(rowNames()).toEqual(['Ana Ruiz', 'Brookside Dental Office', 'José Ortiz', 'Mike Lee']);

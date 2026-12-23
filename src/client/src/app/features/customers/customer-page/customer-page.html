@@ -76,12 +76,12 @@
             </section>
           }
           @if (c.privateNotes) {
-            <section class="block" aria-labelledby="notes-label">
-              <h2 id="notes-label" class="label">
-                <app-icon class="lock" name="lock" />Notes · only you see these
-              </h2>
+            <section class="block captioned" aria-labelledby="notes-label">
+              <h2 id="notes-label" class="label">Notes</h2>
               <p class="text notes">{{ c.privateNotes }}</p>
             </section>
+            <!-- A caption under the card, not in it, as under the Profit part (BUG-064). -->
+            <app-lock-line class="caption">Only you see these notes.</app-lock-line>
           }
         }
       </ng-template>
