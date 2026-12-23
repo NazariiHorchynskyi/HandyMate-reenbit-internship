@@ -13,6 +13,7 @@
 | [BUG-060](4.13-estimates-list/BUG-060.md) | #728 | Empty Estimates and Invoices tabs show "0 estimates" / "0 invoices" above "No … yet." | 4.13 | Minor | Low | New |
 | [BUG-061](4.13-estimates-list/BUG-061.md) | #731 | Empty Estimates & Invoices tabs and empty Choose job have no icon, unlike every other empty list | 4.13 | Minor | Low | New |
 | [BUG-063](4.2-line-items-on-an-estimate/BUG-063.md) | #735 | The Taxable / Not taxable label in Line items is lower than in My Items | 4.2 | Minor | Low | New |
+| [BUG-065](4.1-estimate-form-from-a-job/BUG-065.md) | #737 | With no business name yet, Documents show an empty square and a divider; forms need a hint, screens and pages no header | 4.1 | Minor | Low | New |
 
 BUG-018 and BUG-020: found in the [Epic 4 run of 2026-12-10](../../test-runs/epic-4-2026-12-10/README.md); not filed on GitHub yet. Both were confirmed by hand on 2026-12-10. Three more findings of that run were dropped: the 1,000-character limit of the Reject comment and the Invoice staying Pending after Cancel job weren't reproduced by hand; a Job with an Invoice in Choose job waits for Story 5.6 (Invoices on the Jobs list).
 
